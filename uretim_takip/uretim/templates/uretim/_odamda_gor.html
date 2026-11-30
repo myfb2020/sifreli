@@ -1,0 +1,78 @@
+{# 🏠 Odamda gör + 📤 Müşteriye gönder (2026-11-30). Kullanan sayfa: window.odamdaGorVerisi = () => ({tur:'model', kod, en, boy}) ya da ({tur:'tasarim', sorgu}) tanımlar; düğmeler .odamda-gor-dugmeler içinde. #}
+<style>
+  .odamda-gor-dugmeler { display:flex; flex-wrap:wrap; gap:6px; justify-content:center; margin:6px 0; }
+  .og-panel { position:fixed; inset:0; background:rgba(20,17,14,.55); display:flex; align-items:center; justify-content:center; z-index:2000; padding:16px; }
+  .og-panel[hidden] { display:none; }
+  .og-kutu { background:var(--zemin, #fcfbf9); color:inherit; border-radius:14px; max-width:420px; width:100%; padding:18px 16px; box-shadow:0 10px 40px rgba(0,0,0,.3); }
+  .og-kutu h3 { margin:0 0 6px; }
+  .og-adres { width:100%; font-size:14px; padding:8px; border:1px solid #d8d0c4; border-radius:8px; margin:8px 0; background:#fff; }
+  .og-satir { display:flex; flex-wrap:wrap; gap:8px; margin-top:8px; }
+  .og-satir .btn { flex:1 1 auto; text-align:center; }
+</style>
+<div class="og-panel" id="og-panel" hidden>
+  <div class="og-kutu" role="dialog" aria-modal="true" aria-labelledby="og-baslik">
+    <h3 id="og-baslik">📤 Müşteriye gönder</h3>
+    <p class="soluk" style="margin:0">Müşteriniz bağlantıyı açınca halıyı kendi odasında, telefonunun kamerasıyla gerçek ölçüsünde görür. Giriş gerekmez.</p>
+    <input class="og-adres" id="og-adres" readonly>
+    <p class="soluk" id="og-bitis" style="margin:0;font-size:13px"></p>
+    <div class="og-satir">
+      <a class="btn altin" id="og-whatsapp" href="#" target="_blank" rel="noopener">WhatsApp'ta gönder</a>
+      <button type="button" class="btn" id="og-paylas" hidden>Paylaş</button>
+      <button type="button" class="btn" id="og-kopyala">Kopyala</button>
+    </div>
+    <div class="og-satir"><button type="button" class="btn ikincil" id="og-kapat">Kapat</button></div>
+  </div>
+</div>
+<script>
+(function () {
+  const ADRES = "{% url 'gor_baglantisi' %}";
+  function csrf() {
+    const g = document.querySelector('[name="csrfmiddlewaretoken"]');
+    return g ? g.value : (document.cookie.split("; ").find((c) => c.startsWith("csrftoken=")) || "=").split("=")[1];
+  }
+  function veri() {
+    const v = window.odamdaGorVerisi ? window.odamdaGorVerisi() : null;
+    if (!v) { alert("Önce bir model seçin."); return null; }
+    return v;
+  }
+  // Odamda gör: yeni sekmede açılır (telefona eklenmiş programda da kamera telefonun kendi tarayıcısında açılsın)
+  window.odamdaGorAc = function () {
+    const v = veri(); if (!v) return;
+    const f = document.createElement("form");
+    f.method = "post"; f.action = ADRES; f.target = "_blank"; f.hidden = true;
+    const ekle = (ad, deger) => { const i = document.createElement("input"); i.type = "hidden"; i.name = ad; i.value = deger ?? ""; f.appendChild(i); };
+    ekle("csrfmiddlewaretoken", csrf()); ekle("git", "1");
+    Object.entries(v).forEach(([a, d]) => ekle(a, d));
+    document.body.appendChild(f); f.submit(); f.remove();
+  };
+  const panel = document.getElementById("og-panel"), kutu = document.getElementById("og-adres");
+  let yazi = "";
+  window.musteriyeGonder = async function (dugme) {
+    const v = veri(); if (!v) return;
+    if (dugme) dugme.disabled = true;
+    try {
+      const r = await fetch(ADRES, { method: "POST", headers: { "X-CSRFToken": csrf() }, body: new URLSearchParams(v) });
+      if (!r.ok) throw new Error(r.status);
+      const j = await r.json();
+      kutu.value = j.adres;
+      yazi = "Halınızı odanızda görün (telefonunuzun kamerasıyla, gerçek ölçüsünde): " + j.adres;
+      document.getElementById("og-bitis").textContent = "Bağlantı 1 gün açık: " + j.bitis + " saatine kadar.";
+      document.getElementById("og-whatsapp").href = "https://wa.me/?text=" + encodeURIComponent(yazi);
+      document.getElementById("og-paylas").hidden = !navigator.share;
+      panel.hidden = false;
+    } catch (e) { alert("Bağlantı hazırlanamadı. Sayfayı yenileyip yeniden deneyin."); }
+    finally { if (dugme) dugme.disabled = false; }
+  };
+  document.getElementById("og-kapat").addEventListener("click", () => { panel.hidden = true; });
+  panel.addEventListener("click", (e) => { if (e.target === panel) panel.hidden = true; });
+  document.getElementById("og-kopyala").addEventListener("click", async (e) => {
+    try { await navigator.clipboard.writeText(kutu.value); } catch (_) { kutu.select(); document.execCommand("copy"); }
+    e.target.textContent = "Kopyalandı ✓"; setTimeout(() => { e.target.textContent = "Kopyala"; }, 1800);
+  });
+  document.getElementById("og-paylas").addEventListener("click", () => {
+    navigator.share({ title: "Halınızı odanızda görün", text: yazi.replace(kutu.value, "").trim(), url: kutu.value }).catch(() => {});
+  });
+  document.querySelectorAll("[data-odamda-gor]").forEach((d) => d.addEventListener("click", () => window.odamdaGorAc()));
+  document.querySelectorAll("[data-musteriye-gonder]").forEach((d) => d.addEventListener("click", () => window.musteriyeGonder(d)));
+})();
+</script>

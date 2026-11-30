@@ -1,0 +1,84 @@
+{% load static %}<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="referrer" content="no-referrer">
+  <title>{% if bitti %}Bağlantının süresi doldu{% else %}Halınızı odanızda görün{% endif %} · {{ marka_adi|default:"Bienna Fur" }}</title>
+  {% if not bitti %}
+  <meta property="og:title" content="Halınızı odanızda görün">
+  <meta property="og:description" content="{{ k.baslik }} · {{ olcu }} — telefonunuzun kamerasıyla gerçek ölçüsünde">
+  <meta property="og:image" content="{{ resim_tam }}">
+  {% endif %}
+  <style>
+    :root { --koyu:#1d1a17; --altin:#b08d4c; --zemin:#fcfbf9; --yazi:#2b2723; --soluk:#7a7067; }
+    * { box-sizing:border-box; }
+    body { margin:0; background:var(--zemin); color:var(--yazi); font:16px/1.45 -apple-system, "Segoe UI", Roboto, sans-serif; }
+    header { background:var(--koyu); color:#f3ead9; padding:10px 16px; display:flex; align-items:center; gap:10px; }
+    header img { height:30px; }
+    header b { font-family:Georgia, serif; letter-spacing:.04em; font-weight:normal; font-size:18px; }
+    main { max-width:640px; margin:0 auto; padding:14px 16px 28px; }
+    h1 { font-family:Georgia, serif; font-weight:normal; font-size:22px; margin:4px 0 2px; }
+    .soluk { color:var(--soluk); font-size:14px; }
+    model-viewer { width:100%; height:58vh; min-height:300px; background:#f1ede6; border-radius:12px; margin:12px 0 8px;
+                   --poster-color:#f1ede6; }
+    .ar-dugme { position:absolute; left:50%; bottom:16px; transform:translateX(-50%); border:0; border-radius:999px;
+                background:var(--koyu); color:#fff; font-size:18px; padding:14px 26px; box-shadow:0 4px 14px rgba(0,0,0,.25); }
+    .ar-dugme b { color:#e2c58a; font-weight:600; }
+    .yok { background:#fff6e5; border:1px solid #ecd9ad; border-radius:10px; padding:10px 12px; font-size:15px; }
+    ol { padding-left:20px; margin:10px 0; }
+    li { margin:3px 0; }
+    .bitti { text-align:center; padding:60px 16px; }
+  </style>
+</head>
+<body>
+  <header>{% if marka_logo %}<img src="{{ marka_logo }}" alt="">{% endif %}<b>{{ marka_adi|default:"Bienna Fur" }}</b></header>
+  <main>
+  {% if bitti %}
+    <div class="bitti">
+      <h1>Bu bağlantının süresi doldu</h1>
+      <p class="soluk">Halıyı yeniden görmek için bayinizden yeni bir bağlantı isteyin.</p>
+    </div>
+  {% else %}
+    <h1>Halınızı odanızda görün</h1>
+    <div class="soluk">{{ k.baslik }} · {{ olcu }}</div>
+    <model-viewer id="hali" src="{{ glb }}" poster="{{ resim }}" alt="{{ k.baslik }} {{ olcu }}"
+      ar ar-modes="webxr scene-viewer quick-look" ar-scale="fixed" ar-placement="floor"
+      camera-controls touch-action="pan-y" camera-orbit="0deg 55deg auto" shadow-intensity="1" shadow-softness="0.8"
+      exposure="1.05" environment-image="neutral" interaction-prompt="none">
+      <button slot="ar-button" class="ar-dugme">🏠 <b>Odamda gör</b></button>
+    </model-viewer>
+    <p id="ar-yok" class="yok" hidden>Bu telefon kamerayla göstermeyi desteklemiyor. Halıyı yukarıda parmağınızla çevirerek görebilirsiniz.</p>
+    <ol id="ar-adim">
+      <li><b>🏠 Odamda gör</b>'e dokunun, kamera açılır.</li>
+      <li>Telefonu yere doğru tutup yavaşça gezdirin.</li>
+      <li>Halı yere oturunca parmağınızla kaydırıp çevirebilirsiniz. Halı gerçek ölçüsündedir.</li>
+    </ol>
+    <p class="soluk">Görünüm temsilîdir; renkler ekrana ve ışığa göre biraz farklı görünebilir.{% if k.not %} {{ k.not }}.{% endif %}
+      Bu bağlantı {{ bitis|date:"j F, H:i" }} saatine kadar açık.</p>
+    <script type="module" src="{% static 'uretim/vendor/model-viewer/model-viewer.min.js' %}?v=4.3.1"></script>
+    <script>
+      (function () {
+        const mv = document.getElementById("hali");
+        function bak() {
+          if (mv.canActivateAR === undefined) return;
+          const var_ = !!mv.canActivateAR;
+          document.getElementById("ar-yok").hidden = var_;
+          document.getElementById("ar-adim").hidden = !var_;
+        }
+        mv.addEventListener("load", bak);
+        customElements.whenDefined("model-viewer").then(() => setTimeout(bak, 500));
+        mv.addEventListener("ar-status", (e) => {
+          if (e.detail.status === "failed") {
+            const p = document.getElementById("ar-yok");
+            p.textContent = "Kamera açılamadı. Bağlantıyı telefonun kendi tarayıcısında (Safari / Chrome) açıp yeniden deneyin.";
+            p.hidden = false;
+          }
+        });
+      })();
+    </script>
+  {% endif %}
+  </main>
+</body>
+</html>

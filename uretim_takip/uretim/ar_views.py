@@ -1,0 +1,179 @@
+"""🏠 Odamda gör (2026-11-30): bağlantı oluştur (giriş yapmış hesap) → girişsiz sayfa + halı dosyası (1 gün)."""
+
+import secrets
+from datetime import timedelta
+from pathlib import Path
+
+from django.conf import settings
+from django.contrib.auth.decorators import login_required
+from django.core.exceptions import PermissionDenied
+from django.http import Http404, HttpResponse, JsonResponse, QueryDict
+from django.shortcuts import redirect, render
+from django.urls import reverse
+from django.utils import timezone
+from django.views.decorators.http import require_POST
+
+from . import ar, ucboyut
+from .models import GorBaglantisi, KatalogModeli
+
+SORGU_EN_COK = 6000
+DOSYA_SAKLAMA = timedelta(days=2)
+
+
+def _klasor():
+    return Path(settings.MEDIA_ROOT) / "onizleme" / "ar"
+
+
+def _temizlik():
+    """Süresi geçmiş bağlantılar ve halı dosyaları silinir (yeni bağlantı açılırken)."""
+    sinir = timezone.now() - DOSYA_SAKLAMA
+    GorBaglantisi.objects.filter(son_gecerlilik__lt=sinir).delete()
+    try:
+        for dosya in _klasor().glob("*.glb"):
+            if dosya.stat().st_mtime < sinir.timestamp():
+                dosya.unlink(missing_ok=True)
+    except OSError:
+        pass
+
+
+# --- kaynak: halının yüzey resmi + ölçüsü --------------------------------------------------------------------------
+def _tasarim_degerleri(sorgu):
+    from .parcali_views import _temizle
+    v = _temizle(QueryDict(sorgu))
+    if v.get("duzen") != "halkali":
+        raise Http404
+    return v
+
+
+def _model(kod):
+    return KatalogModeli.objects.select_related("seri").filter(kod=kod, aktif=True).first()
+
+
+def kaynak(b):
+    """{'yuzey', 'kabartma', 'en', 'boy', 'sekil', 'kalinlik', 'baslik', 'not'} — 3B görünümle aynı resimler."""
+    from .bayi_views import olcu_degerleri, olcuye_gore_mu, seri_turu
+
+    if b.tur == "tasarim":
+        v = _tasarim_degerleri(b.sorgu)
+        baslik = f"{v['katalog']} · size özel renklerle" if v.get("katalog") else "Size özel tasarım"
+        return _tasarim_kaynagi(v, baslik)
+    model = _model(b.kod)
+    if model is None:
+        raise Http404
+    if olcuye_gore_mu(b.kod):
+        from . import parcali
+        hd = parcali.hazir_degerler(b.kod)
+        v = olcu_degerleri(b.kod, b.en or int(float(hd["en"])), b.boy or int(float(hd["boy"])))[0]
+        if v is not None:
+            return _tasarim_kaynagi(v, b.kod)
+    if not ucboyut.foto_mu(b.kod):
+        raise Http404
+    en, boy, sekil = ucboyut.foto_olcusu(b.kod, b.en, b.boy)
+    veri = {"foto3b": b.kod, "en": en, "boy": boy, "sekil": sekil}
+    uret = lambda: ucboyut.foto_dosyalari(b.kod, en, boy, sekil)  # noqa: E731
+    kurk = seri_turu(model.seri) == "deri"
+    return {"yuzey": ucboyut.onbellekli(veri, "yuzey", uret=uret), "kabartma": ucboyut.onbellekli(veri, "kabartma", uret=uret),
+            "en": en, "boy": boy, "sekil": sekil, "baslik": b.kod,
+            "kalinlik": ucboyut.KURK_KALINLIK_CM if kurk else ucboyut.KALINLIK_CM,
+            "not": "Katalog fotoğrafından · tüyler kamerada düz görünür" if kurk else ucboyut.FOTO_NOTU}
+
+
+def _tasarim_kaynagi(v, baslik):
+    return {"yuzey": ucboyut.onbellekli(v, "yuzey"), "kabartma": ucboyut.onbellekli(v, "kabartma"),
+            "en": v["en"], "boy": v["boy"], "sekil": ucboyut.sekil(v), "kalinlik": ucboyut.KALINLIK_CM,
+            "baslik": baslik, "not": ""}
+
+
+# --- bağlantı oluştur ----------------------------------------------------------------------------------------------
+def _sayi(deger, en_az, en_cok):
+    from .bayi_views import _olcu_sayisi
+    return _olcu_sayisi(deger, en_az, en_cok)
+
+
+@login_required
+@require_POST
+def gor_baglantisi(request):
+    """POST tur=tasarim&sorgu=… ya da tur=model&kod=&en=&boy= → JSON {adres, bitis}; git=1 ise sayfaya gider."""
+    from . import parcali
+
+    bayi = getattr(request, "bayi", None)
+    tur = request.POST.get("tur")
+    alanlar = {"tur": tur}
+    if tur == "tasarim":
+        sorgu = request.POST.get("sorgu", "")[:SORGU_EN_COK]
+        v = _tasarim_degerleri(sorgu)
+        if bayi is not None and v.get("katalog") not in parcali.BAYI_VITRINI:
+            raise PermissionDenied
+        alanlar["sorgu"] = sorgu
+        alanlar["kod"] = (v.get("katalog") or "")[:20]
+    elif tur == "model":
+        kod = (request.POST.get("kod") or "").upper()[:20]
+        model = _model(kod)
+        if model is None or (not model.bayiye_acik and not request.user.is_staff):
+            raise Http404
+        en, boy = _sayi(request.POST.get("en"), 40, 600), _sayi(request.POST.get("boy"), 40, 1000)
+        alanlar.update(kod=kod, en=en if en and boy else None, boy=boy if en and boy else None)
+    else:
+        raise Http404
+    _temizlik()
+    b = GorBaglantisi.objects.create(anahtar=secrets.token_urlsafe(18), olusturan=request.user,
+                                     son_gecerlilik=timezone.now() + timedelta(hours=GorBaglantisi.SURE_SAAT), **alanlar)
+    yol = reverse("gor_sayfa", args=[b.anahtar])
+    if request.POST.get("git") == "1":
+        return redirect(yol)
+    adres = (settings.SITE_ADRESI.rstrip("/") + yol) if settings.SITE_ADRESI else request.build_absolute_uri(yol)
+    return JsonResponse({"adres": adres, "bitis": timezone.localtime(b.son_gecerlilik).strftime("%d.%m.%Y %H:%M")})
+
+
+# --- girişsiz sayfa + dosyalar -------------------------------------------------------------------------------------
+def _baglanti(anahtar):
+    b = GorBaglantisi.objects.filter(anahtar=anahtar).first()
+    if b is None:
+        raise Http404
+    return b
+
+
+def gor_sayfa(request, anahtar):
+    b = _baglanti(anahtar)
+    if not b.gecerli:
+        return render(request, "uretim/gor.html", {"bitti": True}, status=410)
+    k = kaynak(b)
+    resim = reverse("gor_resim", args=[b.anahtar])
+    return render(request, "uretim/gor.html", {
+        "b": b, "k": k, "olcu": f"{k['en']:g} × {k['boy']:g} cm" if k["sekil"] != "oval" or k["en"] != k["boy"]
+        else f"Ø{k['en']:g} cm",
+        "glb": reverse("gor_glb", args=[b.anahtar]), "resim": resim, "resim_tam": request.build_absolute_uri(resim),
+        "bitis": timezone.localtime(b.son_gecerlilik)})
+
+
+def gor_resim(request, anahtar):
+    b = _baglanti(anahtar)
+    if not b.gecerli:
+        raise Http404
+    r = HttpResponse(kaynak(b)["yuzey"], content_type="image/jpeg")
+    r["Cache-Control"] = "max-age=3600"
+    return r
+
+
+def gor_glb(request, anahtar):
+    b = _baglanti(anahtar)
+    if not b.gecerli:
+        raise Http404
+    yol = _klasor() / f"{b.anahtar}.glb"
+    try:
+        veri = yol.read_bytes() if yol.exists() else None
+    except OSError:
+        veri = None
+    if veri is None:
+        k = kaynak(b)
+        veri = ar.glb(k["yuzey"], k["en"], k["boy"], k["sekil"], k["kalinlik"], k["kabartma"], ad=k["baslik"])
+        try:
+            yol.parent.mkdir(parents=True, exist_ok=True)
+            yol.write_bytes(veri)
+        except OSError:
+            pass
+    r = HttpResponse(veri, content_type="model/gltf-binary")
+    r["Cache-Control"] = "max-age=3600"
+    r["Access-Control-Allow-Origin"] = "*"  # Android Scene Viewer dosyayı kendisi indirir
+    return r
+

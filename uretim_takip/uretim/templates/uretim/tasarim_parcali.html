@@ -20,7 +20,9 @@
     <img id="onizleme" alt="Halı önizlemesi" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7">
     <div id="aynen-not" class="aynen-not" hidden>📷 Katalog modeli <b id="aynen-kod"></b> olduğu gibi sipariş edilecek. <button type="button" class="btn kucuk ikincil" id="aynen-birak">Değiştirmek istiyorum</button></div>
     <div class="buyut-not soluk" style="font-size:12px;text-align:center">🔍 Büyük görmek için resme dokunun</div>
-    <div class="onizleme-dugmeler" style="text-align:center;margin:6px 0"><button type="button" id="ucb-ac" class="btn kucuk altin" hidden>🧊 3B görünüm</button></div>
+    <div class="onizleme-dugmeler" style="text-align:center;margin:6px 0"><button type="button" id="ucb-ac" class="btn kucuk altin" hidden>🧊 3B görünüm</button>
+      <button type="button" class="btn kucuk altin" data-odamda-gor>🏠 Odamda gör</button>
+      <button type="button" class="btn kucuk ikincil" data-musteriye-gonder>📤 Müşteriye gönder</button></div>
     <div id="ozet" class="soluk">{{ h.ozet }}</div>
     <button type="button" id="rozet" class="rozet{% if h.uyarilar %} sorun{% endif %}" aria-expanded="false">{% if h.uyarilar %}⚠ {{ h.uyarilar|length }} uyarı{% else %}✓ Üretilebilir{% endif %}</button>
     <div id="uyari-listesi" class="uyari-listesi" hidden></div>
@@ -490,6 +492,22 @@
   resim.addEventListener("load", resimBitti);
   resim.addEventListener("error", resimBitti);
   let fotoKalsin = false;
+  // önizlemede görünen halı (3B ve 🏠 Odamda gör aynı halıyı açar): seçilmiş ama onaylanmamış katalog modeli ya da
+  // olduğu gibi siparişteki model → {kod, en, boy}; tasarlanan halı → {kod: ""}
+  function gorunen() {
+    const secimAcik = !secimKutusu.hidden && secilen;
+    const kod = secimAcik ? secilen.dataset.kod
+      : (form.querySelector('[name="aynen"]').value ? form.querySelector('[name="katalog"]').value : "");
+    if (!kod) return { kod: "" };
+    const en = parseFloat(form.querySelector('[name="en"]').value);
+    const sekilSecili = (form.querySelector('[name="sekil"]:checked') || form.querySelector('[name="sekil"]') || {}).value;
+    const boy = sekilSecili === "yuvarlak" ? en : parseFloat(form.querySelector('[name="boy"]').value);
+    return en >= 40 && boy >= 40 ? { kod, en: Math.round(en), boy: Math.round(boy) } : { kod, en: "", boy: "" };
+  }
+  window.odamdaGorVerisi = () => {
+    const g = gorunen();
+    return g.kod ? { tur: "model", kod: g.kod, en: g.en, boy: g.boy } : { tur: "tasarim", sorgu: sorgu() };
+  };
   // 🧊 3B görünüm: halı kalınlığıyla, parmakla çevrilir (2026-11-27); WebGL yoksa düğme görünmez
   (function () {
     const d = document.getElementById("ucb-ac");
@@ -498,16 +516,11 @@
       // önizlemede ne görünüyorsa o açılır (2026-11-27): seçilmiş ama onaylanmamış katalog modeli ya da olduğu gibi
       // siparişteki model → o modelin 3B'si (parça parça kurulamayan çizgili modellerde katalog fotoğrafından);
       // tasarlanan halı → tasarım değerleriyle
-      const secimAcik = !secimKutusu.hidden && secilen;
-      const kod = secimAcik ? secilen.dataset.kod
-        : (form.querySelector('[name="aynen"]').value ? form.querySelector('[name="katalog"]').value : "");
+      const g = gorunen();
       let yuzey, kabartma;
-      if (kod) {
-        const en = parseFloat(form.querySelector('[name="en"]').value);
-        const sekilSecili = (form.querySelector('[name="sekil"]:checked') || form.querySelector('[name="sekil"]') || {}).value;
-        const boy = sekilSecili === "yuvarlak" ? en : parseFloat(form.querySelector('[name="boy"]').value);
-        const olcu = en >= 40 && boy >= 40 ? `?en=${Math.round(en)}&boy=${Math.round(boy)}` : "";
-        const taban = "{% url 'model_olcu_3b' 'KOD' 'TUR' %}".replace("KOD", encodeURIComponent(kod));
+      if (g.kod) {
+        const olcu = g.en ? `?en=${g.en}&boy=${g.boy}` : "";
+        const taban = "{% url 'model_olcu_3b' 'KOD' 'TUR' %}".replace("KOD", encodeURIComponent(g.kod));
         yuzey = taban.replace("TUR", "yuzey") + olcu; kabartma = taban.replace("TUR", "kabartma") + olcu;
       } else {
         const q = "s=9&" + sorgu();
@@ -725,4 +738,5 @@
   goster(); guncelle();
 })();
 </script>
+{% include "uretim/_odamda_gor.html" %}
 {% endblock %}

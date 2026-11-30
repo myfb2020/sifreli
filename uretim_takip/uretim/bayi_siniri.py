@@ -6,7 +6,7 @@ from django.shortcuts import redirect
 from .models import hesap_bayisi
 
 IZINLI = ("/bayi/", "/tasarim/", "/medya/", "/cikis/", "/giris/", "/static/", "/manifest.webmanifest", "/sw.js",
-          "/cevrimdisi/", "/saglik/", "/davet/")
+          "/cevrimdisi/", "/saglik/", "/davet/", "/gor/")
 STUDYO = ("/tasarim/", "/tasarim/parcali/")  # tasarım stüdyoları yalnız yönetici (2026-11-05: bayiden kalktı)
 
 

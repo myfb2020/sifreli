@@ -24,7 +24,9 @@
     <p id="secilen-model" class="soluk">Henüz model seçilmedi.</p>
     <div id="model-buyuk" class="foto-onizleme" hidden><a class="buyut" id="model-buyuk-a" href=""><img id="model-buyuk-resim" alt="Seçilen modelin fotoğrafı"></a><span id="olcu-bekle" hidden>Çiziliyor…</span></div>
     <p id="olcu-yazi" class="soluk" hidden></p>
-    <p style="margin:4px 0"><button type="button" id="ucb-ac" class="btn kucuk altin" hidden>🧊 3B görünüm</button></p>
+    <p style="margin:4px 0" class="odamda-gor-dugmeler" id="gorunum-dugmeler" hidden><button type="button" id="ucb-ac" class="btn kucuk altin" hidden>🧊 3B görünüm</button>
+      <button type="button" class="btn kucuk altin" data-odamda-gor>🏠 Odamda gör</button>
+      <button type="button" class="btn kucuk ikincil" data-musteriye-gonder>📤 Müşteriye gönder</button></p>
     <p id="olcu-uyari" class="mesaj warning" hidden></p>
   </div>
   <div class="kart">
@@ -163,7 +165,8 @@
   let olcuZaman = null, olcuSatir = null, olcuIstek = 0;
   // 🧊 3B görünüm (2026-11-27): yazılan ölçüdeki halı kalınlığıyla, parmakla çevrilir
   const ucbDugme = document.getElementById("ucb-ac"), olcu3bAdresi = "{% url 'model_olcu_3b' 'KOD' 'TUR' %}";
-  let ucbAdres = "";
+  let ucbAdres = "", gorulen = null;
+  window.odamdaGorVerisi = () => gorulen;  // 🏠 Odamda gör: seçilen model, yazılan ölçüde (2026-11-30)
   const webgl = (() => { try { const c = document.createElement("canvas"); return !!(c.getContext("webgl2") || c.getContext("webgl")); } catch (e) { return false; } })();
   ucbDugme.addEventListener("click", async () => {
     ucbDugme.disabled = true;
@@ -182,6 +185,8 @@
       const yazi = document.getElementById("olcu-yazi"), uyari = document.getElementById("olcu-uyari");
       const resim = document.getElementById("model-buyuk-resim");
       uyari.hidden = true; yazi.hidden = true; ucbDugme.hidden = true;
+      const dugmeler = document.getElementById("gorunum-dugmeler");
+      dugmeler.hidden = !k; gorulen = null;
       if (!k) return;
       const satirlar = [...document.querySelectorAll("#olcu-satirlari .olcu-satir:not([hidden])")];
       const s_ = (olcuSatir && !olcuSatir.hidden && satirlar.includes(olcuSatir)) ? olcuSatir : satirlar[0];
@@ -189,6 +194,7 @@
       const en = deger("en_cm"), boy = deger("boy_cm");
       const olcuVar = en >= 40 && boy >= 40;
       ucbAdres = olcu3bAdresi.replace("KOD", k.dataset.kod) + (olcuVar ? `?en=${Math.round(en)}&boy=${Math.round(boy)}` : "");
+      gorulen = { tur: "model", kod: k.dataset.kod, en: olcuVar ? Math.round(en) : "", boy: olcuVar ? Math.round(boy) : "" };
       ucbDugme.hidden = !webgl;
       if (!k.dataset.olcu || !olcuVar) {
         resim.src = k.dataset.resim; document.getElementById("model-buyuk-a").href = k.dataset.resim;
@@ -295,4 +301,5 @@
   .olcu-baslik, .olcu-satir { display:grid; grid-template-columns:1fr 1fr 70px 40px; gap:6px; align-items:center; }
   .olcu-satir { margin-bottom:6px; } .olcu-satir input { width:100%; min-width:0; }
 </style>
+{% include "uretim/_odamda_gor.html" %}
 {% endblock %}

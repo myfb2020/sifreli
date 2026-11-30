@@ -4098,6 +4098,58 @@ class UcuncuGuncellemeTesti(TasarimStudyosuTesti):
                             for u in parcali.halkali_uyari_listesi(v)))
 
 
+    def test_odamda_gor_baglantisi(self):
+        """2026-11-30: 🏠 Odamda gör — giriş yapmış hesap bağlantı açar, sayfa ve halı dosyası girişsiz, 1 gün sonra kapanır;
+        bayi yalnız vitrin modeli tasarımını gösterebilir; GLB gerçek ölçüde (metre)."""
+        from datetime import timedelta
+        from urllib.parse import urlencode
+
+        from django.test import Client
+        from django.utils import timezone
+
+        from . import ar, parcali
+        from .models import GorBaglantisi
+
+        adres = reverse("gor_baglantisi")
+        self.assertEqual(self.client.post(adres, {"tur": "model", "kod": "TOS-035"}).status_code, 302)  # giriş yok
+        self.client.force_login(self.bayi_hesap)
+        r = self.client.post(adres, {"tur": "model", "kod": "TOS-035", "en": "200", "boy": "300"})
+        self.assertEqual(r.status_code, 200)
+        yol = r.json()["adres"].split("testserver")[-1]
+        b = GorBaglantisi.objects.get(anahtar=yol.strip("/").split("/")[-1])
+        self.assertAlmostEqual((b.son_gecerlilik - timezone.now()).total_seconds() / 3600, 24, delta=0.1)
+        musteri = Client()  # girişsiz
+        sayfa = musteri.get(yol)
+        self.assertContains(sayfa, "200 × 300 cm")
+        self.assertContains(sayfa, "model-viewer")
+        js, _ = ar.glb_oku(musteri.get(yol + "hali.glb").content)
+        ust = js["accessors"][js["meshes"][0]["primitives"][0]["attributes"]["POSITION"]]
+        self.assertEqual([round(x, 3) for x in ust["max"]], [1.0, 0.03, 1.5])  # deri / kürk 3 cm kalın
+        self.assertEqual(musteri.get(yol + "hali.jpg")["Content-Type"], "image/jpeg")
+        # tasarım: vitrin modeli olur, öteki model olmaz
+        hd = parcali.hazir_degerler("IPS-442")
+        sorgu = urlencode({k: v for k, v in hd.items() if v is not None}, doseq=True)
+        r = self.client.post(adres, {"tur": "tasarim", "sorgu": sorgu, "git": "1"})
+        self.assertEqual(r.status_code, 302)
+        js, _ = ar.glb_oku(musteri.get(r["Location"] + "hali.glb").content)
+        ust = js["accessors"][js["meshes"][0]["primitives"][0]["attributes"]["POSITION"]]
+        self.assertAlmostEqual(ust["max"][0], float(hd["en"]) / 200, places=3)
+        yasak = sorgu.replace("katalog=IPS-442", "katalog=IPS-455")
+        self.assertEqual(self.client.post(adres, {"tur": "tasarim", "sorgu": yasak}).status_code, 403)
+        # süresi dolan bağlantı kapanır
+        b.son_gecerlilik = timezone.now() - timedelta(minutes=1)
+        b.save()
+        self.assertEqual(musteri.get(yol).status_code, 410)
+        self.assertEqual(musteri.get(yol + "hali.glb").status_code, 404)
+        self.assertEqual(musteri.get("/gor/yok-boyle-bir-sey/").status_code, 404)
+        # oval halı: elips çevre, dosya okunur
+        js, _ = ar.glb_oku(ar.glb(musteri.get(r["Location"] + "hali.jpg").content, 120, 180, "oval"))
+        self.assertEqual(len(js["meshes"][0]["primitives"]), 2)
+        # düğmeler iki ekranda da
+        self.assertContains(self.client.get(reverse("bayi_siparis") + "?tur=deri"), "data-odamda-gor")
+        self.assertContains(self.client.get(reverse("parcali_studyo") + "?hazir=IPS-442"), "data-musteriye-gonder")
+
+
 class YavasIstekTesti(TestCase):
     def test_yavas_istek_gunluge_yazilir(self):
         import contextlib

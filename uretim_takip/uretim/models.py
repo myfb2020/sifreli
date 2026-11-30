@@ -1538,6 +1538,32 @@ class BayiDavet(models.Model):
         return self.kullanildi is None and self.son_gecerlilik > timezone.now()
 
 
+class GorBaglantisi(models.Model):
+    """🏠 Odamda gör: halıyı telefon kamerasında gerçek ölçüsünde gösteren girişsiz bağlantı (2026-11-30).
+    Bayi kendisi açar ya da WhatsApp'tan müşterisine gönderir; 1 gün sonra kapanır (kullanıcı kararı)."""
+
+    TURLER = [("tasarim", "Tasarım"), ("model", "Katalog modeli")]
+    SURE_SAAT = 24
+
+    anahtar = models.CharField(max_length=40, unique=True)
+    tur = models.CharField(max_length=10, choices=TURLER)
+    kod = models.CharField("model kodu", max_length=20, blank=True)
+    en = models.PositiveIntegerField(null=True, blank=True)
+    boy = models.PositiveIntegerField(null=True, blank=True)
+    sorgu = models.TextField("tasarım değerleri", blank=True)
+    olusturan = models.ForeignKey("auth.User", on_delete=models.SET_NULL, null=True, blank=True, related_name="+")
+    olusturma = models.DateTimeField(default=timezone.now)
+    son_gecerlilik = models.DateTimeField()
+
+    class Meta:
+        verbose_name = "odamda gör bağlantısı"
+        verbose_name_plural = "odamda gör bağlantıları"
+
+    @property
+    def gecerli(self):
+        return self.son_gecerlilik > timezone.now()
+
+
 class BildirimAboneligi(models.Model):
     """Telefona anlık bildirim (web push) için tarayıcı aboneliği."""
 

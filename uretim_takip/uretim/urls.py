@@ -1,6 +1,6 @@
 from django.urls import path
 
-from . import aktarim_views, bayi_views, parcali_views, saglik, fason_views, katalog_views, tasarim_views, hesaplar, istasyon_views, malzeme_views, pwa, qr, satis_views, siparis_views, stok_views, temizlik, views, yedek
+from . import aktarim_views, ar_views, bayi_views, parcali_views, saglik, fason_views, katalog_views, tasarim_views, hesaplar, istasyon_views, malzeme_views, pwa, qr, satis_views, siparis_views, stok_views, temizlik, views, yedek
 
 urlpatterns = [
     path("", views.pano, name="pano"),
@@ -39,6 +39,10 @@ urlpatterns = [
     path("bayi/model-resim/<str:kod>.jpg", katalog_views.model_ortali_resim, name="model_ortali_resim"),
     path("bayi/model-olcu/<str:kod>/3b/<str:tur>/", bayi_views.model_olcu_3b, name="model_olcu_3b"),
     path("davet/<str:anahtar>/", bayi_views.davet_ac, name="davet_ac"),
+    path("bayi/odamda-gor/", ar_views.gor_baglantisi, name="gor_baglantisi"),
+    path("gor/<str:anahtar>/", ar_views.gor_sayfa, name="gor_sayfa"),
+    path("gor/<str:anahtar>/hali.jpg", ar_views.gor_resim, name="gor_resim"),
+    path("gor/<str:anahtar>/hali.glb", ar_views.gor_glb, name="gor_glb"),
     path("bayiler/", bayi_views.bayi_listesi, name="bayi_listesi"),
     path("bayiler/<int:pk>/davet/", bayi_views.bayi_davet, name="bayi_davet"),
     path("bayiler/<int:pk>/studyo/", bayi_views.bayi_studyo, name="bayi_studyo"),
