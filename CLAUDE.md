@@ -87,6 +87,7 @@ Formlar `forms.py`, ekranlar `templates/uretim/`, menü `../templates/base.html`
 - **Hâlâ eksik:** DXF desen dosyaları; nakış motifi yalnız Grek kare (başka motif dosyası gelirse eklenir).
 
 ## Bekleyenler (kullanıcı onayı / bilgi gerekli)
+- **SIRADA (2026-11-30, kullanıcı: 'aklımızda olsun', yazma onayı YOK):** (a) desen kutuları hızlı: `desen_ornegi` küçük kare halı (0,1–0,2 sn) + kutular sırayla, yalnız açık bordür; (b) peluşta (IPS) bordürde 'Desen rengi' + 'Bordür zemini (desen altı)' seçimi — renkler soruldu; (c) LTS-003 yamuk foto → pasif (kullanıcı katalog kartında 'Pasif yap' ile kendisi de yapabilir); (d) yeni Dana Patchwork (DPT, şu an 20) + Deniz Aslanı (FDA, şu an 2) modelleri çizmek: öneri program içinde patchwork düzenleyici (kare/elmas/şerit/balıksırtı/daire, renk geçişi, gerçek deri dokusu, kesim listesi/DXF) + öneri sayfası (fikir_secimi gibi seçtir); bilgi istendi.
 - **EKSİKLER LİSTESİ (2026-11-04, kullanıcı: "şimdi yazma, not et, en son program yazacağız")** – yazmadan önce plan + onay:
   **HEPSİ YAZILDI: 1–4, 6 (2026-11-04), 12–14 (2026-11-05), 5, 7, 8, 10, 11 + kartelalar (2026-11-05, 2. güncelleme).** Açık kalan: seri→halı türü bağlantısı (Rono/Bienca/IPS/PCH serilerinde halı türü boş; bayi siparişinde ofis onayda seçiyor), stüdyodaki Bienca dokuları hâlâ 2 eski doku (kartela BN01–04 değil).
   1. İstasyonda personel işe not/açıklama girebilsin (başlatırken/bitirirken + iş sırasında; not ekranda ve sipariş/iş sayfasında görünsün).
