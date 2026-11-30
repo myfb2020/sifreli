@@ -19,8 +19,8 @@
     {# açılışta varsayılan şablon çizilmez (2026-11-30, kullanıcı: önce şablon geliyordu): resim betikten yüklenir, o sırada modelin katalog fotoğrafı arka planda görünür #}
     <img id="onizleme" alt="Halı önizlemesi" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7">
     <div id="aynen-not" class="aynen-not" hidden>📷 Katalog modeli <b id="aynen-kod"></b> olduğu gibi sipariş edilecek. <button type="button" class="btn kucuk ikincil" id="aynen-birak">Değiştirmek istiyorum</button></div>
-    <div class="soluk" style="font-size:12px;text-align:center">🔍 Büyük görmek için resme dokunun</div>
-    <div style="text-align:center;margin:6px 0"><button type="button" id="ucb-ac" class="btn kucuk altin" hidden>🧊 3B görünüm</button></div>
+    <div class="buyut-not soluk" style="font-size:12px;text-align:center">🔍 Büyük görmek için resme dokunun</div>
+    <div class="onizleme-dugmeler" style="text-align:center;margin:6px 0"><button type="button" id="ucb-ac" class="btn kucuk altin" hidden>🧊 3B görünüm</button></div>
     <div id="ozet" class="soluk">{{ h.ozet }}</div>
     <button type="button" id="rozet" class="rozet{% if h.uyarilar %} sorun{% endif %}" aria-expanded="false">{% if h.uyarilar %}⚠ {{ h.uyarilar|length }} uyarı{% else %}✓ Üretilebilir{% endif %}</button>
     <div id="uyari-listesi" class="uyari-listesi" hidden></div>
@@ -262,10 +262,10 @@
   label.secim.kapali { opacity:.35; pointer-events:none; }
   .ara-bant { margin:2px 0 14px; padding:8px 10px; border-left:3px solid var(--cizgi); background:#faf7f2; border-radius:0 8px 8px 0; }
   .mal-izgara, .desen-izgara { display:grid; gap:6px; margin-bottom:4px; }
-  .mal-izgara { grid-template-columns:repeat(auto-fill,minmax(70px,1fr)); }
+  .mal-izgara { grid-template-columns:repeat(auto-fill,minmax(86px,1fr)); gap:10px 6px; }
   .mal { display:flex; flex-direction:column; align-items:center; gap:2px; cursor:pointer; font-weight:normal !important; font-size:11px; text-align:center; line-height:1.15; }
-  .mal span { width:48px; height:48px; border-radius:8px; border:3px solid #e6ddd3; display:block; background-size:cover; }
-  .mal input:checked + span { border-color:var(--ana); }
+  .mal span { width:76px; height:76px; border-radius:6px; border:3px solid #e6ddd3; display:block; background-size:cover; box-shadow:0 1px 4px rgba(60,40,20,.25); }
+  .mal input:checked + span { border-color:var(--ana); box-shadow:0 0 0 2px var(--ana), 0 2px 6px rgba(60,40,20,.35); }
   .desen-izgara { grid-template-columns:repeat(auto-fill,minmax(84px,1fr)); }
   .desen { border:2px solid #e6ddd3; border-radius:8px; padding:3px; text-align:center; cursor:pointer; background:#fff; font-size:11px; font-weight:normal !important; }
   .desen img { width:100%; aspect-ratio:1; object-fit:cover; display:block; border-radius:6px; }
@@ -286,8 +286,15 @@
   @media (max-width: 760px) {
     .studyo { grid-template-columns:1fr; }
     .studyo-onizleme { top:var(--ust, 60px); z-index:5; padding:8px; }
-    #onizleme { max-height:28vh; }
+    /* telefonda üstte sabit duran resim küçük: altındaki renk / desen kutuları kapanmasın, dokununca seçilsin */
+    .studyo-onizleme { display:grid; grid-template-columns:auto 1fr; align-items:center; column-gap:10px; padding:6px 8px; }
+    #onizleme { max-height:19vh; max-width:42vw; margin:0; grid-row:span 3; }
+    .studyo-onizleme .buyut-not { display:none; }
+    .studyo-onizleme .onizleme-dugmeler { margin:0 !important; text-align:left !important; }
+    .studyo-onizleme .rozet { margin:4px 0 0; font-size:13px; }
+    .studyo-onizleme .aynen-not, .studyo-onizleme .uyari-listesi { grid-column:1 / -1; }
     #ozet { display:none; }
+    .halka, .adim, label.mal { scroll-margin-top:calc(var(--ust, 60px) + 24vh); }
     .adimlar button { padding:6px 8px; font-size:13px; }
   }
 </style>
@@ -503,7 +510,7 @@
         const taban = "{% url 'model_olcu_3b' 'KOD' 'TUR' %}".replace("KOD", encodeURIComponent(kod));
         yuzey = taban.replace("TUR", "yuzey") + olcu; kabartma = taban.replace("TUR", "kabartma") + olcu;
       } else {
-        const q = "s=8&" + sorgu();
+        const q = "s=9&" + sorgu();
         yuzey = "{% url 'parcali_3b' 'yuzey' %}?" + q; kabartma = "{% url 'parcali_3b' 'kabartma' %}?" + q;
       }
       d.disabled = true;
@@ -525,7 +532,7 @@
     } else if (fotoKalsin && katalogResmi()) {
       bekleyenAdres = null; hedefAdres = null; delete resim.dataset.on; resim.src = katalogResmi();  // "bu modelden başla": bayi bir şey değiştirene kadar modelin kendi fotoğrafı
     } else {
-      resimYukle(resimAdresi + `?s=8&b=${resimBoyu}&` + q);
+      resimYukle(resimAdresi + `?s=9&b=${resimBoyu}&` + q);
     }
     try {
       const j = await (await fetch(veriAdresi + "?" + q)).json();
@@ -599,7 +606,7 @@
   const buyukResim = document.getElementById("buyuk-resim");
   function ac() {
     buyukResim.src = (!secimKutusu.hidden && secilen) ? secilen.dataset.resim
-      : form.querySelector('[name="aynen"]').value ? katalogResmi() : resimAdresi + "?s=8&b=1200&" + sorgu();
+      : form.querySelector('[name="aynen"]').value ? katalogResmi() : resimAdresi + "?s=9&b=1200&" + sorgu();
     buyukIc.classList.remove("yakin");
     buyuk.hidden = false; document.body.style.overflow = "hidden";
     history.pushState({ buyuk: 1 }, "");
@@ -687,11 +694,26 @@
     liste.forEach((f) => {
       const d = document.createElement("button");
       d.type = "button"; d.className = "hazir";
-      d.innerHTML = `<img src="${resimAdresi}?s=8&b=240&${new URLSearchParams(f.v)}" alt="" loading="lazy"><span>${kac(f.baslik)}</span>`;
+      d.innerHTML = `<img src="${resimAdresi}?s=9&b=240&${new URLSearchParams(f.v)}" alt="" loading="lazy"><span>${kac(f.baslik)}</span>`;
       d.addEventListener("click", () => { fotoKalsin = false; uygula(f.v, ""); secimiIsaretle(d); });
       kap.appendChild(d);
     });
   });
+  // desen kutuları: seçili bordür malzemesinden kesilmiş hâli, halının zemini üstünde (siyah-bej resim değil)
+  function desenKutulari() {
+    const z = (form.querySelector('[name="zemin"]:checked') || form.querySelector('[name="zemin"]') || {}).value || "";
+    const k = (form.querySelector('[name="kenar_renk"]:checked') || {}).value || "altin";
+    document.querySelectorAll(".halka[data-halka]").forEach((h) => {
+      const sec = form.querySelector(`[name="h${h.dataset.halka}_malzeme"]:checked`);
+      if (!sec) return;
+      h.querySelectorAll(".desen-izgara img").forEach((im) => {
+        const yeni = im.src.split("?")[0] + `?m=${encodeURIComponent(sec.value)}&z=${encodeURIComponent(z)}&k=${encodeURIComponent(k)}`;
+        if (im.src !== yeni) im.src = yeni;
+      });
+    });
+  }
+  form.addEventListener("change", (e) => { if (/^(h\d_malzeme|zemin|kenar_renk)$/.test(e.target.name || "")) desenKutulari(); });
+  desenKutulari();
   // ilk çizim gelene kadar seçilen modelin kendi fotoğrafı (load olayı karışmasın diye arka plan olarak)
   if (katalogResmi() && !form.querySelector('[name="aynen"]').value) {
     resim.style.background = `#fff url("${katalogResmi()}") center / contain no-repeat`;

@@ -4085,6 +4085,14 @@ class UcuncuGuncellemeTesti(TasarimStudyosuTesti):
                                                                       set(hali_gorsel.desen_bilgisi())), r))
         self.assertNotIn(("h", 2), foto_temel.degisenler(parcali.temizle({**r, "h1_gen": r["h1_gen"] + 4},
                                                                          set(hali_gorsel.desen_bilgisi())), r))
+        # desen kutusu seçili bordür malzemesi + zemin + biye ile çizilir; bilinmeyen malzemede eski sabit resim
+        self.client.force_login(self.bayi_hesap)
+        adres = reverse("tasarim_desen_onizleme", args=["FD03"])
+        y = self.client.get(adres + "?m=bienca_bn01&z=pelus_siyah&k=gumus")
+        self.assertEqual(y.status_code, 200)
+        self.assertEqual(y["Content-Type"], "image/jpeg")
+        self.assertEqual(self.client.get(adres + "?m=yok&z=pelus_siyah").status_code, 200)
+        self.assertEqual(self.client.get(reverse("parcali_malzeme", args=["kahve_keten"])).status_code, 200)
         v = parcali.temizle({**parcali.hazir_degerler("IPS-457"), "katalog": "IPS-457"}, set(hali_gorsel.desen_bilgisi()))
         self.assertTrue(any(u["teknik"] and "FD03" in u["metin"] and "lazer dosyası atölyede" in u["metin"]
                             for u in parcali.halkali_uyari_listesi(v)))

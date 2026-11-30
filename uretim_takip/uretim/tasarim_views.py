@@ -66,7 +66,7 @@ def _tasarim_erisim(request, pk):
 
 
 ONIZLEME_SINIR = 1500  # diskte en çok bu kadar hazır önizleme tutulur (Fikir ver resimleri önceden hazırlanır)
-ONIZLEME_SURUM = 8  # çizim değişince artır: eski hazır resimler kullanılmaz
+ONIZLEME_SURUM = 9  # çizim değişince artır: eski hazır resimler kullanılmaz
 
 
 def _hazir_onizleme(veri, boyut, ciz):
@@ -270,6 +270,18 @@ def desen_onizleme(request, kod):
     yol = hali_gorsel.VARLIK / "desen_onizleme" / f"{kod}.jpg"
     if not re.fullmatch(r"[A-Z0-9-]{1,20}", kod) or not yol.exists():
         raise Http404
+    from . import parcali, parcali_gorsel
+    # seçili bordür malzemesi (m), zemin (z) ve biye (k) ile halı köşesinde (2026-11-30, kullanıcı: desenler siyah
+    # üstüne oturmuş gibi görünüyordu)
+    m, z, k = request.GET.get("m", ""), request.GET.get("z", ""), request.GET.get("k", "altin")
+    if k not in parcali.KENAR_AD:
+        k = "altin"
+    if m in parcali.MALZEME_AD and z in parcali.MALZEME_AD:
+        veri = _hazir_onizleme({"desen_ornek": kod, "m": m, "z": z, "k": k}, 240,
+                               lambda: parcali_gorsel.desen_ornegi(kod, m, z, k))
+        yanit = HttpResponse(veri, content_type="image/jpeg")
+        yanit["Cache-Control"] = "private, max-age=604800"
+        return yanit
     yanit = FileResponse(open(yol, "rb"), content_type="image/jpeg")
     yanit["Cache-Control"] = "private, max-age=604800"
     return yanit

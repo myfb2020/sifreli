@@ -538,7 +538,11 @@ def ciz(v, uzun_kenar=900, arka=(252, 251, 249), kose_cm=3):
     gorunur = ImageChops.subtract(dis, delikler)
     # lazer deliklerinden halının altı (koyu zemin) görünür; halının kalınlığı deliğin içine (sağ alta) gölge düşürür
     if delikler.getbbox():
-        if acik:
+        if acik and DELIK_GORUNUSU == "golge":
+            # delikten görünen: malzemenin kendi koyu gölgesi (katalog fotoğraflarındaki gibi; simsiyah değil)
+            golge_ton = resim.filter(ImageFilter.GaussianBlur(max(2, px * 1.5))).point(lambda q: int(q * 0.56))
+            tuval.paste(golge_ton, (pay, pay), dis)
+        elif acik:
             tuval.paste((58, 52, 47), (pay, pay), dis)
         d = max(2, int(px * 0.5))
         derin = Image.new("L", tuval.size, 0)
@@ -547,6 +551,9 @@ def ciz(v, uzun_kenar=900, arka=(252, 251, 249), kose_cm=3):
         tuval = Image.composite(Image.new("RGB", tuval.size, (0, 0, 0)), tuval, derin)
     tuval.paste(resim, (pay, pay), gorunur)
     return tuval
+
+
+DELIK_GORUNUSU = "golge"  # "koyu": eski düz koyu kahve-gri
 
 
 def _biye_profili(dis, b, W, H, metal):
@@ -657,10 +664,28 @@ def parca_plani(v, uzun_kenar=700):
 
 
 @lru_cache(maxsize=32)
-def ornek(ad, boy=120):
-    """Malzeme seçim düğmesi için küçük örnek."""
+def ornek(ad, boy=240):
+    """Malzeme seçim kutusu: kartela numunesi gibi; her malzeme kendi dokusunun okunacağı ölçekte (Rono dokuması
+    yakından ~12 cm, Bienca varağı ~30 cm, peluş tüyü ~20 cm), hafif kumaş ışığı ve kenar gölgesiyle."""
+    if ad.endswith("_keten"):
+        px = boy / 12
+    elif ad.startswith("bienca"):
+        px = boy / 30
+    elif ad in ("altin", "gumus"):
+        px = boy / 15
+    else:
+        px = boy / 20
+    if ad in ("altin", "gumus"):
+        resim = hg.malzeme(ad, (boy, boy), px)
+    else:
+        resim = malzeme_dokusu(ad, (boy, boy), px)
+    # numune ışığı: sol üstten yumuşak ışık, kenarlara doğru hafif gölge (düz renk kutusu gibi görünmesin)
+    isik = Image.radial_gradient("L").resize((boy, boy)).point(lambda q: 255 - q // 5)
+    egim = Image.linear_gradient("L").rotate(45, expand=False).resize((boy, boy)).point(lambda q: 235 + q // 12)
+    resim = ImageChops.multiply(resim, Image.merge("RGB", (isik,) * 3))
+    resim = ImageChops.multiply(resim, Image.merge("RGB", (egim,) * 3)).point(lambda q: min(255, int(q * 1.08)))
     t = io.BytesIO()
-    malzeme_dokusu(ad, (boy, boy), 3).save(t, "JPEG", quality=85)
+    resim.save(t, "JPEG", quality=88)
     return t.getvalue()
 
 
@@ -674,4 +699,21 @@ def jpeg(v, uzun_kenar=900):
 def plan_png(v, uzun_kenar=700):
     t = io.BytesIO()
     parca_plani(v, uzun_kenar).save(t, "PNG")
+    return t.getvalue()
+
+
+def desen_ornegi(kod, malzeme, zemin, kenar_renk="altin", boy=240):
+    """Desen seçim kutusu: seçili bordür malzemesinden kesilmiş desen, halının köşesinde (zemin + biye ile)."""
+    from . import parcali as pc
+    b = hg.desen_bilgisi().get(kod, {})
+    gen = max(8.0, min(24.0, float(b.get("en_cm") or 14)))
+    v = pc.temizle({"duzen": "halkali", "sekil": "dikdortgen", "en": 160, "boy": 230, "halka_sayisi": 1,
+                    "h1_tur": "desenli", "h1_gen": gen, "h1_malzeme": malzeme, "h1_desen": kod, "zemin": zemin,
+                    "orta": "duz", "madalyon": "yok", "kenar": "biye", "kenar_renk": kenar_renk, "desen_alti": "yok"}, {kod})
+    px = boy / (gen * 2.6)
+    tam = ciz(v, int(230 * px))
+    pay = int(int(230 * px) * 0.05)
+    kesit = tam.crop((pay - int(px * 2), pay - int(px * 2), pay - int(px * 2) + boy, pay - int(px * 2) + boy))
+    t = io.BytesIO()
+    kesit.convert("RGB").save(t, "JPEG", quality=86)
     return t.getvalue()
