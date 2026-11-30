@@ -16,7 +16,8 @@
   {# desen altı ekranda seçilmez; modelin kendi değeri korunur (yoksa sunucu varsayılanı koyar ve desenli bordür değişmiş sayılır) #}
   <input type="hidden" name="desen_alti" value="{{ v.desen_alti }}">
   <div class="studyo-onizleme kart">
-    <img id="onizleme" alt="Halı önizlemesi" src="{% url 'parcali_onizleme_resmi' %}?b=700">
+    {# açılışta varsayılan şablon çizilmez (2026-11-30, kullanıcı: önce şablon geliyordu): resim betikten yüklenir, o sırada modelin katalog fotoğrafı arka planda görünür #}
+    <img id="onizleme" alt="Halı önizlemesi" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7">
     <div id="aynen-not" class="aynen-not" hidden>📷 Katalog modeli <b id="aynen-kod"></b> olduğu gibi sipariş edilecek. <button type="button" class="btn kucuk ikincil" id="aynen-birak">Değiştirmek istiyorum</button></div>
     <div class="soluk" style="font-size:12px;text-align:center">🔍 Büyük görmek için resme dokunun</div>
     <div style="text-align:center;margin:6px 0"><button type="button" id="ucb-ac" class="btn kucuk altin" hidden>🧊 3B görünüm</button></div>
@@ -471,6 +472,7 @@
     kucuk.src = adres.replace(/([?&])b=\d+/, `$1b=${onResimBoyu}`);
   }
   const resimBitti = () => {
+    if (resim.src.startsWith("data:")) return;  // açılıştaki boş yer tutucu: yükleme sırasını bozmasın
     if (resim.dataset.on) {  // ön resim göründü: şimdi keskini
       delete resim.dataset.on;
       if (yukleniyor && hedefAdres) { resim.src = hedefAdres; return; }
@@ -690,6 +692,14 @@
       kap.appendChild(d);
     });
   });
+  // ilk çizim gelene kadar seçilen modelin kendi fotoğrafı (load olayı karışmasın diye arka plan olarak)
+  if (katalogResmi() && !form.querySelector('[name="aynen"]').value) {
+    resim.style.background = `#fff url("${katalogResmi()}") center / contain no-repeat`;
+    resim.addEventListener("load", function ilk() {
+      if (resim.src.startsWith("data:")) return;
+      resim.style.background = ""; resim.removeEventListener("load", ilk);
+    });
+  }
   goster(); guncelle();
 })();
 </script>

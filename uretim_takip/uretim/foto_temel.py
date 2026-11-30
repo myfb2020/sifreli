@@ -67,8 +67,8 @@ def _madalyonlu(v):
 
 def degisenler(v, b):
     """Bayinin değiştirdiği (çizimden gelecek) parça grupları: ('h', i) bordür, ('a', i) ara bant, 'zemin',
-    'madalyon', 'mcerceve', 'serit', 'panel', 'kenar'. Genişliği değişen düz bordür / ara bant fotoğraftan
-    esnetilir; desenli / nakışlı bordürün genişliği değişince deseni bozulmasın diye çizilir."""
+    'madalyon', 'mcerceve', 'serit', 'panel', 'kenar'. Genişliği değişen ara bant fotoğraftan
+    esnetilir; bordürün genişliği değişince (desenli, nakışlı ya da düz) baştan çizilir."""
     d = set()
     fark = lambda *a: any(v.get(x) != b.get(x) for x in a)  # noqa: E731
     eski = dict(_ogeler(b))
@@ -80,8 +80,10 @@ def degisenler(v, b):
             continue
         on = f"h{no}_"
         tur = v.get(on + "tur")
+        # eni değişen bordür de baştan çizilir (2026-11-30, kullanıcı: IPS-476'da bordür enini büyütünce fotoğraftaki
+        # bordür esnetiliyordu: desen şişiyor, kenar çizgileri yayılıyor, düz bantta doku bulanıklaşıyordu)
         if fark(on + "tur", on + "malzeme") or (tur == "desenli" and fark(on + "desen", "desen_alti")) or (
-                tur == "nakisli" and fark(on + "nakis", "iplik")) or (tur == "nakisli" and gen != eski[no]):
+                tur == "nakisli" and fark(on + "nakis", "iplik")) or abs(gen - eski[no]) > 0.01:
             d.add(("h", no))
     if fark("zemin"):
         d |= {"zemin"} | {("a", i) for i in range(1, pc.EN_COK_HALKA)}

@@ -4077,6 +4077,14 @@ class UcuncuGuncellemeTesti(TasarimStudyosuTesti):
         v = parcali.temizle({**b, "h1_malzeme": "bienca_bn01"}, set(hali_gorsel.desen_bilgisi()))
         self.assertEqual(foto_temel.renklenecekler(v, b), {})
         self.assertIn(("h", 1), foto_temel.degisenler(v, b))
+        # eni değişen bordür de fotoğraftan esnetilmez, çizilir (düz ya da desenli)
+        genis = parcali.temizle({**b, "h1_gen": b["h1_gen"] + 6}, set(hali_gorsel.desen_bilgisi()))
+        self.assertIn(("h", 1), foto_temel.degisenler(genis, b))
+        r = parcali.temizle({**parcali.hazir_degerler("RNO-010"), "katalog": "RNO-010"}, set(hali_gorsel.desen_bilgisi()))
+        self.assertIn(("h", 1), foto_temel.degisenler(parcali.temizle({**r, "h1_gen": r["h1_gen"] + 4},
+                                                                      set(hali_gorsel.desen_bilgisi())), r))
+        self.assertNotIn(("h", 2), foto_temel.degisenler(parcali.temizle({**r, "h1_gen": r["h1_gen"] + 4},
+                                                                         set(hali_gorsel.desen_bilgisi())), r))
         v = parcali.temizle({**parcali.hazir_degerler("IPS-457"), "katalog": "IPS-457"}, set(hali_gorsel.desen_bilgisi()))
         self.assertTrue(any(u["teknik"] and "FD03" in u["metin"] and "lazer dosyası atölyede" in u["metin"]
                             for u in parcali.halkali_uyari_listesi(v)))
