@@ -1401,7 +1401,7 @@ class KatalogTesti(TemelVeri):
         from .models import KatalogModeli, LazerDeseni
 
         self.assertEqual(KatalogModeli.objects.count(), 202)  # 192 katalog + 10 fotoğraflı model
-        self.assertEqual(LazerDeseni.objects.count(), 30)  # DB001–015 + LZ01–15
+        self.assertEqual(LazerDeseni.objects.count(), 34)  # DB001–015 + LZ01–15 + FD01–04
         model = KatalogModeli.objects.get(kod="LTS-003")
         # Resimler yalnızca giriş yapanlara
         self.assertEqual(self.client.get(model.resim.url).status_code, 302)
@@ -1554,7 +1554,7 @@ class HaliGorselTesti(TestCase):
         from . import hali_gorsel
 
         desenler = set(hali_gorsel.desen_bilgisi())
-        self.assertEqual(len(desenler), 30)  # DB001–015 + atölye DXF LZ01–15
+        self.assertEqual(len(desenler), 34)  # DB001–015 + atölye DXF LZ01–15 + fotoğraftan FD01–04
         for kod, _, _ in tasarim_cizim.HAZIRLAR:
             resim = hali_gorsel.ciz(tasarim_cizim.temizle(tasarim_cizim.hazir_degerler(kod), desenler), 300)
             self.assertGreater(resim.width, 100)
@@ -4061,6 +4061,25 @@ class UcuncuGuncellemeTesti(TasarimStudyosuTesti):
             self.assertEqual(yanit.status_code, 200)
             self.assertContains(yanit, "peluşa lazer ve nakış yapılamaz")
             self.assertContains(self.client.get(reverse("parcali_studyo") + "?hazir=IPS-442"), "pelusYasakliAlanlar")
+
+    def test_bordur_boyanmaz_fotograf_desenleri(self):
+        """2026-11-30: desenli bordürün malzemesi değişince fotoğraftaki bordür boyanmaz, baştan çizilir (boyama kesik
+        kenarında eski rengi bırakıyordu); vitrin modellerinin deseni fotoğraftan çizilen FD01–04, kesim notu teknik."""
+        from . import foto_temel, hali_gorsel, parcali
+
+        self.assertEqual(parcali.hazir_degerler("BNA-019")["h2_desen"], "FD01")
+        self.assertEqual(parcali.hazir_degerler("IPS-442")["h1_desen"], "FD02")
+        self.assertEqual(parcali.hazir_degerler("IPS-457")["h1_desen"], "FD03")
+        self.assertEqual(parcali.hazir_degerler("IPS-476")["h1_desen"], "FD04")
+        for kod in ("FD01", "FD02", "FD03", "FD04"):
+            self.assertIs(hali_gorsel.desen_bilgisi()[kod]["lazer_dosyasi"], False)
+        b = parcali.temizle({**parcali.hazir_degerler("BNA-018"), "katalog": "BNA-018"}, set(hali_gorsel.desen_bilgisi()))
+        v = parcali.temizle({**b, "h1_malzeme": "bienca_bn01"}, set(hali_gorsel.desen_bilgisi()))
+        self.assertEqual(foto_temel.renklenecekler(v, b), {})
+        self.assertIn(("h", 1), foto_temel.degisenler(v, b))
+        v = parcali.temizle({**parcali.hazir_degerler("IPS-457"), "katalog": "IPS-457"}, set(hali_gorsel.desen_bilgisi()))
+        self.assertTrue(any(u["teknik"] and "FD03" in u["metin"] and "lazer dosyası atölyede" in u["metin"]
+                            for u in parcali.halkali_uyari_listesi(v)))
 
 
 class YavasIstekTesti(TestCase):

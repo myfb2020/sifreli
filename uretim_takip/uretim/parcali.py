@@ -456,7 +456,7 @@ FOTO_RENK = {
     "BNA-016": _yapi("bienca_bn04", "altin", ("desenli", 22, "bienca_bn04", "LZ01"), sekil="oval"),
     "BNA-017": _yapi("gumus", "gumus", orta="serit", serit_tur="desenli", serit_yon="enine", serit_adet=2, serit=40,
                      serit_malzeme="gumus", serit_desen="LZ06", aralik=100),
-    "BNA-019": _yapi("bienca_bn01", "altin", ("duz", 4, "altin", ""), ("desenli", 22, "altin", "LZ06")),
+    "BNA-019": _yapi("bienca_bn01", "altin", ("duz", 4, "altin", ""), ("desenli", 22, "altin", "FD01")),
     "BNA-021": _yapi("pelus_lacivert", "altin", orta="serit", serit_tur="desenli", serit_yon="boyuna", serit_adet=2,
                      serit=16, serit_malzeme="altin", serit_desen="LZ08", aralik=90),
     "BNA-025": _yapi("pelus_siyah", "altin", ("duz", 16, "pelus_siyah", ""), ("desenli", 6, "altin", "LZ04"),
@@ -511,14 +511,14 @@ _KR, _BY, _SY, _GR, _TB, _PM = "pelus_krem", "pelus_beyaz", "pelus_siyah", "pelu
 FOTO_RENK.update({
     "IPS-435": _I(_KR, A, ("desenli", 12, A, G), mad=A, cap=38),
     "IPS-440": _I(_GR, A, ("duz", 15, _KR, ""), ("desenli", 13, A, G), mad=_KR, cap=32, cerceve=A),
-    "IPS-442": _I(_SY, A, ("desenli", 11, A, "LZ07"), ("duz", 4, _BY, ""), a1_gen=20),
+    "IPS-442": _I(_SY, A, ("desenli", 11, A, "FD02"), ("duz", 4, _BY, ""), a1_gen=20),
     "IPS-448": _I(_KR, A, ("duz", 13, _KR, ""), ("desenli", 12, A, G), ("duz", 3, _BY, ""), a2_gen=20, mad=A, cap=26),
     "IPS-449": _I(_KR, A, ("duz", 14, _KR, ""), ("desenli", 12, A, G), ("duz", 3, _BY, ""), a2_gen=20, mad=A, cap=27),
     "IPS-451": _I(_GR, A, ("desenli", 14, A, G), ("duz", 3.5, _BY, ""), mad=_KR, cap=44, cerceve=A),
     "IPS-452": _I(_KR, GU, ("desenli", 10, GU, G), mad=GU, cap=34),
     "IPS-453": _I(_GR, GU, ("desenli", 10, GU, G), ("duz", 3, GU, ""), a1_gen=15),
     "IPS-455": _I(_SY, A, ("desenli", 9, A, G), ("duz", 3, _KR, ""), a1_gen=15),
-    "IPS-457": _I(_SY, A, ("desenli", 17, A, G), ("duz", 5, _BY, ""), a1_gen=20, mad=_BY, cap=26, cerceve=A),
+    "IPS-457": _I(_SY, A, ("desenli", 17, A, "FD03"), ("duz", 5, _BY, ""), a1_gen=20, mad=_BY, cap=26, cerceve=A),
     "IPS-458": _I(_SY, A, ("desenli", 17, A, G), ("duz", 5, _BY, ""), a1_gen=20, mad=_BY, cap=34, cerceve=A),
     "IPS-459": _I(_KR, A, ("duz", 11, _BY, ""), ("desenli", 8, A, G), ("duz", 3, A, ""), a2_gen=15),
     "IPS-460": _I(_SY, GU, ("duz", 8, _GR, ""), ("desenli", 12, A, G), mad=_KR, cap=30, cerceve=A),
@@ -536,7 +536,7 @@ FOTO_RENK.update({
     "IPS-481": _I(_KR, A, ("duz", 4, _SY, ""), ("desenli", 15, A, G), ("duz", 14, _SY, ""), ("duz", 3.5, _BY, ""),
                   mad=GU, cap=33),
     # 2026-11-16: mermer / benekli zemin fotoğraftan geldiği için bayiye açıldı (BNA-004 de)
-    "IPS-476": _I(_SY, GU, ("desenli", 8, GU, G), ("desenli", 8, GU, G), a1_gen=15, mad=_BY, cap=33),
+    "IPS-476": _I(_SY, GU, ("desenli", 8, GU, "FD04"), ("desenli", 8, GU, "FD04"), a1_gen=15, mad=_BY, cap=33),
     "IPS-478": _I(_SY, GU, ("desenli", 15, GU, G), mad=_BY, cap=30),
     "IPS-482": _I(_KR, A, ("duz", 16, _PM, ""), ("desenli", 12, A, G), ("duz", 3, A, ""), sekil="oval"),
     "IPS-484": _I(_SY, GU, ("desenli", 13, GU, G), sekil="oval", en=200, boy=200, mad=_BY, cap=44, cerceve=GU),
@@ -1496,6 +1496,13 @@ def halkali_uyari_listesi(v):
     kucuk = [p for p in ps if min(p["en"], p["boy"]) < 4]
     if kucuk:
         ekle(f"{len(kucuk)} parça 4 cm'den dar; dikişi zor olabilir.", 2, teknik=True)
+    # katalog fotoğrafından çizilen desenlerin kesim dosyası programda yok (2026-11-30): atölye kendi dosyasını kullanır
+    from .hali_gorsel import desen_bilgisi
+    for kod in dict.fromkeys(h["desen"] for h in halkalar(v) if h["desen"]):
+        b = desen_bilgisi().get(kod, {})
+        if b.get("lazer_dosyasi") is False:
+            ekle(f"{kod} ({b.get('ad', '')}) deseni katalog fotoğrafından çizildi; lazer dosyası atölyede.", 2,
+                 teknik=True)
     return u
 
 

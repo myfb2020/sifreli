@@ -235,5 +235,49 @@
   "bant": 934,
   "periyot": 1150,
   "kaynak": "THERE_DESEN.dxf"
+ },
+ "FD01": {
+  "tur": "lz",
+  "ad": "Yıldız kafes",
+  "en_cm": 22.0,
+  "boy_cm": 11.0,
+  "alan": false,
+  "bant": 880,
+  "periyot": 440,
+  "kaynak": "foto:BNA-019",
+  "lazer_dosyasi": false
+ },
+ "FD02": {
+  "tur": "lz",
+  "ad": "Baklava kafes",
+  "en_cm": 11.0,
+  "boy_cm": 4.2,
+  "alan": false,
+  "bant": 440,
+  "periyot": 168,
+  "kaynak": "foto:IPS-442",
+  "lazer_dosyasi": false
+ },
+ "FD03": {
+  "tur": "lz",
+  "ad": "Klasik Grek",
+  "en_cm": 17.0,
+  "boy_cm": 9.3,
+  "alan": false,
+  "bant": 680,
+  "periyot": 371,
+  "kaynak": "foto:IPS-457",
+  "lazer_dosyasi": false
+ },
+ "FD04": {
+  "tur": "lz",
+  "ad": "Klasik Grek ince",
+  "en_cm": 8.0,
+  "boy_cm": 4.0,
+  "alan": false,
+  "bant": 320,
+  "periyot": 160,
+  "kaynak": "foto:IPS-476",
+  "lazer_dosyasi": false
  }
 }

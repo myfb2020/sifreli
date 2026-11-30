@@ -107,17 +107,11 @@ def degisenler(v, b):
 
 
 def renklenecekler(v, b):
-    """Yalnız malzemesi (rengi) değişen desenli bordürler: deseni fotoğraftan kalır, malzemesi yeniden renklenir
-    (2026-11-16, bayi denemesi: rengi değişen desenli bordür bizim desenimizle çiziliyor, şablon gibi görünüyordu)."""
-    eski = dict(_ogeler(b))
+    """Fotoğraftan alınıp yalnız rengi değiştirilecek parça: madalyon (yalnız malzemesi değiştiyse)."""
+    # Bordürler artık boyanmaz (2026-11-30, kullanıcı: BNA-018'de bordür malzemesi değişince görüntü çok kötü,
+    # lazer deseni seçince düzeliyor): fotoğraftaki eski bordürün üstüne boyama kesik / malzeme ayrımını
+    # yapamıyordu, eski renk kesik kenarlarında kalıyordu. Malzemesi değişen bordür degisenler()'de baştan çizilir.
     sonuc = {}
-    for no, _ in _ogeler(v):
-        if isinstance(no, str) or no not in eski:
-            continue
-        on = f"h{no}_"
-        if (v.get(on + "tur") == b.get(on + "tur") == "desenli" and v.get(on + "desen") == b.get(on + "desen")
-                and v.get("desen_alti") == b.get("desen_alti") and v.get(on + "malzeme") != b.get(on + "malzeme")):
-            sonuc[("h", no)] = (b[on + "malzeme"], v[on + "malzeme"])
     # madalyonun yalnız malzemesi değiştiyse fotoğraftaki madalyon (rozet, motif…) yeniden renklenir; eskiden düz
     # renkli daire çiziliyordu, delik gibi görünüyordu (2026-11-18)
     if (_madalyonlu(v) and _madalyonlu(b) and v.get("madalyon") == b.get("madalyon")
