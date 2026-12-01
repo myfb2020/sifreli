@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block baslik %}Hesabım{% endblock %}
+{% block icerik %}
+<div style="max-width:640px;margin:0 auto">
+  <h1>Hesabım</h1>
+  <div class="kart">
+    <p><b>Kullanıcı adı:</b> {{ user.username }}{% if bayi_hesabi %}<br><b>Firma:</b> {{ bayi_hesabi }}{% endif %}</p>
+    <p class="soluk" style="margin:0">Kişisel verileriniz: <a href="{% url 'gizlilik' %}">Gizlilik ve KVKK</a></p>
+  </div>
+
+  {% if bayi_hesabi %}
+  <div class="kart">
+    <h2 style="margin-top:0">İleti tercihi</h2>
+    <form method="post">
+      {% csrf_token %}
+      <label style="display:flex;gap:8px;align-items:flex-start">
+        <input type="checkbox" name="onay" {% if onay %}checked{% endif %} style="width:auto;margin-top:4px">
+        <span>Bienna Fur'un yeni modeller, kampanyalar ve duyurular hakkında bana uygulama bildirimi, SMS, WhatsApp ya da
+        e-posta göndermesine izin veriyorum. <span class="soluk">(İsteğe bağlı. Sipariş durumu bildirimleri bundan bağımsızdır.)</span></span>
+      </label>
+      <p style="margin-bottom:0"><button class="btn" type="submit">Kaydet</button></p>
+    </form>
+  </div>
+
+  <div class="kart">
+    <h2 style="margin-top:0">Hesabımı sil</h2>
+    <p>Kullanıcı adınız, şifreniz, bildirim adresiniz ve ileti onayınız silinir; bir daha giriş yapamazsınız.
+    Firmanızın siparişleri yasal süre boyunca (10 yıl) saklanır. <a href="{% url 'hesap_silme_bilgi' %}">Ayrıntı</a></p>
+    <form method="post" action="{% url 'hesabimi_sil' %}" class="dikey"
+          onsubmit="return confirm('Hesabınız silinecek ve bu geri alınamaz. Emin misiniz?')">
+      {% csrf_token %}
+      <p><label for="id_sifre">{{ silme_formu.sifre.label }}</label>{{ silme_formu.sifre }}</p>
+      <label style="display:flex;gap:8px;align-items:flex-start;font-weight:normal">
+        <input type="checkbox" name="eminim" required style="width:auto;margin-top:4px"> <span>{{ silme_formu.eminim.label }}</span></label>
+      <p style="margin-bottom:0"><button class="btn" type="submit" style="background:#a3302a;border-color:#a3302a">Hesabımı sil</button></p>
+    </form>
+  </div>
+  {% else %}
+  <div class="kart soluk">Çalışan hesapları yönetici tarafından açılır ve kapatılır.</div>
+  {% endif %}
+</div>
+{% endblock %}

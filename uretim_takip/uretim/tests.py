@@ -4279,3 +4279,113 @@ class HizliBitirmeTesti(TemelVeri):
         gecenler = self.client.get(reverse("lot_listesi") + "?kapsam=gecenler&durum=hepsi").content.decode()
         self.assertIn(eski.lot_no, gecenler)
         self.assertNotIn(bekleyen.lot_no, gecenler)
+
+
+class KvkkTesti(TemelVeri):
+    """2026-12: gizlilik sayfası, Hesabım, hesap silme, iletişim onayı, saklama süresi dolan verilerin silinmesi."""
+
+    def setUp(self):
+        from django.contrib.auth.models import User
+
+        from .models import HesapAyari
+
+        self.musteri = Musteri.objects.create(ad="Bayi KVKK", telefon="05001112233")
+        self.bayi = User.objects.create_user("bayikvkk", password="Deneme.1234")
+        HesapAyari.objects.create(kullanici=self.bayi, musteri=self.musteri)
+
+    def test_gizlilik_ve_hesap_silme_sayfalari_girissiz(self):
+        yanit = self.client.get(reverse("gizlilik"))
+        self.assertEqual(yanit.status_code, 200)
+        self.assertContains(yanit, "taşınmaktadır")
+        self.assertContains(yanit, "1700622295")
+        with override_settings(BARINDIRMA_TURKIYE=True):
+            self.assertContains(self.client.get(reverse("gizlilik")), "Kişisel veriler yurt dışına aktarılmaz")
+        self.assertEqual(self.client.get(reverse("hesap_silme_bilgi")).status_code, 200)
+        # bayi de açabilir (bayi sınırı)
+        self.client.login(username="bayikvkk", password="Deneme.1234")
+        self.assertEqual(self.client.get(reverse("gizlilik")).status_code, 200)
+        self.assertContains(self.client.get(reverse("hesabim")), "Hesabımı sil")
+
+    def test_iletisim_onayi_ve_hesap_silme(self):
+        from .models import BildirimAboneligi, IletisimOnayi
+
+        self.client.login(username="bayikvkk", password="Deneme.1234")
+        self.client.post(reverse("hesabim"), {"onay": "on"})
+        self.assertTrue(IletisimOnayi.son(self.bayi))
+        self.client.post(reverse("hesabim"), {})
+        self.assertFalse(IletisimOnayi.son(self.bayi))
+        self.assertEqual(IletisimOnayi.objects.filter(kullanici=self.bayi).count(), 2)
+        self.client.post(reverse("hesabim"), {"onay": "on"})
+        BildirimAboneligi.objects.create(kullanici=self.bayi, endpoint="https://ornek/1", p256dh="a", auth="b")
+        # yanlış şifre: silinmez
+        self.client.post(reverse("hesabimi_sil"), {"sifre": "yanlis", "eminim": "on"})
+        self.bayi.refresh_from_db()
+        self.assertTrue(self.bayi.is_active)
+        yanit = self.client.post(reverse("hesabimi_sil"), {"sifre": "Deneme.1234", "eminim": "on"})
+        self.assertContains(yanit, "Hesabınız silindi")
+        self.bayi.refresh_from_db()
+        self.assertFalse(self.bayi.is_active)
+        self.assertTrue(self.bayi.username.startswith("silinen-"))
+        self.assertFalse(self.bayi.has_usable_password())
+        self.assertFalse(BildirimAboneligi.objects.filter(kullanici=self.bayi).exists())
+        self.assertFalse(IletisimOnayi.son(self.bayi))
+        self.musteri.refresh_from_db()
+        self.assertEqual(self.musteri.telefon, "")
+        self.assertIn("kendi isteğiyle silindi", self.musteri.notlar)
+        self.assertFalse(self.client.login(username="bayikvkk", password="Deneme.1234"))
+
+    def test_calisan_hesabi_kendini_silemez(self):
+        from django.contrib.auth.models import User
+
+        User.objects.create_user("ofiskvkk", password="Deneme.1234", is_staff=True)
+        self.client.login(username="ofiskvkk", password="Deneme.1234")
+        self.client.post(reverse("hesabimi_sil"), {"sifre": "Deneme.1234", "eminim": "on"})
+        self.assertTrue(User.objects.get(username="ofiskvkk").is_active)
+
+    def test_saklama_suresi_dolanlar_silinir(self):
+        from django.core.files.base import ContentFile
+
+        from . import kvkk
+        from .models import IletisimOnayi, OturumKaydi, SiparisFotografi
+
+        bugun = timezone.localdate()
+        eski = Siparis.objects.create(musteri=self.musteri, urun="Eski", durum="sevk", teslim_tarihi=bugun,
+                                      sevk_tarihi=bugun - timedelta(days=800))
+        yeni = Siparis.objects.create(musteri=self.musteri, urun="Yeni", durum="sevk", teslim_tarihi=bugun,
+                                      sevk_tarihi=bugun - timedelta(days=100))
+        f_eski = SiparisFotografi(siparis=eski)
+        f_eski.resim.save("e.jpg", ContentFile(b"x"), save=True)
+        f_yeni = SiparisFotografi(siparis=yeni)
+        f_yeni.resim.save("y.jpg", ContentFile(b"x"), save=True)
+        eski_yol = f_eski.resim.path
+        OturumKaydi.objects.create(kullanici_adi="a", tur="giris", zaman=timezone.now() - timedelta(days=800))
+        OturumKaydi.objects.create(kullanici_adi="b", tur="giris")
+        # ayrılan personel: PIN hemen silinir, 5 yıl sonra ad anonim
+        self.ayse.aktif = False
+        self.ayse.save()
+        self.ayse.refresh_from_db()
+        self.assertTrue(self.ayse.pin.startswith("!"))
+        self.assertEqual(self.ayse.ayrilis, bugun)
+        Personel.objects.filter(pk=self.ayse.pk).update(ayrilis=bugun - timedelta(days=6 * 365))
+        # onay: eski verilip eski geri alınan → silinir; eski ama hâlâ geçerli onay → kalır
+        o1 = IletisimOnayi.objects.create(kullanici=self.bayi, onay=True, zaman=timezone.now() - timedelta(days=1500))
+        o2 = IletisimOnayi.objects.create(kullanici=self.bayi, onay=False, zaman=timezone.now() - timedelta(days=1200))
+        from django.contrib.auth.models import User
+        baska = User.objects.create_user("onayli")
+        o3 = IletisimOnayi.objects.create(kullanici=baska, onay=True, zaman=timezone.now() - timedelta(days=1500))
+
+        sonuc = kvkk.imha()
+        self.assertEqual(sonuc["sipariş fotoğrafı"], 1)
+        self.assertFalse(SiparisFotografi.objects.filter(pk=f_eski.pk).exists())
+        self.assertFalse(Path(eski_yol).exists())
+        self.assertTrue(SiparisFotografi.objects.filter(pk=f_yeni.pk).exists())
+        self.assertEqual(list(OturumKaydi.objects.values_list("kullanici_adi", flat=True)), ["b"])
+        self.ayse.refresh_from_db()
+        self.assertTrue(self.ayse.ad_soyad.startswith("Ayrılan personel"))
+        self.assertFalse(IletisimOnayi.objects.filter(pk__in=[o1.pk, o2.pk]).exists())
+        self.assertTrue(IletisimOnayi.objects.filter(pk=o3.pk).exists())
+        # tekrar çalışınca bir şey değişmez; günlük tetik günde bir kez
+        self.assertEqual(kvkk.imha()["personel anonim"], 0)
+        self.assertIsNotNone(kvkk.gunluk_imha())
+        self.assertIsNone(kvkk.gunluk_imha())
+        f_yeni.resim.delete(save=False)

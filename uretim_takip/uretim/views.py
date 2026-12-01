@@ -42,6 +42,9 @@ def pano(request):
         # Eski sevkiyatların fotoğrafları günde bir kez küçültülür (sunucuda yer açılır).
         from . import fotograf
 
+        from . import kvkk
+
+        kvkk.gunluk_imha()  # saklama süresi dolan veriler (KVKK), günde bir kez
         sonuc = fotograf.gunluk_arsiv_kucult()
         if sonuc and sonuc[0]:
             messages.info(request, f"🗜 Sevk edileli 6 ay olmuş siparişlerin {sonuc[0]} fotoğrafı küçültüldü "

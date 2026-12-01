@@ -1,6 +1,6 @@
 from django.urls import path
 
-from . import aktarim_views, ar_views, bayi_views, parcali_views, saglik, fason_views, katalog_views, tasarim_views, hesaplar, istasyon_views, malzeme_views, pwa, qr, satis_views, siparis_views, stok_views, temizlik, views, yedek
+from . import aktarim_views, ar_views, kvkk, bayi_views, parcali_views, saglik, fason_views, katalog_views, tasarim_views, hesaplar, istasyon_views, malzeme_views, pwa, qr, satis_views, siparis_views, stok_views, temizlik, views, yedek
 
 urlpatterns = [
     path("", views.pano, name="pano"),
@@ -97,6 +97,10 @@ urlpatterns = [
     path("q/<str:lot_no>/", qr.qr_yonlendir, name="qr_yonlendir"),
     path("etiketler/", qr.etiketler, name="etiketler"),
     path("saglik/", saglik.saglik, name="saglik"),
+    path("gizlilik/", kvkk.gizlilik, name="gizlilik"),
+    path("hesap-silme/", kvkk.hesap_silme_bilgi, name="hesap_silme_bilgi"),
+    path("hesabim/", kvkk.hesabim, name="hesabim"),
+    path("hesabim/sil/", kvkk.hesabimi_sil, name="hesabimi_sil"),
     path("manifest.webmanifest", pwa.manifest, name="manifest"),
     path("sw.js", pwa.service_worker, name="service_worker"),
     path("cevrimdisi/", pwa.cevrimdisi, name="cevrimdisi"),

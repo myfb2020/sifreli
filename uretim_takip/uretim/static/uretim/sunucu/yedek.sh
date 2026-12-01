@@ -9,6 +9,8 @@ P="$EV/uretim_takip"
 [ -f "$P/db.sqlite3" ] || { echo "$(date -Is) veri yok, yedek alınmadı"; exit 0; }
 echo "$(date -Is) yedek başladı"
 runuser -u uretim -- env HOME="$EV" bash -c "cd '$P' && '$EV/.venv-uretim/bin/python' manage.py yedekle --onek gunluk --tut 14"
+# Saklama süresi dolan veriler (KVKK) yedekten SONRA silinir
+runuser -u uretim -- env HOME="$EV" bash -c "cd '$P' && '$EV/.venv-uretim/bin/python' manage.py imha" || echo "!!! imha çalışmadı"
 MEDYA="$P/yedekler/medya_$(date +%Y-%m-%d).tar.gz"
 if [ -d "$P/medya" ]; then
   tar -czf "$MEDYA.tmp" -C "$P" --exclude=medya/onizleme medya && mv "$MEDYA.tmp" "$MEDYA"

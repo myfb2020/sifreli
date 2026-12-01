@@ -41,6 +41,8 @@ SECRET_KEY = os.environ.get("DJANGO_SECRET_KEY") or GELISTIRME_ANAHTARI
 DEBUG = os.environ.get("DJANGO_DEBUG", "1") == "1"
 
 ALLOWED_HOSTS = os.environ.get("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1").split(",")
+# Gizlilik sayfasında barındırma yeri: Türkiye sunucusunda kurulum.sh .env'e BARINDIRMA=turkiye yazar (KVKK m.9).
+BARINDIRMA_TURKIYE = os.environ.get("BARINDIRMA", "") == "turkiye"
 
 # Canlı ortam (DJANGO_DEBUG=0): HTTPS arkasında güvenli çerezler, statik dosyalar WhiteNoise ile.
 if not DEBUG:

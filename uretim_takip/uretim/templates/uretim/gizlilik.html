@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+{% block baslik %}Gizlilik ve KVKK – Bienna Fur{% endblock %}
+{% block icerik %}
+<style>
+  .metin { max-width:820px; margin:0 auto; line-height:1.55; }
+  .metin h2 { margin-top:26px; }
+  .metin table { width:100%; border-collapse:collapse; font-size:14px; }
+  .metin th, .metin td { border:1px solid var(--cizgi, #e6e0d6); padding:6px 8px; text-align:left; vertical-align:top; }
+  .metin th { background:#faf7f2; }
+</style>
+<div class="kart metin">
+  <h1>Kişisel Verilerin Korunması – Aydınlatma Metni</h1>
+  <p class="soluk">Son güncelleme: Aralık 2026</p>
+
+  <p><b>Veri sorumlusu:</b> BIENNA HALI DEKORASYON İÇ VE DIŞ TİCARET LİMİTED ŞİRKETİ (“Bienna Fur”)<br>
+  <b>Adres:</b> 15 Temmuz Mah. 1506. Sk. No: 7 İç Kapı No: 11 Bağcılar / İstanbul<br>
+  <b>Vergi dairesi / no:</b> Güneşli / 1700622295<br>
+  <b>İletişim:</b> <a href="mailto:uygulama@biennafur.com">uygulama@biennafur.com</a></p>
+
+  <p>6698 sayılı Kişisel Verilerin Korunması Kanunu (“KVKK”) uyarınca, Bienna Fur uygulamasını (uretim.biennafur.com ve
+  mobil uygulamalar) kullanan bayilerimizin, çalışanlarımızın ve “Odamda gör” bağlantısını açan kişilerin kişisel
+  verilerini nasıl işlediğimizi açıklıyoruz.</p>
+
+  <h2>1. Hangi verileri işliyoruz?</h2>
+  <table>
+    <tr><th>Kim</th><th>Veri</th></tr>
+    <tr><td>Bayi (firma yetkilisi)</td><td>Firma / kişi adı, telefon, kullanıcı adı, şifrenin geri çevrilemez özeti</td></tr>
+    <tr><td>Bayi</td><td>Siparişler: model, ölçü, renk, adet, not, istenen tarih, sipariş için yüklenen fotoğraflar ve tasarımlar</td></tr>
+    <tr><td>Bayi ve çalışan</td><td>Giriş ve çıkış kayıtları: hesap adı, tarih ve saat, cihaz türü (ör. “iPhone · Safari”), IP adresi</td></tr>
+    <tr><td>Bayi ve çalışan</td><td>Telefona bildirim izni verildiyse cihazın bildirim adresi</td></tr>
+    <tr><td>Çalışan</td><td>Ad soyad, görev, istasyon işlemleri (işi kim, ne zaman başlattı ve bitirdi), ortak tablette kullanılan PIN'in geri çevrilemez özeti</td></tr>
+    <tr><td>“Odamda gör” bağlantısını açan kişi</td><td>Kişisel veri istenmez. Bağlantı yalnızca halının resmini ve ölçüsünü gösterir.</td></tr>
+  </table>
+  <p><b>Kamera:</b> Kamera yalnızca QR etiketi okutmak ve “Odamda gör” için, siz izin verdiğinizde açılır.
+  Görüntü telefonunuzda kalır; sunucumuza gönderilmez ve kaydedilmez.</p>
+
+  <h2>2. Hangi amaçlarla ve hangi hukuki sebeple?</h2>
+  <ul>
+    <li><b>Siparişin alınması, üretimi, takibi ve teslimi; bayi hesabının açılıp yönetilmesi:</b> sözleşmenin kurulması ve ifası (KVKK m.5/2-c).</li>
+    <li><b>Üretimde işin kim tarafından, ne zaman yapıldığının izlenmesi; kalite ve tamir takibi:</b> iş sözleşmesinin ifası ve meşru menfaat (m.5/2-c, f).</li>
+    <li><b>Hesap güvenliği, kötüye kullanımın önlenmesi, giriş kayıtları:</b> hukuki yükümlülük (5651 sayılı Kanun dahil) ve meşru menfaat (m.5/2-ç, f).</li>
+    <li><b>Sipariş durumuna ilişkin telefon bildirimleri:</b> sözleşmenin ifası. Bildirimi telefon ayarlarından istediğiniz zaman kapatabilirsiniz.</li>
+    <li><b>Kampanya, yeni model ve duyuru iletileri:</b> yalnızca <a href="{% url 'hesabim' %}">Hesabım</a> sayfasında ayrıca onay verirseniz (açık rıza, m.5/1). Onayınızı aynı yerden istediğiniz zaman geri alabilirsiniz.</li>
+    <li><b>Muhasebe ve vergi yükümlülükleri:</b> kanunlarda açıkça öngörülme ve hukuki yükümlülük (m.5/2-a, ç).</li>
+  </ul>
+
+  <h2>3. Veriler nerede ve kimlere aktarılıyor?</h2>
+  <ul>
+    {% if turkiye %}
+    <li><b>Barındırma:</b> Uygulama, veriler ve yedekler <b>Türkiye'deki</b> bir veri merkezinde, şirketimiz adına kiralanan sunucuda
+    tutulur. Barındırma firması verileri yalnızca bizim adımıza saklar (veri işleyen, KVKK m.12). Kişisel veriler yurt dışına aktarılmaz.</li>
+    {% else %}
+    <li><b>Barındırma:</b> Uygulama şu anda PythonAnywhere (yurt dışı) sunucularında çalışmaktadır. Uygulama ve veriler
+    <b>Türkiye'deki bir veri merkezine taşınmaktadır</b>; taşıma bitince bu satır güncellenecektir.</li>
+    {% endif %}
+    <li><b>Telefon bildirimleri:</b> Bildirim izni verdiyseniz bildirim, cihazınızın bildirim hizmeti (Google, Apple) üzerinden
+    iletilir. Bildirimin içeriği uçtan uca şifrelidir; bu hizmetler yazıyı okuyamaz.</li>
+    <li><b>Kanunen yetkili kurumlar:</b> Yalnızca talep olursa ve kanunun gerektirdiği ölçüde.</li>
+    <li><b>“Müşteriye gönder”:</b> Bağlantıyı bayi kendi WhatsApp'ından ve kendi isteğiyle gönderir. Bağlantıda kişisel veri yoktur ve bağlantı 1 gün sonra kapanır.</li>
+  </ul>
+  <p>Verileriniz pazarlama amacıyla üçüncü kişilere satılmaz ve kiralanmaz. Uygulamada reklam ve takip aracı yoktur.</p>
+
+  <h2>4. Ne kadar süre saklıyoruz?</h2>
+  <table>
+    <tr><th>Veri</th><th>Süre</th></tr>
+    <tr><td>Sipariş, üretim ve stok kayıtları</td><td>10 yıl (Türk Ticaret Kanunu m.82)</td></tr>
+    <tr><td>Sipariş fotoğrafları</td><td>Sevkten 6 ay sonra küçültülür, {{ foto_yil }} yıl sonra silinir</td></tr>
+    <tr><td>Giriş ve çıkış kayıtları (IP, cihaz)</td><td>{{ oturum_yil }} yıl, sonra silinir</td></tr>
+    <tr><td>İşten ayrılan çalışanın PIN'i</td><td>Ayrılınca hemen silinir; adı iş kayıtlarında 5 yıl sonra anonim yapılır</td></tr>
+    <tr><td>Kampanya iletisi onayı</td><td>Onay geri alındıktan sonra 3 yıl</td></tr>
+    <tr><td>Bildirim adresi</td><td>Bildirimi kapatınca ya da hesap silinince hemen</td></tr>
+    <tr><td>“Odamda gör” bağlantısı</td><td>1 gün açık kalır, dosyaları 2 gün sonra silinir</td></tr>
+  </table>
+  <p>Süresi dolan veriler program tarafından her gün kendiliğinden silinir. Yedeklerdeki kopyalar en geç 14 gün içinde kaybolur.</p>
+
+  <h2>5. Haklarınız (KVKK m.11)</h2>
+  <p>Kişisel verilerinizin işlenip işlenmediğini öğrenme, bilgi isteme, amacını öğrenme, aktarıldığı kişileri bilme,
+  düzeltilmesini, silinmesini ya da yok edilmesini isteme, itiraz etme ve zararın giderilmesini isteme haklarına sahipsiniz.
+  Başvurularınızı <a href="mailto:uygulama@biennafur.com">uygulama@biennafur.com</a> adresine ya da yukarıdaki adrese yazılı
+  olarak iletebilirsiniz. Başvurular en geç 30 gün içinde ücretsiz yanıtlanır.</p>
+
+  <h2>6. Hesap silme</h2>
+  <p>Bayi hesabınızı uygulamadan <b>Hesabım → Hesabımı sil</b> ile kendiniz silebilirsiniz. Ayrıntı:
+  <a href="{% url 'hesap_silme_bilgi' %}">Hesap silme</a>.</p>
+</div>
+{% endblock %}

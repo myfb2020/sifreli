@@ -39,6 +39,9 @@ else
   echo "==> .env zaten var, dokunulmadı"
 fi
 
+# Türkiye sunucusu: gizlilik sayfası barındırma yerini buradan bilir
+if [ -n "${URETIM_SUNUCU:-}" ] && ! grep -q '^BARINDIRMA=' .env; then echo "BARINDIRMA=turkiye" >> .env; fi
+
 # Güncellemeden önce veritabanının yedeği (geri almak için: bash geri_al.sh)
 ONCEKI_YEDEK=""
 if [ -f db.sqlite3 ]; then

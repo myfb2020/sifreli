@@ -177,7 +177,8 @@ class Personel(models.Model):
         help_text="4-6 haneli rakam. Kaydedilirken şifrelenir.",
     )
     gorev = models.CharField("görev", max_length=60, blank=True)
-    aktif = models.BooleanField(default=True)
+    aktif = models.BooleanField(default=True, help_text="İşten ayrılınca kapatın: PIN silinir; 5 yıl sonra adı anonim olur (KVKK).")
+    ayrilis = models.DateField("ayrılış", null=True, blank=True, editable=False)
 
     class Meta:
         ordering = ["ad_soyad"]
@@ -194,8 +195,15 @@ class Personel(models.Model):
         return check_password(ham_pin, self.pin)
 
     def save(self, *args, **kwargs):
-        # Admin'den düz PIN girildiyse şifrele.
-        if self.pin and not self.pin.startswith(("pbkdf2_", "argon2", "bcrypt")):
+        # İşten ayrılan personelin PIN'i hemen silinir (KVKK: saklama sebebi kalmadı), ayrılış günü yazılır.
+        if not self.aktif:
+            self.ayrilis = self.ayrilis or timezone.localdate()
+            if not self.pin.startswith("!"):
+                self.pin = make_password(None)
+        else:
+            self.ayrilis = None
+        # Admin'den düz PIN girildiyse şifrele ("!" = kullanılamaz PIN, dokunulmaz).
+        if self.pin and not self.pin.startswith(("pbkdf2_", "argon2", "bcrypt", "!")):
             self.pin_ayarla(self.pin)
         super().save(*args, **kwargs)
 
@@ -1578,6 +1586,26 @@ class BildirimAboneligi(models.Model):
         verbose_name_plural = "bildirim abonelikleri"
 
 
+class IletisimOnayi(models.Model):
+    """Kampanya / duyuru iletisi açık rızası (KVKK m.5/1, 6563). Her değişiklik yeni satır; geri alınan onay 3 yıl saklanır."""
+
+    METIN_SURUMU = "2026-12"
+    kullanici = models.ForeignKey("auth.User", on_delete=models.CASCADE, related_name="iletisim_onaylari")
+    onay = models.BooleanField()
+    zaman = models.DateTimeField(default=timezone.now, db_index=True)
+    metin_surumu = models.CharField(max_length=20, default=METIN_SURUMU)
+
+    class Meta:
+        ordering = ["-zaman", "-pk"]
+        verbose_name = "iletişim onayı"
+        verbose_name_plural = "iletişim onayları"
+
+    @classmethod
+    def son(cls, kullanici):
+        kayit = cls.objects.filter(kullanici=kullanici).first()
+        return bool(kayit and kayit.onay)
+
+
 class SistemAyari(models.Model):
     """Tek satırlık genel ayarlar (yönetici değiştirir)."""
 
@@ -1591,6 +1619,7 @@ class SistemAyari(models.Model):
                   "bitirilemez. Kapalıyken ikisi de isteğe bağlıdır.",
     )
     son_foto_kucultme = models.DateField("son fotoğraf küçültme", null=True, blank=True, editable=False)
+    son_imha = models.DateField("son KVKK silme", null=True, blank=True, editable=False)
     vapid_ozel = models.TextField(blank=True, editable=False)
     vapid_acik = models.CharField(max_length=200, blank=True, editable=False)
     # her veri değişikliğinde bir artar (`degisiklik.py`); istasyon ekranı yenilenirken bakılır (2026-11-24, hız)

@@ -1,5 +1,7 @@
 # Bienna Fur uygulaması: Gizlilik ve KVKK metinleri (TASLAK)
 
+> **2026-12-01: Geçerli metin programda: `/gizlilik/` (uretim/templates/uretim/gizlilik.html). Bu dosya eski taslaktır.**
+>
 > **Taslaktır.** Yayından önce avukatınızın ya da mali müşavirinizin okuması önerilir. Bu metin, uygulamanın bugün gerçekten tuttuğu bilgilere göre yazıldı. Program değişirse metin de güncellenmelidir.
 > Bu metinler uygulamada iki yerde görünecek: **Gizlilik ve KVKK** sayfasında (girişsiz açılır; mağazalar bu sayfanın adresini ister) ve giriş ekranının altındaki bağlantıda.
 

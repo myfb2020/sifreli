@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block baslik %}Hesap silme – Bienna Fur{% endblock %}
+{% block icerik %}
+<div class="kart" style="max-width:720px;margin:0 auto;line-height:1.55">
+  <h1>Bienna Fur hesabınızı silme</h1>
+  <h2>Uygulamadan</h2>
+  <ol>
+    <li>Bienna Fur uygulamasına girin.</li>
+    <li><b>Hesabım</b> sayfasını açın.</li>
+    <li><b>Hesabımı sil</b> bölümünde şifrenizi yazın, onay kutusunu işaretleyin ve <b>Hesabımı sil</b> düğmesine basın.</li>
+  </ol>
+  <h2>Uygulamaya giremiyorsanız</h2>
+  <p><a href="mailto:uygulama@biennafur.com?subject=Hesab%C4%B1m%C4%B1%20silin">uygulama@biennafur.com</a> adresine
+  kullanıcı adınızı ya da firma adınızı yazarak “hesabımı silin” diye yazmanız yeterli. Hesabınız en geç 30 gün içinde silinir.</p>
+  <h2>Neler silinir, neler kalır?</h2>
+  <ul>
+    <li><b>Hemen silinir:</b> kullanıcı adınız, şifreniz, telefona bildirim adresiniz, kampanya iletisi onayınız (geri alınmış sayılır).
+    Firmanızın başka açık hesabı yoksa kayıtlı telefon numarası da silinir.</li>
+    <li><b>Yasal süre boyunca kalır:</b> firmanızın verdiği siparişler ve fatura bilgileri (Türk Ticaret Kanunu gereği 10 yıl),
+    giriş kayıtları (2 yıl, güvenlik). Süreleri dolunca bunlar da silinir.</li>
+  </ul>
+  <p><a href="{% url 'gizlilik' %}">Gizlilik ve KVKK aydınlatma metni</a></p>
+</div>
+{% endblock %}
