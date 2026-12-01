@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# PythonAnywhere (veya herhangi bir Linux sunucu) için kurulum.
+# PythonAnywhere ya da Türkiye sunucusu (uretim/static/uretim/sunucu/kur.sh ile kurulan) için kurulum/güncelleme.
 # Kullanım:  bash kurulum.sh            -> kullaniciadi.pythonanywhere.com
 #            bash kurulum.sh eu         -> kullaniciadi.eu.pythonanywhere.com
 #            bash kurulum.sh alan.com   -> kendi alan adınız
@@ -71,6 +71,13 @@ rm -f "$(dirname "$(pwd)")/uretim_takip.zip"
 rm -rf "$HOME/.cache/pip"
 "$VENV/bin/python" manage.py check --deploy --fail-level ERROR >/dev/null 2>&1 \
   || "$VENV/bin/python" manage.py check --deploy --fail-level ERROR
+
+if [ -n "${URETIM_SUNUCU:-}" ] || [ -f /etc/uretim/alan ]; then
+  # Türkiye sunucusu (sunucu/kur.sh ile kurulan): kapı programı yeniden başlatır, başka adım yok.
+  echo
+  echo "==> Kurulum tamam."
+  exit 0
+fi
 
 cat <<SON
 
