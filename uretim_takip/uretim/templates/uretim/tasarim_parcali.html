@@ -314,6 +314,7 @@
   body.showroom .studyo { padding-bottom:70px; }
   body.showroom #ozet, body.showroom .buyut-not { display:none; }
   .studyo-onizleme > * { min-width:0; }
+  .studyo-ayar, .studyo-onizleme, .sade { min-width:0; }
   .sade-grup[hidden] { display:none; }
   .sade-bolum { display:flex; justify-content:space-between; align-items:baseline; gap:8px; margin:12px 0 6px; }
   .sade-bolum b { font-size:14px; }
@@ -330,7 +331,7 @@
   .sr-sabit .btn { flex:1; text-align:center; }
   @media (min-width: 900px) { .sr-sabit { left:auto; right:24px; bottom:86px; border:1px solid var(--cizgi); border-radius:16px; width:380px; } }
   @media (max-width: 760px) {
-    .studyo { grid-template-columns:1fr; }
+    .studyo { grid-template-columns:minmax(0,1fr); }
     .studyo-onizleme { top:var(--ust, 60px); z-index:5; padding:8px; }
     /* telefonda üstte sabit duran resim küçük: altındaki renk / desen kutuları kapanmasın, dokununca seçilsin */
     .studyo-onizleme { display:grid; grid-template-columns:auto 1fr; align-items:center; column-gap:10px; padding:6px 8px; }

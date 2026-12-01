@@ -1,9 +1,28 @@
-{% extends "base.html" %}
-{% block baslik %}Bağlantı yok{% endblock %}
-{% block icerik %}
-<div class="kart" style="max-width:480px;margin:40px auto;text-align:center">
-  <h1>📡 Sunucuya ulaşılamıyor</h1>
-  <p>Telefonun fabrika Wi-Fi'sine bağlı olduğundan ve sunucu bilgisayarın açık olduğundan emin olun.</p>
-  <button class="btn buyuk" onclick="location.reload()">Tekrar dene</button>
-</div>
-{% endblock %}
+{% load static %}<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#FAF8F5">
+  <title>Bağlantı yok · Bienna Fur</title>
+  <style>
+    * { box-sizing:border-box; }
+    body { margin:0; min-height:100vh; display:flex; align-items:center; justify-content:center; padding:24px;
+           background:#FAF8F5; color:#1C1A17; font:16px/1.5 -apple-system, "Segoe UI", Roboto, sans-serif; text-align:center; }
+    .kutu { max-width:380px; }
+    img { width:84px; height:84px; border-radius:50%; display:block; margin:0 auto 18px; box-shadow:0 10px 30px -12px rgba(0,0,0,.5); }
+    h1 { font:600 26px/1.15 Georgia, serif; margin:0 0 8px; }
+    p { color:#6F655B; margin:0 0 20px; }
+    button { border:0; border-radius:12px; background:#121212; color:#F6F1E7; font:700 16px inherit; padding:14px 26px; cursor:pointer; }
+  </style>
+</head>
+<body>
+  <div class="kutu">
+    <img src="{% static 'uretim/ikon/ikon-192.png' %}" alt="Bienna Fur">
+    <h1>İnternet bağlantısı yok</h1>
+    <p>Bienna Fur'a ulaşılamıyor. Wi-Fi ya da mobil veriyi kontrol edin; bağlantı gelince sayfa kaldığı yerden açılır.</p>
+    <button type="button" onclick="location.reload()">Tekrar dene</button>
+  </div>
+  <script>window.addEventListener("online", () => location.reload());</script>
+</body>
+</html>

@@ -52,6 +52,24 @@
       kare();
     }
 
+    // Mağaza uygulamasında (iPhone kabuğu, Capacitor) telefonun kendi QR okuyucusu açılır (2026-12-01)
+    const yerel = window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()
+      && window.Capacitor.Plugins && window.Capacitor.Plugins.BarcodeScanner;
+    if (yerel) {
+      if (kap) kap.hidden = true;
+      (async function () {
+        try {
+          const izin = await yerel.requestPermissions();
+          if (izin && izin.camera && izin.camera !== "granted" && izin.camera !== "limited") {
+            bildir("Kamera izni verilmedi. Ayarlar → Bienna Fur → Kamera'yı açın ya da numarayı elle yazın.", true); return;
+          }
+          const sonuc = await yerel.scan({ formats: ["QrCode"] });
+          const ilk = sonuc && sonuc.barcodes && sonuc.barcodes[0];
+          if (ilk) okundu(ilk.rawValue || ilk.displayValue); else bildir("QR okunmadı. Yeniden deneyin ya da numarayı elle yazın.", true);
+        } catch (e) { bildir("QR okuyucu açılamadı. Numarayı elle yazın.", true); }
+      })();
+      return { durdur };
+    }
     (async function () {
       if (!window.isSecureContext || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
         if (kap) kap.hidden = true;

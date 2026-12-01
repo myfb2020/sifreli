@@ -70,7 +70,8 @@
   .sr-renk.secili span { outline:2px solid var(--altin); outline-offset:2px; }
   .sr-dugmeler { display:flex; flex-wrap:wrap; gap:8px; margin-top:18px; }
   .sr-dugmeler .btn { flex:1 1 auto; text-align:center; }
-  @media (max-width:760px) { .sr-model { grid-template-columns:1fr; gap:10px; } .sr-sahne { aspect-ratio:1/1; } }
+  .sr-bilgi, .sr-sahne-kap { min-width:0; }
+  @media (max-width:760px) { .sr-model { grid-template-columns:minmax(0,1fr); gap:10px; } .sr-sahne { aspect-ratio:1/1; } }
 </style>
 <script>
 (function () {

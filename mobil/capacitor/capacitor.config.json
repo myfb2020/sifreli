@@ -1,0 +1,19 @@
+{
+  "appId": "com.biennafur.uygulama",
+  "appName": "Bienna Fur",
+  "webDir": "www",
+  "server": {
+    "url": "https://uretim.biennafur.com/",
+    "errorPath": "cevrimdisi.html",
+    "allowNavigation": ["uretim.biennafur.com"]
+  },
+  "ios": {
+    "contentInset": "never",
+    "limitsNavigationsToAppBoundDomains": true,
+    "backgroundColor": "#FAF8F5",
+    "preferredContentMode": "mobile"
+  },
+  "plugins": {
+    "CapacitorHttp": { "enabled": false }
+  }
+}

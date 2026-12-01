@@ -185,3 +185,4 @@ body.showroom #sayfa-bekle { background: rgba(232,223,213,.55); }
 .ince-adim span.simdi { border-top-color: var(--altin); color: var(--yazi); font-weight: 700; }
 .ince-adim span.simdi::before { content: "● "; color: var(--altin); }
 body.showroom #kur-bandi { display: none !important; }
+@media (max-width: 380px) { .sr-marka i { display: none; } .sr-marka b { font-size: 11.5px; letter-spacing: .16em; } }

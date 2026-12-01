@@ -9,3 +9,10 @@ uretim_takip/yedekler/
 /uretim_aktarim_sablonu.xlsx
 uretim_takip/medya/
 uretim_takip/file:memorydb_*
+# mağaza uygulamaları
+mobil/capacitor/node_modules/
+mobil/android-twa/**/build/
+mobil/android-twa/.gradle/
+*.keystore
+*.jks
+*.p8

@@ -1,0 +1,20 @@
+{
+  "name": "bienna-fur-ios",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Bienna Fur mağaza uygulaması (iPhone / iPad kabuğu). Ekranlar https://uretim.biennafur.com'dan gelir.",
+  "scripts": {
+    "esitle": "cap sync ios"
+  },
+  "dependencies": {
+    "@capacitor/browser": "8.0.5",
+    "@capacitor/core": "8.6.2",
+    "@capacitor/haptics": "8.0.2",
+    "@capacitor/ios": "8.6.2",
+    "@capacitor/share": "8.0.3",
+    "@capacitor-mlkit/barcode-scanning": "8.2.2"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "8.6.2"
+  }
+}

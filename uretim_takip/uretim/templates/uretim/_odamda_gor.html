@@ -36,8 +36,18 @@
     return v;
   }
   // Odamda gör: yeni sekmede açılır (telefona eklenmiş programda da kamera telefonun kendi tarayıcısında açılsın)
-  window.odamdaGorAc = function () {
+  const yerelUygulama = () => !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()
+    && window.Capacitor.Plugins && window.Capacitor.Plugins.Browser);
+  window.odamdaGorAc = async function () {
     const v = veri(); if (!v) return;
+    if (yerelUygulama()) {  // mağaza uygulaması: kamera AR'si (AR Quick Look) uygulama içi Safari'de açılır
+      try {
+        const r = await fetch(ADRES, { method: "POST", headers: { "X-CSRFToken": csrf() }, body: new URLSearchParams(v) });
+        const j = await r.json();
+        await window.Capacitor.Plugins.Browser.open({ url: j.adres, presentationStyle: "fullscreen" });
+      } catch (e) { alert("Odamda gör açılamadı. Bağlantıyı kontrol edip yeniden deneyin."); }
+      return;
+    }
     const f = document.createElement("form");
     f.method = "post"; f.action = ADRES; f.target = "_blank"; f.hidden = true;
     const ekle = (ad, deger) => { const i = document.createElement("input"); i.type = "hidden"; i.name = ad; i.value = deger ?? ""; f.appendChild(i); };

@@ -43,6 +43,9 @@ DEBUG = os.environ.get("DJANGO_DEBUG", "1") == "1"
 ALLOWED_HOSTS = os.environ.get("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1").split(",")
 # Gizlilik sayfasında barındırma yeri: Türkiye sunucusunda kurulum.sh .env'e BARINDIRMA=turkiye yazar (KVKK m.9).
 BARINDIRMA_TURKIYE = os.environ.get("BARINDIRMA", "") == "turkiye"
+# Mağaza uygulamaları (2026-12-01): Android TWA paket adı + imza parmak izi (Play Console → Uygulama imzalama)
+ANDROID_PAKET = os.environ.get("ANDROID_PAKET", "com.biennafur.uygulama")
+ANDROID_SHA256 = os.environ.get("ANDROID_SHA256", "")
 
 # Canlı ortam (DJANGO_DEBUG=0): HTTPS arkasında güvenli çerezler, statik dosyalar WhiteNoise ile.
 if not DEBUG:

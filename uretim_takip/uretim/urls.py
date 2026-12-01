@@ -123,6 +123,7 @@ urlpatterns = [
     path("hesabim/", kvkk.hesabim, name="hesabim"),
     path("hesabim/sil/", kvkk.hesabimi_sil, name="hesabimi_sil"),
     path("manifest.webmanifest", pwa.manifest, name="manifest"),
+    path(".well-known/assetlinks.json", pwa.assetlinks, name="assetlinks"),
     path("sw.js", pwa.service_worker, name="service_worker"),
     path("cevrimdisi/", pwa.cevrimdisi, name="cevrimdisi"),
     path("paylas/", pwa.paylas, name="paylas"),

@@ -13,20 +13,21 @@ from django.views.decorators.csrf import csrf_exempt
 from .models import Siparis, SiparisFotografi
 
 # Önbellek sürümü: statik dosyalar değişince artırın, telefonlar yenisini indirir.
-SURUM = "v6"
+SURUM = "v7"
 
 
 def manifest(request):
     return JsonResponse(
         {
-            "name": "Üretim Takip",
-            "short_name": "Üretim",
-            "description": "Deri / kürk halı üretim takibi",
+            "id": "/",
+            "name": "Bienna Fur",
+            "short_name": "Bienna Fur",
+            "description": "Halını tasarla, odanda gör · bayi siparişi ve atölye üretim takibi",
             "lang": "tr",
             "start_url": reverse("pano"),
             "scope": "/",
             "display": "standalone",
-            "orientation": "portrait",
+            "orientation": "any",
             "background_color": "#fcfbf9",
             "theme_color": "#fcfbf9",
             "icons": [
@@ -81,3 +82,18 @@ def paylas(request):
                   .order_by("-tarih", "-siparis_no")[:60])
     return render(request, "uretim/paylas.html", {"siparisler": siparisler, "en_cok": SiparisFotografi.EN_COK,
                                                   "dogrudan": request.method == "POST"})
+
+
+def assetlinks(request):
+    """Android mağaza uygulaması (TWA) bu siteyi adres çubuğu olmadan açabilsin: Digital Asset Links.
+    Paket adı ve imza parmak izi ayardan (.env ANDROID_PAKET, ANDROID_SHA256 — virgülle birden çok)."""
+    from django.conf import settings
+
+    paket = getattr(settings, "ANDROID_PAKET", "")
+    izler = [i.strip().upper() for i in getattr(settings, "ANDROID_SHA256", "").split(",") if i.strip()]
+    veri = [{"relation": ["delegate_permission/common.handle_all_urls"],
+             "target": {"namespace": "android_app", "package_name": paket, "sha256_cert_fingerprints": izler}}] \
+        if paket and izler else []
+    yanit = JsonResponse(veri, safe=False)
+    yanit["Cache-Control"] = "max-age=3600"
+    return yanit
