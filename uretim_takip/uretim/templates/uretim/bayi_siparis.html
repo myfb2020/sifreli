@@ -2,14 +2,17 @@
 {% load static %}
 {% block baslik %}Sipariş ver{% endblock %}
 {% block icerik %}
-<h1>🛒 Sipariş ver · {% if tur == "suni" %}Suni deri halı{% else %}Deri / kürk halı{% endif %}</h1>
-<p><a href="{% url 'bayi_siparis' %}">← Halı türünü değiştir</a></p>
+<div class="kucuk-baslik">Katalog</div>
+<h1 style="margin:4px 0 6px">{% if tur == "suni" %}Suni deri halı{% elif tur == "deri" %}Deri / kürk halı{% else %}Arama{% endif %}</h1>
+<p style="margin:0 0 10px"><a href="{% url 'bayi_siparis' %}">← Halı türünü değiştir</a> · <a href="{% url 'bayi_secimim' %}">♡ Seçimim / favoriler</a></p>
 <form method="post" class="dikey bayi-siparis" enctype="multipart/form-data">
   {% csrf_token %}<input type="hidden" name="tur" value="{{ tur }}">
   {% if form.non_field_errors %}<div class="mesaj error">{% for e in form.non_field_errors %}{{ e }}<br>{% endfor %}</div>{% endif %}
   {{ form.model }}{{ form.renk }}{{ form.bolgeler }}{{ form.foto_renk }}
   <div class="kart">
     <h2>1. Model seçin</h2>
+    <div class="arama" style="margin-bottom:10px"><span aria-hidden="true">⌕</span><input type="search" id="katalog-ara" value="{{ ara }}" placeholder="Model kodu, seri ya da desen ara" aria-label="Katalogda ara"></div>
+    <p class="soluk" id="ara-yok" hidden>Bu aramada model yok.</p>
     {% if tasarla %}<p class="soluk" style="margin-top:0"><b class="tasarla-yazi">🎨 Tasarla</b> etiketli modellerde renk, desen ve nakışı siz seçersiniz; ötekiler fotoğraftaki gibi yapılır.</p>{% endif %}
     <div class="seri-sekme">
       {% if tasarla %}<button type="button" data-seri="tasarla" class="etkin tasarla-sekme">🎨 Tasarlanabilir <small>({{ tasarla|length }})</small></button>{% endif %}
@@ -146,7 +149,47 @@
     if (foto) { renkAlan.value = ""; return; }
     if (!kartela) renkAlan.value = "";
   }
-  document.querySelectorAll(".model-kart").forEach((k) => k.addEventListener("click", () => modelSec(k)));
+  document.querySelectorAll(".model-kart").forEach((k) => k.addEventListener("click", (e) => {
+    if (e.target.closest("[data-favori]")) return;  // ♡ seçmez, favoriye ekler
+    modelSec(k);
+    const g = document.querySelector('[name="csrfmiddlewaretoken"]');
+    fetch("{% url 'son_bakilan' %}", { method: "POST", headers: { "X-CSRFToken": g.value }, body: new URLSearchParams({ kod: k.dataset.kod }) }).catch(() => {});
+  }));
+  // ♡ favori (Seçimim'e girer)
+  document.querySelectorAll("[data-favori]").forEach((h) => h.addEventListener("click", async (e) => {
+    e.stopPropagation(); e.preventDefault();
+    const g = document.querySelector('[name="csrfmiddlewaretoken"]');
+    try {
+      const j = await (await fetch("{% url 'favori' %}", { method: "POST", headers: { "X-CSRFToken": g.value }, body: new URLSearchParams({ kod: h.dataset.favori }) })).json();
+      document.querySelectorAll(`[data-favori="${h.dataset.favori}"]`).forEach((x) => { x.classList.toggle("dolu", j.favori); x.textContent = j.favori ? "♥" : "♡"; });
+    } catch (h_) { /* bağlantı yoksa değişmez */ }
+  }));
+  // arama: yazınca bütün serilerde eşleşen modeller gösterilir; boşken sekmeli görünüm döner
+  const araKutu = document.getElementById("katalog-ara");
+  const kucuk = (t) => t.toLocaleLowerCase("tr");
+  function araUygula() {
+    const q = kucuk(araKutu.value.trim());
+    const sekme = document.querySelector(".seri-sekme"), izgaralar = document.querySelectorAll("[data-seri-izgara]");
+    if (!q) {
+      sekme.hidden = false;
+      document.querySelectorAll(".model-kart").forEach((k) => { k.hidden = false; });
+      document.querySelectorAll(".izgara-ara").forEach((x) => { x.hidden = false; });
+      const etkin = document.querySelector(".seri-sekme button.etkin");
+      izgaralar.forEach((g) => { g.hidden = !etkin || g.dataset.seriIzgara !== etkin.dataset.seri; });
+      document.getElementById("ara-yok").hidden = true; return;
+    }
+    sekme.hidden = true; let toplam = 0;
+    izgaralar.forEach((g) => {
+      if (g.dataset.seriIzgara === "tasarla") { g.hidden = true; return; }  // aynı modeller seri ızgarasında da var
+      let n = 0;
+      g.querySelectorAll(".model-kart").forEach((k) => { const ac = kucuk(k.dataset.ara).includes(q); k.hidden = !ac; if (ac) n++; });
+      g.querySelectorAll(".izgara-ara").forEach((x) => { x.hidden = true; });
+      g.hidden = !n; toplam += n;
+    });
+    document.getElementById("ara-yok").hidden = toplam > 0;
+  }
+  araKutu.addEventListener("input", araUygula);
+  if (araKutu.value) araUygula();
   const fotoRenkAlan = document.getElementById("id_foto_renk"), fotoRenkDugme = document.getElementById("foto-renk");
   function fotoRenkSec(acik) {
     fotoRenkAlan.value = acik ? "1" : "";
@@ -272,6 +315,13 @@
   .model-izgara, .renk-izgara { display:grid; grid-template-columns:repeat(auto-fill, minmax(100px, 1fr)); gap:8px; }
   .model-kart, .renk-kart { border:2px solid #eee3d8; border-radius:10px; background:#fff; padding:4px; display:flex; flex-direction:column; gap:4px; align-items:center; font-size:13px; }
   .model-kart img { width:100%; aspect-ratio:3/4; object-fit:contain; border-radius:6px; background:#fcfbf9; }
+  .model-kart .mk-sahne { display:block; position:relative; width:100%; aspect-ratio:4/5; background:var(--sahne, #f1ece4); border-radius:8px; }
+  .model-kart .mk-sahne img { position:absolute; inset:0; margin:auto; width:auto; max-width:84%; max-height:88%; aspect-ratio:auto; background:none; filter:drop-shadow(0 6px 6px rgba(0,0,0,.25)); }
+  .model-kart .mk-ad { font:600 13px/1.15 var(--serif, Georgia, serif); text-align:center; }
+  .model-kart .mk-kod { font-size:10.5px; color:var(--soluk, #8a8178); }
+  .model-kart .kalp { position:absolute; top:8px; right:8px; width:28px; height:28px; border-radius:50%; background:rgba(255,255,255,.9); display:grid; place-items:center; font-size:14px; cursor:pointer; }
+  .model-kart .kalp.dolu { color:#B3362B; }
+  .model-izgara { grid-template-columns:repeat(auto-fill, minmax(130px, 1fr)) !important; }
   .renk-kart img { width:100%; aspect-ratio:2/1; object-fit:cover; border-radius:6px; }
   .model-kart.secili, .renk-kart.secili { border-color:var(--ana); box-shadow:0 0 0 2px var(--ana); }
   .model-kart { position:relative; }

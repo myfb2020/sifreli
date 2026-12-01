@@ -30,6 +30,7 @@
     ol { padding-left:20px; margin:10px 0; }
     li { margin:3px 0; }
     .bitti { text-align:center; padding:60px 16px; }
+    .yaz-dugme { display:inline-block; background:#25D366; color:#fff; text-decoration:none; font-weight:700; border-radius:999px; padding:12px 22px; }
   </style>
 </head>
 <body>
@@ -55,6 +56,7 @@
       <li>Telefonu yere doğru tutup yavaşça gezdirin.</li>
       <li>Halı yere oturunca parmağınızla kaydırıp çevirebilirsiniz. Halı gerçek ölçüsündedir.</li>
     </ol>
+    {% if bayime_yaz %}<p style="text-align:center;margin:14px 0"><a class="yaz-dugme" href="{{ bayime_yaz }}" target="_blank" rel="noopener">💬 Bayime yaz{% if bayi_adi %} · {{ bayi_adi }}{% endif %}</a></p>{% endif %}
     <p class="soluk">Görünüm temsilîdir; renkler ekrana ve ışığa göre biraz farklı görünebilir.{% if k.not %} {{ k.not }}.{% endif %}
       Bu bağlantı {{ bitis|date:"j F, H:i" }} saatine kadar açık.</p>
     <script type="module" src="{% static 'uretim/vendor/model-viewer/model-viewer.min.js' %}?v=4.3.1"></script>

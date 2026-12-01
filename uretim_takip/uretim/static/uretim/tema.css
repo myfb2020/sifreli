@@ -39,7 +39,8 @@ em.altin-i { font-style: italic; color: var(--altin-yazi); }
 
 /* --- Bayi üst çubuğu + alt menü ------------------------------------------------------------------------------------ */
 body.bayili header.by-ust { background: rgba(255,255,255,.96); color: var(--yazi); border-bottom: 1px solid var(--cizgi);
-  min-height: 62px; padding: env(safe-area-inset-top) 16px 0; gap: 10px; backdrop-filter: blur(8px); }
+  min-height: 62px; padding: env(safe-area-inset-top) 16px 0; gap: 10px; }
+/* dikkat: header'a backdrop-filter / transform konmaz — sabit alt menünün dayanağı olur, menü üste yapışır */
 body.bayili header.by-ust .marka { color: var(--yazi); }
 body.bayili header.by-ust .marka img { height: 38px; width: 38px; }
 body.bayili header.by-ust .marka-yazi { color: var(--yazi); font-family: var(--sans); font-weight: 700; font-size: 14px; letter-spacing: .22em; }
@@ -58,7 +59,7 @@ body.bayili header.by-ust .menu i.ikon { font-style: normal; }
 @media (max-width: 760px) {
   body.bayili header.by-ust { flex-direction: row; flex-wrap: nowrap; align-items: center; padding: env(safe-area-inset-top) 12px 0; }
   body.bayili header.by-ust .marka { margin-right: auto; }
-  body.bayili header.by-ust .menu { position: fixed; left: 0; right: 0; bottom: 0; z-index: 50; background: rgba(255,255,255,.97);
+  body.bayili header.by-ust .menu { position: fixed; left: 0; right: 0; bottom: 0; top: auto; z-index: 50; background: rgba(255,255,255,.97);
     border-top: 1px solid var(--cizgi); padding: 6px 4px calc(6px + env(safe-area-inset-bottom)); justify-content: space-around;
     gap: 0; overflow: visible; backdrop-filter: blur(8px); }
   body.bayili header.by-ust .menu a { background: none; color: var(--soluk); font-size: 11px; padding: 4px 2px; border-radius: 10px;

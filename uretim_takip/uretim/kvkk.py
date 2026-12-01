@@ -150,9 +150,21 @@ def hesabim(request):
                 IletisimOnayi.objects.create(kullanici=request.user, onay=yeni)
             messages.success(request, "Tercihiniz kaydedildi.")
             return redirect("hesabim")
+    vitrin = None
+    if bayi is not None and bayi.vitrin_anahtari:  # mağazadaki QR: girişsiz vitrin sayfası
+        from django.conf import settings
+        from django.urls import reverse
+
+        from urllib.parse import quote
+
+        from .qr import qr_svg
+        yol = reverse("acik_vitrin", args=[bayi.vitrin_anahtari])
+        adres = (settings.SITE_ADRESI.rstrip("/") + yol) if settings.SITE_ADRESI else request.build_absolute_uri(yol)
+        vitrin = {"adres": adres, "qr": qr_svg(adres, 6),
+                  "whatsapp": "https://wa.me/?text=" + quote(f"Bienna Fur halı vitrinimiz: {adres}")}
     return render(request, "uretim/hesabim.html", {
         "bayi_hesabi": bayi, "onay_formu": OnayFormu(initial={"onay": simdiki}), "onay": simdiki,
-        "silme_formu": SilmeFormu()})
+        "silme_formu": SilmeFormu(), "vitrin": vitrin})
 
 
 @login_required

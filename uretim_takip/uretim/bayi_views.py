@@ -240,17 +240,32 @@ def bayi_siparis(request):
     bayi = _bayi(request)
     tur = request.POST.get("tur") or request.GET.get("tur")
     secilen = request.POST.get("model") or request.GET.get("model")
+    ara = (request.GET.get("ara") or "").strip()[:60]
     if tur not in ("suni", "deri") and secilen:
         m = KatalogModeli.objects.filter(kod=secilen).select_related("seri").first()
         tur = seri_turu(m.seri) if m else None
         tur = "suni" if tur == "ikisi" else tur
-    if tur not in ("suni", "deri"):
+    if tur not in ("suni", "deri") and ara and request.method == "GET":
+        tur = "hepsi"  # ana sayfadaki arama: bütün seriler
+    if tur not in ("suni", "deri", "hepsi"):
         ornek = {t: KatalogModeli.objects.filter(kod=k).first() for t, k in (("suni", "RNO-010"), ("deri", "TOS-034"))}
         if ornek["deri"] is None:
             ornek["deri"] = KatalogModeli.objects.filter(seri__ad="Toskana").exclude(resim="").first()
         return render(request, "uretim/bayi_siparis_tur.html", {"ornek": ornek})
-    form = BayiSiparisForm(request.POST or None, request.FILES or None, initial={"model": request.GET.get("model", "")})
+    ilk = {"model": request.GET.get("model", "")}
+    if request.GET.get("renk"):  # Seçimim → Siparişe çevir: renk ve not dolu gelir
+        ilk["renk"] = request.GET["renk"][:10]
+    elif request.GET.get("model") and request.GET.get("en"):
+        ilk["foto_renk"] = True
+    if request.GET.get("not"):
+        ilk["notlar"] = f"Showroom notu: {request.GET['not'][:120]}"
+    form = BayiSiparisForm(request.POST or None, request.FILES or None, initial=ilk)
     olculer = olcu_formseti(request.POST or None)
+    en_, boy_ = _olcu_sayisi(request.GET.get("en"), 40, 600), _olcu_sayisi(request.GET.get("boy"), 40, 1000)
+    if request.method == "GET" and en_ and boy_:
+        from .forms import OlcuFormSet
+        olculer = OlcuFormSet(None, prefix="olcu", initial=[{"en_cm": en_, "boy_cm": boy_, "adet": 1}])
+        olculer.gonderildi = True
     if request.method == "POST" and form.is_valid() and olculer.is_valid():
         satirlar = olculer.satirlar()
         if not satirlar:
@@ -281,7 +296,7 @@ def bayi_siparis(request):
     tasarlanir = set(parcali.SECILI_MODELLER) & set(parcali.BAYI_VITRINI)
     seriler, tasarla = [], []
     for seri in sorted(KatalogSerisi.objects.all(), key=lambda x: (_kucuk(x.ad) not in ("rono", "bienca"), x.sira, x.ad)):
-        if seri_turu(seri) not in (tur, "ikisi"):
+        if tur != "hepsi" and seri_turu(seri) not in (tur, "ikisi"):
             continue
         modeller = [m for m in seri.modeller.filter(aktif=True, bayiye_acik=True).order_by("kod") if m.resim]
         # tasarlanabilen modeller her seride başta (2026-11-26, kullanıcı)
@@ -298,7 +313,13 @@ def bayi_siparis(request):
                                                         # fotoğraf boyama kapalı (kullanıcı 2026-11-06); seçili modeller parçalı stüdyoda
                                                         "foto_modeller": {},
                                                         "olculu": {m.kod for x in seriler for m in x["modeller"] if olcuye_gore_mu(m.kod)},
-                                                        "tasarlanir": tasarlanir, "tasarla": tasarla})
+                                                        "tasarlanir": tasarlanir, "tasarla": tasarla, "ara": ara,
+                                                        "favoriler": _favoriler(bayi)})
+
+
+def _favoriler(bayi):
+    from .showroom_views import favori_kodlari
+    return favori_kodlari(bayi)
 
 
 GENISLIKLER = {"k": 260, "o": 520, "b": None}

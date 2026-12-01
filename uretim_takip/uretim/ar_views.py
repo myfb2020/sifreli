@@ -139,7 +139,13 @@ def gor_sayfa(request, anahtar):
         return render(request, "uretim/gor.html", {"bitti": True}, status=410)
     k = kaynak(b)
     resim = reverse("gor_resim", args=[b.anahtar])
+    from .models import hesap_bayisi
+    from .showroom_views import _whatsapp
+    bayi = hesap_bayisi(b.olusturan) if b.olusturan else None  # bağlantıyı açan bayi: müşteri ona yazar
+    yaz = _whatsapp(bayi.telefon, f"Merhaba, {k['baslik']} ({k['en']:g}×{k['boy']:g} cm) halısını odamda gördüm, "
+                    "bilgi almak istiyorum.") if bayi and bayi.telefon else ""
     return render(request, "uretim/gor.html", {
+        "bayime_yaz": yaz, "bayi_adi": bayi.ad if yaz else "",
         "b": b, "k": k, "olcu": f"{k['en']:g} × {k['boy']:g} cm" if k["sekil"] != "oval" or k["en"] != k["boy"]
         else f"Ø{k['en']:g} cm",
         "glb": reverse("gor_glb", args=[b.anahtar]), "resim": resim, "resim_tam": request.build_absolute_uri(resim),

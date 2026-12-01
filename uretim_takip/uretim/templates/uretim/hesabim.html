@@ -22,6 +22,28 @@
     </form>
   </div>
 
+  <div class="kart" id="vitrin">
+    <h2 style="margin-top:0">Mağaza vitrini (QR)</h2>
+    <p class="soluk" style="margin-top:0">Mağazanıza koyacağınız QR'ı telefonuyla okutan müşteri, giriş yapmadan Bienna Fur halılarını görür,
+      “Odamda gör” ile kendi odasında dener ve size WhatsApp'tan yazar. Fiyat görünmez. Vitrinde firma adınız ve telefonunuz görünür.</p>
+    {% if vitrin %}
+    <div class="vitrin-qr">{{ vitrin.qr }}</div>
+    <input class="vitrin-adres" readonly value="{{ vitrin.adres }}" onclick="this.select()" aria-label="Vitrin bağlantısı">
+    <p style="display:flex;flex-wrap:wrap;gap:6px"><a class="btn kucuk altin" href="{{ vitrin.adres }}" target="_blank" rel="noopener">Vitrini aç</a>
+      <a class="btn kucuk" href="{{ vitrin.whatsapp }}" target="_blank" rel="noopener">WhatsApp'ta paylaş</a>
+      <button type="button" class="btn kucuk ikincil" onclick="window.print()">QR'ı yazdır</button></p>
+    <form method="post" action="{% url 'vitrin_baglantisi' %}" style="display:flex;flex-wrap:wrap;gap:6px">{% csrf_token %}
+      <button class="btn kucuk ikincil" type="submit" onclick="return confirm('Yeni bağlantı açılınca eski QR çalışmaz. Devam edilsin mi?')">Yeni bağlantı (eski QR kapanır)</button>
+      <button class="btn kucuk ikincil" type="submit" name="kapat" value="1">Vitrini kapat</button></form>
+    {% else %}
+    <form method="post" action="{% url 'vitrin_baglantisi' %}">{% csrf_token %}<button class="btn altin" type="submit">Vitrin bağlantımı aç</button></form>
+    {% endif %}
+  </div>
+  <style>.vitrin-qr svg { width:180px; height:180px; display:block; margin:6px 0 10px; background:#fff; }
+    .vitrin-adres { width:100%; padding:9px; border:1px solid var(--cizgi); border-radius:10px; font-size:13px; margin-bottom:8px; }
+    @media print { body * { visibility:hidden; } .vitrin-qr, .vitrin-qr * { visibility:visible; } .vitrin-qr { position:fixed; top:20mm; left:20mm; }
+      .vitrin-qr svg { width:70mm; height:70mm; } }</style>
+
   <div class="kart">
     <h2 style="margin-top:0">Hesabımı sil</h2>
     <p>Kullanıcı adınız, şifreniz, bildirim adresiniz ve ileti onayınız silinir; bir daha giriş yapamazsınız.
@@ -38,5 +60,6 @@
   {% else %}
   <div class="kart soluk">Çalışan hesapları yönetici tarafından açılır ve kapatılır.</div>
   {% endif %}
+  {% if bayi_hesabi %}<form method="post" action="{% url 'logout' %}" style="margin-top:6px">{% csrf_token %}<button class="btn ikincil" type="submit" style="width:100%">Çıkış yap</button></form>{% endif %}
 </div>
 {% endblock %}

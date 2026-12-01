@@ -1,0 +1,65 @@
+{% load static %}<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="referrer" content="same-origin">
+  <meta name="theme-color" content="#E8DFD5">
+  <title>{{ bayi.ad }} · Bienna Fur vitrini</title>
+  <meta property="og:title" content="{{ bayi.ad }} · Bienna Fur halı vitrini">
+  <link rel="stylesheet" href="{% static 'uretim/yazi/yazi.css' %}">
+  <link rel="stylesheet" href="{% static 'uretim/tema.css' %}?v=2">
+  <style>
+    * { box-sizing:border-box; } body { margin:0; }
+    main { max-width:1100px; margin:0 auto; padding:16px 16px 40px; }
+    .ust { display:flex; align-items:center; gap:10px; padding:calc(env(safe-area-inset-top) + 12px) 16px 12px; border-bottom:1px solid var(--cizgi); }
+    .ust b { letter-spacing:.22em; font-size:12.5px; }
+    .yaz-sabit { position:fixed; right:16px; bottom:calc(16px + env(safe-area-inset-bottom)); background:#25D366; color:#fff; border-radius:999px;
+                 padding:12px 18px; font-weight:700; text-decoration:none; box-shadow:0 10px 24px -10px rgba(0,0,0,.5); z-index:20; }
+    .kart-alt { display:flex; gap:6px; margin-top:8px; }
+    .kart-alt form { margin:0; flex:1; }
+    .kart-alt .btn { width:100%; padding:7px 8px; font-size:12px; text-align:center; }
+    h1 { margin:6px 0 4px; }
+  </style>
+</head>
+<body class="showroom">
+  <div class="ust"><span class="sr-logo">BF</span><span><b>BIENNA FUR</b><br><i class="serif soluk">{{ bayi.ad }}</i></span></div>
+  <main>
+    <div class="kucuk-baslik">Vitrin</div>
+    <h1>Evinize <em class="altin-i">özel</em> zanaat</h1>
+    <p class="soluk" style="margin:0 0 14px">Beğendiğiniz halıyı “Odamda gör” ile telefonunuzun kamerasında, gerçek ölçüsünde deneyin; ölçü ve renk için bayimize yazın.</p>
+    <div class="arama" style="margin-bottom:6px"><span aria-hidden="true">⌕</span><input type="search" id="ara" placeholder="Model ya da seri ara" aria-label="Ara"></div>
+    {% for seri, liste in gruplar %}
+    <div class="bolum-bas"><h2>{{ seri }}</h2><span class="soluk" style="font-size:13px">{{ liste|length }} model</span></div>
+    <div class="hali-izgara" data-grup>
+      {% for x in liste %}
+      <div class="hali-kart" data-ara="{{ x.m.kod }} {{ x.m.gorunen_ad }}">
+        <span class="sahne"><img src="{% url 'acik_vitrin_resim' anahtar x.m.kod %}" alt="{{ x.m.gorunen_ad }}" loading="lazy"></span>
+        <b>{{ x.m.gorunen_ad }}</b><small>{{ x.m.kod }}</small>
+        <div class="kart-alt">
+          <form method="post" action="{% url 'acik_vitrin_odamda' anahtar %}" target="_blank">{% csrf_token %}<input type="hidden" name="kod" value="{{ x.m.kod }}"><button class="btn ikincil" type="submit">⌂ Odamda gör</button></form>
+          {% if x.yaz %}<a class="btn" href="{{ x.yaz }}" target="_blank" rel="noopener" style="flex:1">Yaz</a>{% endif %}
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+    {% endfor %}
+    <p class="soluk" style="text-align:center;font-size:12px;margin-top:28px"><a href="{% url 'gizlilik' %}" style="color:inherit">Gizlilik ve KVKK</a> · Bu sayfa kişisel bilgi istemez.</p>
+  </main>
+  {% if genel_yaz %}<a class="yaz-sabit" href="{{ genel_yaz }}" target="_blank" rel="noopener">💬 Bayime yaz</a>{% endif %}
+  <script>
+    (function () {
+      const kutu = document.getElementById("ara"), kucuk = (t) => t.toLocaleLowerCase("tr");
+      kutu.addEventListener("input", () => {
+        const q = kucuk(kutu.value.trim());
+        document.querySelectorAll("[data-grup]").forEach((g) => {
+          let n = 0;
+          g.querySelectorAll(".hali-kart").forEach((k) => { const ac = !q || kucuk(k.dataset.ara).includes(q); k.hidden = !ac; if (ac) n++; });
+          g.hidden = !n; g.previousElementSibling.hidden = !n;
+        });
+      });
+    })();
+  </script>
+</body>
+</html>
