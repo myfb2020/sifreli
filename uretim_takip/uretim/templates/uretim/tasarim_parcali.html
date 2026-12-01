@@ -713,6 +713,9 @@
     });
   });
   // desen kutuları: seçili bordür malzemesinden kesilmiş hâli, halının zemini üstünde (siyah-bej resim değil)
+  // desen kutuları seçili bordür malzemesi + zemin + biye ile (2026-11-30); 2026-12-01 hız: yalnız görünen kutular
+  // (açık bordür, "Tümünü göster" kapalıysa ilk 6), aynı anda en çok 2 istek, asıl önizleme resmi sırada beklemesin
+  const desenSira = { calisan: 0 };
   function desenKutulari() {
     const z = (form.querySelector('[name="zemin"]:checked') || form.querySelector('[name="zemin"]') || {}).value || "";
     const k = (form.querySelector('[name="kenar_renk"]:checked') || {}).value || "altin";
@@ -720,12 +723,27 @@
       const sec = form.querySelector(`[name="h${h.dataset.halka}_malzeme"]:checked`);
       if (!sec) return;
       h.querySelectorAll(".desen-izgara img").forEach((im) => {
-        const yeni = im.src.split("?")[0] + `?m=${encodeURIComponent(sec.value)}&z=${encodeURIComponent(z)}&k=${encodeURIComponent(k)}`;
-        if (im.src !== yeni) im.src = yeni;
+        im.dataset.hedef = (im.dataset.taban || (im.dataset.taban = im.src.split("?")[0]))
+          + `?m=${encodeURIComponent(sec.value)}&z=${encodeURIComponent(z)}&k=${encodeURIComponent(k)}`;
       });
     });
+    desenYukle();
+  }
+  const gorunur = (im) => im.offsetParent !== null && !im.closest(".halka").hidden;
+  function desenYukle() {
+    while (desenSira.calisan < 2) {
+      const im = [...document.querySelectorAll(".desen-izgara img[data-hedef]")]
+        .find((x) => gorunur(x) && x.src !== x.dataset.hedef && !x.dataset.yukleniyor);
+      if (!im) return;
+      desenSira.calisan++; im.dataset.yukleniyor = "1";
+      const bitti = () => { delete im.dataset.yukleniyor; desenSira.calisan--; setTimeout(desenYukle, yukleniyor ? 300 : 0); };
+      im.addEventListener("load", bitti, { once: true }); im.addEventListener("error", bitti, { once: true });
+      im.src = im.dataset.hedef;
+    }
   }
   form.addEventListener("change", (e) => { if (/^(h\d_malzeme|zemin|kenar_renk)$/.test(e.target.name || "")) desenKutulari(); });
+  // adım değişince ya da "Tümünü göster" açılınca yeni görünen kutular yüklensin
+  document.addEventListener("click", (e) => { if (e.target.closest(".adimlar button, .adim-gecis button, button.tumu, .halka-ekle, [data-git]")) setTimeout(desenYukle, 50); });
   desenKutulari();
   // ilk çizim gelene kadar seçilen modelin kendi fotoğrafı (load olayı karışmasın diye arka plan olarak)
   if (katalogResmi() && !form.querySelector('[name="aynen"]').value) {

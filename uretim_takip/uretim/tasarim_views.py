@@ -277,7 +277,7 @@ def desen_onizleme(request, kod):
     if k not in parcali.KENAR_AD:
         k = "altin"
     if m in parcali.MALZEME_AD and z in parcali.MALZEME_AD:
-        veri = _hazir_onizleme({"desen_ornek": kod, "m": m, "z": z, "k": k}, 240,
+        veri = _hazir_onizleme({"desen_ornek": kod, "m": m, "z": z, "k": k, "c": 2}, 240,
                                lambda: parcali_gorsel.desen_ornegi(kod, m, z, k))
         yanit = HttpResponse(veri, content_type="image/jpeg")
         yanit["Cache-Control"] = "private, max-age=604800"

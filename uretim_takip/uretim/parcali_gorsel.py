@@ -707,12 +707,15 @@ def desen_ornegi(kod, malzeme, zemin, kenar_renk="altin", boy=240):
     from . import parcali as pc
     b = hg.desen_bilgisi().get(kod, {})
     gen = max(8.0, min(24.0, float(b.get("en_cm") or 14)))
-    v = pc.temizle({"duzen": "halkali", "sekil": "dikdortgen", "en": 160, "boy": 230, "halka_sayisi": 1,
+    # yalnız köşe görünür: koca halı yerine köşeyi kapsayan küçük kare halı çizilir (2026-12-01, hız: 160×230 halı
+    # dar desende ~2600 px çiziliyordu, sunucuda kutu başı 3–14 sn; böyle 0,1–0,2 sn, köşe görünüşü aynı)
+    yan = round(gen * 3.2 + 10)
+    v = pc.temizle({"duzen": "halkali", "sekil": "dikdortgen", "en": yan, "boy": yan, "halka_sayisi": 1,
                     "h1_tur": "desenli", "h1_gen": gen, "h1_malzeme": malzeme, "h1_desen": kod, "zemin": zemin,
                     "orta": "duz", "madalyon": "yok", "kenar": "biye", "kenar_renk": kenar_renk, "desen_alti": "yok"}, {kod})
     px = boy / (gen * 2.6)
-    tam = ciz(v, int(230 * px))
-    pay = int(int(230 * px) * 0.05)
+    tam = ciz(v, int(yan * px))
+    pay = int(int(yan * px) * 0.05)
     kesit = tam.crop((pay - int(px * 2), pay - int(px * 2), pay - int(px * 2) + boy, pay - int(px * 2) + boy))
     t = io.BytesIO()
     kesit.convert("RGB").save(t, "JPEG", quality=86)
