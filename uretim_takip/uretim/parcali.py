@@ -1818,3 +1818,37 @@ def dxf(v, malzeme=None, baslik=""):
         yazi(0, -20, baslik, 40)
     s += ["0", "ENDSEC", "0", "EOF"]
     return "\r\n".join(s) + "\r\n"
+
+
+# --- Bayiye görünen model adı (2026-12-01, kullanıcı: model adları seri + bordür deseninden kendiliğinden) -----------
+def _desen_adi(kod):
+    from .hali_gorsel import desen_bilgisi
+    ad = (desen_bilgisi().get(kod) or {}).get("ad")
+    return ad or ""
+
+
+def model_adi(kod, seri_ad=""):
+    """'İpek Peluş · Baklava kafes bordürlü · madalyonlu' gibi; tanımı olmayan modelde yalnız seri adı."""
+    tanim = {**HAZIR.get(kod, {}), **FOTO_RENK.get(kod, {})}
+    seri_ad = seri_ad or dict(KATALOG_SERILERI).get(kod[:3], "")
+    if not tanim:
+        return seri_ad
+    parcalar = []
+    n = int(tanim.get("halka_sayisi") or 0)
+    turler = [tanim.get(f"h{i}_tur") for i in range(1, n + 1)]
+    desenli = next((tanim.get(f"h{i}_desen") for i in range(1, n + 1) if tanim.get(f"h{i}_tur") == "desenli"), None)
+    if desenli and _desen_adi(desenli):
+        parcalar.append(f"{_desen_adi(desenli)} desenli bordür")
+    elif "nakisli" in turler:
+        parcalar.append("Nakışlı bordür")
+    elif n >= 2:
+        parcalar.append("Çift bordür" if n == 2 else "Çok bordür")
+    elif n == 1:
+        parcalar.append("Düz bordür")
+    if tanim.get("orta", "duz") == "duz" and tanim.get("madalyon") not in (None, "", "yok"):
+        parcalar.append("madalyonlu")
+    elif tanim.get("orta") == "serit":
+        parcalar.append("şeritli")
+    if tanim.get("sekil") == "oval":
+        parcalar.append("oval")
+    return " · ".join([seri_ad] + parcalar) if parcalar else seri_ad

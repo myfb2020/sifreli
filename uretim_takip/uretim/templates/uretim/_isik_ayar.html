@@ -1,0 +1,22 @@
+{% comment %}Işık kaydırıcısı (2026-12-01): halı resmini gün ışığından akşam salon ışığına çeker. Yalnız görünüş; siparişe giden
+   resim hep gün ışığında. Hedef: [data-isik-hedef] resimler ve .isik-perde katmanları. window.isikDegeri() 0..1 (3B için).{% endcomment %}
+<div class="isik-ayar">
+  <div class="uclar"><span>☀ Gün ışığı</span><span>Akşam salon ışığı 🕯</span></div>
+  <input type="range" id="isik" min="0" max="100" value="0" aria-label="Işık">
+  <small>Işık benzetimidir; gerçek renk kartelada.</small>
+</div>
+<script>
+(function () {
+  const r = document.getElementById("isik");
+  window.isikDegeri = () => Number(r.value) / 100;
+  window.isikUygula = function () {
+    const t = window.isikDegeri();
+    document.querySelectorAll("[data-isik-hedef]").forEach((im) => {
+      const golge = im.dataset.golge !== undefined ? "drop-shadow(0 14px 14px rgba(0,0,0," + (0.3 + 0.12 * t).toFixed(2) + ")) " : "";
+      im.style.filter = t ? `${golge}sepia(${(0.32 * t).toFixed(3)}) saturate(${(1 + 0.15 * t).toFixed(3)}) brightness(${(1 - 0.1 * t).toFixed(3)}) contrast(${(1 + 0.04 * t).toFixed(3)})` : "";
+    });
+    document.querySelectorAll(".isik-perde").forEach((p) => { p.style.opacity = t; });
+  };
+  r.addEventListener("input", window.isikUygula);
+})();
+</script>

@@ -145,6 +145,18 @@
     {% if t.foto %}<br><a href="{{ t.foto.url }}" class="buyut"><img src="{{ t.foto.url }}" alt="" style="height:90px;border-radius:6px;margin-top:4px"></a>{% endif %}</div>{% endfor %}
 </div>
 {% endif %}
+{% if bayili or mesajlar %}
+<div class="kart" id="mesajlar">
+  <h2>💬 Bayi ile mesajlar</h2>
+  {% for m in mesajlar %}<div class="mesaj-sat{% if not m.bayiden %} atolye{% endif %}"><small class="soluk">{% if m.bayiden %}{{ siparis.musteri }}{% else %}Atölye{% if m.yazan %} ({{ m.yazan.get_full_name|default:m.yazan.username }}){% endif %}{% endif %} · {{ m.zaman|date:"d.m.Y H:i" }}</small><div>{{ m.metin|linebreaksbr }}</div></div>
+  {% empty %}<p class="soluk">Henüz mesaj yok. Bayiye buradan yazabilirsiniz; bayi kendi Siparişlerim sayfasında görür.</p>{% endfor %}
+  {% if user.is_staff %}<form method="post" action="{% url 'ofis_mesaj' siparis.pk %}" class="dikey" style="margin-top:10px">{% csrf_token %}
+    <p><label for="mesaj-metin">Bayiye yaz</label><textarea id="mesaj-metin" name="metin" rows="2" maxlength="1000" required></textarea></p>
+    <button class="btn" type="submit">Gönder</button></form>{% endif %}
+</div>
+<style>.mesaj-sat { padding:8px 10px; border-radius:10px; background:#f6f1e8; margin-bottom:6px; max-width:80%; }
+  .mesaj-sat.atolye { background:#eef4fb; margin-left:auto; }</style>
+{% endif %}
 {% if notlar %}
 <div class="kart">
   <h2>📝 İstasyon notları</h2>

@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% block baslik %}Seçimim · Showroom{% endblock %}
+{% block icerik %}
+<div class="kucuk-baslik">Seçimim</div>
+<h1 style="margin:6px 0 4px">Beğendikleriniz</h1>
+<p class="soluk" style="margin:0 0 14px">Seçtiğiniz halılar burada durur; bayiniz siparişinizi buradan hazırlar. Seçimler {{ saklama }} gün sonra kendiliğinden silinir.</p>
+{% include "uretim/_secim_listesi.html" with bayi_modu=False %}
+{% endblock %}

@@ -1,0 +1,152 @@
+{% extends "base.html" %}
+{% load static %}
+{% block baslik %}{{ m.gorunen_ad }} · Showroom{% endblock %}
+{% block icerik %}
+<p style="margin:0 0 8px"><a href="{% url 'showroom_vitrin' %}" style="text-decoration:none">← Vitrin</a></p>
+<div class="sr-model">
+  <div class="sr-sahne-kap">
+    <div class="sr-sahne isik-kap" id="sahne">
+      <img id="model-resim" src="{{ m.kesik_buyuk }}" alt="{{ m.gorunen_ad }}" data-isik-hedef data-golge>
+      <div class="isik-perde"></div>
+      <span class="sr-olcu" id="olcu-rozet" hidden></span>
+      <span class="sr-bekle bekle-logo" id="ciziliyor" hidden>{% if marka_logo %}<img src="{{ marka_logo }}" alt="">{% else %}<i class="daire"></i>{% endif %}</span>
+    </div>
+    {% include "uretim/_isik_ayar.html" %}
+  </div>
+  <div class="sr-bilgi">
+    <div class="kucuk-baslik">{{ m.seri.ad }} · {{ m.kod }}</div>
+    <h1 style="margin:4px 0 6px">{{ m.gorunen_ad }}</h1>
+    <p class="soluk" style="margin:0 0 12px">{% if deri %}Doğal deri / kürk; her halı tektir, desen fotoğraftakine çok yakın olur.{% else %}Fotoğraftaki gibi üretilir; ölçüyü siz seçin.{% endif %}</p>
+    {% if tasarlanir %}<a class="btn altin" style="margin-bottom:12px" href="{% url 'parcali_studyo' %}?hazir={{ m.kod }}&showroom=1">✎ Renklerini değiştirerek tasarla</a>{% endif %}
+
+    <div class="sr-bolum"><b>Ölçü</b><span class="soluk" id="olcu-yazi"></span></div>
+    <div class="secim-cipler" id="olculer">
+      {% for en, boy in olculer %}<button type="button" data-en="{{ en }}" data-boy="{{ boy }}"{% if forloop.first %} class="etkin"{% endif %}>{{ en }} × {{ boy }}</button>{% endfor %}
+      <button type="button" data-ozel="1">Özel ölçü</button>
+    </div>
+    <div class="sr-ozel" id="ozel" hidden>
+      <label>En <input type="number" id="ozel-en" min="40" max="600" inputmode="numeric"></label> ×
+      <label>Boy <input type="number" id="ozel-boy" min="40" max="1000" inputmode="numeric"></label> cm
+    </div>
+
+    {% if renkler %}
+    <div class="sr-bolum"><b>Renk</b><span class="soluk" id="renk-yazi">Fotoğraftaki renklerle</span></div>
+    <div class="sr-renkler" id="renkler">
+      <button type="button" class="sr-renk secili" data-kod="" data-ad="Fotoğraftaki renklerle"><span class="foto">📷</span><small>Fotoğraftaki</small></button>
+      {% for r in renkler %}<button type="button" class="sr-renk" data-kod="{{ r.kod }}" data-ad="{{ r.kod }} {{ r.ad }}"><span style="background-image:url('{{ r.resim_adresi }}')"></span><small>{{ r.kod }}</small></button>{% endfor %}
+    </div>
+    <p class="soluk" style="font-size:12px;margin:4px 0 0">Kartela rengi seçilirse halı o renkte yapılır; resim fotoğraftaki renkleri gösterir.</p>
+    {% endif %}
+
+    <div class="sr-dugmeler">
+      <button type="button" class="btn ikincil" data-odamda-gor>⌂ Odamda gör</button>
+      <button type="button" class="btn ikincil" id="ucb-ac" hidden>🧊 3B</button>
+      <button type="button" class="btn" id="secime-ekle">♡ Seçimime ekle</button>
+    </div>
+  </div>
+</div>
+
+{% if benzerler %}
+<div class="bolum-bas"><div><div class="kucuk-baslik">Aynı seriden</div><h2>Benzer modeller</h2></div></div>
+<div class="yatay-sira">{% for b in benzerler %}{% url 'showroom_model' b.kod as badres %}{% include "uretim/_hali_kart.html" with m=b adres=badres %}{% endfor %}</div>
+{% endif %}
+
+<style>
+  .sr-model { display:grid; grid-template-columns:minmax(0,1.05fr) minmax(0,1fr); gap:22px; align-items:start; }
+  .sr-sahne { position:relative; background:var(--sahne); border:1px solid var(--cizgi); border-radius:20px; aspect-ratio:4/5; overflow:hidden; }
+  .sr-sahne > img { position:absolute; inset:0; margin:auto; max-width:84%; max-height:88%; object-fit:contain; filter:drop-shadow(0 14px 14px rgba(0,0,0,.3)); transition:opacity .2s; }
+  .sr-sahne.bekle > img { opacity:.55; }
+  .sr-olcu { position:absolute; left:12px; bottom:12px; background:var(--kart); border:1px solid var(--cizgi); border-radius:999px; padding:4px 10px; font-size:12px; font-weight:600; }
+  .sr-bekle { position:absolute; right:12px; top:12px; }
+  .sr-bolum { display:flex; justify-content:space-between; align-items:baseline; margin:14px 0 6px; }
+  .sr-bolum b { font-size:14px; }
+  .sr-ozel { display:flex; align-items:center; gap:8px; margin-top:8px; font-size:14px; }
+  .sr-ozel input { width:84px; padding:8px; border:1px solid var(--cizgi); border-radius:10px; font:inherit; background:var(--kart); }
+  .sr-renkler { display:flex; flex-wrap:wrap; gap:8px; }
+  .sr-renk { border:0; background:none; padding:0; display:flex; flex-direction:column; align-items:center; gap:3px; cursor:pointer; color:inherit; font:inherit; }
+  .sr-renk span { width:46px; height:46px; border-radius:50%; background-size:cover; background-position:center; border:1px solid var(--cizgi); display:grid; place-items:center; }
+  .sr-renk span.foto { background:var(--kart); font-size:18px; }
+  .sr-renk small { font-size:10.5px; color:var(--soluk); }
+  .sr-renk.secili span { outline:2px solid var(--altin); outline-offset:2px; }
+  .sr-dugmeler { display:flex; flex-wrap:wrap; gap:8px; margin-top:18px; }
+  .sr-dugmeler .btn { flex:1 1 auto; text-align:center; }
+  @media (max-width:760px) { .sr-model { grid-template-columns:1fr; gap:10px; } .sr-sahne { aspect-ratio:1/1; } }
+</style>
+<script>
+(function () {
+  const KOD = "{{ m.kod }}", OLCULU = {{ olculu|yesno:"true,false" }};
+  const resim = document.getElementById("model-resim"), sahne = document.getElementById("sahne");
+  const olcuAdres = "{% url 'model_olcu_resmi' m.kod %}", kesik = "{{ m.kesik_buyuk|escapejs }}";
+  let en = null, boy = null, renk = "", renkAd = "Fotoğraftaki renklerle", istek = 0;
+  const parametre = new URLSearchParams(location.search);
+  function olcuYaz() {
+    const r = document.getElementById("olcu-rozet");
+    r.hidden = !(en && boy); r.textContent = en && boy ? `${en} × ${boy} cm` : "";
+    document.getElementById("olcu-yazi").textContent = en && boy ? `${(en * boy / 10000).toLocaleString("tr-TR", { maximumFractionDigits: 2 })} m²` : "";
+  }
+  async function ciz() {
+    olcuYaz();
+    if (!OLCULU || !(en && boy)) { resim.src = kesik; return; }
+    const benim = ++istek;
+    sahne.classList.add("bekle"); document.getElementById("ciziliyor").hidden = false;
+    try {
+      const y = await fetch(`${olcuAdres}?en=${en}&boy=${boy}&b=700&sz=1`);
+      if (benim !== istek || !y.ok) return;
+      resim.src = URL.createObjectURL(await y.blob());
+    } catch (e) { /* bağlantı yoksa fotoğraf kalır */ }
+    finally { if (benim === istek) { sahne.classList.remove("bekle"); document.getElementById("ciziliyor").hidden = true; } }
+  }
+  const cipler = document.querySelectorAll("#olculer button");
+  function olcuSec(b) {
+    cipler.forEach((x) => x.classList.toggle("etkin", x === b));
+    document.getElementById("ozel").hidden = !b.dataset.ozel;
+    if (b.dataset.ozel) { document.getElementById("ozel-en").focus(); return; }
+    en = Number(b.dataset.en); boy = Number(b.dataset.boy); ciz();
+  }
+  cipler.forEach((b) => b.addEventListener("click", () => olcuSec(b)));
+  let z = null;
+  ["ozel-en", "ozel-boy"].forEach((id) => document.getElementById(id).addEventListener("input", () => {
+    const e = parseInt(document.getElementById("ozel-en").value, 10), b = parseInt(document.getElementById("ozel-boy").value, 10);
+    if (e >= 40 && b >= 40) { en = e; boy = b; clearTimeout(z); z = setTimeout(ciz, 450); }
+  }));
+  document.querySelectorAll(".sr-renk").forEach((b) => b.addEventListener("click", () => {
+    document.querySelectorAll(".sr-renk").forEach((x) => x.classList.toggle("secili", x === b));
+    renk = b.dataset.kod; renkAd = b.dataset.ad; document.getElementById("renk-yazi").textContent = renkAd;
+  }));
+  // Seçimim'den açıldıysa o ölçü
+  const ilkEn = parseInt(parametre.get("en"), 10), ilkBoy = parseInt(parametre.get("boy"), 10);
+  const ilk = [...cipler].find((b) => Number(b.dataset.en) === ilkEn && Number(b.dataset.boy) === ilkBoy);
+  if (ilk) olcuSec(ilk);
+  else if (ilkEn >= 40 && ilkBoy >= 40) { const o = [...cipler].find((b) => b.dataset.ozel); olcuSec(o);
+    document.getElementById("ozel-en").value = ilkEn; document.getElementById("ozel-boy").value = ilkBoy; en = ilkEn; boy = ilkBoy; ciz(); }
+  else olcuSec(cipler[0]);
+
+  window.odamdaGorVerisi = () => ({ tur: "model", kod: KOD, en: en || "", boy: boy || "" });
+  const csrf = () => (document.cookie.split("; ").find((c) => c.startsWith("csrftoken=")) || "=").split("=")[1];
+  document.getElementById("secime-ekle").addEventListener("click", async (e) => {
+    const d = e.currentTarget; d.disabled = true;
+    try {
+      const r = await fetch("{% url 'secim_ekle' %}", { method: "POST", headers: { "X-CSRFToken": csrf(), "Content-Type": "application/json" },
+        body: JSON.stringify({ tur: "model", kod: KOD, veri: { en, boy, renk, foto_renk: renk ? "" : 1 } }) });
+      if (!r.ok) throw new Error(r.status);
+      const j = await r.json();
+      const s = document.getElementById("secim-sayisi"); if (s) s.textContent = j.sayi;
+      window.srTost && window.srTost("Seçiminize eklendi ♥");
+    } catch (h) { alert("Seçime eklenemedi. Bayi hesabıyla giriş yapılmış olmalı."); }
+    finally { d.disabled = false; }
+  });
+  // 🧊 3B
+  const ucb = document.getElementById("ucb-ac");
+  try { const c = document.createElement("canvas"); ucb.hidden = !(c.getContext("webgl2") || c.getContext("webgl")); } catch (e) { ucb.hidden = true; }
+  ucb.addEventListener("click", async () => {
+    const taban = "{% url 'model_olcu_3b' m.kod 'TUR' %}", q = en && boy ? `?en=${en}&boy=${boy}` : "";
+    ucb.disabled = true;
+    try { const m = await import("{% static 'uretim/ucboyut.js' %}?v=4");
+      await m.ac({ yuzey: taban.replace("TUR", "yuzey") + q, kabartma: taban.replace("TUR", "kabartma") + q,
+                   not: renk ? "Renkler fotoğraftaki gibi gösteriliyor; seçilen kartela rengiyle yapılır." : "" });
+    } catch (e) { alert("3B görünüm açılamadı."); } finally { ucb.disabled = false; }
+  });
+})();
+</script>
+{% include "uretim/_odamda_gor.html" %}
+{% endblock %}

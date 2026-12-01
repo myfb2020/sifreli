@@ -1,0 +1,49 @@
+{# Seçimim listesi: Showroom'da (bayi_modu=False) not + aç + Odamda gör + sil; bayi ana sayfasında ek olarak Siparişe çevir #}
+<div class="secim-listesi">
+{% for r in satirlar %}
+  <div class="secim-satir" data-secim="{{ r.s.pk }}">
+    <a class="sahne" href="{{ r.ac }}"><img src="{{ r.resim }}" alt="" loading="lazy"></a>
+    <div class="bilgi">
+      <b>{{ r.baslik }}</b>
+      <small class="soluk">{% if r.olcu %}{{ r.olcu }}{% else %}Ölçü seçilmedi{% endif %}{% if r.renk %} · {{ r.renk }}{% endif %}</small>
+      <input class="secim-not" type="text" maxlength="120" value="{{ r.s.kisa_not }}" placeholder="Kısa not (ör. salon) – isteğe bağlı" aria-label="Kısa not" data-adres="{% url 'secim_not' r.s.pk %}">
+      <div class="satir-dugmeler">
+        <a class="btn kucuk ikincil" href="{{ r.ac }}">{% if r.s.tur == "tasarim" %}Stüdyoda aç{% else %}İncele{% endif %}</a>
+        <button type="button" class="btn kucuk ikincil" data-gor="{{ r.gor_json }}">⌂ Odamda gör</button>
+        {% if bayi_modu %}<a class="btn kucuk altin" href="{% url 'siparise_cevir' r.s.pk %}">Siparişe çevir →</a>{% endif %}
+        <form method="post" action="{% url 'secim_sil' r.s.pk %}" style="display:inline">{% csrf_token %}<input type="hidden" name="geri" value="{{ request.get_full_path }}"><button class="btn kucuk ikincil" type="submit" aria-label="Sil">✕</button></form>
+      </div>
+      <small class="soluk" style="font-size:11px">{{ r.kalan_gun }} gün sonra silinir</small>
+    </div>
+  </div>
+{% empty %}
+  <div class="bos-durum"><b>Henüz seçim yok</b>Vitrinde ya da stüdyoda beğendiğiniz halıyı “♡ Seçimime ekle” ile buraya alın.</div>
+{% endfor %}
+</div>
+<style>
+  .secim-listesi { display:grid; gap:12px; grid-template-columns:repeat(auto-fill, minmax(360px, 1fr)); }
+  @media (max-width:520px) { .secim-listesi { grid-template-columns:1fr; } }
+  .secim-satir { display:grid; grid-template-columns:104px minmax(0,1fr); gap:12px; background:var(--kart); border:1px solid var(--cizgi); border-radius:16px; padding:10px; }
+  .secim-satir .sahne { position:relative; display:block; background:var(--sahne); border-radius:12px; aspect-ratio:4/5; }
+  .secim-satir .sahne img { position:absolute; inset:0; margin:auto; max-width:84%; max-height:88%; filter:drop-shadow(0 6px 7px rgba(0,0,0,.28)); }
+  .secim-satir .bilgi { display:flex; flex-direction:column; gap:5px; min-width:0; }
+  .secim-satir b { font:600 17px/1.15 var(--serif); }
+  .secim-not { border:1px solid var(--cizgi); border-radius:10px; padding:7px 9px; font:inherit; font-size:13px; background:transparent; width:100%; }
+  .satir-dugmeler { display:flex; flex-wrap:wrap; gap:6px; }
+</style>
+<script>
+(function () {
+  const csrf = () => (document.cookie.split("; ").find((c) => c.startsWith("csrftoken=")) || "=").split("=")[1];
+  document.querySelectorAll(".secim-not").forEach((g) => {
+    let z = null;
+    const kaydet = () => fetch(g.dataset.adres, { method: "POST", headers: { "X-CSRFToken": csrf() }, body: new URLSearchParams({ not: g.value }) });
+    g.addEventListener("input", () => { clearTimeout(z); z = setTimeout(kaydet, 700); });
+    g.addEventListener("change", kaydet);
+  });
+  document.querySelectorAll("[data-gor]").forEach((d) => d.addEventListener("click", () => {
+    window.odamdaGorVerisi = () => JSON.parse(d.dataset.gor);
+    window.odamdaGorAc && window.odamdaGorAc();
+  }));
+})();
+</script>
+{% include "uretim/_odamda_gor.html" %}

@@ -23,7 +23,12 @@ def hesap(request):
     """İstasyon tabletinin bağlı olduğu istasyon (menü ve pano kısayolu için)."""
     from .models import hesap_istasyonu
 
-    return {"hesap_istasyonu": hesap_istasyonu(getattr(request, "user", None)), "bayi": getattr(request, "bayi", None)}
+    bayi = getattr(request, "bayi", None)
+    ek = {}
+    if bayi is not None:  # bayi üst çubuğunda 🔔: atölyeden gelen okunmamış mesaj
+        from .models import SiparisMesaji
+        ek["bayi_yeni_mesaj"] = SiparisMesaji.objects.filter(siparis__musteri=bayi, bayiden=False, okundu=False).count()
+    return {"hesap_istasyonu": hesap_istasyonu(getattr(request, "user", None)), "bayi": bayi, **ek}
 
 
 def tasarim(request):
@@ -38,4 +43,6 @@ def tasarim(request):
         anahtar = bildirim.acik_anahtar()
     except Exception:  # bildirim anahtarı üretilemezse sayfa yine açılır
         anahtar = ""
-    return {"onay_bekleyen": Siparis.objects.filter(durum="onay").count(), "bildirim_anahtari": anahtar}
+    from .models import SiparisMesaji
+    return {"onay_bekleyen": Siparis.objects.filter(durum="onay").count(), "bildirim_anahtari": anahtar,
+            "okunmamis_mesaj": SiparisMesaji.objects.filter(bayiden=True, okundu=False).values("siparis").distinct().count()}

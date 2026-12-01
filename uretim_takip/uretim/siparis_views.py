@@ -19,6 +19,7 @@ SEKMELER = [
     ("sevk", "Sevk edilen"),
     ("iptal", "İptal"),
     ("hepsi", "Hepsi"),
+    ("mesaj", "💬 Bayi mesajı"),
 ]
 
 
@@ -35,6 +36,8 @@ def siparis_listesi(request):
     siparisler = _lotlu(Siparis.objects.all())
     if sekme == "aktif":
         siparisler = siparisler.filter(durum__in=["acik", "uretimde", "tamirde"]).order_by("-acil", "teslim_tarihi")
+    elif sekme == "mesaj":  # bayinin okunmamış mesajı olan siparişler (menüdeki 💬)
+        siparisler = siparisler.filter(mesajlar__bayiden=True, mesajlar__okundu=False).distinct().order_by("-tarih")
     elif sekme in dict(Siparis.DURUM):
         siparisler = siparisler.filter(durum=sekme).order_by("-teslim_tarihi")
     else:
@@ -67,7 +70,17 @@ def siparis_detay(request, pk):
         "foto_yer": SiparisFotografi.EN_COK - len(siparis.fotograflar.all()),
         "notlar": IsNotu.objects.filter(lot__siparis=siparis).select_related("lot", "asama", "personel", "kullanici"),
         "duzenlenir": siparis.durum not in ("sevk", "iptal"),
+        "mesajlar": _mesajlar_okundu(siparis, request.user.is_staff),
+        "bayili": siparis.musteri.bayi_hesaplari.exists(),
     })
+
+
+def _mesajlar_okundu(siparis, ofis):
+    """Ofis sipariş sayfasını açınca bayinin mesajları okunmuş sayılır (menüdeki 💬 söner)."""
+    mesajlar = list(siparis.mesajlar.select_related("yazan"))
+    if ofis:
+        siparis.mesajlar.filter(bayiden=True, okundu=False).update(okundu=True)
+    return mesajlar
 
 
 def _siparis_kaydet(request, form, olculer, siparis=None):

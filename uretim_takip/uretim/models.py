@@ -231,6 +231,9 @@ class Musteri(models.Model):
     notlar = models.TextField(blank=True)
     studyo_acik = models.BooleanField("tasarım stüdyosu açık", default=True,
                                       help_text="Bayi hesabı: kapalıysa yalnız katalog, kartela, sipariş ver ve siparişlerim.")
+    vitrin_anahtari = models.CharField(
+        "vitrin bağlantısı", max_length=40, blank=True, db_index=True,
+        help_text="Bayinin mağazasında QR olarak duran, girişsiz vitrin sayfası (/v/…). Boşsa kapalı.")
 
     class Meta:
         ordering = ["ad"]
@@ -360,6 +363,30 @@ class KatalogModeli(models.Model):
     @property
     def ortali_buyuk(self):
         return self.ortali_adres(1000)
+
+    def kesik_adres(self, b=360):
+        """Halının kendisi, zemini saydam (Showroom / bayi kartları, 2026-12-01)."""
+        import hashlib
+
+        from django.urls import reverse
+        if not self.resim:
+            return ""
+        surum = hashlib.sha1(self.resim.name.encode()).hexdigest()[:8]
+        return f"{reverse('model_kesik_resim', args=[self.kod])}?b={b}&v={surum}"
+
+    @property
+    def kesik_kucuk(self):
+        return self.kesik_adres(360)
+
+    @property
+    def kesik_buyuk(self):
+        return self.kesik_adres(1000)
+
+    @property
+    def gorunen_ad(self):
+        """Bayiye görünen ad: seri + bordür deseni (modellerin yalnız kodu vardı; 2026-12-01 kullanıcı: 'Evet')."""
+        from .parcali import model_adi
+        return model_adi(self.kod, self.seri.ad)
 
 
 class LazerDeseni(models.Model):
@@ -1449,6 +1476,51 @@ def hesap_bayisi(kullanici):
         return None
     ayar = HesapAyari.objects.filter(kullanici=kullanici, musteri__isnull=False).select_related("musteri").first()
     return ayar.musteri if ayar else None
+
+
+class ShowroomSecimi(models.Model):
+    """Showroom → Seçimim (2026-12-01): müşterinin beğendiği tasarım ya da model. Sunucuda, 30 gün sonra silinir
+    (kvkk.imha). Bayi 'Siparişe çevir' ile sipariş verir; müşteri gönderemez. Favori (bayi katalogdaki ♡) de buradadır."""
+
+    TURLER = [("tasarim", "Tasarım"), ("model", "Katalog modeli")]
+    SAKLAMA_GUN = 30
+
+    musteri = models.ForeignKey(Musteri, on_delete=models.CASCADE, related_name="secimler", verbose_name="bayi")
+    kullanici = models.ForeignKey("auth.User", on_delete=models.SET_NULL, null=True, blank=True, related_name="+")
+    tur = models.CharField(max_length=10, choices=TURLER)
+    kod = models.CharField("model kodu", max_length=20, blank=True)
+    veri = models.JSONField("tasarım / seçim değerleri", default=dict, blank=True)
+    kisa_not = models.CharField("not", max_length=120, blank=True,
+                            help_text="İsteğe bağlı kısa not (ör. 'salon'); 30 gün sonra seçimle birlikte silinir.")
+    olusturma = models.DateTimeField(default=timezone.now)
+    guncelleme = models.DateTimeField(default=timezone.now)
+
+    class Meta:
+        ordering = ["-guncelleme", "-pk"]
+        verbose_name = "showroom seçimi"
+        verbose_name_plural = "showroom seçimleri"
+
+    def __str__(self):
+        return f"{self.musteri} · {self.kod or 'tasarım'}"
+
+
+class SiparisMesaji(models.Model):
+    """Sipariş üstüne bayi ↔ atölye yazışması (2026-12-01, 'mesaj kutusu'). Ofis sipariş sayfasından cevaplar."""
+
+    siparis = models.ForeignKey("Siparis", on_delete=models.CASCADE, related_name="mesajlar")
+    yazan = models.ForeignKey("auth.User", on_delete=models.SET_NULL, null=True, blank=True, related_name="+")
+    bayiden = models.BooleanField(default=True)
+    metin = models.TextField(max_length=1000)
+    zaman = models.DateTimeField(default=timezone.now)
+    okundu = models.BooleanField("karşı taraf okudu", default=False)
+
+    class Meta:
+        ordering = ["zaman", "pk"]
+        verbose_name = "sipariş mesajı"
+        verbose_name_plural = "sipariş mesajları"
+
+    def __str__(self):
+        return f"{self.siparis} · {'bayi' if self.bayiden else 'atölye'}"
 
 
 class Tasarim(models.Model):

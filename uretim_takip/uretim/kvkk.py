@@ -68,6 +68,10 @@ def imha(bugun=None):
         if son.pk != kayit.pk or not son.onay:
             sil.append(kayit.pk)
     sonuc["iletişim onayı"] = IletisimOnayi.objects.filter(pk__in=sil).delete()[0]
+
+    from .models import ShowroomSecimi  # Showroom Seçimim (+ kısa not): son değişiklikten 30 gün sonra
+    sonuc["showroom seçimi"] = ShowroomSecimi.objects.filter(
+        guncelleme__lt=simdi - timedelta(days=ShowroomSecimi.SAKLAMA_GUN)).delete()[0]
     return sonuc
 
 

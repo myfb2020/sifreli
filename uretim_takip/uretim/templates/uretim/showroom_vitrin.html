@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% block baslik %}Showroom · Bienna Fur{% endblock %}
+{% block icerik %}
+<div class="kucuk-baslik">Bienna Atelier</div>
+<h1 style="margin:6px 0 6px">Evinize <em class="altin-i">özel</em> zanaat</h1>
+<p class="soluk" style="margin:0 0 16px;max-width:560px">Zemin, bordür ve madalyonu birlikte seçin; halınızı odanızda gerçek ölçüsünde görün.</p>
+
+{% if kahraman %}
+<a class="sr-kahraman" href="{% if studyo_acik %}{% url 'parcali_studyo' %}?hazir={{ kahraman.kod }}&showroom=1{% else %}{% url 'showroom_model' kahraman.kod %}{% endif %}">
+  <span class="sahne"><img src="{{ kahraman.kesik_buyuk }}" alt="{{ kahraman.gorunen_ad }}"></span>
+  <span class="yazi"><span class="kucuk-baslik">Yeni koleksiyon</span>
+    <b>{{ kahraman.gorunen_ad }}</b>
+    <span class="soluk">Renklerini, bordürünü ve ölçüsünü birlikte seçelim.</span>
+    <span class="btn" style="margin-top:12px">{% if studyo_acik %}Tasarlamaya başla →{% else %}İncele →{% endif %}</span></span>
+</a>
+{% endif %}
+
+<div class="arama" style="margin:18px 0 4px">
+  <span aria-hidden="true">⌕</span><input type="search" id="vitrin-ara" placeholder="Model, renk ya da seri ara" aria-label="Ara">
+</div>
+
+{% if vitrindekiler %}
+<div class="bolum-bas"><div><div class="kucuk-baslik">Küratör seçkisi</div><h2>{% if studyo_acik %}Tasarlanabilir koleksiyon{% else %}Öne çıkanlar{% endif %}</h2></div></div>
+<div class="hali-izgara" data-grup>
+  {% for m in vitrindekiler %}{% if studyo_acik %}{% url 'parcali_studyo' as studyo_adres %}{% include "uretim/_hali_kart.html" with adres=studyo_adres|add:"?showroom=1&hazir="|add:m.kod tasarla=True %}{% else %}{% url 'showroom_model' m.kod as madres %}{% include "uretim/_hali_kart.html" with adres=madres %}{% endif %}{% endfor %}
+</div>
+{% endif %}
+
+{% if son %}
+<div class="bolum-bas"><div><div class="kucuk-baslik">Son baktıklarınız</div></div></div>
+<div class="yatay-sira" data-grup>
+  {% for m in son %}{% url 'showroom_model' m.kod as madres %}{% include "uretim/_hali_kart.html" with adres=madres %}{% endfor %}
+</div>
+{% endif %}
+
+{% for g in gruplar %}
+<div class="bolum-bas"><div><div class="kucuk-baslik">Fotoğraftaki gibi</div><h2>{{ g.seri.ad }}</h2></div><span class="soluk" style="font-size:13px">{{ g.modeller|length }} model</span></div>
+<div class="hali-izgara" data-grup>
+  {% for m in g.modeller %}{% url 'showroom_model' m.kod as madres %}{% include "uretim/_hali_kart.html" with adres=madres %}{% endfor %}
+</div>
+{% endfor %}
+<div class="bos-durum" id="ara-bos" hidden><b>Bu aramada halı yok</b>Başka bir kelime deneyin ya da aramayı silin.</div>
+
+<style>
+  .sr-kahraman { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.1fr); gap:16px; align-items:center; background:var(--kart);
+                 border:1px solid var(--cizgi); border-radius:20px; padding:14px; color:inherit; text-decoration:none; }
+  .sr-kahraman .sahne { position:relative; display:block; background:var(--sahne); border-radius:14px; aspect-ratio:4/5; }
+  .sr-kahraman .sahne img { position:absolute; inset:0; margin:auto; max-width:82%; max-height:88%; filter:drop-shadow(0 14px 14px rgba(0,0,0,.3)); }
+  .sr-kahraman .yazi { display:flex; flex-direction:column; gap:6px; align-items:flex-start; }
+  .sr-kahraman b { font:600 26px/1.1 var(--serif); }
+  @media (min-width:761px) { .sr-kahraman { grid-template-columns:300px 1fr; padding:18px; } }
+  @media (max-width:520px) { .sr-kahraman { grid-template-columns:120px 1fr; } .sr-kahraman b { font-size:20px; } }
+</style>
+<script>
+(function () {
+  const kutu = document.getElementById("vitrin-ara");
+  const kucuk = (t) => t.toLocaleLowerCase("tr");
+  kutu.addEventListener("input", () => {
+    const q = kucuk(kutu.value.trim());
+    let gorunen = 0;
+    document.querySelectorAll(".hali-kart[data-ara]").forEach((k) => {
+      const ac = !q || kucuk(k.dataset.ara).includes(q);
+      k.hidden = !ac; if (ac) gorunen++;
+    });
+    document.querySelectorAll("[data-grup]").forEach((g) => {
+      const bas = g.previousElementSibling;
+      const bos = ![...g.children].some((c) => !c.hidden);
+      g.hidden = bos; if (bas && bas.classList.contains("bolum-bas")) bas.hidden = bos;
+    });
+    document.getElementById("ara-bos").hidden = gorunen > 0;
+  });
+})();
+</script>
+{% endblock %}

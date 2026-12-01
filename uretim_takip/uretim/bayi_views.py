@@ -23,7 +23,8 @@ from django.views.decorators.http import require_POST
 from . import bildirim, foto_model, foto_temel, fotograf, servisler
 from .forms import CokluResimAlani, olcu_formseti
 from .models import (
-    BayiDavet, BildirimAboneligi, HesapAyari, KatalogModeli, KatalogSerisi, Musteri, Renk, Siparis, UretimLotu,
+    BayiDavet, BildirimAboneligi, HesapAyari, KatalogModeli, KatalogSerisi, Musteri, Renk, Siparis, SiparisMesaji,
+    UretimLotu,
 )
 from .views import sadece_ofis
 
@@ -46,7 +47,7 @@ def bayi_ana(request):
         Siparis.objects.filter(musteri=bayi, bayide_gizli=False)
         .select_related("katalog_modeli", "renk", "tasarim")
         .prefetch_related(Prefetch("lotlar", queryset=UretimLotu.objects.select_related("son_asama", "kalem").prefetch_related("olculer__kalem")),
-                          "kalemler", "tamirler", "fotograflar")
+                          "kalemler", "tamirler", "fotograflar", "mesajlar")
         .order_by("-tarih", "-pk")
     )
     satirlar = []
@@ -63,7 +64,70 @@ def bayi_ana(request):
             "uretimde": sum(1 for r in acik if r["d"]["kod"] in ("acik", "uretimde")),
             "hazir": sum(1 for r in acik if r["d"]["kod"] == "tamamlandi"),
             "teslim": min(teslimler) if teslimler else None}
-    return render(request, "uretim/bayi_ana.html", {"satirlar": satirlar, "ozet": ozet, "ornek": _tur_ornekleri()})
+    from .showroom_views import _secim_satiri, son_bakilanlar
+    from .models import ShowroomSecimi
+    yeni = set(SiparisMesaji.objects.filter(siparis__musteri=bayi, bayiden=False, okundu=False).values_list("pk", flat=True))
+    if yeni:  # bayi sayfayı açınca atölyenin mesajları okunmuş sayılır (🔔 söner); yeniler bu sefer vurgulu
+        SiparisMesaji.objects.filter(pk__in=yeni).update(okundu=True)
+    en_yakin = min((r for r in acik if r["d"]["kod"] in ("onay", "acik", "uretimde") and r["s"].teslim_tarihi),
+                   key=lambda r: r["s"].teslim_tarihi, default=None)
+    return render(request, "uretim/bayi_ana.html", {
+        "satirlar": satirlar, "ozet": ozet, "ornek": _tur_ornekleri(), "yeni_mesajlar": yeni, "en_yakin": en_yakin,
+        "secimler": [_secim_satiri(x) for x in ShowroomSecimi.objects.filter(musteri=bayi)[:6]],
+        "secim_toplam": ShowroomSecimi.objects.filter(musteri=bayi).count(),
+        "son": son_bakilanlar(request)[:8],
+        "kahraman": KatalogModeli.objects.filter(kod__in=["IPS-476", "BNA-019"]).exclude(resim="").order_by("-kod").first()})
+
+
+@login_required
+def bayi_secimim(request):
+    """Bayi: Seçimim / favoriler, 'Siparişe çevir' ile (Showroom'daki liste aynısı, sipariş düğmeli)."""
+    from .showroom_views import _secim_satiri
+    from .models import ShowroomSecimi
+    bayi = _bayi(request)
+    return render(request, "uretim/bayi_secimim.html", {
+        "satirlar": [_secim_satiri(x) for x in ShowroomSecimi.objects.filter(musteri=bayi)],
+        "saklama": ShowroomSecimi.SAKLAMA_GUN})
+
+
+@require_POST
+@login_required
+def bayi_mesaj(request, pk):
+    """Bayi siparişi üstüne atölyeye yazar; ofise telefon bildirimi gider."""
+    bayi = _bayi(request)
+    siparis = get_object_or_404(Siparis, pk=pk, musteri=bayi, bayide_gizli=False)
+    metin = (request.POST.get("metin") or "").strip()[:1000]
+    if metin:
+        SiparisMesaji.objects.create(siparis=siparis, yazan=request.user, bayiden=True, metin=metin)
+        bildirim.ofise_bildir("💬 Bayi mesajı", f"{bayi} · {siparis.siparis_no}: {metin[:80]}",
+                              reverse("siparis_detay", args=[siparis.pk]) + "#mesajlar")
+        messages.success(request, "Mesajınız atölyeye iletildi.")
+    return redirect(f"{reverse('bayi_ana')}#sp-{siparis.pk}")
+
+
+@require_POST
+@sadece_ofis
+def ofis_mesaj(request, pk):
+    """Ofis siparişin sayfasından bayiye cevap yazar; bayinin mesajları okunmuş sayılır."""
+    siparis = get_object_or_404(Siparis, pk=pk)
+    metin = (request.POST.get("metin") or "").strip()[:1000]
+    if metin:
+        SiparisMesaji.objects.create(siparis=siparis, yazan=request.user, bayiden=False, metin=metin)
+        messages.success(request, "Cevabınız bayiye iletildi; bayi sayfasını açınca görür.")
+    siparis.mesajlar.filter(bayiden=True, okundu=False).update(okundu=True)
+    return redirect(f"{reverse('siparis_detay', args=[siparis.pk])}#mesajlar")
+
+
+@login_required
+@require_POST
+def son_bakilan(request):
+    """Katalogda model seçilince 'son baktıklarınız' listesine (oturumda)."""
+    from .showroom_views import son_bakilan_ekle
+    _bayi(request)
+    kod = (request.POST.get("kod") or "").upper()[:20]
+    if KatalogModeli.objects.filter(kod=kod, aktif=True, bayiye_acik=True).exists():
+        son_bakilan_ekle(request, kod)
+    return JsonResponse({"tamam": True})
 
 
 ADIMLAR = ["Onay", "Lazer", "Dikiş", "Kenar", "Sevk"]
@@ -346,13 +410,26 @@ def model_olcu_resmi(request, kod):
     en, boy = _olcu_sayisi(request.GET.get("en"), 40, 600), _olcu_sayisi(request.GET.get("boy"), 40, 1000)
     boyut = 1200 if request.GET.get("b") == "1200" else 700
     icerik = olcu_jpeg(kod, en, boy, boyut) if en and boy else None
+    saydam_mi = request.GET.get("sz") == "1"  # Showroom: zemini saydam
     if icerik is None:
         if not model.resim:
             raise Http404
-        yanit = HttpResponse(model.resim.open("rb").read(), content_type="image/jpeg")
+        if saydam_mi:
+            from . import saydam
+            from .tasarim_views import _hazir_onizleme
+            yanit = HttpResponse(_hazir_onizleme({"kesik": kod, "resim": model.resim.name}, boyut,
+                                                 lambda: saydam.katalog_kesik(model, boyut)), content_type="image/webp")
+        else:
+            yanit = HttpResponse(model.resim.open("rb").read(), content_type="image/jpeg")
         yanit["X-Olcu"] = "yok"
     else:
-        yanit = HttpResponse(icerik, content_type="image/jpeg")
+        if saydam_mi:
+            from . import saydam
+            from .tasarim_views import _hazir_onizleme
+            yanit = HttpResponse(_hazir_onizleme({"olcu_saydam": kod, "en": en, "boy": boy}, boyut,
+                                                 lambda: saydam.jpeg_saydam(icerik)), content_type="image/webp")
+        else:
+            yanit = HttpResponse(icerik, content_type="image/jpeg")
         _, uyarilar = olcu_degerleri(kod, en, boy)
         if uyarilar:
             yanit["X-Uyari"] = quote(uyarilar[0])

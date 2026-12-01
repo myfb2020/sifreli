@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block baslik %}Üretim Takip{% endblock %}</title>
   <link rel="manifest" href="{% url 'manifest' %}">
-  <meta name="theme-color" content="#fcfbf9">
+  <meta name="theme-color" content="{% if showroom %}#E8DFD5{% else %}#fcfbf9{% endif %}">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Üretim">
@@ -198,6 +198,8 @@
       .etiket { border:1px dashed #666; }
     }
   </style>
+{% if bayi or showroom %}<link rel="stylesheet" href="{% static 'uretim/yazi/yazi.css' %}">
+<link rel="stylesheet" href="{% static 'uretim/tema.css' %}?v=1">{% endif %}
 <script>
   // Android "Paylaş" ile gelen fotoğraflar (service worker "paylasilan" önbelleğine koyar)
   async function paylasilanFotograflar() {
@@ -212,19 +214,54 @@
   }
 </script>
 </head>
-<body class="{% if user.is_authenticated %}{% if bayi %}bayili{% elif user.is_staff %}yanli{% else %}tabletli{% endif %}{% endif %}">
-{% if user.is_authenticated %}
+<body class="{% if showroom %}showroom{% elif user.is_authenticated %}{% if bayi %}bayili{% elif user.is_staff %}yanli{% else %}tabletli{% endif %}{% endif %}">
+{% if showroom %}
+{# Showroom (Tasarla modülü): bayi menüsü, sipariş numaraları, öteki müşteriler görünmez; kilit bayi paneline döndürür #}
+<header class="sr-ust">
+  <a class="sr-marka" href="{% url 'showroom_vitrin' %}" style="display:flex;align-items:center;gap:10px">
+    <span class="sr-logo">{% if marka_logo %}<img src="{{ marka_logo }}" alt="">{% else %}BF{% endif %}</span>
+    <span><b>{{ marka_adi }}</b><i>Özel Tasarım Atölyesi</i></span></a>
+  <a class="sr-secimim" href="{% url 'showroom_secimim' %}" aria-label="Seçimim">♡ Seçimim <em id="secim-sayisi">{{ secim_sayisi|default:0 }}</em></a>
+  <button type="button" class="sr-kilit" id="sr-kilit" aria-label="Bayi paneline dön"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></button>
+</header>
+<nav class="sr-alt" aria-label="Showroom">
+  <a href="{% url 'showroom_vitrin' %}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M9 10v10"/></svg>Vitrin</a>
+  {% if studyo_acik %}<a href="{% url 'showroom_studyo' %}" data-yol="/tasarim/parcali/"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 20l4-1L19 8l-3-3L5 16l-1 4z"/><path d="M14 7l3 3"/></svg>Stüdyo</a>{% endif %}
+  <a href="{% url 'showroom_odamda' %}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 11l9-7 9 7v9H3z"/><path d="M8 20v-5h8v5"/></svg>Odamda Gör</a>
+  <a href="{% url 'showroom_kartela' %}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="4" y="3" width="7" height="18" rx="1.5"/><path d="M11 8l6-3 3 7-9 6"/></svg>Kartela</a>
+</nav>
+<div class="sr-perde" id="sr-cikis" hidden>
+  <div class="sr-kutu" role="dialog" aria-modal="true" aria-labelledby="sr-cikis-b">
+    <span class="sr-logo" style="margin:0 auto">{% if marka_logo %}<img src="{{ marka_logo }}" alt="">{% else %}BF{% endif %}</span>
+    <h3 id="sr-cikis-b">Bayi paneline dönülsün mü?</h3>
+    <p class="soluk" style="margin:0">Sunumdan çıkınca siparişleriniz ve bayi ekranlarınız görünür.</p>
+    <div class="sr-satir"><button type="button" class="btn ikincil" id="sr-kal">Sunumda kal</button>
+      <a class="btn altin" href="{% url 'bayi_ana' %}">Bayi paneline dön</a></div>
+  </div>
+</div>
+<div class="sr-tost" id="sr-tost" role="status" hidden></div>
+<div hidden>{% csrf_token %}</div>
+{% elif user.is_authenticated and bayi %}
+<header class="by-ust">
+  <a class="marka" href="{% url 'bayi_ana' %}" aria-label="{{ marka_adi }}">
+    {% if marka_logo %}<img src="{{ marka_logo }}" alt="">{% endif %}<span class="yazilar"><span class="marka-yazi">{{ marka_adi }}</span>
+    <span class="marka-alt">{{ bayi }}</span></span></a>
+  <a class="by-showroom" href="{% url 'showroom_vitrin' %}">✦ Showroom</a>
+  <a class="by-zil" href="{% url 'bayi_ana' %}#siparislerim" aria-label="Atölyeden mesajlar">🔔{% if bayi_yeni_mesaj %}<i>{{ bayi_yeni_mesaj }}</i>{% endif %}</a>
+  <nav class="menu by-menu" aria-label="Bayi menüsü">
+    <a href="{% url 'bayi_ana' %}"><i class="ikon">⌂</i>Ana sayfa</a>
+    <a href="{% url 'bayi_siparis' %}"><i class="ikon">▦</i>Katalog</a>
+    <a href="{% url 'showroom_vitrin' %}" class="tasarla-orta"><i class="ikon">✎</i>Tasarla</a>
+    <a href="{% url 'bayi_ana' %}#siparislerim"><i class="ikon">☰</i>Siparişlerim</a>
+    <a href="{% url 'hesabim' %}"><i class="ikon">◯</i>Hesabım</a>
+  </nav>
+</header>
+{% elif user.is_authenticated %}
 <header>
   <a class="marka" href="{% if bayi %}{% url 'bayi_ana' %}{% else %}{% url 'pano' %}{% endif %}" aria-label="{{ marka_adi }}">
     {% if marka_logo %}<img src="{{ marka_logo }}" alt="">{% endif %}<span class="marka-yazi">{{ marka_adi }}</span>
     <span class="marka-alt">{% if bayi %}{{ bayi }}{% else %}Üretim Takip{% endif %}</span></a>
   <nav class="menu">
-  {% if bayi %}
-  <a href="{% url 'bayi_ana' %}">⌂ Ana sayfa</a>
-  <a href="{% url 'bayi_siparis' %}">🛒 Sipariş ver</a>
-  <a href="{% url 'bayi_ana' %}#siparislerim">📦 Siparişlerim</a>
-  <a href="{% url 'hesabim' %}">👤 Hesabım</a>
-  {% else %}
   <a href="{% url 'pano' %}">▦ Pano</a>
   {# Üretim ekranları: tablet hesabı ve yönetici. Ofis hesabı (personel durumlu) görmez. #}
   {% if not user.is_staff or user.is_superuser %}
@@ -235,6 +272,7 @@
   {% endif %}
   <small>Satış</small>
   {% if perms.uretim.view_siparis %}<a href="{% url 'siparis_listesi' %}{% if onay_bekleyen %}?durum=onay{% endif %}">🧾 Siparişler{% if onay_bekleyen %} <span class="rozet bekliyor" title="Onay bekleyen bayi tasarımı">{{ onay_bekleyen }}</span>{% endif %}</a>{% endif %}
+  {% if okunmamis_mesaj %}<a href="{% url 'siparis_listesi' %}?durum=mesaj">💬 Bayi mesajı <span class="rozet bekliyor">{{ okunmamis_mesaj }}</span></a>{% endif %}
   {% if user.is_staff %}<a href="{% url 'bayi_listesi' %}">🤝 Bayiler</a>{% endif %}
   {% if user.is_superuser %}<a href="{% url 'parcali_studyo' %}">🎨 Stüdyo</a>
   {% endif %}
@@ -250,7 +288,6 @@
   {% if user.is_superuser %}<a href="{% url 'hesap_listesi' %}">👥 Hesaplar</a>
   <a href="{% url 'excel_aktar' %}">📥 Excel'den aktar</a>
   <a href="{% url 'yedek_indir' %}" title="Veritabanının yedeğini indir">💾 Yedek</a>{% endif %}
-  {% endif %}
   <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button type="submit">Çıkış</button></form>
   </nav>
 </header>
@@ -269,13 +306,41 @@
   // Menüde bulunulan sayfa işaretlenir (adresi en uzun eşleşen bağlantı).
   (function () {
     let en = null, boy = -1;
-    document.querySelectorAll("header .menu a").forEach((a) => {
-      const yol = new URL(a.href).pathname;
+    document.querySelectorAll("header .menu a, nav.sr-alt a").forEach((a) => {
+      const yol = a.dataset.yol || new URL(a.href).pathname;
       if (a.hash || a.target) return;
       if ((location.pathname === yol || (yol !== "/" && location.pathname.startsWith(yol))) && yol.length > boy) { en = a; boy = yol.length; }
     });
     if (en) en.classList.add("etkin");
   })();
+  {% if bayi or showroom %}
+  // Bayi / Showroom: sayfa açılırken ortada dönen logo (yavaş bağlantıda boş ekran görünmesin)
+  (function () {
+    const p = document.createElement("div");
+    p.id = "sayfa-bekle"; p.hidden = true;
+    p.innerHTML = '<span class="bekle-logo">{% if marka_logo %}<img src="{{ marka_logo }}" alt="">{% else %}<i class="daire"></i>{% endif %}</span>';
+    document.body.appendChild(p);
+    let z = null;
+    document.addEventListener("click", (e) => {
+      const a = e.target.closest("a[href]");
+      if (!a || e.defaultPrevented || a.target || a.hasAttribute("download") || a.classList.contains("buyut") || e.metaKey || e.ctrlKey) return;
+      const u = new URL(a.href, location.href);
+      if (u.origin !== location.origin || (u.pathname === location.pathname && u.hash) || u.pathname.startsWith("/medya/")) return;
+      clearTimeout(z); z = setTimeout(() => { p.hidden = false; }, 350);
+    });
+    window.addEventListener("pageshow", () => { clearTimeout(z); p.hidden = true; });
+    const kilit = document.getElementById("sr-kilit"), perde = document.getElementById("sr-cikis");
+    if (kilit && perde) {
+      kilit.addEventListener("click", () => { perde.hidden = false; });
+      document.getElementById("sr-kal").addEventListener("click", () => { perde.hidden = true; });
+      perde.addEventListener("click", (e) => { if (e.target === perde) perde.hidden = true; });
+    }
+    window.srTost = (metin) => {
+      const t = document.getElementById("sr-tost"); if (!t) { return; }
+      t.textContent = metin; t.hidden = false; clearTimeout(t._z); t._z = setTimeout(() => { t.hidden = true; }, 2200);
+    };
+  })();
+  {% endif %}
   if ("serviceWorker" in navigator && window.isSecureContext) {
     navigator.serviceWorker.register("{% url 'service_worker' %}", { scope: "/" });
   }

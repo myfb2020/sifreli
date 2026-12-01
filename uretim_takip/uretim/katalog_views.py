@@ -146,3 +146,43 @@ def model_ortali_resim(request, kod):
     yanit = HttpResponse(icerik, content_type="image/jpeg")
     yanit["Cache-Control"] = "private, max-age=604800"
     return yanit
+
+
+KESIK_BOYLAR = (360, 1000)
+
+
+@login_required
+def model_kesik_resim(request, kod):
+    """Halının kendisi, zemini saydam (WebP): Showroom ve bayi kartlarında vizon / krem zemin üstünde (2026-12-01)."""
+    model = get_object_or_404(KatalogModeli, kod=kod.upper())
+    return kesik_yanit(model, request.GET.get("b", 360))
+
+
+def kesik_yanit(model, b):
+    import hashlib
+    from pathlib import Path
+
+    from django.http import HttpResponse
+
+    from . import saydam
+
+    if not model.resim:
+        raise Http404
+    try:
+        boy = min(KESIK_BOYLAR, key=lambda x: abs(x - int(b)))
+    except (TypeError, ValueError):
+        boy = KESIK_BOYLAR[0]
+    surum = hashlib.sha1(model.resim.name.encode()).hexdigest()[:8]
+    yol = Path(settings.MEDIA_ROOT) / "onizleme" / "kesik" / f"{model.kod}-{surum}-{boy}.webp"
+    try:
+        icerik = yol.read_bytes()
+    except OSError:
+        icerik = saydam.katalog_kesik(model, boy)
+        try:
+            yol.parent.mkdir(parents=True, exist_ok=True)
+            yol.write_bytes(icerik)
+        except OSError:
+            pass
+    yanit = HttpResponse(icerik, content_type="image/webp")
+    yanit["Cache-Control"] = "private, max-age=604800"
+    return yanit

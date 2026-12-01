@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block baslik %}Kartela · Showroom{% endblock %}
+{% block icerik %}
+<div class="kucuk-baslik">Malzeme kütüphanesi</div>
+<h1 style="margin:6px 0 4px">Dijital kartela</h1>
+<p class="soluk" style="margin:0 0 6px">Atölyede kullandığımız malzemelerin yakın fotoğrafları. Beğendiğinizi stüdyoda halının üstünde deneyin.</p>
+{% for g in gruplar %}
+<div class="bolum-bas"><div><h2>{{ g.ad }}</h2><span class="soluk" style="font-size:13px">{{ g.not }}</span></div></div>
+<div class="kartela-izgara">
+  {% for k in g.kartlar %}
+  <div class="kartela-kart">
+    <a class="buyut doku" href="{{ k.resim }}" style="background-image:url('{{ k.resim }}')" aria-label="{{ k.ad }} büyük"></a>
+    <b>{{ k.ad }}</b>
+    {% if k.dene and studyo_acik %}<a class="dene" href="{{ k.dene }}">Stüdyoda dene →</a>{% endif %}
+  </div>
+  {% endfor %}
+</div>
+{% empty %}
+<div class="bos-durum"><b>Kartela henüz boş</b>Atölye renkleri ekleyince burada görünür.</div>
+{% endfor %}
+<style>
+  .kartela-izgara { display:grid; grid-template-columns:repeat(auto-fill, minmax(150px, 1fr)); gap:12px; }
+  @media (max-width:520px) { .kartela-izgara { grid-template-columns:1fr 1fr; } }
+  .kartela-kart { background:var(--kart); border:1px solid var(--cizgi); border-radius:16px; padding:8px 8px 12px; }
+  .kartela-kart .doku { display:block; aspect-ratio:1/1; border-radius:12px; background-size:cover; background-position:center; box-shadow:inset 0 0 0 1px rgba(0,0,0,.06); }
+  .kartela-kart b { display:block; font:600 16px/1.2 var(--serif); margin:8px 2px 2px; }
+  .kartela-kart .dene { font-size:12px; font-weight:700; color:var(--altin-yazi); text-decoration:none; margin:0 2px; }
+</style>
+{% endblock %}

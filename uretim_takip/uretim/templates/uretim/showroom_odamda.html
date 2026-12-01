@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block baslik %}Odamda gör · Showroom{% endblock %}
+{% block icerik %}
+<div class="kucuk-baslik">Mekân önizleme</div>
+<h1 style="margin:6px 0 4px">Odamda gör</h1>
+<p class="soluk" style="margin:0 0 14px;max-width:620px">Halıyı telefonunuzun kamerasıyla odanızın zemininde, gerçek ölçüsünde görün. Telefonu yere doğru tutun, halı ekrana yerleşince parmağınızla kaydırıp çevirebilirsiniz.</p>
+<div class="kart odamda-adim">
+  <span>1</span><p>Aşağıdan bir halı seçin (seçtikleriniz ya da son baktıklarınız).</p>
+  <span>2</span><p><b>⌂ Odamda gör</b>'e dokunun; kamera izni isterse verin.</p>
+  <span>3</span><p>Halıyı müşterinize göndermek için stüdyoda ya da model sayfasında <b>Müşteriye gönder</b>'i kullanın (bağlantı 1 gün açık kalır).</p>
+</div>
+{% if satirlar %}
+<div class="bolum-bas"><h2>Seçimim</h2><a href="{% url 'showroom_secimim' %}">Tümü ›</a></div>
+{% include "uretim/_secim_listesi.html" with bayi_modu=False %}
+{% endif %}
+{% if son %}
+<div class="bolum-bas"><h2>Son baktıklarınız</h2></div>
+<div class="hali-izgara">{% for m in son %}{% url 'showroom_model' m.kod as madres %}{% include "uretim/_hali_kart.html" with adres=madres %}{% endfor %}</div>
+{% endif %}
+{% if not satirlar and not son %}
+<div class="bos-durum"><b>Önce bir halı seçin</b><a href="{% url 'showroom_vitrin' %}">Vitrine dönün</a>, beğendiğiniz halının sayfasında “Odamda gör”e dokunun.</div>
+{% endif %}
+<style>
+  .odamda-adim { display:grid; grid-template-columns:28px 1fr; gap:8px 10px; align-items:start; }
+  .odamda-adim span { width:26px; height:26px; border-radius:50%; background:var(--koyu); color:#E2C992; display:grid; place-items:center; font-weight:700; font-size:13px; }
+  .odamda-adim p { margin:3px 0 0; font-size:14px; }
+</style>
+{% endblock %}

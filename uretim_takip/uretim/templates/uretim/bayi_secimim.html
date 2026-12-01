@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% block baslik %}Seçimim · Bienna Fur{% endblock %}
+{% block icerik %}
+<div class="kucuk-baslik">Seçimim · favoriler</div>
+<h1 style="margin:6px 0 4px">Beğenilen halılar</h1>
+<p class="soluk" style="margin:0 0 14px">Showroom'da müşterinizle seçtikleriniz ve katalogda ♡ ile işaretledikleriniz. <b>Siparişe çevir</b> ile ölçü ve renk dolu sipariş sayfası açılır. Seçimler {{ saklama }} gün sonra kendiliğinden silinir.</p>
+{% include "uretim/_secim_listesi.html" with bayi_modu=True %}
+{% endblock %}

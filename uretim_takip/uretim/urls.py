@@ -1,6 +1,6 @@
 from django.urls import path
 
-from . import aktarim_views, ar_views, kvkk, bayi_views, parcali_views, saglik, fason_views, katalog_views, tasarim_views, hesaplar, istasyon_views, malzeme_views, pwa, qr, satis_views, siparis_views, stok_views, temizlik, views, yedek
+from . import aktarim_views, ar_views, showroom_views, kvkk, bayi_views, parcali_views, saglik, fason_views, katalog_views, tasarim_views, hesaplar, istasyon_views, malzeme_views, pwa, qr, satis_views, siparis_views, stok_views, temizlik, views, yedek
 
 urlpatterns = [
     path("", views.pano, name="pano"),
@@ -37,8 +37,29 @@ urlpatterns = [
     path("bayi/foto-model/<str:kod>.jpg", bayi_views.foto_model_resmi, name="foto_model_resmi"),
     path("bayi/model-olcu/<str:kod>.jpg", bayi_views.model_olcu_resmi, name="model_olcu_resmi"),
     path("bayi/model-resim/<str:kod>.jpg", katalog_views.model_ortali_resim, name="model_ortali_resim"),
+    path("bayi/model-kesik/<str:kod>.webp", katalog_views.model_kesik_resim, name="model_kesik_resim"),
     path("bayi/model-olcu/<str:kod>/3b/<str:tur>/", bayi_views.model_olcu_3b, name="model_olcu_3b"),
     path("davet/<str:anahtar>/", bayi_views.davet_ac, name="davet_ac"),
+    # Showroom = Tasarla modülü (2026-12-01): vizon sunum ekranı, Seçimim, favori, kalıcı vitrin
+    path("bayi/showroom/", showroom_views.vitrin, name="showroom_vitrin"),
+    path("bayi/showroom/studyo/", showroom_views.studyo, name="showroom_studyo"),
+    path("bayi/showroom/model/<str:kod>/", showroom_views.model, name="showroom_model"),
+    path("bayi/showroom/kartela/", showroom_views.kartela, name="showroom_kartela"),
+    path("bayi/showroom/odamda/", showroom_views.odamda, name="showroom_odamda"),
+    path("bayi/showroom/secimim/", showroom_views.secimim, name="showroom_secimim"),
+    path("bayi/secim/", showroom_views.secim_ekle, name="secim_ekle"),
+    path("bayi/secim/<int:pk>/sil/", showroom_views.secim_sil, name="secim_sil"),
+    path("bayi/secim/<int:pk>/not/", showroom_views.secim_not, name="secim_not"),
+    path("bayi/secim/<int:pk>/siparis/", showroom_views.siparise_cevir, name="siparise_cevir"),
+    path("bayi/favori/", showroom_views.favori, name="favori"),
+    path("bayi/secimim/", bayi_views.bayi_secimim, name="bayi_secimim"),
+    path("bayi/siparis/<int:pk>/mesaj/", bayi_views.bayi_mesaj, name="bayi_mesaj"),
+    path("bayi/son-bakilan/", bayi_views.son_bakilan, name="son_bakilan"),
+    path("siparisler/<int:pk>/mesaj/", bayi_views.ofis_mesaj, name="ofis_mesaj"),
+    path("bayi/vitrin-baglantisi/", showroom_views.vitrin_baglantisi, name="vitrin_baglantisi"),
+    path("v/<str:anahtar>/", showroom_views.acik_vitrin, name="acik_vitrin"),
+    path("v/<str:anahtar>/resim/<str:kod>.webp", showroom_views.acik_vitrin_resim, name="acik_vitrin_resim"),
+    path("v/<str:anahtar>/odamda/", showroom_views.acik_vitrin_odamda, name="acik_vitrin_odamda"),
     path("bayi/odamda-gor/", ar_views.gor_baglantisi, name="gor_baglantisi"),
     path("gor/<str:anahtar>/", ar_views.gor_sayfa, name="gor_sayfa"),
     path("gor/<str:anahtar>/hali.jpg", ar_views.gor_resim, name="gor_resim"),

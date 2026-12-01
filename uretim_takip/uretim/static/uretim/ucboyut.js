@@ -88,7 +88,7 @@ async function resimYukle(adres) {
   return { resim, bilgi, url };
 }
 
-export async function ac({ yuzey, kabartma, not = "" }) {
+export async function ac({ yuzey, kabartma, not = "", isik = null }) {
   if (acik) acik.kapat();
   const kap = kabuk();
   const sahneKap = kap.querySelector(".ucb-sahne");
@@ -146,14 +146,16 @@ export async function ac({ yuzey, kabartma, not = "" }) {
   const kamera = new THREE.PerspectiveCamera(38, 1, buyuk / 50, buyuk * 30);
 
   // ışık: gökyüzü + yumuşak gölgeli ana ışık (sol üstten, katalog fotoğrafındaki gibi) + arkadan hafif dolgu
-  sahne.add(new THREE.HemisphereLight(0xfff6e8, 0x8a7d6c, 1.2));
-  const gunes = new THREE.DirectionalLight(0xffffff, 2.3);
+  // isik: 0 gün ışığı … 1 akşam salon ışığı (2700K benzetimi; Showroom kaydırıcısı, 2026-12-01)
+  const t = isik === null ? (typeof window.isikDegeri === "function" ? window.isikDegeri() : 0) : isik;
+  const gunes = new THREE.DirectionalLight(new THREE.Color(0xffffff).lerp(new THREE.Color(0xffb36b), t), 2.3 - 0.7 * t);
   gunes.position.set(-buyuk * 0.6, buyuk * 1.4, buyuk * 0.9);
   gunes.castShadow = true;
   gunes.shadow.mapSize.set(1024, 1024);
   const sg = gunes.shadow.camera; sg.left = -buyuk; sg.right = buyuk; sg.top = buyuk; sg.bottom = -buyuk; sg.near = 1; sg.far = buyuk * 4;
   gunes.shadow.radius = 6; gunes.shadow.bias = -0.0005;
   sahne.add(gunes);
+  sahne.add(new THREE.HemisphereLight(new THREE.Color(0xfff6e8).lerp(new THREE.Color(0xffc48a), t), 0x8a7d6c, 1.2 - 0.45 * t));
   const dolgu = new THREE.DirectionalLight(0xffe9cc, 0.45);
   dolgu.position.set(buyuk, buyuk * 0.5, -buyuk);
   sahne.add(dolgu);

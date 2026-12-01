@@ -89,7 +89,26 @@ def studyo(request):
             return redirect("bayi_ana")
     else:
         kaynak = Tasarim.objects.filter(pk=request.GET.get("kaynak") or 0, musteri=bayi).first()
-        veri = _temizle(kaynak.veri if kaynak else parcali.hazir_degerler(request.GET.get("hazir") or "IPS-449"))
+        secim = None
+        if request.GET.get("secim") and bayi is not None:  # Seçimim'den açılan tasarım (Showroom / Siparişe çevir)
+            from .models import ShowroomSecimi
+            secim = ShowroomSecimi.objects.filter(pk=request.GET["secim"], musteri=bayi, tur="tasarim").first()
+            if secim and secim.kisa_not:
+                form.initial["notlar"] = f"Showroom notu: {secim.kisa_not}"
+        veri = _temizle(secim.veri if secim else kaynak.veri if kaynak
+                        else parcali.hazir_degerler(request.GET.get("hazir") or "IPS-449"))
+        # Kartela'dan "Stüdyoda dene": zemin / kenar rengi bu modelin ailesine uygunsa uygulanır
+        for alan in ("zemin", "kenar_renk"):
+            yeni = request.GET.get(alan)
+            if yeni and not secim and parcali.izinli_mi(veri.get("katalog"), alan, yeni) and (
+                    yeni in parcali.MALZEME_AD or yeni in parcali.KENAR_AD):
+                veri = _temizle({**veri, alan: yeni})
+    showroom = request.method == "GET" and request.GET.get("showroom") == "1"
+    if request.method == "GET" and veri.get("katalog"):
+        from .showroom_views import son_bakilan_ekle
+        son_bakilan_ekle(request, veri["katalog"])
+        if showroom:
+            request.session["showroom_kod"] = veri["katalog"]
     yalniz_secili = bayi is not None and not getattr(settings, "STUDYO_BAYIYE_ACIK", False)
     veri = _temizle(parcali.eskiden_cevir(veri))  # ekran yalnız halkalı yapıyı düzenler
     desenler = LazerDeseni.objects.filter(kod__in=_desen_kodlari() - parcali.GIZLI_DESENLER)
@@ -105,7 +124,8 @@ def studyo(request):
             modeller = modeller.filter(kod__in=bayiye)
         # "bu modelden başla" yönetici dahil herkese yalnız fotoğrafa göre kurulmuş (seçili) modellerde (2026-11-16:
         # öteki modellerde çizim katalog fotoğrafına benzemiyor, madalyon logosu kayboluyordu)
-        seriler.append({"on": on, "ad": ad, "modeller": [{"kod": m.kod, "resim": m.ortali_buyuk, "kucuk": m.ortali_kucuk,
+        seriler.append({"on": on, "ad": ad, "modeller": [{"kod": m.kod, "resim": m.kesik_buyuk if showroom else m.ortali_buyuk,
+                                                          "kucuk": m.ortali_kucuk,
                                                           "duzenlenir": m.kod in parcali.SECILI_MODELLER} for m in modeller]})
     seriler = [sr for sr in seriler if sr["modeller"]]
     motifler = [{"kod": k, "ad": a, "olcu": f"{e:g}×{b:g}"} for k, a, e, b, _ in parcali.NAKIS_MOTIFLERI]
@@ -124,7 +144,16 @@ def studyo(request):
         "seriler": seriler, "madalyonlar": parcali.MADALYONLAR, "hazir_json": {h["kod"]: h["deger"] for h in hazirlar}, "kendi_zemin": {k: d["zemin"] for k, d in parcali.FOTO_RENK.items()}, "en_cok_halka": parcali.EN_COK_HALKA,
         "aile_malzemeleri": parcali.AILE_MALZEMELERI,
         "kaldirilan_malzemeler": sorted(parcali.KALDIRILAN_MALZEMELER),
+        **(_showroom_baglami(request) if showroom else {}),
+        "model_adi": parcali.model_adi(veri["katalog"]) if veri.get("katalog") else "",
+        "secim_pk": request.GET.get("secim", "") if request.method == "GET" else request.POST.get("secim", ""),
+        "siparis_adimi": request.method == "GET" and bool(request.GET.get("secim")) and not showroom,
     })
+
+
+def _showroom_baglami(request):
+    from .showroom_views import OLCULER, baglam
+    return baglam(request, showroom_olculer=OLCULER)
 
 
 @login_required
@@ -162,7 +191,16 @@ def fikir(request):
 
 @login_required
 def onizleme_resmi(request):
-    return _jpeg(_temizle(request.GET), _boyut(request))
+    v = _temizle(request.GET)
+    if request.GET.get("sz") == "1":  # Showroom: zemini saydam (vizon sahnede beyaz kutu görünmesin, 2026-12-01)
+        from . import saydam
+        from .tasarim_views import _hazir_onizleme
+        boyut = _boyut(request)
+        icerik = _hazir_onizleme({"saydam": 1, **v}, boyut, lambda: saydam.jpeg_saydam(parcali_gorsel.jpeg(v, boyut)))
+        yanit = HttpResponse(icerik, content_type="image/webp")
+        yanit["Cache-Control"] = "private, max-age=86400"
+        return yanit
+    return _jpeg(v, _boyut(request))
 
 
 @login_required

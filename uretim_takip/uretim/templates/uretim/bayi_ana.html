@@ -1,32 +1,64 @@
 {% extends "base.html" %}
-{% block baslik %}Siparişlerim{% endblock %}
+{% block baslik %}Ana sayfa · Bienna Fur{% endblock %}
 {% block icerik %}
-<div class="bayi-ust">
-  <div><h1>Hoş geldiniz, {{ bayi }}</h1><p class="soluk">Modelinizi seçin, renklerini değiştirin, siparişinizi takip edin.</p></div>
-  <a class="btn altin" href="{% url 'bayi_siparis' %}">🛒 Sipariş ver</a>
-</div>
-<div class="ozetler">
-  <div class="ozet{% if ozet.onay %} vurgu{% endif %}"><b>{{ ozet.onay }}</b><span>Onay bekleyen</span></div>
-  <div class="ozet"><b>{{ ozet.uretimde }}</b><span>Üretimde</span></div>
-  <div class="ozet"><b>{{ ozet.hazir }}</b><span>Sevke hazır</span></div>
-  <div class="ozet"><b>{% if ozet.teslim %}{{ ozet.teslim|date:"j M" }}{% else %}–{% endif %}</b><span>En yakın teslim</span></div>
+<form class="arama" action="{% url 'bayi_siparis' %}" method="get" role="search" style="margin-bottom:14px">
+  <span aria-hidden="true">⌕</span><input type="search" name="ara" placeholder="Model, renk kodu ya da seri ara" aria-label="Katalogda ara">
+</form>
+
+<a class="by-kahraman" href="{% url 'showroom_vitrin' %}">
+  <span class="yazi"><span class="kucuk-baslik" style="color:#E2C992">Yeni tasarım stüdyosu</span>
+    <b>Halını <em>kendin</em> tasarla</b>
+    <small>Zemin, bordür ve ölçüyü müşterinizle birlikte seçin; halıyı odasında gerçek ölçüsünde gösterin.</small>
+    <span class="btn altin" style="margin-top:10px">Showroom'u aç →</span></span>
+  {% if kahraman %}<span class="resim"><img src="{{ kahraman.kesik_buyuk }}" alt=""></span>{% endif %}
+</a>
+
+<div class="kisayollar">
+  <a href="{% url 'showroom_vitrin' %}"><span>✎</span>Tasarla</a>
+  <a href="{% url 'showroom_odamda' %}"><span>⌂</span>Odamda gör</a>
+  <a href="{% url 'showroom_kartela' %}"><span class="kartela-ikon"><i></i><i></i><i></i><i></i></span>Kartela</a>
+  <a href="#siparislerim"><span>☰{% if ozet.onay or ozet.uretimde %}<em>{{ ozet.onay|add:ozet.uretimde }}</em>{% endif %}</span>Siparişler</a>
 </div>
 
-<h2 class="bolum">Sipariş ver</h2>
+<div class="ozet-serit kart">
+  <div><b>{{ ozet.onay }}</b><small>Onay bekleyen</small></div>
+  <div><b>{{ ozet.uretimde }}</b><small>Üretimde</small></div>
+  <div><b>{{ ozet.hazir }}</b><small>Sevke hazır</small></div>
+  <div><b>{% if ozet.teslim %}{{ ozet.teslim|date:"j M" }}{% else %}–{% endif %}</b><small>En yakın teslim</small></div>
+</div>
+
+{% if secimler %}
+<div class="bolum-bas"><div><div class="kucuk-baslik">Seçimim · favoriler</div><h2>Müşterinizin beğendikleri</h2></div><a href="{% url 'bayi_secimim' %}">Tümü ({{ secim_toplam }}) ›</a></div>
+<div class="yatay-sira">
+  {% for r in secimler %}<a class="hali-kart" href="{% url 'siparise_cevir' r.s.pk %}">
+    <span class="sahne"><img src="{{ r.resim }}" alt="" loading="lazy"></span>
+    <b>{{ r.baslik }}</b><small>{% if r.olcu %}{{ r.olcu }}{% else %}Ölçü seçilmedi{% endif %}{% if r.s.kisa_not %} · {{ r.s.kisa_not }}{% endif %}</small>
+    <small style="color:var(--altin-yazi);font-weight:700;margin-top:4px">Siparişe çevir →</small></a>{% endfor %}
+</div>
+{% endif %}
+
+{% if son %}
+<div class="bolum-bas"><div><div class="kucuk-baslik">Son baktıklarınız</div></div><a href="{% url 'bayi_siparis' %}">Katalog ›</a></div>
+<div class="yatay-sira">{% for m in son %}{% url 'bayi_siparis' as kat %}{% include "uretim/_hali_kart.html" with adres=kat|add:"?model="|add:m.kod %}{% endfor %}</div>
+{% endif %}
+
+<div class="bolum-bas"><div><div class="kucuk-baslik">Katalog</div><h2>Sipariş ver</h2></div></div>
 <div class="turler">
-  <a class="tur" href="{% url 'bayi_siparis' %}?tur=suni"><span class="tur-resim">{% for m in ornek.suni %}<img src="{{ m.resim.url }}" alt="">{% endfor %}</span>
-    <span><b>Suni deri halı</b><small>Bienca · Rono · İpek peluş · Peluche<br>Renk, bordür ve deseni siz seçin</small><i class="btn kucuk">Modelleri gör</i></span></a>
-  <a class="tur" href="{% url 'bayi_siparis' %}?tur=deri"><span class="tur-resim">{% for m in ornek.deri %}<img src="{{ m.resim.url }}" alt="">{% endfor %}</span>
-    <span><b>Deri / kürk halı</b><small>Toskana · tilki · dana · tavşan<br>Katalogdan olduğu gibi sipariş</small><i class="btn kucuk">Modelleri gör</i></span></a>
+  <a class="tur" href="{% url 'bayi_siparis' %}?tur=suni"><span class="tur-resim">{% for m in ornek.suni %}<img src="{{ m.kesik_kucuk }}" alt="">{% endfor %}</span>
+    <span><b>Suni deri halı</b><small>Bienca · Rono · İpek peluş · Peluche</small><i class="btn kucuk">Modelleri gör</i></span></a>
+  <a class="tur" href="{% url 'bayi_siparis' %}?tur=deri"><span class="tur-resim">{% for m in ornek.deri %}<img src="{{ m.kesik_kucuk }}" alt="">{% endfor %}</span>
+    <span><b>Deri / kürk halı</b><small>Toskana · tilki · dana · tavşan</small><i class="btn kucuk">Modelleri gör</i></span></a>
 </div>
 
-<h2 class="bolum" id="siparislerim">📦 Siparişlerim</h2>
+<div class="bolum-bas" id="siparislerim"><div><div class="kucuk-baslik">Atölye takibi</div><h2>Siparişlerim</h2></div><a href="{% url 'bayi_siparis' %}">+ Yeni sipariş</a></div>
+{% if en_yakin %}<div class="en-yakin"><span class="tarih"><b>{{ en_yakin.s.teslim_tarihi|date:"j" }}</b>{{ en_yakin.s.teslim_tarihi|date:"M" }}</span>
+  <span><small>En yakın teslim</small><b>{{ en_yakin.s.siparis_no }} · {{ en_yakin.d.etiket }}{% if en_yakin.d.istasyonlar %} · {{ en_yakin.d.istasyonlar|join:", " }}{% endif %}</b></span></div>{% endif %}
 <div class="sp-izgara">
 {% for r in satirlar %}{% with s=r.s t=r.t d=r.d %}
-<div class="kart bayi-kart">
+<div class="kart bayi-kart" id="sp-{{ s.pk }}">
   <div class="bayi-resim">{% with fotolar=s.fotograflar.all %}{% if fotolar %}{% for f in fotolar %}<a href="{{ f.resim.url }}" class="buyut"><img src="{{ f.resim.url }}" alt="" loading="lazy"{% if not forloop.first %} class="kucuk-foto"{% endif %}></a>{% endfor %}
     {% elif t %}<a href="{% url 'tasarim_resim' t.pk %}?b=1200" class="buyut"><img src="{% url 'tasarim_resim' t.pk %}?b=300" alt="" loading="lazy"></a>
-    {% elif s.katalog_modeli.resim %}<a href="{{ s.katalog_modeli.resim.url }}" class="buyut"><img src="{{ s.katalog_modeli.resim.url }}" alt="" loading="lazy"></a>
+    {% elif s.katalog_modeli.resim %}<a href="{{ s.katalog_modeli.resim.url }}" class="buyut"><img src="{{ s.katalog_modeli.kesik_kucuk }}" alt="" loading="lazy"></a>
     {% elif s.renk %}<img src="{{ s.renk.resim_adresi }}" alt="">{% endif %}{% endwith %}</div>
   <div style="min-width:0">
     <div class="bayi-satir"><b>{{ s.siparis_no }}</b>
@@ -35,48 +67,72 @@
     </div>
     <div class="soluk bayi-ayrinti">{{ s.urun }}{% if s.olcu_metni %} · {{ s.olcu_metni }}{% endif %} · teslim {{ s.teslim_tarihi|date:"d.m.Y" }}{% if d.kod == "onay" %} (istenen){% endif %}
       {% if d.kod == "uretimde" and d.toplam > 1 %} · {{ d.toplam }} halıdan {{ d.hazir }}'i hazır{% endif %}</div>
-    {% if r.adimlar and not r.reddedildi %}<div class="adimlar-cizgi">{% for ad, durum in r.adimlar %}{% if not forloop.first %}<i{% if durum %} class="dolu"{% endif %}></i>{% endif %}<span class="{{ durum }}">{{ ad }}</span>{% endfor %}</div>{% endif %}
-    {% if t and t.ofis_notu %}<div class="mesaj info" style="margin:8px 0 0">Bienna Fur: {{ t.ofis_notu|linebreaksbr }}</div>{% endif %}
+    {% if r.adimlar and not r.reddedildi %}<div class="ince-adim">{% for ad, durum in r.adimlar %}<span class="{{ durum }}">{{ ad }}</span>{% endfor %}</div>{% endif %}
+    {% if t and t.ofis_notu %}<div class="atolye-notu"><b>Bienna atölye notu:</b> {{ t.ofis_notu|linebreaksbr }}</div>{% endif %}
+    {% with mesajlar=s.mesajlar.all %}
+    <details class="mesajlar"{% for m in mesajlar %}{% if m.pk in yeni_mesajlar %} open{% endif %}{% endfor %}>
+      <summary>💬 Atölyeye yaz{% if mesajlar %} ({{ mesajlar|length }}){% endif %}{% for m in mesajlar %}{% if m.pk in yeni_mesajlar and forloop.first %} · <b>yeni cevap</b>{% endif %}{% endfor %}</summary>
+      {% for m in mesajlar %}<div class="mesaj-sat{% if not m.bayiden %} atolye{% endif %}{% if m.pk in yeni_mesajlar %} yeni{% endif %}"><small>{% if m.bayiden %}Siz{% else %}Bienna atölye{% endif %} · {{ m.zaman|date:"d.m H:i" }}</small><div>{{ m.metin|linebreaksbr }}</div></div>{% endfor %}
+      <form method="post" action="{% url 'bayi_mesaj' s.pk %}">{% csrf_token %}<textarea name="metin" rows="2" maxlength="1000" required placeholder="Ör. teslim tarihini öne alabilir miyiz?"></textarea><button class="btn kucuk" type="submit">Gönder</button></form>
+    </details>
+    {% endwith %}
   </div>
 </div>
 {% endwith %}{% empty %}
-<div class="kart"><p>Henüz siparişiniz yok. <a href="{% url 'bayi_siparis' %}">Katalogdan sipariş verin →</a></p></div>
+<div class="kart bos-durum"><b>Henüz siparişiniz yok</b><a href="{% url 'bayi_siparis' %}">Katalogdan ilk siparişinizi verin →</a></div>
 {% endfor %}
 </div>
 <style>
-  .bayi-ust { display:flex; gap:12px; flex-wrap:wrap; align-items:end; justify-content:space-between; margin-bottom:16px; }
-  .bayi-ust h1 { margin:0; } .bayi-ust p { margin:4px 0 0; }
-  .ozetler { display:grid; grid-template-columns:repeat(4,1fr); gap:12px; margin-bottom:24px; }
-  .ozet { background:var(--kart); border:1px solid var(--cizgi); border-radius:14px; padding:14px 16px; }
-  .ozet b { display:block; font:600 26px Georgia,serif; } .ozet span { color:var(--soluk); font-size:14px; }
-  .ozet.vurgu { background:var(--altin-acik); border-color:#e2d2ad; }
-  h2.bolum { margin:0 0 10px; font-size:21px; scroll-margin-top:70px; }
-  .turler { display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-bottom:26px; }
-  .tur { background:var(--kart); border:1px solid var(--cizgi); border-radius:18px; padding:18px; display:flex; gap:16px; align-items:center;
-         text-decoration:none; color:inherit; }
+  .by-kahraman { display:grid; grid-template-columns:minmax(0,1.3fr) minmax(0,1fr); gap:10px; align-items:center; background:#121212; color:#F4EEDF;
+                 border-radius:20px; padding:20px; text-decoration:none; overflow:hidden; position:relative; }
+  .by-kahraman .yazi { display:flex; flex-direction:column; gap:6px; align-items:flex-start; z-index:1; }
+  .by-kahraman b { font:600 30px/1.05 var(--serif); } .by-kahraman b em { color:#E2C992; }
+  .by-kahraman small { color:#CFC5B4; font-size:13px; line-height:1.45; }
+  .by-kahraman .resim { position:relative; display:block; aspect-ratio:4/5; }
+  .by-kahraman .resim img { position:absolute; inset:0; margin:auto; max-width:92%; max-height:96%; transform:rotate(-7deg); filter:drop-shadow(0 16px 18px rgba(0,0,0,.6)); }
+  .kisayollar { display:grid; grid-template-columns:repeat(4,1fr); gap:10px; margin:14px 0; }
+  .kisayollar a { display:flex; flex-direction:column; align-items:center; gap:6px; font-size:12.5px; font-weight:600; color:var(--yazi); text-decoration:none; }
+  .kisayollar a > span { position:relative; width:100%; max-width:84px; aspect-ratio:1; border-radius:18px; background:var(--kart); border:1px solid #E2C992;
+                         display:grid; place-items:center; font-size:22px; color:var(--altin-yazi); }
+  .kisayollar a > span em { position:absolute; top:-4px; right:-4px; background:var(--altin); color:#fff; font:700 10px var(--sans); font-style:normal; border-radius:9px; padding:2px 6px; }
+  .kartela-ikon { grid-template-columns:1fr 1fr !important; gap:3px; padding:22%; }
+  .kartela-ikon i { display:block; width:100%; aspect-ratio:1; border-radius:3px; }
+  .kartela-ikon i:nth-child(1) { background:#1C1A17; } .kartela-ikon i:nth-child(2) { background:#C6A468; } .kartela-ikon i:nth-child(3) { background:#E8E2D9; } .kartela-ikon i:nth-child(4) { background:#3A2B24; }
+  .ozet-serit { display:grid; grid-template-columns:repeat(4,1fr); text-align:center; padding:12px 6px; }
+  .ozet-serit div + div { border-left:1px solid var(--cizgi); }
+  .ozet-serit b { display:block; font:600 22px var(--serif); } .ozet-serit small { font-size:11px; color:var(--soluk); }
+  .turler { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  .tur { background:var(--kart); border:1px solid var(--cizgi); border-radius:18px; padding:14px; display:flex; gap:14px; align-items:center; text-decoration:none; color:inherit; }
   .tur:hover { border-color:var(--altin); }
-  .tur-resim { display:flex; gap:8px; flex:none; } .tur-resim img { height:140px; border-radius:8px; display:block; }
-  .tur b { display:block; font:600 22px Georgia,serif; } .tur small { display:block; color:var(--soluk); font-size:14px; margin:6px 0 12px; line-height:1.45; }
+  .tur-resim { display:flex; gap:6px; flex:none; background:var(--sahne); border-radius:12px; padding:8px; }
+  .tur-resim img { height:110px; display:block; filter:drop-shadow(0 6px 6px rgba(0,0,0,.25)); }
+  .tur b { display:block; font:600 21px var(--serif); } .tur small { display:block; color:var(--soluk); font-size:13px; margin:4px 0 10px; }
   .tur i { font-style:normal; }
-  .sp-izgara { display:grid; grid-template-columns:repeat(auto-fill,minmax(420px,1fr)); gap:14px; }
+  .en-yakin { display:flex; gap:14px; align-items:center; background:#121212; color:#F4EEDF; border-radius:16px; padding:14px 16px; margin-bottom:12px; }
+  .en-yakin .tarih { border:1px solid #6b5a3a; border-radius:10px; padding:4px 10px; text-align:center; font-size:11px; text-transform:uppercase; color:#CFC5B4; }
+  .en-yakin .tarih b { display:block; font:600 24px var(--serif); color:#E2C992; }
+  .en-yakin small { display:block; font-size:10.5px; letter-spacing:.16em; text-transform:uppercase; color:#CFC5B4; }
+  .sp-izgara { display:grid; grid-template-columns:repeat(auto-fill,minmax(420px,1fr)); gap:12px; }
   .sp-izgara .kart { margin:0; }
-  .bayi-kart { display:grid; grid-template-columns:92px minmax(0,1fr); gap:14px; align-items:start; padding:14px; }
-  .bayi-resim img { width:100%; background:#fcfbf9; border-radius:8px; display:block; }
+  .bayi-kart { display:grid; grid-template-columns:86px minmax(0,1fr); gap:14px; align-items:start; padding:14px; scroll-margin-top:80px; }
+  .bayi-resim img { width:100%; background:var(--sahne); border-radius:10px; display:block; }
   .bayi-resim a + a { display:inline-block; width:30%; margin:4px 2% 0 0; }
   .bayi-resim .kucuk-foto { aspect-ratio:1; object-fit:cover; }
-  .bayi-satir { line-height:1.7; } .bayi-ayrinti { font-size:14px; margin-top:2px; }
-  .adimlar-cizgi { display:flex; align-items:flex-start; margin-top:12px; font-size:12px; color:var(--soluk); }
-  .adimlar-cizgi i { flex:1; height:3px; background:var(--cizgi); margin:5px 4px 0; border-radius:2px; }
-  .adimlar-cizgi i.dolu, .adimlar-cizgi i.simdi { background:var(--altin); }
-  .adimlar-cizgi span { display:flex; flex-direction:column; align-items:center; gap:3px; }
-  .adimlar-cizgi span::before { content:""; width:12px; height:12px; border-radius:50%; background:var(--cizgi); }
-  .adimlar-cizgi span.dolu::before { background:var(--altin); }
-  .adimlar-cizgi span.simdi { color:var(--yazi); font-weight:700; }
-  .adimlar-cizgi span.simdi::before { background:var(--altin); box-shadow:0 0 0 4px #ecdcb6; }
+  .bayi-satir { line-height:1.7; } .bayi-ayrinti { font-size:13.5px; margin-top:2px; }
+  .atolye-notu { margin-top:10px; background:var(--altin-acik); border-radius:10px; padding:8px 10px; font-size:13px; }
+  .mesajlar { margin-top:10px; font-size:13.5px; }
+  .mesajlar summary { cursor:pointer; color:var(--altin-yazi); font-weight:700; }
+  .mesajlar form { display:flex; gap:6px; margin-top:6px; align-items:flex-end; }
+  .mesajlar textarea { flex:1; border:1px solid var(--cizgi); border-radius:10px; padding:8px; font:inherit; font-size:14px; }
+  .mesaj-sat { padding:7px 10px; border-radius:10px; background:#F3EEE6; margin:6px 0; max-width:88%; }
+  .mesaj-sat.atolye { background:#EEF2F6; margin-left:auto; }
+  .mesaj-sat.yeni { box-shadow:0 0 0 2px var(--altin); }
+  .mesaj-sat small { color:var(--soluk); font-size:11px; }
   @media (max-width: 760px) {
-    .ozetler { grid-template-columns:1fr 1fr; } .turler { grid-template-columns:1fr; }
-    .tur-resim img { height:104px; } .tur-resim img + img { display:none; }
-    .sp-izgara { grid-template-columns:1fr; } .bayi-ust .btn { display:none; }
+    .by-kahraman { grid-template-columns:minmax(0,1.4fr) minmax(0,1fr); padding:16px; } .by-kahraman b { font-size:25px; }
+    .turler { grid-template-columns:1fr; } .tur-resim img { height:88px; } .tur-resim img + img { display:none; }
+    .sp-izgara { grid-template-columns:1fr; }
+    .ozet-serit b { font-size:19px; }
   }
 </style>
 {% endblock %}
