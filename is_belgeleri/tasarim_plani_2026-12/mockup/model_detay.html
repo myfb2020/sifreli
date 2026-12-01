@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="tr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Bienna Fur · RNO-010</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="bienna.css"><style>
+.galeri{position:relative;background:linear-gradient(180deg,#fbf9f5 0%,#f1ebe1 100%);padding:58px 0 26px;display:grid;place-items:center;overflow:hidden}
+.galeri::before{content:"";position:absolute;left:50%;top:52%;width:380px;height:380px;transform:translate(-50%,-50%);border-radius:50%;border:1px solid rgba(184,137,59,.25);box-shadow:0 0 0 14px rgba(184,137,59,.05)}
+.galeri img.ana{position:relative;height:360px;width:auto}
+.galeri::after{content:"";position:absolute;left:50%;bottom:30px;width:200px;height:26px;transform:translateX(-50%);border-radius:50%;background:radial-gradient(closest-side,rgba(21,18,15,.28),transparent);z-index:0}
+.galeri-ust{position:absolute;left:12px;right:12px;top:10px;display:flex;gap:8px;z-index:2}
+.galeri-ust .ikon-dugme{background:rgba(255,255,255,.92);box-shadow:var(--g1)} .galeri-ust .bosluk{flex:1}
+.galeri-eylem{position:absolute;left:12px;bottom:14px;display:flex;gap:8px;z-index:2}
+.galeri-eylem a{display:inline-flex;align-items:center;gap:6px;height:38px;padding:0 13px;border-radius:999px;background:rgba(255,255,255,.95);font:800 12.5px var(--f-govde);box-shadow:var(--g2)}
+.galeri-eylem a.koyu{background:var(--murekkep);color:var(--altin-parlak)}
+.galeri .vitrin-sayac{bottom:18px}
+.kucukler{display:flex;gap:8px;padding:12px 16px 0}
+.kucukler span{width:62px;height:62px;border-radius:12px;background:var(--z-fildisi);border:1.5px solid var(--cizgi);display:grid;place-items:center;overflow:hidden;font:700 10px var(--f-govde);color:var(--metin-2);text-align:center}
+.kucukler span.secili{border-color:var(--murekkep);box-shadow:var(--halka)} .kucukler img{height:54px;width:auto}
+.baslik-blok{padding:16px 16px 0}
+.baslik-blok h1{margin:4px 0 6px;font:700 32px/1.02 var(--f-baslik);color:var(--murekkep)}
+.baslik-blok p{margin:0;color:var(--metin-2);font-size:14px}
+.etiketler{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}
+.etiketler span{display:inline-flex;align-items:center;gap:5px;height:28px;padding:0 10px;border-radius:999px;background:var(--altin-sis);color:var(--altin-koyu);font:800 11.5px var(--f-govde)}
+.etiketler span.koyu{background:var(--murekkep);color:var(--altin-parlak)}
+.tasarla-kart{margin:16px 16px 0;display:flex;align-items:center;gap:14px;padding:14px 14px 14px 16px;border-radius:var(--r-l);background:radial-gradient(130% 160% at 100% 0%,#4a3b2a 0%,#15120f 55%);color:#eadfcd;box-shadow:var(--g3)}
+.tasarla-kart .simge{width:48px;height:48px;border-radius:14px;display:grid;place-items:center;background:var(--altin-grad);color:var(--murekkep)}
+.tasarla-kart b{display:block;font:700 20px var(--f-baslik);color:#fff} .tasarla-kart small{font-size:12.5px;line-height:1.3;display:block}
+.tasarla-kart .ok{margin-left:auto;color:var(--altin-parlak)}
+.blok{padding:22px 16px 0}
+.renk-izgara{display:grid;grid-template-columns:repeat(4,1fr);gap:10px 8px}
+.renk-cip{border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:6px;font:700 11.5px var(--f-govde);color:var(--metin-2);padding:0}
+.renk-cip span{width:58px;height:58px;border-radius:50%;background-size:cover;box-shadow:0 0 0 2px #fff,0 0 0 3px var(--cizgi-2)}
+.renk-cip.secili{color:var(--murekkep)} .renk-cip.secili span{box-shadow:0 0 0 3px #fff,0 0 0 5px var(--altin),0 6px 14px -4px rgba(21,18,15,.35)}
+.not-satir{margin-top:12px;display:flex;gap:8px;align-items:flex-start;font-size:12.5px;color:var(--metin-2);background:var(--z-fildisi);border-radius:var(--r-s);padding:10px 12px}
+.not-satir svg{color:var(--altin-koyu);width:18px;height:18px}
+.olcu-izgara{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.olcu-cip{height:44px;border-radius:var(--r-s);border:1px solid var(--cizgi-2);background:#fff;font:700 14px var(--f-govde);color:var(--murekkep)}
+.olcu-cip.secili{background:var(--murekkep);color:var(--altin-parlak);border-color:var(--murekkep)}
+.olcu-satir{display:grid;grid-template-columns:1fr 1fr 112px;gap:8px;margin-top:12px}
+.sayac{display:flex;align-items:center;height:48px;border:1px solid var(--cizgi-2);border-radius:var(--r-s);background:#fff;overflow:hidden}
+.sayac button{width:36px;height:100%;border:0;background:var(--z-fildisi);display:grid;place-items:center}
+.sayac b{flex:1;text-align:center;font:700 17px var(--f-govde)}
+.ek-olcu{margin-top:10px;display:flex;justify-content:space-between;align-items:center;font-size:13px}
+.ek-olcu a{display:inline-flex;align-items:center;gap:4px;font-weight:800;color:var(--altin-koyu);min-height:36px}
+.ek-olcu span{color:var(--metin-2);font-weight:600}
+.iki-alan{display:grid;grid-template-columns:1fr;gap:12px}
+.foto-ekle{display:flex;gap:8px}
+.foto-ekle span{width:72px;height:72px;border-radius:var(--r-s);border:1.5px dashed var(--cizgi-2);display:grid;place-items:center;color:var(--metin-3);font-size:11px;font-weight:700;text-align:center;background:#fff}
+.akordeon{margin:22px 16px 0;border-top:1px solid var(--cizgi)}
+.akordeon div{display:flex;align-items:center;gap:12px;min-height:56px;border-bottom:1px solid var(--cizgi);font:700 14.5px var(--f-govde)}
+.akordeon div svg:first-child{color:var(--altin-koyu)} .akordeon div svg:last-child{margin-left:auto;color:var(--metin-3)}
+.akordeon small{display:block;font-weight:600;font-size:12px;color:var(--metin-2)}
+.urun-yatay{padding-left:16px;margin:0}
+</style></head>
+<body><div class="sayfa" style="padding-bottom:110px">
+<div class="galeri"><div class="galeri-ust"><button class="ikon-dugme"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg></button><span class="bosluk"></span>
+  <button class="ikon-dugme"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7"/><path d="m16 6-4-4-4 4"/><path d="M12 2v13"/></svg></button><button class="ikon-dugme" style="color:var(--hata)"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg></button></div>
+  <img class="ana" src="img/RNO-010_1000.jpg" alt="RNO-010">
+  <div class="galeri-eylem"><a class="koyu" href="#"><svg class="i k" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 16V8l-9-5-9 5v8l9 5z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg>3B görünüm</a><a href="#"><svg class="i k" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/><path d="m6 15 6-3.5 6 3.5-6 3.5z"/></svg>Odamda gör</a></div>
+  <span class="vitrin-sayac">1 / 4</span></div>
+<div class="kucukler"><span class="secili"><img src="img/RNO-010_320.jpg" alt=""></span><span><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 16V8l-9-5-9 5v8l9 5z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg></span><span><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/><path d="m6 15 6-3.5 6 3.5-6 3.5z"/></svg></span><span><img src="img/RN06.jpg" alt="" style="height:62px;width:62px;object-fit:cover"></span></div>
+<div class="baslik-blok"><span class="ust-yazi">Rono · Suni deri halı</span><h1 class="kod" style="font-size:30px">RNO-010</h1>
+  <p>Koyu kahve Rono zemin, bakır tonlu geniş bordür, ince biye kenar. Ölçünüze göre çizilir.</p>
+  <div class="etiketler"><span class="koyu"><svg class="i k" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22a10 10 0 1 1 10-10c0 2.5-2 3.5-4 3.5h-2a2 2 0 0 0-1.5 3.3A2 2 0 0 1 12 22z"/><circle cx="7.5" cy="10.5" r="1.2"/><circle cx="12" cy="7" r="1.2"/><circle cx="16.5" cy="10.5" r="1.2"/></svg>Tasarlanabilir</span><span><svg class="i k" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/><path d="m6 15 6-3.5 6 3.5-6 3.5z"/></svg>Odamda gör</span><span><svg class="i k" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="18" rx="2"/><path d="m10 7 4.5-2.6a2 2 0 0 1 2.7.7l1 1.7-8.2 9.7M10 17l8.4-4.8 1.2 2a2 2 0 0 1-.7 2.7L12 21"/><circle cx="6.5" cy="17" r="1"/></svg>7 kartela rengi</span></div></div>
+<a class="tasarla-kart" href="#"><span class="simge"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22a10 10 0 1 1 10-10c0 2.5-2 3.5-4 3.5h-2a2 2 0 0 0-1.5 3.3A2 2 0 0 1 12 22z"/><circle cx="7.5" cy="10.5" r="1.2"/><circle cx="12" cy="7" r="1.2"/><circle cx="16.5" cy="10.5" r="1.2"/></svg></span><span><b>Kendi tasarımını yap</b><small>Bordür, desen, madalyon ve renkleri değiştir</small></span><span class="ok"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></span></a>
+<section class="blok"><div class="etiket-ad">Renk <span>Fotoğraftaki renklerle</span></div><div class="renk-izgara"><button class="renk-cip secili"><span style="background-image:url(img/RNO-010_320.jpg);background-size:240%;background-position:center"></span>Fotoğraftaki</button><button class="renk-cip"><span style="background-image:url(img/RN01.jpg)"></span>RN01</button><button class="renk-cip"><span style="background-image:url(img/RN02.jpg)"></span>RN02</button><button class="renk-cip"><span style="background-image:url(img/RN03.jpg)"></span>RN03</button><button class="renk-cip"><span style="background-image:url(img/RN04.jpg)"></span>RN04</button><button class="renk-cip"><span style="background-image:url(img/RN05.jpg)"></span>RN05</button><button class="renk-cip"><span style="background-image:url(img/RN06.jpg)"></span>RN06</button><button class="renk-cip"><span style="background-image:url(img/RN07.jpg)"></span>RN07</button></div>
+  <div class="not-satir"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg><span>Kartela rengine dokununca halı o renkle boyanır. Fotoğraf gerçek halıdır; ekranda renk biraz farklı görünebilir.</span></div></section>
+<section class="blok"><div class="etiket-ad">Ölçü (cm) <span>3,68 m²</span></div><div class="olcu-izgara"><button class="olcu-cip">80 × 150</button><button class="olcu-cip">120 × 180</button><button class="olcu-cip secili">160 × 230</button><button class="olcu-cip">200 × 290</button><button class="olcu-cip">250 × 350</button><button class="olcu-cip">Özel ölçü</button></div>
+  <div class="olcu-satir"><div class="alan"><label>En</label><input value="160"></div><div class="alan"><label>Boy</label><input value="230"></div>
+  <div class="alan"><label>Adet</label><div class="sayac"><button><svg class="i k" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg></button><b>1</b><button><svg class="i k" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button></div></div></div>
+  <div class="ek-olcu"><a href="#"><svg class="i k" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Başka ölçü ekle</a><span>Resim ölçüye göre yeniden çizilir</span></div></section>
+<section class="blok iki-alan"><div class="alan"><label>İstenen teslim tarihi</label><input value="22.12.2026"></div>
+  <div class="alan"><label>Not</label><textarea placeholder="Örn. kenar biye altın olsun, köşeler yuvarlak…"></textarea></div>
+  <div class="alan"><label>Fotoğraf ekle (en çok 3)</label><div class="foto-ekle"><span><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3z"/><circle cx="12" cy="13" r="3.5"/></svg></span><span>+ Oda</span><span>+ Örnek</span></div></div></section>
+<div class="akordeon"><div><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="18" rx="2"/><path d="m10 7 4.5-2.6a2 2 0 0 1 2.7.7l1 1.7-8.2 9.7M10 17l8.4-4.8 1.2 2a2 2 0 0 1-.7 2.7L12 21"/><circle cx="6.5" cy="17" r="1"/></svg><span>Malzeme ve yapım<small>Üçlü lamine Rono · lazer kesim · zig-zag dikiş</small></span><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></div>
+  <div><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h11v10H3zM14 9h4l3 3v4h-7"/><circle cx="7" cy="18" r="2"/><circle cx="17" cy="18" r="2"/></svg><span>Üretim ve teslim<small>Onaydan sonra teslim tarihi yazılır, adım adım izlenir</small></span><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></div>
+  <div><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20.5l1.4-5A8 8 0 1 1 21 12z"/></svg><span>Atölyeye soru sor</span><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></div></div>
+<section class="bolum"><div class="bolum-bas"><h2>Benzer modeller</h2><a href="#">Tümü <svg class="i k" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></a></div><div class="urun-yatay"><a class="urun tasarla" href="#"><div class="urun-resim"><img src="img/RNO-012_320.jpg" alt="">
+  <span class="kalp"><svg class="i k" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg></span><span class="urun-3b"><svg class="i k" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 16V8l-9-5-9 5v8l9 5z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg>3B</span></div><div class="serit "><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22a10 10 0 1 1 10-10c0 2.5-2 3.5-4 3.5h-2a2 2 0 0 0-1.5 3.3A2 2 0 0 1 12 22z"/><circle cx="7.5" cy="10.5" r="1.2"/><circle cx="12" cy="7" r="1.2"/><circle cx="16.5" cy="10.5" r="1.2"/></svg>Tasarlanabilir</div>
+  <div class="urun-govde"><div class="urun-seri">RNO-012 · Rono</div><div class="urun-baslik"><b>Rono</b> çift çerçeveli antrasit</div>
+  <div class="renkler"><i style="background-image:url(img/RN01.jpg)"></i><i style="background-image:url(img/RN03.jpg)"></i><i style="background-image:url(img/RN04.jpg)"></i><i style="background-image:url(img/RN06.jpg)"></i><small>+3</small></div><div class="urun-bilgi">Ölçüye göre</div></div></a><a class="urun tasarla" href="#"><div class="urun-resim"><img src="img/RNO-011_320.jpg" alt="">
+  <span class="kalp"><svg class="i k" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg></span><span class="urun-3b"><svg class="i k" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 16V8l-9-5-9 5v8l9 5z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg>3B</span></div><div class="serit "><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22a10 10 0 1 1 10-10c0 2.5-2 3.5-4 3.5h-2a2 2 0 0 0-1.5 3.3A2 2 0 0 1 12 22z"/><circle cx="7.5" cy="10.5" r="1.2"/><circle cx="12" cy="7" r="1.2"/><circle cx="16.5" cy="10.5" r="1.2"/></svg>Tasarlanabilir</div>
+  <div class="urun-govde"><div class="urun-seri">RNO-011 · Rono</div><div class="urun-baslik"><b>Rono</b> vizon düz bordür</div>
+  <div class="renkler"><i style="background-image:url(img/RN01.jpg)"></i><i style="background-image:url(img/RN03.jpg)"></i><i style="background-image:url(img/RN04.jpg)"></i><i style="background-image:url(img/RN06.jpg)"></i><small>+3</small></div><div class="urun-bilgi">Ölçüye göre</div></div></a><a class="urun tasarla" href="#"><div class="urun-resim"><img src="img/RNO-004_320.jpg" alt="">
+  <span class="kalp"><svg class="i k" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg></span><span class="urun-3b"><svg class="i k" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 16V8l-9-5-9 5v8l9 5z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg>3B</span></div><div class="serit "><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22a10 10 0 1 1 10-10c0 2.5-2 3.5-4 3.5h-2a2 2 0 0 0-1.5 3.3A2 2 0 0 1 12 22z"/><circle cx="7.5" cy="10.5" r="1.2"/><circle cx="12" cy="7" r="1.2"/><circle cx="16.5" cy="10.5" r="1.2"/></svg>Tasarlanabilir</div>
+  <div class="urun-govde"><div class="urun-seri">RNO-004 · Rono</div><div class="urun-baslik"><b>Rono</b> ekru, altın biye</div>
+  <div class="renkler"><i style="background-image:url(img/RN01.jpg)"></i><i style="background-image:url(img/RN03.jpg)"></i><i style="background-image:url(img/RN04.jpg)"></i><i style="background-image:url(img/RN06.jpg)"></i><small>+3</small></div><div class="urun-bilgi">Ölçüye göre</div></div></a></div></section>
+</div>
+<div class="eylem-cubuk"><div class="eylem-ozet"><b>160 × 230 cm · 1 adet</b><small>3,68 m² · fotoğraftaki renk</small></div>
+  <a class="btn altin" href="#"><svg class="i k" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7"/><path d="m16 6-4-4-4 4"/><path d="M12 2v13"/></svg>Siparişi gönder</a></div></body></html>

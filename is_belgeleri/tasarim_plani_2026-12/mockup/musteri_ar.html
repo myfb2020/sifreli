@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="tr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Halınızı odanızda görün · Bienna Fur</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="bienna.css"><style>.m-ust{display:flex;flex-direction:column;align-items:center;padding:18px 16px 4px;text-align:center}
+.m-ust img{width:58px;height:58px;border-radius:50%;box-shadow:0 0 0 1px rgba(184,137,59,.5),var(--g2)}
+.m-ust b{margin-top:8px;font:800 13px var(--f-govde);letter-spacing:.3em}
+.m-davet{margin:14px 16px 0;text-align:center}
+.m-davet .ust-yazi{display:block} .m-davet h1{margin:6px 0 4px;font:700 34px/1.02 var(--f-baslik);color:var(--murekkep)}
+.m-davet h1 em{color:var(--altin-koyu)} .m-davet p{margin:0;color:var(--metin-2);font-size:14px}
+.sahne{position:relative;margin:18px 16px 0;height:330px;border-radius:24px;overflow:hidden;background:linear-gradient(180deg,#f6f1e9 0%,#efe7da 52%,#d9cbb6 52.2%,#cdbca4 100%);box-shadow:var(--g2);perspective:700px}
+.sahne::before{content:"";position:absolute;left:0;right:0;top:52%;bottom:0;background:repeating-linear-gradient(90deg,rgba(255,255,255,.08) 0 46px,rgba(0,0,0,.04) 46px 48px)}
+.sahne .duvar-cizgi{position:absolute;left:0;right:0;top:calc(52% - 8px);height:8px;background:#fff;box-shadow:0 2px 3px rgba(0,0,0,.08)}
+.sahne .hali{position:absolute;left:50%;top:58%;width:150px;margin-left:-75px;transform:rotateX(66deg);transform-origin:50% 0;mix-blend-mode:multiply;border-radius:3px}
+.sahne .golge{position:absolute;left:50%;top:66%;width:230px;height:60px;margin-left:-115px;border-radius:50%;background:radial-gradient(closest-side,rgba(60,40,20,.35),transparent)}
+.sahne .koltuk{position:absolute;left:22px;top:34%;width:120px;height:74px;border-radius:18px 18px 8px 8px;background:linear-gradient(180deg,#d8cfc2,#c4b8a8);box-shadow:0 8px 14px -6px rgba(0,0,0,.3)}
+.sahne .bitki{position:absolute;right:28px;top:18%;width:34px;height:110px;border-radius:40% 40% 8px 8px;background:linear-gradient(180deg,#6f7d5c,#4d5a3e)}
+.sahne .olcu-et{position:absolute;right:14px;bottom:14px;background:rgba(21,18,15,.78);color:#fff;border-radius:999px;padding:6px 12px;font:800 12px var(--f-govde)}
+.sahne .mod{position:absolute;left:14px;top:14px;display:flex;gap:6px}
+.sahne .mod span{height:30px;padding:0 12px;border-radius:999px;background:rgba(255,255,255,.92);display:inline-flex;align-items:center;gap:5px;font:800 12px var(--f-govde)}
+.sahne .mod span.etkin{background:var(--murekkep);color:var(--altin-parlak)}
+.m-buton{margin:16px 16px 0}
+.m-buton .btn{width:100%;min-height:58px;font-size:18px}
+.m-bilgi{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:14px 16px 0}
+.m-bilgi div{background:var(--kart);border:1px solid var(--cizgi);border-radius:var(--r-m);padding:10px;text-align:center}
+.m-bilgi b{display:block;font:800 16px var(--f-govde);color:var(--murekkep)} .m-bilgi span{font-size:11px;color:var(--metin-2);font-weight:700}
+.m-adim{margin:22px 16px 0;counter-reset:a}
+.m-adim div{display:flex;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--cizgi);font-size:14px}
+.m-adim div::before{counter-increment:a;content:counter(a);flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:var(--altin-sis);color:var(--altin-koyu);font:800 13px var(--f-govde)}
+.m-bayi{margin:22px 16px 0;padding:16px;border-radius:var(--r-l);background:radial-gradient(130% 160% at 100% 0%,#4a3b2a 0%,#15120f 55%);color:#e9dfcf;display:flex;gap:12px;align-items:center}
+.m-bayi b{display:block;font:700 20px var(--f-baslik);color:#fff} .m-bayi small{font-size:12.5px}
+.m-bayi .btn{margin-left:auto;flex:none}
+.m-alt{text-align:center;color:var(--metin-3);font-size:11.5px;padding:18px 24px 30px;line-height:1.5}
+</style></head>
+<body><div class="sayfa" style="padding-bottom:0">
+<div class="m-ust"><img src="img/logo.png" alt="Bienna Fur"><b>BIENNA FUR</b></div>
+<div class="m-davet"><span class="ust-yazi">Size özel tasarım</span><h1>Halınızı <em>odanızda</em> görün</h1><p>İpek Peluş IPS-442 · 160 × 230 cm · size özel renklerle</p></div>
+<div class="sahne"><div class="duvar-cizgi"></div><div class="koltuk"></div><div class="bitki"></div>
+  <div class="golge"></div><img class="hali" src="img/IPS-442_1000.jpg" alt="">
+  <div class="mod"><span class="etkin"><svg class="i k" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 16V8l-9-5-9 5v8l9 5z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg>3B</span><span><svg class="i k" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/><path d="m6 15 6-3.5 6 3.5-6 3.5z"/></svg>Odada</span></div><span class="olcu-et">160 × 230 cm · gerçek ölçü</span></div>
+<div class="m-buton"><a class="btn altin" href="#"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/><path d="m6 15 6-3.5 6 3.5-6 3.5z"/></svg>Odamda gör</a></div>
+<div class="m-bilgi"><div><b>160×230</b><span>Ölçü (cm)</span></div><div><b>Peluş</b><span>Malzeme</span></div><div><b>Biye</b><span>Kenar</span></div></div>
+<div class="m-adim"><div><span><b>Odamda gör</b>'e dokunun, kamera açılır.</span></div><div><span>Telefonu yere doğru tutup yavaşça gezdirin.</span></div>
+  <div><span>Halı yere oturunca parmağınızla kaydırıp çevirin.</span></div></div>
+<div class="m-bayi"><span><b>Deneme Bayi</b><small>Bu halıyı size bayiniz gönderdi.</small></span><a class="btn altin kucuk" href="#"><svg class="i k" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20.5l1.4-5A8 8 0 1 1 21 12z"/></svg>Bayime yaz</a></div>
+<p class="m-alt">Görünüm temsilîdir; renkler ekrana ve ışığa göre biraz farklı görünebilir.<br>Bu bağlantı 2 Aralık, 14:30'a kadar açık.</p></div></body></html>
