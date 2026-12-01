@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="tr"><head><meta charset="utf-8">
+<link rel="stylesheet" href="fonts.css">
+<style>
+:root{--serif:"Cormorant Garamond",Georgia,serif;--sans:"Plus Jakarta Sans",system-ui,sans-serif}
+body{margin:0;background:#f4f2ee;font-family:var(--sans);color:#222;padding:28px 34px}
+h1{font:600 34px/1.1 var(--serif);margin:0 0 4px} .alt{color:#666;font-size:14px;margin:0 0 22px}
+.sira{display:flex;gap:26px;align-items:flex-start;margin-bottom:34px}
+.sira-ad{width:170px;flex:none;padding-top:40px}
+.sira-ad b{font:600 26px/1.1 var(--serif);display:block;margin-bottom:6px}
+.sira-ad span{font-size:12.5px;color:#666;line-height:1.5}
+.tel-kutu{display:flex;flex-direction:column;align-items:center;gap:8px}
+.etiket{font-size:12px;color:#555;letter-spacing:.06em;text-transform:uppercase;font-weight:600}
+.tel{width:375px;height:780px;border-radius:44px;padding:10px;background:#111;box-shadow:0 20px 40px -18px rgba(0,0,0,.5)}
+.ekran{position:relative;width:100%;height:100%;border-radius:35px;overflow:hidden;background:var(--z);color:var(--yazi)}
+/* temalar */
+.vizon{--z:#E8DFD5;--kart:#F3ECE4;--cizgi:#D5C7B8;--yazi:#1E1B18;--yazi2:#6B5F53;--altin:#B8924A;--altin-yazi:#7E6129;--sahne:#DDD2C5;--dugme:#1E1B18;--dugme-yazi:#F3ECE4;--alt:#F3ECE4}
+.koyu{--z:#121212;--kart:#1E1D1B;--cizgi:#2E2C29;--yazi:#F5F1E8;--yazi2:#A49C8E;--altin:#C6A468;--altin-yazi:#E2C992;--sahne:#1A1917;--dugme:#C6A468;--dugme-yazi:#121212;--alt:#171615}
+.ust{display:flex;align-items:center;gap:10px;padding:46px 18px 12px;border-bottom:1px solid var(--cizgi)}
+.logo{width:36px;height:36px;border-radius:50%;border:1px solid var(--altin);display:grid;place-items:center;font:italic 600 15px var(--serif);color:var(--altin-yazi)}
+.marka b{display:block;letter-spacing:.22em;font-size:12.5px;font-weight:700}
+.marka i{font:italic 12px var(--serif);color:var(--yazi2)}
+.secimim{margin-left:auto;border:1px solid var(--altin);border-radius:999px;padding:6px 10px;font-size:11.5px;font-weight:600;display:flex;gap:6px;align-items:center}
+.secimim em{font-style:normal;background:var(--altin);color:#fff;border-radius:50%;width:17px;height:17px;display:grid;place-items:center;font-size:10px}
+.kilit{width:32px;height:32px;border-radius:50%;border:1px solid var(--cizgi);display:grid;place-items:center;font-size:13px}
+.ic{padding:16px 18px 120px;height:calc(100% - 100px);overflow:hidden}
+.kucuk{font-size:10px;letter-spacing:.2em;text-transform:uppercase;color:var(--altin-yazi);font-weight:700}
+h2{font:500 27px/1.12 var(--serif);margin:6px 0 4px} h2 i{color:var(--altin-yazi)}
+p.not{font-size:12px;color:var(--yazi2);line-height:1.5;margin:0 0 12px}
+.vitrin{border-radius:16px;background:var(--sahne);padding:16px;display:flex;gap:14px;align-items:center;border:1px solid var(--cizgi)}
+.vitrin img{width:118px;filter:drop-shadow(0 10px 12px rgba(0,0,0,.28))}
+.vitrin .btn{margin-top:10px}
+.btn{display:inline-flex;align-items:center;gap:6px;border-radius:12px;padding:10px 14px;font-size:12.5px;font-weight:700;background:var(--dugme);color:var(--dugme-yazi)}
+.btn.cizgi{background:transparent;color:var(--yazi);border:1px solid var(--yazi)}
+.izgara{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}
+.urun{background:var(--kart);border-radius:16px;padding:10px 10px 12px;border:1px solid var(--cizgi)}
+.urun .sahne{background:var(--sahne);border-radius:12px;height:170px;display:grid;place-items:center}
+.urun img{max-height:150px;max-width:86%;filter:drop-shadow(0 8px 9px rgba(0,0,0,.3))}
+.urun b{display:block;font:600 16px/1.15 var(--serif);margin-top:8px}
+.urun small{font-size:10.5px;color:var(--yazi2)}
+.benek{display:flex;gap:4px;margin-top:6px}.benek span{width:13px;height:13px;border-radius:50%;background-size:cover;border:1px solid var(--cizgi)}
+.altmenu{position:absolute;left:0;right:0;bottom:0;height:72px;background:var(--alt);border-top:1px solid var(--cizgi);display:flex;justify-content:space-around;align-items:center;padding-bottom:10px}
+.altmenu div{font-size:10.5px;color:var(--yazi2);display:flex;flex-direction:column;align-items:center;gap:3px}
+.altmenu div.etkin{color:var(--altin-yazi);font-weight:700}
+.altmenu i{font-style:normal;font-size:17px}
+/* stüdyo */
+.st-sahne{position:relative;border-radius:16px;background:var(--sahne);height:318px;display:grid;place-items:center;border:1px solid var(--cizgi);overflow:hidden}
+.st-sahne img{height:288px;filter:drop-shadow(0 14px 14px rgba(0,0,0,.32))}
+.isik{position:absolute;inset:0;pointer-events:none;opacity:0}
+.aksam .isik{opacity:1;background:radial-gradient(120% 90% at 30% 15%,rgba(255,200,130,.0) 0%,rgba(255,170,90,.18) 55%,rgba(60,30,10,.38) 100%);mix-blend-mode:multiply}
+.aksam .st-sahne img{filter:drop-shadow(0 14px 14px rgba(0,0,0,.4)) sepia(.32) saturate(1.15) brightness(.9) contrast(1.04)}
+.olcu{position:absolute;left:10px;bottom:10px;font-size:10.5px;background:var(--kart);border:1px solid var(--cizgi);border-radius:999px;padding:4px 9px}
+.m2{position:absolute;right:10px;bottom:10px;font-size:10.5px;background:var(--kart);border:1px solid var(--cizgi);border-radius:999px;padding:4px 9px;font-weight:700}
+.kaydirici{margin:12px 0 4px;font-size:10.5px;color:var(--yazi2);display:flex;justify-content:space-between}
+.ray{height:4px;border-radius:4px;background:linear-gradient(90deg,#e9eef5,#f3d9a6,#e9a456);position:relative;margin-bottom:12px}
+.ray b{position:absolute;top:-6px;width:16px;height:16px;border-radius:50%;background:#fff;border:2px solid var(--altin)}
+.baslik-sira{display:flex;justify-content:space-between;align-items:baseline;margin-top:12px}
+.baslik-sira b{font-size:12.5px} .baslik-sira span{font-size:11px;color:var(--yazi2)}
+.secenek{display:flex;gap:9px;margin-top:7px}
+.secenek span{width:38px;height:38px;border-radius:50%;background-size:cover;border:1px solid var(--cizgi)}
+.secenek span.sec{outline:2px solid var(--altin);outline-offset:2px}
+.hap{display:flex;gap:7px;margin-top:7px}.hap span{border:1px solid var(--cizgi);border-radius:10px;padding:7px 10px;font-size:11.5px}
+.hap span.sec{border-color:var(--altin);background:var(--kart);font-weight:700}
+.fazla{margin-top:11px;font-size:12px;color:var(--altin-yazi);font-weight:700}
+.sabit{position:absolute;left:0;right:0;bottom:72px;padding:10px 14px;background:var(--alt);border-top:1px solid var(--cizgi);display:flex;gap:8px}
+.sabit .btn{flex:1;justify-content:center}
+.ust-st{display:flex;justify-content:space-between;align-items:center}
+.ust-st h2{font-size:23px;margin:2px 0 10px}
+</style></head><body>
+<h1>Showroom zemini: vizon mu, koyu mu?</h1>
+<p class="alt">Gerçek katalog fotoğraflarımızla (beyaz kutuları kesilmiş). Soldan sağa: vitrin, stüdyo gün ışığında, stüdyo akşam salon ışığında (2700K benzetimi). Yazılar Cormorant + Plus Jakarta Sans.</p>
+<div id="siralar"></div>
+<script>
+const doku = n => `url(d_${n}.jpg)`;
+const benek = l => `<div class="benek">${l.map(n=>`<span style="background-image:${doku(n)}"></span>`).join('')}</div>`;
+const ust = `<div class="ust"><div class="logo">BF</div><div class="marka"><b>BIENNA FUR</b><i>Özel Tasarım Atölyesi</i></div><div class="secimim">♡ Seçimim <em>2</em></div><div class="kilit"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></div></div>`;
+const menu = e => `<div class="altmenu">${[['◫','Vitrin'],['✎','Stüdyo'],['⌂','Odamda Gör'],['▦','Kartela']].map(([i,t],k)=>`<div class="${k===e?'etkin':''}"><i>${i}</i>${t}</div>`).join('')}</div>`;
+const urun = (k,ad,alt,b) => `<div class="urun"><div class="sahne"><img src="${k}.png"></div><b>${ad}</b><small>${k} · ${alt}</small>${benek(b)}</div>`;
+const vitrin = () => `${ust}<div class="ic">
+ <div class="kucuk">Bienna Atelier</div><h2>Mekânınıza <i>özel</i> zanaat</h2>
+ <p class="not">Zemin, bordür ve madalyonu birlikte seçin; halınızı odanızda gerçek ölçüsünde görün.</p>
+ <div class="vitrin"><img src="IPS-476.png"><div><div class="kucuk">Yeni</div><b style="font:600 19px/1.15 var(--serif)">İpek Peluş<br>Grek bordürlü</b><div class="btn">Tasarlamaya başla →</div></div></div>
+ <div class="izgara">
+  ${urun('BNA-018','Bienca Varak','Kafes bordür',['bienca_bn01','bienca_bn02','bienca_bn03'])}
+  ${urun('IPS-442','İpek Peluş','Baklava kafes',['pelus_siyah','pelus_krem','altin'])}
+  ${urun('RNO-010','Rono','Geniş bordür',['pelus_vizon','pelus_siyah','pelus_gri'])}
+  ${urun('BNA-019','Bienca','Yıldız kafes',['bienca_bn01','pelus_siyah','altin'])}
+ </div></div>${menu(0)}`;
+const studyo = () => `${ust}<div class="ic">
+ <div class="ust-st"><div><div class="kucuk">Stüdyo · İpek Peluş</div><h2>IPS-442 Baklava kafes</h2></div></div>
+ <div class="st-sahne"><img src="IPS-442.png"><div class="isik"></div><div class="olcu">160 × 230 cm</div><div class="m2">3,68 m²</div></div>
+ <div class="kaydirici"><span>☀ Gün ışığı</span><span>Akşam salon ışığı</span></div><div class="ray"><b></b></div>
+ <div class="baslik-sira"><b>Zemin</b><span>Siyah peluş</span></div>
+ <div class="secenek">${['pelus_siyah','pelus_krem','pelus_beyaz','pelus_vizon','pelus_gri'].map((n,i)=>`<span class="${i===0?'sec':''}" style="background-image:${doku(n)}"></span>`).join('')}</div>
+ <div class="baslik-sira"><b>Bordür</b><span>Krem peluş · Baklava kafes</span></div>
+ <div class="secenek">${['pelus_krem','pelus_siyah','bienca_bn01','bienca_bn03','gumus'].map((n,i)=>`<span class="${i===0?'sec':''}" style="background-image:${doku(n)}"></span>`).join('')}</div>
+ <div class="baslik-sira"><b>Ölçü</b><span></span></div>
+ <div class="hap"><span class="sec">160 × 230</span><span>200 × 290</span><span>250 × 350</span><span>Özel</span></div>
+ <div class="fazla">＋ Daha fazla seçenek (bordür sayısı, ara bant, madalyon)</div>
+ </div><div class="sabit"><div class="btn cizgi">⌂ Odamda gör</div><div class="btn">♡ Seçimime ekle</div></div>${menu(1)}`;
+const tel = (tema, ad, icerik, ek='') => `<div class="tel-kutu"><div class="etiket">${ad}</div><div class="tel"><div class="ekran ${tema} ${ek}">${icerik}</div></div></div>`;
+const sira = (tema, ad, alt, raySol) => `<div class="sira"><div class="sira-ad"><b>${ad}</b><span>${alt}</span></div>
+ ${tel(tema,'Vitrin',vitrin())}${tel(tema,'Stüdyo · gün ışığı',studyo().replace('<b></b>','<b style="left:4%"></b>'))}${tel(tema,'Stüdyo · akşam ışığı',studyo().replace('<b></b>','<b style="left:88%"></b>'),'aksam')}</div>`;
+document.getElementById('siralar').innerHTML =
+  sira('vizon','Vizon','Açık, sıcak; halının gerçek rengi daha doğru görünür. Koyu halılar zeminden ayrılır.') +
+  sira('koyu','Koyu (Gemini)','Gösterişli, altın parlar; ama koyu halılar zemine karışır, renkler olduğundan açık görünür.');
+</script>
+</body></html>
