@@ -1,0 +1,2112 @@
+<!DOCTYPE html><html lang="tr"><head><script data-bard-client-injected="true">(function(firebaseConfig, initialAuthToken, appId) {
+        window.__firebase_config = firebaseConfig;
+        window.__initial_auth_token = initialAuthToken;
+        window.__app_id = appId;
+            })("\n{\n  \"apiKey\": \"AIzaSyCqyCcs2R2e7AegGjvFAwG98wlamtbHvZY\",\n  \"authDomain\": \"bard-frontend.firebaseapp.com\",\n  \"projectId\": \"bard-frontend\",\n  \"storageBucket\": \"bard-frontend.firebasestorage.app\",\n  \"messagingSenderId\": \"175205271074\",\n  \"appId\": \"1:175205271074:web:2b7bd4d34d33bf38e6ec7b\"\n}\n","","1788c3579212ab32b563325cd0ea8e81-bienna-fur-factory-erp.html-616")</script><script data-bard-client-injected="true">
+  document.addEventListener('input', (event) => {
+    if (event.target && (event.target.isContentEditable || event.target.hasAttribute('contenteditable'))) {
+      const clonedDoc = document.cloneNode(true);
+      const injectedScripts = clonedDoc.querySelectorAll('[data-bard-client-injected="true"]');
+      injectedScripts.forEach(el => el.remove());
+      window.parent.postMessage({
+        type: 'inlineEdit',
+        html: '<!DOCTYPE html>\n' + clonedDoc.documentElement.outerHTML
+      }, '*');
+    }
+  });
+</script><script data-bard-client-injected="true">(function(){'use strict';window.addEventListener("message",a=>{a.data&&a.data.type==="SUPPLEMENTAL_DATA_UPDATE"&&window.dispatchEvent(new CustomEvent("supplementaldataupdate",{detail:a.data.data}))});}).call(this);
+</script><script data-bard-client-injected="true">(function(){'use strict';var k=typeof Object.defineProperties=="function"?Object.defineProperty:function(a,b,d){if(a==Array.prototype||a==Object.prototype)return a;a[b]=d.value;return a};function m(a){a=["object"==typeof globalThis&&globalThis,a,"object"==typeof window&&window,"object"==typeof self&&self,"object"==typeof global&&global];for(var b=0;b<a.length;++b){var d=a[b];if(d&&d.Math==Math)return d}throw Error("Cannot find global object");}var q=m(this);
+function r(a,b){if(b)a:{var d=q;a=a.split(".");for(var c=0;c<a.length-1;c++){var e=a[c];if(!(e in d))break a;d=d[e]}a=a[a.length-1];c=d[a];b=b(c);b!=c&&b!=null&&k(d,a,{configurable:!0,writable:!0,value:b})}}function t(a){function b(c){return a.next(c)}function d(c){return a.throw(c)}return new Promise(function(c,e){function f(g){g.done?c(g.value):Promise.resolve(g.value).then(b,d).then(f,e)}f(a.next())})}function u(a){return t(a())}
+r("Object.values",function(a){return a?a:function(b){var d=[],c;for(c in b)Object.prototype.hasOwnProperty.call(b,c)&&d.push(b[c]);return d}});r("Array.prototype.includes",function(a){return a?a:function(b,d){var c=this;c instanceof String&&(c=String(c));var e=c.length;d=d||0;for(d<0&&(d=Math.max(d+e,0));d<e;d++){var f=c[d];if(f===b||Object.is(f,b))return!0}return!1}});/*
+
+ MIT License
+
+ Copyright (c) 2017-2023 W.Y.
+
+ Permission is hereby granted, free of charge, to any person obtaining a copy
+ of this software and associated documentation files (the "Software"), to deal
+ in the Software without restriction, including without limitation the rights
+ to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+ copies of the Software, and to permit persons to whom the Software is
+ furnished to do so, subject to the following conditions:
+
+ The above copyright notice and this permission notice shall be included in
+ all copies or substantial portions of the Software.
+
+ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+ FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+ SOFTWARE.
+
+*/
+function v(a,b){var d=a.style;b.backgroundColor&&(d.backgroundColor=b.backgroundColor);b.width&&(d.width=`${b.width}px`);b.height&&(d.height=`${b.height}px`);var c=b.style;c!=null&&Object.keys(c).forEach(e=>{d[e]=c[e]})};var aa=(()=>{var a=0;return()=>{a+=1;return`u${`0000${(Math.random()*1679616<<0).toString(36)}`.slice(-4)}${a}`}})();function w(a){var b=[];for(let d=0,c=a.length;d<c;d++)b.push(a[d]);return b}let y=null;function z(a={}){return y?y:a.u?y=a.u:y=w(window.getComputedStyle(document.documentElement))}function A(a,b){return(a=(a.ownerDocument.defaultView||window).getComputedStyle(a).getPropertyValue(b))?parseFloat(a.replace("px","")):0}
+function B(a,b={}){var d;if(!(d=b.width)){d=A(a,"border-left-width");var c=A(a,"border-right-width");d=a.clientWidth+d+c}(b=b.height)||(b=A(a,"border-top-width"),c=A(a,"border-bottom-width"),b=a.clientHeight+b+c);return{width:d,height:b}}function C(a){return new Promise((b,d)=>{var c=new Image;c.onload=()=>{c.decode().then(()=>{requestAnimationFrame(()=>b(c))})};c.onerror=d;c.crossOrigin="anonymous";c.decoding="async";c.src=a})}
+function ba(a){return u(function*(){return Promise.resolve().then(()=>(new XMLSerializer).serializeToString(a)).then(encodeURIComponent).then(b=>`data:image/svg+xml;charset=utf-8,${b}`)})}
+function ca(a,b,d){return u(function*(){var c=document.createElementNS("http://www.w3.org/2000/svg","svg"),e=document.createElementNS("http://www.w3.org/2000/svg","foreignObject");c.setAttribute("width",`${b}`);c.setAttribute("height",`${d}`);c.setAttribute("viewBox",`0 0 ${b} ${d}`);e.setAttribute("width","100%");e.setAttribute("height","100%");e.setAttribute("x","0");e.setAttribute("y","0");e.setAttribute("externalResourcesRequired","true");c.appendChild(e);e.appendChild(a);return ba(c)})}
+var D=(a,b)=>{if(a instanceof b)return!0;a=Object.getPrototypeOf(a);return a===null?!1:a.constructor.name===b.name||D(a,b)};function da(a,b){return z(b).map(d=>{var c=a.getPropertyValue(d),e=a.getPropertyPriority(d);return`${d}: ${c}${e?" !important":""};`}).join(" ")}
+function E(a,b,d,c){a=window.getComputedStyle(a,d);var e=a.getPropertyValue("content");if(e!==""&&e!=="none"){var f=aa();try{b.className=`${b.className} ${f}`}catch(h){return}e=document.createElement("style");var g=e.appendChild;d=`.${f}:${d}`;a.cssText?(c=a.getPropertyValue("content"),c=`${a.cssText} content: '${c.replace(/'|"/g,"")}';`):c=da(a,c);g.call(e,document.createTextNode(`${d}{${c}}`));b.appendChild(e)}};function F(a){return a.search(/^(data:)/)!==-1}function G(a,b,d){return u(function*(){var c=yield fetch(a,b);if(c.status===404)throw Error(`Resource "${c.url}" not found`);var e=yield c.blob();return new Promise((f,g)=>{var h=new FileReader;h.onerror=g;h.onloadend=()=>{try{f(d({v:c,result:h.result}))}catch(l){g(l)}};h.readAsDataURL(e)})})}const H={};function ea(a,b,d){var c=a.replace(/\?.*/,"");d&&(c=a);/ttf|otf|eot|woff2?/i.test(c)&&(c=c.replace(/.*\//,""));return b?`[${b}]${c}`:c}
+function I(a,b,d){return u(function*(){var c=ea(a,b,d.F);if(H[c]!=null)return H[c];d.B&&(a+=(/\?/.test(a)?"&":"?")+(new Date).getTime());try{let f=yield G(a,d.l,({v:g,result:h})=>{b||(b=g.headers.get("Content-Type")||"");return h.split(/,/)[1]});var e=`data:${b};base64,${f}`}catch(f){e=d.o||""}return H[c]=e})};const J={R:"application/font-woff",S:"application/font-woff",O:"application/font-truetype",C:"application/vnd.ms-fontobject",J:"image/png",H:"image/jpeg",G:"image/jpeg",D:"image/gif",N:"image/tiff",M:"image/svg+xml",P:"image/webp"};function K(a){return(a=/\.([^./]*?)$/g.exec(a))?a[1]:""};function fa(a){return u(function*(){var b=a.toDataURL();return b==="data:,"?a.cloneNode(!1):C(b)})}function ha(a,b){return u(function*(){if(a.currentSrc){var d=document.createElement("canvas");let c=d.getContext("2d");d.width=a.clientWidth;d.height=a.clientHeight;c==null||c.drawImage(a,0,0,d.width,d.height);d=d.toDataURL();return C(d)}d=a.poster;d=yield I(d,J[K(d).toLowerCase()]||"",b);return C(d)})}
+function ia(a,b){return u(function*(){try{let d;if(a==null?0:(d=a.contentDocument)==null?0:d.body)return yield L(a.contentDocument.body,b,!0)}catch(d){}return a.cloneNode(!1)})}function ja(a,b){return u(function*(){return D(a,HTMLCanvasElement)?fa(a):D(a,HTMLVideoElement)?ha(a,b):D(a,HTMLIFrameElement)?ia(a,b):a.cloneNode(a.tagName!=null&&a.tagName.toUpperCase()==="SVG")})}
+function ka(a,b,d){return u(function*(){if(b.tagName!=null&&b.tagName.toUpperCase()==="SVG")return b;var c=[];if(a.tagName!=null&&a.tagName.toUpperCase()==="SLOT"&&a.assignedNodes)c=w(a.assignedNodes());else{let e;if(D(a,HTMLIFrameElement)&&((e=a.contentDocument)==null?0:e.body))c=w(a.contentDocument.body.childNodes);else{let f;c=w(((f=a.shadowRoot)!=null?f:a).childNodes)}}if(c.length===0||D(a,HTMLVideoElement))return b;yield c.reduce((e,f)=>e.then(()=>L(f,d)).then(g=>{g&&b.appendChild(g)}),Promise.resolve());
+return b})}function la(a,b,d){var c=b.style;if(c){var e=window.getComputedStyle(a);e.cssText?(c.cssText=e.cssText,c.transformOrigin=e.transformOrigin):z(d).forEach(f=>{var g=e.getPropertyValue(f);f==="font-size"&&g.endsWith("px")&&(g=`${Math.floor(parseFloat(g.substring(0,g.length-2)))-.1}px`);D(a,HTMLIFrameElement)&&f==="display"&&g==="inline"&&(g="block");f==="d"&&b.getAttribute("d")&&(g=`path(${b.getAttribute("d")})`);c.setProperty(f,g,e.getPropertyPriority(f))})}}
+function ma(a,b){D(a,HTMLSelectElement)&&(b=Array.from(b.children).find(d=>a.value===d.getAttribute("value")))&&b.setAttribute("selected","")}
+function na(a,b){return u(function*(){var d=a.querySelectorAll?a.querySelectorAll("use"):[];if(d.length===0)return a;var c={};for(var e=0;e<d.length;e++){var f=d[e].getAttribute("xlink:href");if(f){let g=document.querySelector(f);a.querySelector(f)||!g||c[f]||(c[f]=yield L(g,b,!0))}}d=Object.values(c);if(d.length){c=document.createElementNS("http://www.w3.org/1999/xhtml","svg");c.setAttribute("xmlns","http://www.w3.org/1999/xhtml");c.style.position="absolute";c.style.width="0";c.style.height="0";
+c.style.overflow="hidden";c.style.display="none";e=document.createElementNS("http://www.w3.org/1999/xhtml","defs");c.appendChild(e);for(f=0;f<d.length;f++)e.appendChild(d[f]);a.appendChild(c)}return a})}
+function L(a,b,d){return u(function*(){return d||!b.filter||b.filter(a)?Promise.resolve(a).then(c=>ja(c,b)).then(c=>ka(a,c,b)).then(c=>{D(c,Element)&&(la(a,c,b),E(a,c,":before",b),E(a,c,":after",b),D(a,HTMLTextAreaElement)&&(c.textContent=a.value),D(a,HTMLInputElement)&&c.setAttribute("value",a.value),ma(a,c));return c}).then(c=>na(c,b)):null})};const M=/url\((['"]?)([^'"]+?)\1\)/g,oa=/url\([^)]+\)\s*format\((["']?)([^"']+)\1\)/g,pa=/src:\s*(?:url\([^)]+\)\s*format\([^)]+\)[,;]\s*)+/g;function qa(a){var b=[];a.replace(M,(d,c,e)=>{b.push(e);return d});return b.filter(d=>!F(d))}
+function ra(a,b,d,c){return u(function*(){try{let e=d?(new URL(b,d||void 0)).toString():b,f;f=yield I(e,J[K(b).toLowerCase()]||"",c);return a.replace(new RegExp(`(url\\(['"]?)(${b.replace(/([.*+?^${}()|\[\]\/\\])/g,"\\$1")})(['"]?\\))`,"g"),`$1${f}$3`)}catch(e){}return a})}function sa(a,{K:b}){return b?a.replace(pa,d=>{for(;;){let [c,,e]=oa.exec(d)||[];if(!e)return"";if(e===b)return`src: ${c};`}}):a}
+function N(a,b,d){return u(function*(){if(a.search(M)===-1)return a;var c=sa(a,d);return qa(c).reduce((e,f)=>e.then(g=>ra(g,f,b,d)),Promise.resolve(c))})};function O(a,b,d){return u(function*(){var c,e=(c=b.style)==null?void 0:c.getPropertyValue(a);return e?(c=yield N(e,null,d),b.style.setProperty(a,c,b.style.getPropertyPriority(a)),!0):!1})}function ta(a,b){return u(function*(){(yield O("background",a,b))||(yield O("background-image",a,b));(yield O("mask",a,b))||(yield O("-webkit-mask",a,b))||(yield O("mask-image",a,b))||(yield O("-webkit-mask-image",a,b))})}
+function ua(a,b){return u(function*(){var d=D(a,HTMLImageElement);if(d&&!F(a.src)||D(a,SVGImageElement)&&!F(a.href.baseVal)){var c=d?a.src:a.href.baseVal,e=yield I(c,J[K(c).toLowerCase()]||"",b);yield new Promise((f,g)=>{a.onload=f;a.onerror=b.h?(...h)=>{try{f(b.h(...h))}catch(l){g(l)}}:g;a.decode&&(a.decode=f);a.loading==="lazy"&&(a.loading="eager");d?(a.srcset="",a.src=e):a.href.baseVal=e})}})}
+function va(a,b){return u(function*(){var d=w(a.childNodes).map(c=>P(c,b));yield Promise.all(d).then(()=>a)})}function P(a,b){return u(function*(){D(a,Element)&&(yield ta(a,b),yield ua(a,b),yield va(a,b))})};const Q={};function R(a){return u(function*(){var b=Q[a];if(b!=null)return b;b=yield(yield fetch(a)).text();b={url:a,cssText:b};return Q[a]=b})}function S(a,b){return u(function*(){var d=a.cssText,c=/url\(["']?([^"')]+)["']?\)/g,e=(d.match(/url\([^)]+\)/g)||[]).map(f=>u(function*(){var g=f.replace(c,"$1");g.startsWith("https://")||(g=(new URL(g,a.url)).href);return G(g,b.l,({result:h})=>{d=d.replace(f,`url(${h})`);return[f,h]})}));return Promise.all(e).then(()=>d)})}
+function T(a){if(a==null)return[];var b=[];a=a.replace(/(\/\*[\s\S]*?\*\/)/gi,"");for(var d=RegExp("((@.*?keyframes [\\s\\S]*?){([\\s\\S]*?}\\s*?)})","gi");;){var c=d.exec(a);if(c===null)break;b.push(c[0])}a=a.replace(d,"");d=/@import[\s\S]*?url\([^)]*\)[\s\S]*?;/gi;for(c=RegExp("((\\s*?(?:\\/\\*[\\s\\S]*?\\*\\/)?\\s*?@media[\\s\\S]*?){([\\s\\S]*?)}\\s*?})|(([\\s\\S]*?){([\\s\\S]*?)})","gi");;){let e=d.exec(a);if(e===null)if(e=c.exec(a),e===null)break;else d.lastIndex=c.lastIndex;else c.lastIndex=
+d.lastIndex;b.push(e[0])}return b}
+function wa(a,b){return u(function*(){var d=[],c=[];a.forEach(e=>{if("cssRules"in e)try{w(e.cssRules||[]).forEach((f,g)=>{if(f.type===CSSRule.IMPORT_RULE){let h=g+1;f=R(f.href).then(l=>S(l,b)).then(l=>T(l).forEach(p=>{try{e.insertRule(p,p.startsWith("@import")?h+=1:e.cssRules.length)}catch(x){}})).catch(()=>{});c.push(f)}})}catch(f){let g=a.find(h=>h.href==null)||document.styleSheets[0];e.href!=null&&c.push(R(e.href).then(h=>S(h,b)).then(h=>T(h).forEach(l=>{g.insertRule(l,g.cssRules.length)})).catch(()=>
+{}))}});return Promise.all(c).then(()=>{a.forEach(e=>{if("cssRules"in e)try{w(e.cssRules||[]).forEach(f=>{d.push(f)})}catch(f){}});return d})})}function xa(a){return a.filter(b=>b.type===CSSRule.FONT_FACE_RULE).filter(b=>b.style.getPropertyValue("src").search(M)!==-1)}function ya(a,b){return u(function*(){if(a.ownerDocument==null)throw Error("Provided element is not within a Document");var d=yield wa(w(a.ownerDocument.styleSheets),b);return xa(d)})}
+function za(a){function b(c){(c.style.fontFamily||getComputedStyle(c).fontFamily).split(",").forEach(e=>{d.add(e.trim().replace(/["']/g,""))});Array.from(c.children).forEach(e=>{e instanceof HTMLElement&&b(e)})}var d=new Set;b(a);return d}function Aa(a,b){return u(function*(){var d=yield ya(a,b),c=za(a);return(yield Promise.all(d.filter(e=>c.has(e.style.fontFamily.trim().replace(/["']/g,""))).map(e=>N(e.cssText,e.parentStyleSheet?e.parentStyleSheet.href:null,b)))).join("\n")})}
+function Ba(a,b){return u(function*(){var d=b.m!=null?b.m:b.A?null:yield Aa(a,b);if(d){let c=document.createElement("style");c.appendChild(document.createTextNode(d));a.firstChild?a.insertBefore(c,a.firstChild):a.appendChild(c)}})};function Ca(a,b={}){return u(function*(){var {width:d,height:c}=B(a,b),e=yield L(a,b,!0);yield Ba(e,b);yield P(e,b);v(e,b);return yield ca(e,d,c)})}
+function Da(a,b={}){return u(function*(){var {width:d,height:c}=B(a,b),e=yield Ca(a,b);e=yield C(e);var f=document.createElement("canvas"),g=f.getContext("2d"),h=b.I||window.devicePixelRatio||1,l=b.j||d,p=b.i||c;f.width=l*h;f.height=p*h;!b.L&&(f.width>16384||f.height>16384)&&(f.width>16384&&f.height>16384?f.width>f.height?(f.height*=16384/f.width,f.width=16384):(f.width*=16384/f.height,f.height=16384):f.width>16384?(f.height*=16384/f.width,f.width=16384):(f.width*=16384/f.height,f.height=16384));
+f.style.width=`${l}`;f.style.height=`${p}`;b.backgroundColor&&(g.fillStyle=b.backgroundColor,g.fillRect(0,0,f.width,f.height));g.drawImage(e,0,0,f.width,f.height);return f})}function Ea(a,b={}){return u(function*(){return(yield Da(a,b)).toDataURL()})};const Fa=["gemini.google.com","corp.google.com","proxy.googlers.com"];function V(a){a=Number(a.replace(/px$/,""));return Number.isFinite(a)?a:0}function W(){return document.body.querySelectorAll('[class*="animate"]').length>0}function X(a,b){var d=document.createElement("canvas");d.width=a;d.height=b;return d.toDataURL("image/png")}const Y=X(1,1);
+function Z(a,b){return u(function*(){var d=Math.max(b?b.width:a.offsetWidth,1),c=Math.max(b?b.height:a.offsetHeight,1),e=HTMLCanvasElement.prototype.toDataURL;b&&(HTMLCanvasElement.prototype.toDataURL=function(f,g){var h;if(h=this.isConnected&&a.contains(this)){{let n=this.getBoundingClientRect();if(n.width===0||n.height===0)h=!1;else if(window.getComputedStyle(this).position==="fixed")h=n.bottom>0&&n.top<b.height&&n.right>0&&n.left<b.width;else{h=a.getBoundingClientRect();var l=n.top-h.top,p=n.left-
+h.left,x=n.right-h.left;h=n.bottom-h.top>b.scrollTop&&l<b.scrollTop+b.height&&x>b.scrollLeft&&p<b.scrollLeft+b.width}}h=!h}return h?"data:,":e.call(this,f,g)});try{let f=window.getComputedStyle(a),g=b?`${V(f.marginTop)-b.scrollTop}px`:void 0,h=b?`${V(f.marginLeft)-b.scrollLeft}px`:void 0,l=`${Math.max(a.offsetWidth,d)}px`,p,x=`${Math.max(a.offsetHeight,c+((p=b==null?void 0:b.scrollTop)!=null?p:0))}px`;return yield Ea(a,Object.assign({},{width:d,height:c,j:d,i:c},b?{style:{width:l,height:x,marginTop:g,
+marginLeft:h,marginBlockStart:g,marginInlineStart:h}}:{},{A:!0,filter:n=>{if(n.tagName==="IMG"){let U=n.getAttribute("src");if(!U||U.trim()===""||n.style.display==="none")return!1}return!0},o:Y,h:()=>Y}))}catch(f){return X(d,c)}finally{HTMLCanvasElement.prototype.toDataURL=e}})}
+function Ga(){return u(function*(){var a=document.body.offsetWidth,b=document.body.offsetHeight,d=document.body.cloneNode(!0);d.querySelectorAll('[class*="animate"]').forEach(c=>{c.classList.remove(...Array.from(c.classList).filter(e=>e.startsWith("animate")))});d.style.width=`${a}px`;d.style.height=`${b}px`;return d})}
+function Ha(a){return u(function*(){var b={width:window.innerWidth||document.documentElement.clientWidth||document.body.offsetWidth,height:window.innerHeight||document.documentElement.clientHeight||document.body.offsetHeight,scrollTop:window.scrollY||document.documentElement.scrollTop||document.body.scrollTop||0,scrollLeft:window.scrollX||document.documentElement.scrollLeft||document.body.scrollLeft||0},d=document.body;if(W()){let c=yield Ga();d=c;document.body.appendChild(c)}b=yield Z(d,b);W()&&
+document.body.removeChild(d);window.parent.postMessage({type:"SEND_SCREENSHOT",image:b,topOffset:0},a.origin)})}function Ia(a){return u(function*(){var b={type:"SEND_SCREENSHOT_FOR_DATA_VISUALIZATION",image:yield Z(document.body),topOffset:0};window.parent.postMessage(b,a.origin)})}window.addEventListener("message",a=>u(function*(){if(Fa.some(d=>a.origin.includes(d))){var b=a.data;b&&(b.type==="MAKE_SCREENSHOT"&&(yield Ha(a)),b.type==="MAKE_SCREENSHOT_FOR_DATA_VISUALIZATION"&&(yield Ia(a)))}}));
+})();</script><script data-bard-client-injected="true">(function() {
+  // Ensure this script is executed only once
+  if (window.firebaseAuthBridgeScriptLoaded) {
+    return;
+  }
+  window.firebaseAuthBridgeScriptLoaded = true;
+
+  let nextTokenPromiseId = 0;
+
+  // Stores { resolve, reject } for ongoing token requests
+  const pendingTokenPromises = {};
+
+  // Listen for messages from the Host Application
+  window.addEventListener('message', function(event) {
+
+    const messageData = event.data;
+
+  if (messageData && messageData.type === 'RESOLVE_NEW_FIREBASE_TOKEN') {
+      const { success, token, error, promiseId } = messageData ?? {};
+      if (pendingTokenPromises[promiseId]) {
+        if (success) {
+          pendingTokenPromises[promiseId].resolve(token);
+        } else {
+          pendingTokenPromises[promiseId].reject(new Error(error || 'Token refresh failed from host.'));
+        }
+        delete pendingTokenPromises[promiseId];
+      }
+    }
+  });
+
+  // Expose a function for the Generated App to request a new Firebase token
+  window.requestNewFirebaseToken = function() {
+    const currentPromiseId = nextTokenPromiseId++;
+    const promise = new Promise((resolve, reject) => {
+      pendingTokenPromises[currentPromiseId] = { resolve, reject };
+    });
+    if (window.parent && window.parent !== window) {
+      window.parent.postMessage({
+        type: 'REQUEST_NEW_FIREBASE_TOKEN',
+        promiseId: currentPromiseId
+      }, '*');
+    } else {
+      pendingTokenPromises[currentPromiseId].reject(new Error('No parent window to request token from.'));
+      delete pendingTokenPromises[currentPromiseId];
+    }
+    return promise;
+  };
+})();</script><script data-bard-client-injected="true">
+let realOriginalGetUserMedia = null;
+if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+  realOriginalGetUserMedia = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
+}
+
+(function() {
+  if (navigator.mediaDevices && navigator.mediaDevices.__proto__) {
+    try {
+      Object.defineProperty(navigator.mediaDevices.__proto__, 'getUserMedia', {
+        get: function() {
+          return undefined; // Or throw an error
+        },
+        configurable: false
+      });
+    } catch (error) {
+      console.error("Error defining prototype getter:", error);
+    }
+  }
+})();
+
+(function() {
+  const pendingMediaResolvers = {};
+  let nextMediaPromiseId = 0;
+
+  function requestMediaPermissions(constraints) {
+    const mediaPromiseId = nextMediaPromiseId++;
+    const promise = new Promise((resolve, reject) => {
+      pendingMediaResolvers[mediaPromiseId] = (granted) => {
+        delete pendingMediaResolvers[mediaPromiseId];
+        resolve(granted);
+      };
+    });
+
+    window.parent.postMessage({
+      type: 'requestMediaPermission',
+      constraints: constraints,
+      promiseId: mediaPromiseId,
+    }, '*');
+
+    return promise;
+  }
+
+  let originalGetUserMedia = realOriginalGetUserMedia;
+
+  function interceptGetUserMedia() {
+    if (navigator.mediaDevices) {
+      Object.defineProperty(navigator.mediaDevices, 'getUserMedia', {
+        value: function(constraints) {
+          return requestMediaPermissions(constraints).then((granted) => {
+            if (granted) {
+              if (originalGetUserMedia) {
+                return originalGetUserMedia(constraints);
+              } else {
+                throw new Error("Original getUserMedia not available.");
+              }
+            } else {
+              throw new DOMException('Permission denied', 'NotAllowedError');
+            }
+          });
+        },
+        writable: false,
+        configurable: false
+      });
+    }
+  }
+
+  interceptGetUserMedia();
+
+  const observer = new MutationObserver(function(mutationsList, observer) {
+    for (const mutation of mutationsList) {
+      if (mutation.type === 'reconfigured' && mutation.name === 'getUserMedia' && mutation.object === navigator.mediaDevices) {
+        interceptGetUserMedia();
+      } else if (mutation.type === 'attributes' && mutation.attributeName === 'getUserMedia' && mutation.target === navigator.mediaDevices) {
+        interceptGetUserMedia();
+      } else if (mutation.type === 'childList' && mutation.addedNodes) {
+        mutation.addedNodes.forEach(node => {
+          if (node === navigator.mediaDevices) {
+            interceptGetUserMedia();
+          }
+        });
+      }
+    }
+  });
+
+  function interceptSpeechRecognition() {
+    if (!window.SpeechRecognition && !window.webkitSpeechRecognition) {
+      return;
+    }
+
+    const OriginalSpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+
+    const SpeechRecognitionWrapper = function(...args) {
+      const recognizer = new OriginalSpeechRecognition(...args);
+      const originalStart = recognizer.start.bind(recognizer);
+
+      recognizer.start = function() {
+        requestMediaPermissions({ audio: true }).then(granted => {
+          if (granted) {
+            originalStart();
+          } else {
+            const errorEvent = new SpeechRecognitionErrorEvent('error');
+            errorEvent.error = 'not-allowed'; // This is the standard error for permission denial.
+            recognizer.dispatchEvent(errorEvent);
+          }
+        });
+      };
+
+      return recognizer;
+    };
+
+    SpeechRecognitionWrapper.prototype = OriginalSpeechRecognition.prototype;
+    SpeechRecognitionWrapper.prototype.constructor = SpeechRecognitionWrapper;
+
+    if (window.SpeechRecognition) {
+      window.SpeechRecognition = SpeechRecognitionWrapper;
+    }
+    if (window.webkitSpeechRecognition) {
+      window.webkitSpeechRecognition = SpeechRecognitionWrapper;
+    }
+  }
+
+  interceptSpeechRecognition();
+
+  window.addEventListener('message', function(event) {
+    if (event.data) {
+      if (event.data.type === 'resolveMediaPermission') {
+        const { promiseId, granted } = event.data;
+        if (pendingMediaResolvers[promiseId]) {
+          pendingMediaResolvers[promiseId](granted);
+        }
+      }
+    }
+  });
+
+})();</script><script ws-interception-config="{&quot;parentOrigin&quot;:&quot;https://gemini.google.com&quot;,&quot;proxiedDomains&quot;:[]}" data-bard-client-injected="true">(function(){'use strict';var u=typeof Object.defineProperties=="function"?Object.defineProperty:function(b,d,e){if(b==Array.prototype||b==Object.prototype)return b;b[d]=e.value;return b};function v(b){b=["object"==typeof globalThis&&globalThis,b,"object"==typeof window&&window,"object"==typeof self&&self,"object"==typeof global&&global];for(var d=0;d<b.length;++d){var e=b[d];if(e&&e.Math==Math)return e}throw Error("Cannot find global object");}var w=v(this);
+function y(b,d){if(d)a:{var e=w;b=b.split(".");for(var h=0;h<b.length-1;h++){var k=b[h];if(!(k in e))break a;e=e[k]}b=b[b.length-1];h=e[b];d=d(h);d!=h&&d!=null&&u(e,b,{configurable:!0,writable:!0,value:d})}}function z(b){function d(h){return b.next(h)}function e(h){return b.throw(h)}return new Promise(function(h,k){function m(n){n.done?h(n.value):Promise.resolve(n.value).then(d,e).then(m,k)}m(b.next())})}y("globalThis",function(b){return b||w});/*
+
+ Copyright The Closure Library Authors.
+ SPDX-License-Identifier: Apache-2.0
+*/
+function A(b,d){function e(){}e.prototype=d.prototype;b.i=d.prototype;b.prototype=new e;b.prototype.constructor=b;b.h=function(h,k,m){for(var n=Array(arguments.length-2),p=2;p<arguments.length;p++)n[p-2]=arguments[p];return d.prototype[k].apply(h,n)}};function B(b,d,e="*"){function h(a){if(typeof a==="string")return F.encode(a).buffer;if(a instanceof ArrayBuffer)return a.slice(0);if(ArrayBuffer.isView(a))return a.buffer.slice(a.byteOffset,a.byteOffset+a.byteLength);throw Error("Invalid data type");}function k(a){a=h(a);var f={type:"send",data:new Uint8Array(a)},g;(g=r)==null||g.postMessage(f,[a])}function m(){if(!r)throw Error("Data port not captured yet.");r.onmessage=a=>{if(a.data.type==="message"){a=new MessageEvent("message",{data:G.decode(a.data.data)});
+let f;(f=c.onmessage)==null||f.call(c,a);c.dispatchEvent(a)}}}function n(){if(!t)throw Error("Control port not captured yet.");t.onmessage=a=>{switch(a.data.type){case "open":l=1;var f=new Event("open"),g;(g=c.onopen)==null||g.call(c,f);c.dispatchEvent(f);q.forEach(H=>{k(H)});q=[];break;case "close":g=a.data;l=3;g=new CloseEvent("close",{code:g.code,reason:g.reason,wasClean:g.wasClean});(f=c.onclose)==null||f.call(c,g);c.dispatchEvent(g);break;case "error":l=3;f=new Event("error");let x;(x=c.onerror)==
+null||x.call(c,f);c.dispatchEvent(f)}}}function p(a){return z(function*(){var f=new MessageChannel;t=f.port1;var g=new MessageChannel;r=g.port1;n();m();window.parent.postMessage({type:"websocket_open",portOrdering:["control","data"],url:b,protocols:a||[],connectionId:I},e,[f.port2,g.port2])}())}var c=Reflect.construct(EventTarget,[],new.target);c.CONNECTING=0;c.OPEN=1;c.CLOSING=2;c.CLOSED=3;c.url=b;c.binaryType="arraybuffer";c.protocol="";c.extensions="";var l=0,t=null,r=null,q=[],F=new TextEncoder,
+G=new TextDecoder;c.onopen=null;c.onmessage=null;c.onclose=null;c.onerror=null;Object.defineProperty(c,"readyState",{get:()=>l,enumerable:!0,configurable:!0});Object.defineProperty(c,"bufferedAmount",{get:()=>{var a=0;q.forEach(f=>{a+=typeof f==="string"?f.length:f.byteLength});return a},enumerable:!0,configurable:!0});var I=function(){var a;return((a=globalThis.crypto)==null?0:a.randomUUID)?globalThis.crypto.randomUUID():"xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g,f=>{var g=Math.random()*
+16|0;return(f==="x"?g:g&3|8).toString(16)})}();c.send=a=>{if(l===1)a instanceof Blob?a.arrayBuffer().then(f=>{k(f)}):k(a);else if(l===0)if(typeof a==="string")q.push(a);else if(a instanceof ArrayBuffer||ArrayBuffer.isView(a))q.push(h(a));else throw Error("Sending Blob is not supported before the connection is open.");else console.debug("WebSocket send called in CLOSING or CLOSED state; ignored.")};c.close=(a=1E3,f="")=>{if(l!==2&&l!==3){l=2;a={type:"close",code:a,reason:f,wasClean:a===1E3};var g;
+(g=t)==null||g.postMessage(a)}};Promise.resolve().then(()=>p(d));return c}A(B,EventTarget);var C=document.currentScript,D=C==null?void 0:C.getAttribute("ws-interception-config");if(!D)throw Error("WebSocket Interceptor: Missing ws-interception-config attribute in the script tag.");var E=JSON.parse(D);if(!E.parentOrigin||typeof E.parentOrigin!=="string")throw Error("WebSocket Interceptor: Invalid parentOrigin in ws-interception-config");
+(function(b){var d=Object.getOwnPropertyDescriptor(window,"WebSocket");if(!d||d.writable||d.configurable)d=Object.assign(function(e,h){try{let k=(new URL(e)).hostname;if(b.proxiedDomains.some(m=>k===m||k.endsWith(`.${m}`)))return new B(e,h,b.parentOrigin)}catch(k){throw window.parent.postMessage({type:"websocket_blocked",url:e,reason:"blocked_invalid_url"},b.parentOrigin),new DOMException(`WebSocket connection to '${e}' is not allowed in Canvas.`,"SecurityError");}window.parent.postMessage({type:"websocket_blocked",
+url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMException(`WebSocket connection to '${e}' is not allowed in Canvas.`,"SecurityError");},{CONNECTING:0,OPEN:1,CLOSING:2,CLOSED:3}),Object.defineProperty(window,"WebSocket",{value:d,writable:!1,configurable:!1})})({proxiedDomains:E.proxiedDomains||[],parentOrigin:E.parentOrigin});}).call(this);
+</script><script data-bard-client-injected="true">(function() {
+  const OVERLAY_SELECTOR =
+    'dialog[open], [role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"], [role="combobox"]';
+
+  function isVisibleOverlay(element) {
+    if (element.closest('[hidden], [aria-hidden="true"], [inert]')) {
+      return false;
+    }
+    if (window.getComputedStyle(element).visibility === 'hidden') {
+      return false;
+    }
+    for (let cur = element; cur; cur = cur.parentElement) {
+      if (window.getComputedStyle(cur).display === 'none') {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  function hasOpenOverlay() {
+    const candidates = document.querySelectorAll(OVERLAY_SELECTOR);
+    for (let i = 0; i < candidates.length; i++) {
+      if (isVisibleOverlay(candidates[i])) {
+        return true;
+      }
+    }
+    try {
+      if (document.querySelector('[popover]:popover-open')) {
+        return true;
+      }
+    } catch (e) {
+      // Ignore engines that do not support :popover-open.
+    }
+    return false;
+  }
+
+  function isNonEmptySearchInput(target) {
+    return (
+      Boolean(target) &&
+      target.tagName === 'INPUT' &&
+      typeof target.type === 'string' &&
+      target.type.toLowerCase() === 'search' &&
+      typeof target.value === 'string' &&
+      target.value.length > 0
+    );
+  }
+
+  function shouldIgnoreEscape(event) {
+    return (
+      event.key !== 'Escape' ||
+      event.altKey ||
+      event.ctrlKey ||
+      event.metaKey ||
+      event.shiftKey ||
+      event.isComposing ||
+      event.repeat ||
+      event.keyCode === 229 ||
+      isNonEmptySearchInput(event.target)
+    );
+  }
+
+  let shouldIgnoreCaptureState = false;
+
+  window.addEventListener(
+    'keydown',
+    function(event) {
+      if (event.key === 'Escape') {
+        shouldIgnoreCaptureState =
+          hasOpenOverlay() || isNonEmptySearchInput(event.target);
+      }
+    },
+    {capture: true},
+  );
+
+  window.addEventListener('keydown', function(event) {
+    if (
+      shouldIgnoreEscape(event) ||
+      event.defaultPrevented ||
+      shouldIgnoreCaptureState
+    ) {
+      return;
+    }
+    const wasBlockedOnCapture = shouldIgnoreCaptureState;
+    queueMicrotask(function() {
+      if (event.defaultPrevented || wasBlockedOnCapture) {
+        return;
+      }
+      if (window.parent && window.parent !== window) {
+        window.parent.postMessage({'type': 'escapeKey'}, '*');
+      }
+    });
+  });
+})();</script><script data-bard-client-injected="true">(function() {
+  function normalizeSlug(str) {
+    try {
+      return str
+        .trim()
+        .toLowerCase()
+        .replace(/[^p{L}p{N}s_-]/gu, '')
+        .replace(/s+/g, '-');
+    } catch (e) {
+      return str
+        .trim()
+        .toLowerCase()
+        .replace(/[^a-z0-9s_-]/g, '')
+        .replace(/s+/g, '-');
+    }
+  }
+
+  function findTargetElement(hash) {
+    if (!hash || hash === '#') {
+      return null;
+    }
+    const rawId = hash.startsWith('#') ? hash.slice(1) : hash;
+    let decodedId = rawId;
+    try {
+      decodedId = decodeURIComponent(rawId);
+    } catch (e) {
+      // Ignore URI malformed errors.
+    }
+
+    // 1. Direct ID match (raw and decoded).
+    let target = document.getElementById(rawId) || document.getElementById(decodedId);
+    if (target) {
+      return target;
+    }
+
+    // 2. Name attribute match (<a name="...">).
+    try {
+      if (typeof CSS !== 'undefined' && CSS.escape) {
+        target =
+          document.querySelector('[name="' + CSS.escape(rawId) + '"]') ||
+          document.querySelector('[name="' + CSS.escape(decodedId) + '"]');
+      } else {
+        const namedElements = document.getElementsByName(rawId);
+        if (namedElements && namedElements.length > 0) {
+          return namedElements[0];
+        }
+      }
+    } catch (e) {
+      // Ignore querySelector syntax errors.
+    }
+    if (target) {
+      return target;
+    }
+
+    // 3. Match heading text by slug (for Markdown TOCs where headings lack explicit IDs).
+    const targetSlug = normalizeSlug(decodedId);
+    if (targetSlug) {
+      for (const heading of document.querySelectorAll('h1, h2, h3, h4, h5, h6')) {
+        if (normalizeSlug(heading.textContent || '') === targetSlug) {
+          return heading;
+        }
+      }
+    }
+
+    return null;
+  }
+
+  document.addEventListener('click', function(event) {
+    const target = event.target;
+    const anchor = target && typeof target.closest === 'function' ? target.closest('a') : null;
+    if (!anchor) {
+      return;
+    }
+
+    const href = anchor.getAttribute('href');
+    if (
+      !href ||
+      href.trim().toLowerCase().startsWith('javascript:') ||
+      anchor.hasAttribute('download')
+    ) {
+      return;
+    }
+
+    // Check if the link is an in-page hash / anchor link.
+    if (href.startsWith('#')) {
+      event.preventDefault();
+      const targetElement = findTargetElement(href);
+      if (targetElement) {
+        targetElement.scrollIntoView({behavior: 'smooth', block: 'start'});
+      }
+      return;
+    }
+
+    // Check if the URL has the same origin/pathname but with a hash.
+    try {
+      const url = new URL(anchor.href, window.location.href);
+      if (
+        url.hash &&
+        url.origin === window.location.origin &&
+        url.pathname === window.location.pathname
+      ) {
+        event.preventDefault();
+        const targetElement = findTargetElement(url.hash);
+        if (targetElement) {
+          targetElement.scrollIntoView({behavior: 'smooth', block: 'start'});
+        }
+        return;
+      }
+    } catch (e) {
+      // Fall through if URL parsing fails.
+    }
+
+    // For all external or full navigation links, prevent iframe-level navigation
+    // (which breaks in AGSA WebView or sandboxed iframes) and ensure they open
+    // safely in a new tab/window.
+    if (anchor.target !== '_blank') {
+      event.preventDefault();
+      window.open(anchor.href, '_blank', 'noopener,noreferrer');
+    }
+  }, {capture: true});
+})();</script><script data-bard-client-injected="true">(function(){'use strict';function a(){window.parent.postMessage({type:"interaction"},"*")}window.addEventListener("click",a,{capture:!0,passive:!0});window.addEventListener("touchstart",a,{capture:!0,passive:!0});window.addEventListener("keydown",a,{capture:!0,passive:!0});}).call(this);
+</script><script data-bard-client-injected="true">(function() {
+  const originalConsoleLog = console.log;
+  const originalConsoleError = console.error;
+
+    /**
+   * Normalizes an error event or a promise rejection reason into a structured error object.
+   * @param {*} errorEventOrReason The error object or reason.
+   * @return {object} Structured error data { message, name, stack }.
+   */
+  function getErrorObject(errorEventOrReason) {
+    if (errorEventOrReason instanceof Error) {
+      return {
+        message: errorEventOrReason.message,
+        name: errorEventOrReason.name,
+        stack: errorEventOrReason.stack,
+      };
+    }
+    // Fallback for non-Error objects.
+    try {
+      return {
+        message: JSON.stringify(errorEventOrReason),
+        name: 'UnknownErrorType',
+        stack: null,
+      };
+    } catch (e) {
+      return {
+        message: String(errorEventOrReason),
+        name: 'UnknownErrorTypeNonStringifiable',
+        stack: null,
+      };
+    }
+  }
+
+  /**
+   * Converts an array of arguments (from log/error) into a single string.
+   * Handles Error objects specially to include their message and stack.
+   * @param {Array<*>} args - Arguments passed to console methods.
+   * @return {string} A string representation of the arguments.
+   */
+  function stringifyArgs(args) {
+    return args
+      .map((arg) => {
+        if (arg instanceof Error) {
+          const {message, stack} = arg;
+          return `Error: ${message}${stack ? ('\nStack: ' + stack) : ''}`;
+        }
+        if (typeof arg === 'object' && arg !== null) {
+          try {
+            return JSON.stringify(arg);
+          } catch (error) {
+            return '[Circular Object]';
+          }
+        } else {
+          return String(arg);
+        }
+      })
+      .join(' ');
+  }
+
+  console.log = function(...args) {
+    const logString = stringifyArgs(args);
+    window.parent.postMessage({ type: 'log', message: logString }, '*');
+    originalConsoleLog.apply(console, args);
+  };
+
+  console.error = function(...args) {
+    let errorData;
+    if (args.length > 0 && args[0] instanceof Error) {
+      const err = args[0];
+      // If the first arg is an Error, capture its details.
+      errorData = {
+        type: 'error',
+        source: 'CONSOLE_ERROR',
+        ...getErrorObject(err),
+        rawArgsString: stringifyArgs(args.slice(1)),
+        timestamp: new Date().toISOString(),
+      };
+    } else {
+      // If not an Error object, treat all args as a general error message.
+      errorData = {
+        type: 'error',
+        source: 'CONSOLE_ERROR',
+        message: stringifyArgs(args),
+        name: 'ConsoleLoggedError',
+        stack: null,
+        timestamp: new Date().toISOString(),
+      };
+    }
+    window.parent.postMessage(errorData, '*');
+    originalConsoleError.apply(console, args);
+  };
+
+  // Listen for global unhandled synchronous errors.
+  window.addEventListener('error', function(event) {
+    const errorDetails = event.error ? getErrorObject(event.error) : {
+      message: event.message,
+      name: 'GlobalError',
+      stack: null,
+      filename: event.filename,
+      lineno: event.lineno,
+      colno: event.colno,
+    };
+
+    window.parent.postMessage({
+      type: 'error',
+      source: 'global',
+      ...errorDetails,
+      message: errorDetails.message || event.message,
+      timestamp: new Date().toISOString(),
+    }, '*');
+  });
+
+  // Listen for unhandled promise rejections (asynchronous errors).
+  window.addEventListener('unhandledrejection', function(event) {
+    const errorDetails = getErrorObject(event.reason);
+
+    window.parent.postMessage({
+      type: 'error',
+      source: 'unhandledrejection',
+      ...errorDetails,
+      message: errorDetails.message || 'Unhandled Promise Rejection',
+      timestamp: new Date().toISOString(),
+    }, '*');
+  });
+
+})();</script>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bienna Fur — Şirket İçi Üretim &amp; Atölye Otomasyon Paneli</title>
+    <!-- Google Fonts: Cormorant Garamond & Plus Jakarta Sans & JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;0,700;1,500&amp;family=JetBrains+Mono:wght@400;500;600&amp;family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        serif: ['"Cormorant Garamond"', 'serif'],
+                        sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+                        mono: ['"JetBrains Mono"', 'monospace'],
+                    },
+                    colors: {
+                        stonewarm: {
+                            50: '#F8F6F1',
+                            100: '#F0ECE3',
+                            200: '#E2DBD0',
+                            300: '#CFC5B6',
+                        },
+                        charcoal: {
+                            800: '#242320',
+                            900: '#181715',
+                            950: '#100F0E',
+                        },
+                        champagne: {
+                            100: '#F7F1E3',
+                            300: '#DFC58D',
+                            400: '#B89347',
+                            500: '#9A7834',
+                            600: '#7B5E25',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Özel Kaydırma Çubuğu */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #D6CEC2; border-radius: 999px; }
+        ::-webkit-scrollbar-thumb:hover { background: #B89347; }
+
+        /* Dokunsal Kumaş & Süet Efekti */
+        .fabric-texture {
+            background-image: 
+                radial-gradient(rgba(255,255,255,0.08) 1px, transparent 0),
+                radial-gradient(rgba(0,0,0,0.18) 1px, transparent 0);
+            background-size: 6px 6px;
+            background-position: 0 0, 3px 3px;
+        }
+
+        /* Lazer Yatağı Izgara Deseni (Nesting Grid) */
+        .laser-bed-grid {
+            background-color: #141413;
+            background-image: 
+                linear-gradient(to right, rgba(184, 147, 71, 0.14) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(184, 147, 71, 0.14) 1px, transparent 1px);
+            background-size: 20px 20px;
+        }
+
+        /* Animasyonlar */
+        @keyframes slideInRight {
+            from { transform: translateX(100%); }
+            to { transform: translateX(0); }
+        }
+        .drawer-enter {
+            animation: slideInRight 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .view-fade {
+            animation: fadeIn 0.25s ease-out forwards;
+        }
+    </style>
+</head>
+<body class="bg-stonewarm-50 text-charcoal-900 font-sans antialiased min-h-screen flex flex-col lg:flex-row overflow-x-hidden">
+
+    <!-- ===================================================================== -->
+    <!-- SOL KENAR MENÜSÜ (SIDEBAR NAVIGATION)                                 -->
+    <!-- ===================================================================== -->
+    <aside class="w-full lg:w-68 lg:w-[268px] bg-charcoal-900 text-stonewarm-100 shrink-0 flex flex-col justify-between border-b lg:border-b-0 lg:border-r border-white/10 z-30">
+        
+        <div>
+            <!-- Marka & ERP Başlık Alanı -->
+            <div class="p-5 flex items-center justify-between lg:justify-start gap-3 border-b border-white/10">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-charcoal-800 border border-champagne-400/50 flex items-center justify-center shadow-inner">
+                        <span class="font-serif italic text-champagne-400 text-lg font-bold tracking-tighter">BF</span>
+                    </div>
+                    <div>
+                        <div class="flex items-center gap-1.5">
+                            <h1 class="text-sm font-bold tracking-[0.18em] uppercase text-white">BIENNA FUR</h1>
+                        </div>
+                        <span class="text-[10px] font-mono text-champagne-300 tracking-wider">ATÖLYE MES / ERP v2.6</span>
+                    </div>
+                </div>
+
+                <!-- Mobil Menü Aç/Kapa -->
+                <button onclick="toggleMobileNav()" class="lg:hidden p-2 rounded-lg bg-white/5 text-stonewarm-200">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5"></path>
+                    </svg>
+                </button>
+            </div>
+
+            <!-- Navigasyon Linkleri -->
+            <nav id="sidebar-nav" class="hidden lg:flex flex-col p-3.5 space-y-1.5">
+                <span class="px-3 pt-1 pb-1.5 text-[10px] font-semibold uppercase tracking-[0.18em] text-stonewarm-300/50">Üretim &amp; Operasyon</span>
+
+                <!-- 1. Canlı Üretim Panosu -->
+                <button onclick="switchModule('kanban')" data-mod="kanban" class="mod-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-semibold bg-champagne-400 text-charcoal-950 shadow-sm transition-all">
+                    <div class="flex items-center gap-2.5">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M9 4.5v15m6-15v15m-10.875 0h15.75c.621 0 1.125-.504 1.125-1.125V5.625c0-.621-.504-1.125-1.125-1.125H4.125C3.504 4.5 3 5.004 3 5.625v12.75c0 .621.504 1.125 1.125 1.125z"></path>
+                        </svg>
+                        <span>Canlı Üretim Panosu</span>
+                    </div>
+                    <span id="nav-badge-active" class="px-1.5 py-0.5 rounded-md text-[10px] font-mono font-bold bg-charcoal-950/20">7</span>
+                </button>
+
+                <!-- 2. Kesim & Hammadde Reçeteleri -->
+                <button onclick="switchModule('inventory')" data-mod="inventory" class="mod-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-medium text-stonewarm-200/80 hover:bg-white/5 hover:text-white transition-all">
+                    <div class="flex items-center gap-2.5">
+                        <svg class="w-4 h-4 text-champagne-400" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M6.429 9.75L2.25 12l4.179 2.25m0-4.5l5.571 3 5.571-3m-11.142 0L2.25 7.5 12 2.25l9.75 5.25-4.179 2.25m0 0L21.75 12l-4.179 2.25m0 0l4.179 2.25L12 21.75 2.25 16.5l4.179-2.25m11.142 0l-5.571 3-5.571-3"></path>
+                        </svg>
+                        <span>Kesim &amp; Hammadde</span>
+                    </div>
+                    <span class="w-2 h-2 rounded-full bg-rose-500" title="Kritik Stok Uyarısı"></span>
+                </button>
+
+                <!-- 3. Bayi & Fiyat / Onay Yönetimi -->
+                <button onclick="switchModule('dealers')" data-mod="dealers" class="mod-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-medium text-stonewarm-200/80 hover:bg-white/5 hover:text-white transition-all">
+                    <div class="flex items-center gap-2.5">
+                        <svg class="w-4 h-4 text-champagne-400" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12c0 1.268-.63 2.39-1.593 3.068a3.745 3.745 0 01-1.043 3.296 3.745 3.745 0 01-3.296 1.043A3.745 3.745 0 0112 21c-1.268 0-2.39-.63-3.068-1.593a3.746 3.746 0 01-3.296-1.043 3.745 3.745 0 01-1.043-3.296A3.745 3.745 0 013 12c0-1.268.63-2.39 1.593-3.068a3.745 3.745 0 011.043-3.296 3.746 3.746 0 013.296-1.043A3.746 3.746 0 0112 3c1.268 0 2.39.63 3.068 1.593a3.746 3.746 0 013.296 1.043 3.746 3.746 0 011.043 3.296A3.745 3.745 0 0121 12z"></path>
+                        </svg>
+                        <span>Bayi &amp; Onay Yönetimi</span>
+                    </div>
+                    <span id="nav-badge-pending" class="px-1.5 py-0.5 rounded-md text-[10px] font-mono bg-white/10 text-champagne-300">3</span>
+                </button>
+
+                <span class="px-3 pt-4 pb-1.5 text-[10px] font-semibold uppercase tracking-[0.18em] text-stonewarm-300/50">Saha &amp; Makine Parkuru</span>
+
+                <!-- 4. Barkod / İstasyon Tablet Modu -->
+                <button onclick="switchModule('kiosk')" data-mod="kiosk" class="mod-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-medium text-stonewarm-200/80 hover:bg-white/5 hover:text-white transition-all">
+                    <div class="flex items-center gap-2.5">
+                        <svg class="w-4 h-4 text-champagne-400" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 4.875c0-.621.504-1.125 1.125-1.125h4.5c.621 0 1.125.504 1.125 1.125v4.5c0 .621-.504 1.125-1.125 1.125h-4.5A1.125 1.125 0 013.75 9.375v-4.5zM3.75 14.625c0-.621.504-1.125 1.125-1.125h4.5c.621 0 1.125.504 1.125 1.125v4.5c0 .621-.504 1.125-1.125 1.125h-4.5a1.125 1.125 0 01-1.125-1.125v-4.5zM13.5 4.875c0-.621.504-1.125 1.125-1.125h4.5c.621 0 1.125.504 1.125 1.125v4.5c0 .621-.504 1.125-1.125 1.125h-4.5A1.125 1.125 0 0113.5 9.375v-4.5z"></path>
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M6.75 6.75h.75v.75h-.75v-.75zM6.75 16.5h.75v.75h-.75v-.75zM16.5 6.75h.75v.75h-.75v-.75zM13.5 13.5h.75v.75h-.75v-.75zM13.5 19.5h.75v.75h-.75v-.75zM19.5 13.5h.75v.75h-.75v-.75zM19.5 19.5h.75v.75h-.75v-.75zM16.5 16.5h.75v.75h-.75v-.75z"></path>
+                        </svg>
+                        <span>İstasyon Tablet Modu</span>
+                    </div>
+                    <span class="px-1.5 py-0.5 rounded text-[9px] font-mono bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">CANLI</span>
+                </button>
+            </nav>
+        </div>
+
+        <!-- Alt Makine Durumu Özeti (Sidebar Footer) -->
+        <div class="hidden lg:block p-4 m-3.5 rounded-2xl bg-charcoal-800/80 border border-white/10 space-y-2.5">
+            <div class="flex items-center justify-between text-[10px]">
+                <span class="font-semibold text-stonewarm-200">CO2 Lazer Parkuru</span>
+                <span class="flex items-center gap-1 text-emerald-400 font-mono">
+                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping"></span>
+                    2/2 Aktif
+                </span>
+            </div>
+            <div class="space-y-1.5 text-[11px] text-stonewarm-300/80">
+                <div class="flex justify-between">
+                    <span>Lazer #1 (Çift Kafa)</span>
+                    <span class="font-mono text-champagne-300">SP-0127</span>
+                </div>
+                <div class="flex justify-between">
+                    <span>Lazer #2 (Geniş Yatak)</span>
+                    <span class="font-mono text-stonewarm-300/50">Hazır</span>
+                </div>
+            </div>
+            <div class="pt-2 border-t border-white/10 flex items-center gap-2.5">
+                <div class="w-7 h-7 rounded-full bg-champagne-400/20 border border-champagne-400/40 flex items-center justify-center text-[11px] font-bold text-champagne-300">MŞ</div>
+                <div>
+                    <p class="text-[11px] font-semibold text-white leading-tight">Murat Şahin</p>
+                    <p class="text-[9px] text-stonewarm-300/60">Üretim Planlama Şefi</p>
+                </div>
+            </div>
+        </div>
+    </aside>
+
+    <!-- ===================================================================== -->
+    <!-- SAĞ ANA ÇALIŞMA ALANI (MAIN WORKSPACE)                                -->
+    <!-- ===================================================================== -->
+    <div class="flex-1 flex flex-col min-w-0">
+
+        <!-- ÜST KONTROL ÇUBUĞU (TOP HEADER) -->
+        <header class="bg-white border-b border-stonewarm-200 px-5 lg:px-8 py-3.5 flex flex-wrap items-center justify-between gap-3 sticky top-0 z-20">
+            <div class="flex items-center gap-3">
+                <h2 id="topbar-title" class="font-serif text-2xl font-bold text-charcoal-900">Canlı Üretim Panosu</h2>
+                <span class="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-stonewarm-100 border border-stonewarm-200 text-[11px] font-medium text-charcoal-800">
+                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                    Mobil Bayi Senkronizasyonu Açık
+                </span>
+            </div>
+
+            <div class="flex items-center gap-2.5">
+                <!-- Hızlı Sipariş Arama -->
+                <div class="relative hidden sm:block">
+                    <svg class="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-stone-400" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z"></path>
+                    </svg>
+                    <input id="global-search" type="text" oninput="filterOrdersBySearch(this.value)" placeholder="Sipariş no, bayi veya model..." class="pl-9 pr-3 py-1.5 rounded-xl bg-stonewarm-50 border border-stonewarm-200 text-xs w-56 focus:outline-none focus:border-champagne-400">
+                </div>
+
+                <!-- Yeni İş Emri Butonu -->
+                <button onclick="openNewOrderModal()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-charcoal-900 hover:bg-charcoal-800 text-white text-xs font-semibold shadow-xs transition-all">
+                    <span class="text-champagne-300">+</span>
+                    <span>Manuel İş Emri</span>
+                </button>
+            </div>
+        </header>
+
+        <!-- ÜST KPI ŞERİDİ (ÜRETİM ÖZET METRİKLERİ) -->
+        <div class="px-5 lg:px-8 pt-5">
+            <div class="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-5 gap-3.5">
+                <!-- KPI 1 -->
+                <div class="p-4 rounded-2xl bg-white border border-stonewarm-200 shadow-2xs">
+                    <div class="flex items-center justify-between text-[11px] text-stone-500 font-medium">
+                        <span>Aktif Sipariş</span>
+                        <span class="px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 font-mono text-[10px]">+4 Bugün</span>
+                    </div>
+                    <div class="mt-1.5 flex items-baseline gap-2">
+                        <span id="kpi-active-orders" class="text-2xl font-bold text-charcoal-900">24</span>
+                        <span class="text-[11px] text-stone-400">iş emri</span>
+                    </div>
+                </div>
+
+                <!-- KPI 2 -->
+                <div class="p-4 rounded-2xl bg-white border border-stonewarm-200 shadow-2xs">
+                    <div class="flex items-center justify-between text-[11px] text-stone-500 font-medium">
+                        <span>Bugün Kesilecek Alan</span>
+                        <span class="text-champagne-500 font-mono text-[10px]">CO2 Lazer</span>
+                    </div>
+                    <div class="mt-1.5 flex items-baseline gap-2">
+                        <span class="text-2xl font-bold text-charcoal-900 font-mono">186.5</span>
+                        <span class="text-xs font-semibold text-champagne-500">m²</span>
+                    </div>
+                </div>
+
+                <!-- KPI 3 -->
+                <div class="p-4 rounded-2xl bg-white border border-stonewarm-200 shadow-2xs">
+                    <div class="flex items-center justify-between text-[11px] text-stone-500 font-medium">
+                        <span>Lazer Kesim Yükü</span>
+                        <span class="text-[10px] font-mono text-amber-700 bg-amber-50 px-1.5 py-0.5 rounded">Optimal</span>
+                    </div>
+                    <div class="mt-2 space-y-1.5">
+                        <div class="flex items-baseline justify-between">
+                            <span class="text-xl font-bold text-charcoal-900 font-mono">%78</span>
+                            <span class="text-[10px] text-stone-400">Vardiya 1/2</span>
+                        </div>
+                        <div class="w-full h-1.5 bg-stonewarm-100 rounded-full overflow-hidden">
+                            <div class="w-[78%] h-full bg-champagne-400 rounded-full"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- KPI 4 -->
+                <div class="p-4 rounded-2xl bg-white border border-rose-200/80 shadow-2xs">
+                    <div class="flex items-center justify-between text-[11px] text-rose-700 font-semibold">
+                        <span>Kritik Termin</span>
+                        <span class="w-2 h-2 rounded-full bg-rose-500 animate-pulse"></span>
+                    </div>
+                    <div class="mt-1.5 flex items-baseline gap-2">
+                        <span class="text-2xl font-bold text-rose-700">3</span>
+                        <span class="text-[11px] text-stone-500">sipariş (48 saat)</span>
+                    </div>
+                </div>
+
+                <!-- KPI 5 -->
+                <div class="col-span-2 sm:col-span-1 p-4 rounded-2xl bg-charcoal-900 text-white border border-champagne-400/30 shadow-xs">
+                    <div class="flex items-center justify-between text-[11px] text-champagne-300 font-medium">
+                        <span>Aktif Üretim Hakedişi</span>
+                        <span class="font-mono text-[10px]">KDV Hariç</span>
+                    </div>
+                    <div class="mt-1.5 flex items-baseline gap-1.5">
+                        <span class="text-xl font-bold font-mono text-white">₺248.900</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ================================================================= -->
+        <!-- MODÜL 1: CANLI ÜRETİM PANOSU (KANBAN & HAT TAKİBİ)                -->
+        <!-- ================================================================= -->
+        <main id="module-kanban" class="flex-1 px-5 lg:px-8 py-5 space-y-4 view-fade">
+            
+            <!-- Filtre & Görünüm Araç Çubuğu -->
+            <div class="flex flex-wrap items-center justify-between gap-3">
+                <div class="flex items-center gap-2 overflow-x-auto pb-1">
+                    <button onclick="filterKanbanCollection('all', this)" class="kb-filter px-3 py-1.5 rounded-xl text-xs font-semibold bg-charcoal-900 text-white transition-all">Tüm Hatlar</button>
+                    <button onclick="filterKanbanCollection('İpek Peluş', this)" class="kb-filter px-3 py-1.5 rounded-xl text-xs font-medium bg-white border border-stonewarm-200 text-stone-600 hover:border-champagne-400 transition-all">İpek Peluş</button>
+                    <button onclick="filterKanbanCollection('Rono', this)" class="kb-filter px-3 py-1.5 rounded-xl text-xs font-medium bg-white border border-stonewarm-200 text-stone-600 hover:border-champagne-400 transition-all">Rono Suni Deri</button>
+                    <button onclick="filterKanbanCollection('Bienca', this)" class="kb-filter px-3 py-1.5 rounded-xl text-xs font-medium bg-white border border-stonewarm-200 text-stone-600 hover:border-champagne-400 transition-all">Bienca Varak</button>
+                </div>
+                <span class="text-[11px] text-stone-500">İpucu: Kartlara tıklayarak <strong>Malzeme Reçetesi (BOM)</strong> ve <strong>DXF</strong> dosyasını açabilirsiniz.</span>
+            </div>
+
+            <!-- 5 SÜTUNLU ÜRETİM HATTI KANBAN PANOSU -->
+            <div id="kanban-board" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-5 gap-4 items-start"><div class="bg-stonewarm-100/80 rounded-2xl border border-stonewarm-200/90 p-3 space-y-3 min-h-[420px]">
+                    <div class="flex items-center justify-between px-1">
+                        <span class="px-2.5 py-1 rounded-lg text-[11px] font-bold border bg-amber-50 text-amber-800 border-amber-200">1. Onay &amp; Reçete</span>
+                        <span class="font-mono text-xs font-bold text-stone-500">1</span>
+                    </div>
+                    <div class="space-y-3" id="col-cards-onay"><div class="bg-white rounded-xl border border-stonewarm-200 hover:border-champagne-400 p-3.5 shadow-2xs space-y-2.5 cursor-pointer transition-all group">
+                        <div class="flex items-center justify-between">
+                            <span class="font-mono text-[11px] font-bold text-champagne-600">SP-2026-0131</span>
+                            <span class="text-[10px] text-stone-400">5.80 m²</span>
+                        </div>
+
+                        <div class="flex items-center gap-2.5">
+                            <div class="w-9 h-12 rounded-xs shrink-0 fabric-texture shadow-xs" style="background-color: #191817; border: 3px solid #D8C5A0;"></div>
+                            <div class="min-w-0">
+                                <h4 class="text-xs font-bold text-charcoal-900 truncate group-hover:text-champagne-600 transition-colors">İpek Peluş IPS-476</h4>
+                                <p class="text-[11px] text-stone-500 truncate">200 × 290 cm (1 Adet)</p>
+                                <span class="text-[10px] font-medium text-stone-400 block truncate">Bayi: Nişantaşı Showroom</span>
+                            </div>
+                        </div>
+
+                        <div class="pt-2 border-t border-stonewarm-100 flex items-center justify-between gap-2">
+                            <span class="text-[10px] text-stone-500 truncate">👤 Reçete Bekliyor</span>
+                            
+                                <button onclick="advanceOrderStage('SP-2026-0131')" class="advance-btn px-2.5 py-1 rounded-lg bg-stonewarm-100 hover:bg-champagne-400 text-charcoal-900 text-[10px] font-bold transition-colors shrink-0">
+                                    + İlerlet
+                                </button>
+                            
+                        </div>
+                    </div></div>
+                </div><div class="bg-stonewarm-100/80 rounded-2xl border border-stonewarm-200/90 p-3 space-y-3 min-h-[420px]">
+                    <div class="flex items-center justify-between px-1">
+                        <span class="px-2.5 py-1 rounded-lg text-[11px] font-bold border bg-sky-50 text-sky-800 border-sky-200">2. Lazer Kesim</span>
+                        <span class="font-mono text-xs font-bold text-stone-500">1</span>
+                    </div>
+                    <div class="space-y-3" id="col-cards-lazer"><div class="bg-white rounded-xl border border-stonewarm-200 hover:border-champagne-400 p-3.5 shadow-2xs space-y-2.5 cursor-pointer transition-all group">
+                        <div class="flex items-center justify-between">
+                            <span class="font-mono text-[11px] font-bold text-champagne-600">SP-2026-0127</span>
+                            <span class="px-1.5 py-0.5 rounded bg-rose-50 text-rose-700 border border-rose-200 text-[9px] font-bold">Kritik Termin</span>
+                        </div>
+
+                        <div class="flex items-center gap-2.5">
+                            <div class="w-9 h-12 rounded-xs shrink-0 fabric-texture shadow-xs" style="background-color: #E5DEC9; border: 3px solid #8A7254;"></div>
+                            <div class="min-w-0">
+                                <h4 class="text-xs font-bold text-charcoal-900 truncate group-hover:text-champagne-600 transition-colors">Bienca BNA-018 Varak</h4>
+                                <p class="text-[11px] text-stone-500 truncate">160×230 (×2) + 200×300</p>
+                                <span class="text-[10px] font-medium text-stone-400 block truncate">Bayi: Etiler Home Design</span>
+                            </div>
+                        </div>
+
+                        <div class="pt-2 border-t border-stonewarm-100 flex items-center justify-between gap-2">
+                            <span class="text-[10px] text-stone-500 truncate">👤 CO2 Lazer #1 (Ahmet Y.)</span>
+                            
+                                <button onclick="advanceOrderStage('SP-2026-0127')" class="advance-btn px-2.5 py-1 rounded-lg bg-stonewarm-100 hover:bg-champagne-400 text-charcoal-900 text-[10px] font-bold transition-colors shrink-0">
+                                    + İlerlet
+                                </button>
+                            
+                        </div>
+                    </div></div>
+                </div><div class="bg-stonewarm-100/80 rounded-2xl border border-stonewarm-200/90 p-3 space-y-3 min-h-[420px]">
+                    <div class="flex items-center justify-between px-1">
+                        <span class="px-2.5 py-1 rounded-lg text-[11px] font-bold border bg-purple-50 text-purple-800 border-purple-200">3. Dikiş &amp; Aplikasyon</span>
+                        <span class="font-mono text-xs font-bold text-stone-500">1</span>
+                    </div>
+                    <div class="space-y-3" id="col-cards-dikis"><div class="bg-white rounded-xl border border-stonewarm-200 hover:border-champagne-400 p-3.5 shadow-2xs space-y-2.5 cursor-pointer transition-all group">
+                        <div class="flex items-center justify-between">
+                            <span class="font-mono text-[11px] font-bold text-champagne-600">SP-2026-0123</span>
+                            <span class="px-1.5 py-0.5 rounded bg-rose-50 text-rose-700 border border-rose-200 text-[9px] font-bold">Kritik Termin</span>
+                        </div>
+
+                        <div class="flex items-center gap-2.5">
+                            <div class="w-9 h-12 rounded-xs shrink-0 fabric-texture shadow-xs" style="background-color: #1A1918; border: 3px solid #9E6B43;"></div>
+                            <div class="min-w-0">
+                                <h4 class="text-xs font-bold text-charcoal-900 truncate group-hover:text-champagne-600 transition-colors">İpek Peluş IPS-442</h4>
+                                <p class="text-[11px] text-stone-500 truncate">160 × 230 cm (1 Adet)</p>
+                                <span class="text-[10px] font-medium text-stone-400 block truncate">Bayi: Deneme Bayi</span>
+                            </div>
+                        </div>
+
+                        <div class="pt-2 border-t border-stonewarm-100 flex items-center justify-between gap-2">
+                            <span class="text-[10px] text-stone-500 truncate">👤 Hasan Usta (Makine #3)</span>
+                            
+                                <button onclick="advanceOrderStage('SP-2026-0123')" class="advance-btn px-2.5 py-1 rounded-lg bg-stonewarm-100 hover:bg-champagne-400 text-charcoal-900 text-[10px] font-bold transition-colors shrink-0">
+                                    + İlerlet
+                                </button>
+                            
+                        </div>
+                    </div></div>
+                </div><div class="bg-stonewarm-100/80 rounded-2xl border border-stonewarm-200/90 p-3 space-y-3 min-h-[420px]">
+                    <div class="flex items-center justify-between px-1">
+                        <span class="px-2.5 py-1 rounded-lg text-[11px] font-bold border bg-orange-50 text-orange-800 border-orange-200">4. Kenar Biye &amp; Kalite</span>
+                        <span class="font-mono text-xs font-bold text-stone-500">1</span>
+                    </div>
+                    <div class="space-y-3" id="col-cards-kenar"><div class="bg-white rounded-xl border border-stonewarm-200 hover:border-champagne-400 p-3.5 shadow-2xs space-y-2.5 cursor-pointer transition-all group">
+                        <div class="flex items-center justify-between">
+                            <span class="font-mono text-[11px] font-bold text-champagne-600">SP-2026-0119</span>
+                            <span class="px-1.5 py-0.5 rounded bg-rose-50 text-rose-700 border border-rose-200 text-[9px] font-bold">Kritik Termin</span>
+                        </div>
+
+                        <div class="flex items-center gap-2.5">
+                            <div class="w-9 h-12 rounded-xs shrink-0 fabric-texture shadow-xs" style="background-color: #3B2B23; border: 3px solid #C6A468;"></div>
+                            <div class="min-w-0">
+                                <h4 class="text-xs font-bold text-charcoal-900 truncate group-hover:text-champagne-600 transition-colors">Rono RNO-010 Bakır</h4>
+                                <p class="text-[11px] text-stone-500 truncate">180 × 270 cm (1 Adet)</p>
+                                <span class="text-[10px] font-medium text-stone-400 block truncate">Bayi: Ankara Mobilya A.Ş.</span>
+                            </div>
+                        </div>
+
+                        <div class="pt-2 border-t border-stonewarm-100 flex items-center justify-between gap-2">
+                            <span class="text-[10px] text-stone-500 truncate">👤 Zeynep Kaya (Kalite)</span>
+                            
+                                <button onclick="advanceOrderStage('SP-2026-0119')" class="advance-btn px-2.5 py-1 rounded-lg bg-stonewarm-100 hover:bg-champagne-400 text-charcoal-900 text-[10px] font-bold transition-colors shrink-0">
+                                    + İlerlet
+                                </button>
+                            
+                        </div>
+                    </div></div>
+                </div><div class="bg-stonewarm-100/80 rounded-2xl border border-stonewarm-200/90 p-3 space-y-3 min-h-[420px]">
+                    <div class="flex items-center justify-between px-1">
+                        <span class="px-2.5 py-1 rounded-lg text-[11px] font-bold border bg-emerald-50 text-emerald-800 border-emerald-200">5. Sevk Hazır</span>
+                        <span class="font-mono text-xs font-bold text-stone-500">1</span>
+                    </div>
+                    <div class="space-y-3" id="col-cards-sevk"><div class="bg-white rounded-xl border border-stonewarm-200 hover:border-champagne-400 p-3.5 shadow-2xs space-y-2.5 cursor-pointer transition-all group">
+                        <div class="flex items-center justify-between">
+                            <span class="font-mono text-[11px] font-bold text-champagne-600">SP-2026-0115</span>
+                            <span class="text-[10px] text-stone-400">6.00 m²</span>
+                        </div>
+
+                        <div class="flex items-center gap-2.5">
+                            <div class="w-9 h-12 rounded-xs shrink-0 fabric-texture shadow-xs" style="background-color: #DFD5C5; border: 3px solid #242220;"></div>
+                            <div class="min-w-0">
+                                <h4 class="text-xs font-bold text-charcoal-900 truncate group-hover:text-champagne-600 transition-colors">Bienca BNA-022 Çerçeveli</h4>
+                                <p class="text-[11px] text-stone-500 truncate">200 × 300 cm (1 Adet)</p>
+                                <span class="text-[10px] font-medium text-stone-400 block truncate">Bayi: İzmir Concept</span>
+                            </div>
+                        </div>
+
+                        <div class="pt-2 border-t border-stonewarm-100 flex items-center justify-between gap-2">
+                            <span class="text-[10px] text-stone-500 truncate">👤 Lojistik Peron #2</span>
+                            
+                                <span class="text-[10px] font-bold text-emerald-600">✓ Hazır</span>
+                            
+                        </div>
+                    </div></div>
+                </div></div>
+        </main>
+
+
+        <!-- ================================================================= -->
+        <!-- MODÜL 2: KESİM & HAMMADDE REÇETELERİ (STOK & NESTING)             -->
+        <!-- ================================================================= -->
+        <main id="module-inventory" class="hidden flex-1 px-5 lg:px-8 py-5 space-y-6 view-fade">
+            
+            <div class="grid grid-cols-1 xl:grid-cols-12 gap-6">
+                
+                <!-- Sol 7 Sütun: Rulo / Lot Hammadde Stok Tablosu -->
+                <div class="xl:col-span-7 bg-white rounded-2xl border border-stonewarm-200 p-5 space-y-4 shadow-2xs">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                            <h3 class="font-serif text-xl font-bold text-charcoal-900">Hammadde Rulo &amp; Top Envanteri</h3>
+                            <p class="text-xs text-stone-500">Canlı fire düşümlü rulo metraj ve lot takibi</p>
+                        </div>
+                        <button onclick="openAddStockModal()" class="px-3.5 py-2 rounded-xl bg-champagne-400 hover:bg-champagne-500 text-charcoal-950 text-xs font-bold transition-all">
+                            + Yeni Top / Stok Girişi
+                        </button>
+                    </div>
+
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="border-b border-stonewarm-200 text-[10px] font-semibold uppercase tracking-wider text-stone-500">
+                                    <th class="py-2.5 px-2">Malzeme / Kartela</th>
+                                    <th class="py-2.5 px-2">Lot No</th>
+                                    <th class="py-2.5 px-2">Rulo Eni</th>
+                                    <th class="py-2.5 px-2">Kalan Stok</th>
+                                    <th class="py-2.5 px-2">Durum</th>
+                                </tr>
+                            </thead>
+                            <tbody id="inventory-tbody" class="divide-y divide-stonewarm-100 text-xs">
+                    <tr class="hover:bg-stonewarm-50/80">
+                        <td class="py-3 px-2 font-semibold text-charcoal-900">İpek Peluş — IPS-442 Antrasit</td>
+                        <td class="py-3 px-2 font-mono text-stone-500">LOT-2026-14</td>
+                        <td class="py-3 px-2 font-mono">220 cm</td>
+                        <td class="py-3 px-2 font-mono font-bold text-charcoal-900">68.5 mt</td>
+                        <td class="py-3 px-2">
+                            <span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-semibold">Yeterli</span>
+                        </td>
+                    </tr>
+                
+                    <tr class="hover:bg-stonewarm-50/80">
+                        <td class="py-3 px-2 font-semibold text-charcoal-900">Rono Suni Deri — RNO-05 Bakır Kahve</td>
+                        <td class="py-3 px-2 font-mono text-stone-500">LOT-2026-04</td>
+                        <td class="py-3 px-2 font-mono">140 cm</td>
+                        <td class="py-3 px-2 font-mono font-bold text-rose-600">14.2 mt</td>
+                        <td class="py-3 px-2">
+                            <span class="px-2 py-0.5 rounded-full bg-rose-50 text-rose-700 border border-rose-200 text-[10px] font-bold">Kritik Stok</span>
+                        </td>
+                    </tr>
+                
+                    <tr class="hover:bg-stonewarm-50/80">
+                        <td class="py-3 px-2 font-semibold text-charcoal-900">Bienca Varak — BNA-018 İpek Krem</td>
+                        <td class="py-3 px-2 font-mono text-stone-500">LOT-2026-19</td>
+                        <td class="py-3 px-2 font-mono">220 cm</td>
+                        <td class="py-3 px-2 font-mono font-bold text-charcoal-900">52.0 mt</td>
+                        <td class="py-3 px-2">
+                            <span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-semibold">Yeterli</span>
+                        </td>
+                    </tr>
+                
+                    <tr class="hover:bg-stonewarm-50/80">
+                        <td class="py-3 px-2 font-semibold text-charcoal-900">Rono Suni Deri — RNO-010 Koyu Kahve</td>
+                        <td class="py-3 px-2 font-mono text-stone-500">LOT-2026-07</td>
+                        <td class="py-3 px-2 font-mono">220 cm</td>
+                        <td class="py-3 px-2 font-mono font-bold text-charcoal-900">41.8 mt</td>
+                        <td class="py-3 px-2">
+                            <span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-semibold">Yeterli</span>
+                        </td>
+                    </tr>
+                
+                    <tr class="hover:bg-stonewarm-50/80">
+                        <td class="py-3 px-2 font-semibold text-charcoal-900">Kaymaz Pamuk Taban Keçesi</td>
+                        <td class="py-3 px-2 font-mono text-stone-500">LOT-2026-31</td>
+                        <td class="py-3 px-2 font-mono">220 cm</td>
+                        <td class="py-3 px-2 font-mono font-bold text-rose-600">19.0 mt</td>
+                        <td class="py-3 px-2">
+                            <span class="px-2 py-0.5 rounded-full bg-rose-50 text-rose-700 border border-rose-200 text-[10px] font-bold">Kritik Stok</span>
+                        </td>
+                    </tr>
+                </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Sağ 5 Sütun: CO2 Lazer Kesim Yerleşim (Nesting) Önizlemesi -->
+                <div class="xl:col-span-5 bg-white rounded-2xl border border-stonewarm-200 p-5 space-y-4 shadow-2xs">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <span class="text-[10px] font-mono uppercase tracking-wider text-champagne-600 font-semibold">Otomatik Nesting Motoru</span>
+                            <h3 class="font-serif text-xl font-bold text-charcoal-900">CO2 Lazer Yatak Yerleşimi</h3>
+                        </div>
+                        <span class="px-2.5 py-1 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-700 font-mono text-xs font-bold">
+                            %8.4 Fire
+                        </span>
+                    </div>
+
+                    <!-- Rulo Seçici -->
+                    <div class="flex items-center justify-between p-2.5 rounded-xl bg-stonewarm-50 border border-stonewarm-200 text-xs">
+                        <span class="font-medium text-stone-600">Aktif Lazer Yatağı: <strong>220 × 330 cm</strong></span>
+                        <select onchange="updateNestingPreset(this.value)" class="bg-white border border-stonewarm-200 rounded-lg px-2 py-1 text-xs font-semibold text-charcoal-900 focus:outline-none">
+                            <option value="batch1">Vardiya 1: RNO-010 + IPS-442</option>
+                            <option value="batch2">Vardiya 2: BNA-018 Çoklu Kesim</option>
+                        </select>
+                    </div>
+
+                    <!-- SVG Lazer Kesim Yatağı Çizimi -->
+                    <div class="rounded-xl p-3 laser-bed-grid border border-champagne-400/40 relative">
+                        <div class="flex justify-between text-[10px] font-mono text-champagne-300 mb-2">
+                            <span>0 cm</span>
+                            <span>RULO ENİ: 220 CM</span>
+                            <span>220 cm</span>
+                        </div>
+
+                        <svg id="nesting-svg" viewBox="0 0 220 330" class="w-full h-72 mx-auto border border-champagne-400/50 bg-black/40">
+                            <!-- Parça 1: 160x230 Ana Zemin -->
+                            <g>
+                                <rect x="6" y="6" width="160" height="230" fill="rgba(184, 147, 71, 0.22)" stroke="#DFC58D" stroke-width="1.5" stroke-dasharray="4,2"></rect>
+                                <text x="86" y="115" text-anchor="middle" fill="#FAF8F4" font-size="9" font-family="JetBrains Mono">SP-0123 ZEMİN</text>
+                                <text x="86" y="128" text-anchor="middle" fill="#DFC58D" font-size="8" font-family="JetBrains Mono">160 × 230 cm</text>
+                            </g>
+                            <!-- Parça 2: Bordür Şeritleri (Sağ Boşluk Optimizasyonu) -->
+                            <g>
+                                <rect x="172" y="6" width="42" height="230" fill="rgba(52, 211, 153, 0.18)" stroke="#34D399" stroke-width="1.2"></rect>
+                                <text x="193" y="120" text-anchor="middle" fill="#A7F3D0" font-size="7.5" font-family="JetBrains Mono" transform="rotate(90 193 120)">BORDÜR LOT #4 (42×230)</text>
+                            </g>
+                            <!-- Parça 3: Alt Kısım Küçük Ebat -->
+                            <g>
+                                <rect x="6" y="242" width="140" height="82" fill="rgba(184, 147, 71, 0.22)" stroke="#DFC58D" stroke-width="1.5"></rect>
+                                <text x="76" y="285" text-anchor="middle" fill="#FAF8F4" font-size="8.5" font-family="JetBrains Mono">SP-0127 PARÇA (140×80)</text>
+                            </g>
+                            <!-- Fire Alanı Göstergesi -->
+                            <g>
+                                <rect x="152" y="242" width="62" height="82" fill="rgba(244, 63, 94, 0.15)" stroke="#F43F5E" stroke-width="1" stroke-dasharray="2,2"></rect>
+                                <text x="183" y="285" text-anchor="middle" fill="#FDA4AF" font-size="7.5" font-family="JetBrains Mono">FİRE %8.4</text>
+                            </g>
+                        </svg>
+                    </div>
+
+                    <div class="flex items-center justify-between pt-1">
+                        <span class="text-[11px] text-stone-500">Tahmini Lazer Kesim Süresi: <strong class="text-charcoal-900 font-mono">14 dk 20 sn</strong></span>
+                        <button onclick="showToast('Nesting kesim dosyası Lazer #1 kontrol ünitesine gönderildi!')" class="px-3.5 py-2 rounded-xl bg-charcoal-900 text-champagne-300 text-xs font-semibold hover:bg-charcoal-800 transition-all">
+                            Lazer #1'e Gönder
+                        </button>
+                    </div>
+                </div>
+
+            </div>
+        </main>
+
+
+        <!-- ================================================================= -->
+        <!-- MODÜL 3: BAYİ & FİYAT / ONAY YÖNETİMİ                             -->
+        <!-- ================================================================= -->
+        <main id="module-dealers" class="hidden flex-1 px-5 lg:px-8 py-5 space-y-5 view-fade">
+            
+            <div class="bg-white rounded-2xl border border-stonewarm-200 p-5 space-y-4 shadow-2xs">
+                <div class="flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                        <span class="text-[10px] font-mono uppercase tracking-wider text-champagne-600 font-semibold">Mobil Bayi Uygulaması Akışı</span>
+                        <h3 class="font-serif text-xl font-bold text-charcoal-900">Onay Bekleyen Bayi Özel Tasarım Siparişleri</h3>
+                    </div>
+                    <div class="flex items-center gap-2 text-xs">
+                        <span class="px-3 py-1.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 font-medium">
+                            Bekleyen Toplam: <strong>16.64 m²</strong>
+                        </span>
+                    </div>
+                </div>
+
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="border-b border-stonewarm-200 text-[10px] font-semibold uppercase tracking-wider text-stone-500">
+                                <th class="py-3 px-3">Sipariş &amp; Bayi</th>
+                                <th class="py-3 px-3">Özel Tasarım Kombinasyonu</th>
+                                <th class="py-3 px-3">Ölçü &amp; m²</th>
+                                <th class="py-3 px-3">Bayi Hakediş</th>
+                                <th class="py-3 px-3">İstenen Termin</th>
+                                <th class="py-3 px-3 text-right">Aksiyon</th>
+                            </tr>
+                        </thead>
+                        <tbody id="dealer-orders-tbody" class="divide-y divide-stonewarm-100 text-xs">
+                <tr class="hover:bg-stonewarm-50">
+                    <td class="py-3 px-3">
+                        <span class="font-mono font-bold text-champagne-600 block">SP-2026-0134</span>
+                        <span class="font-semibold text-charcoal-900">Deneme Bayi</span>
+                    </td>
+                    <td class="py-3 px-3 text-stone-700">RNO-010 • Koyu Kahve + Bakır Bordür</td>
+                    <td class="py-3 px-3 font-mono">180 × 270 cm <span class="text-stone-400">(4.86 m²)</span></td>
+                    <td class="py-3 px-3 font-mono font-bold text-charcoal-900">₺14.580</td>
+                    <td class="py-3 px-3 text-stone-600">29 Aralık</td>
+                    <td class="py-3 px-3 text-right">
+                        <button onclick="approveDealerOrder('SP-2026-0134')" class="px-3 py-1.5 rounded-xl bg-charcoal-900 hover:bg-champagne-400 hover:text-charcoal-950 text-white text-[11px] font-bold transition-all">Üretime Onayla</button>
+                    </td>
+                </tr>
+            
+                <tr class="hover:bg-stonewarm-50">
+                    <td class="py-3 px-3">
+                        <span class="font-mono font-bold text-champagne-600 block">SP-2026-0133</span>
+                        <span class="font-semibold text-charcoal-900">Etiler Home Design</span>
+                    </td>
+                    <td class="py-3 px-3 text-stone-700">IPS-442 • İpek Krem + Şampanya Kafes</td>
+                    <td class="py-3 px-3 font-mono">200 × 290 cm <span class="text-stone-400">(5.80 m²)</span></td>
+                    <td class="py-3 px-3 font-mono font-bold text-charcoal-900">₺18.270</td>
+                    <td class="py-3 px-3 text-stone-600">27 Aralık</td>
+                    <td class="py-3 px-3 text-right">
+                        <button onclick="approveDealerOrder('SP-2026-0133')" class="px-3 py-1.5 rounded-xl bg-charcoal-900 hover:bg-champagne-400 hover:text-charcoal-950 text-white text-[11px] font-bold transition-all">Üretime Onayla</button>
+                    </td>
+                </tr>
+            
+                <tr class="hover:bg-stonewarm-50">
+                    <td class="py-3 px-3">
+                        <span class="font-mono font-bold text-champagne-600 block">SP-2026-0132</span>
+                        <span class="font-semibold text-charcoal-900">İzmir Concept</span>
+                    </td>
+                    <td class="py-3 px-3 text-stone-700">BNA-018 • Vizon Süet + Mat Siyah Biye</td>
+                    <td class="py-3 px-3 font-mono">200 × 300 cm <span class="text-stone-400">(6.00 m²)</span></td>
+                    <td class="py-3 px-3 font-mono font-bold text-charcoal-900">₺17.400</td>
+                    <td class="py-3 px-3 text-stone-600">26 Aralık</td>
+                    <td class="py-3 px-3 text-right">
+                        <button onclick="approveDealerOrder('SP-2026-0132')" class="px-3 py-1.5 rounded-xl bg-charcoal-900 hover:bg-champagne-400 hover:text-charcoal-950 text-white text-[11px] font-bold transition-all">Üretime Onayla</button>
+                    </td>
+                </tr>
+            </tbody>
+                    </table>
+                </div>
+            </div>
+
+        </main>
+
+
+        <!-- ================================================================= -->
+        <!-- MODÜL 4: BARKOD / İSTASYON TABLET MODU (ATÖLYE SAHA EKRANI)       -->
+        <!-- ================================================================= -->
+        <main id="module-kiosk" class="hidden flex-1 px-5 lg:px-8 py-5 space-y-5 view-fade">
+            
+            <div class="bg-charcoal-900 text-white rounded-3xl p-6 border border-champagne-400/30 shadow-xl space-y-6">
+                
+                <!-- İstasyon Seçici Başlık -->
+                <div class="flex flex-wrap items-center justify-between gap-4 border-b border-white/10 pb-4">
+                    <div>
+                        <span class="text-[10px] font-mono uppercase tracking-widest text-champagne-300">Atölye Saha Terminali</span>
+                        <h3 class="font-serif text-2xl font-bold text-white">Barkodlu İstasyon İşlem Ekranı</h3>
+                    </div>
+
+                    <div class="flex items-center gap-2 bg-charcoal-800 p-1.5 rounded-2xl border border-white/10">
+                        <button onclick="selectKioskStation('Lazer Kesim #1', 'Ahmet Yılmaz', this)" class="kiosk-st-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-champagne-400 text-charcoal-950 transition-all">Lazer Kesim #1</button>
+                        <button onclick="selectKioskStation('Dikiş &amp; Aplikasyon #2', 'Hasan Usta', this)" class="kiosk-st-btn px-3.5 py-2 rounded-xl text-xs font-medium text-stonewarm-200 hover:bg-white/5 transition-all">Dikiş &amp; Aplikasyon</button>
+                        <button onclick="selectKioskStation('Kenar Biye &amp; Kalite', 'Zeynep Kaya', this)" class="kiosk-st-btn px-3.5 py-2 rounded-xl text-xs font-medium text-stonewarm-200 hover:bg-white/5 transition-all">Biye &amp; Kalite</button>
+                    </div>
+                </div>
+
+                <!-- Aktif Operatör & Barkod Okutma Simülasyonu -->
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+                    
+                    <!-- Sol: Barkod Okuyucu & İş Kuyruğu -->
+                    <div class="lg:col-span-5 space-y-4">
+                        <div class="p-4 rounded-2xl bg-charcoal-800 border border-white/10 space-y-3">
+                            <div class="flex items-center justify-between">
+                                <span class="text-xs text-stonewarm-300">Aktif İstasyon: <strong id="kiosk-station-name" class="text-champagne-300">Lazer Kesim #1</strong></span>
+                                <span class="text-xs text-stonewarm-300">Operatör: <strong id="kiosk-operator-name" class="text-white">Ahmet Yılmaz</strong></span>
+                            </div>
+                            <div class="relative">
+                                <input id="kiosk-barcode-input" type="text" value="SP-2026-0127" class="w-full px-4 py-3 rounded-xl bg-charcoal-950 border border-champagne-400/50 font-mono text-base font-bold text-champagne-300 tracking-wider focus:outline-none">
+                                <button onclick="simulateBarcodeScan()" class="absolute right-2 top-1/2 -translate-y-1/2 px-3 py-1.5 rounded-lg bg-champagne-400 text-charcoal-950 text-xs font-bold">
+                                    Barkod Okut
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- İstasyon İş Listesi -->
+                        <div class="space-y-2">
+                            <span class="text-[11px] uppercase tracking-wider text-stonewarm-300/60 font-semibold">Sıradaki İş Emirleri (Seçmek İçin Dokunun)</span>
+                            <div id="kiosk-queue-list" class="space-y-2">
+                <div onclick="selectKioskJob('SP-2026-0131')" class="p-3 rounded-xl bg-charcoal-800 hover:border-champagne-400 border border-white/10 flex items-center justify-between cursor-pointer transition-all">
+                    <div>
+                        <span class="font-mono text-xs font-bold text-champagne-300">SP-2026-0131</span>
+                        <p class="text-xs text-white font-medium">İpek Peluş IPS-476 • 200 × 290 cm (1 Adet)</p>
+                    </div>
+                    <span class="text-[10px] px-2 py-0.5 rounded bg-white/10 text-stonewarm-200 uppercase">onay</span>
+                </div>
+            
+                <div onclick="selectKioskJob('SP-2026-0127')" class="p-3 rounded-xl bg-charcoal-800 hover:border-champagne-400 border border-white/10 flex items-center justify-between cursor-pointer transition-all">
+                    <div>
+                        <span class="font-mono text-xs font-bold text-champagne-300">SP-2026-0127</span>
+                        <p class="text-xs text-white font-medium">Bienca BNA-018 Varak • 160×230 (×2) + 200×300</p>
+                    </div>
+                    <span class="text-[10px] px-2 py-0.5 rounded bg-white/10 text-stonewarm-200 uppercase">lazer</span>
+                </div>
+            
+                <div onclick="selectKioskJob('SP-2026-0123')" class="p-3 rounded-xl bg-charcoal-800 hover:border-champagne-400 border border-white/10 flex items-center justify-between cursor-pointer transition-all">
+                    <div>
+                        <span class="font-mono text-xs font-bold text-champagne-300">SP-2026-0123</span>
+                        <p class="text-xs text-white font-medium">İpek Peluş IPS-442 • 160 × 230 cm (1 Adet)</p>
+                    </div>
+                    <span class="text-[10px] px-2 py-0.5 rounded bg-white/10 text-stonewarm-200 uppercase">dikis</span>
+                </div>
+            </div>
+                        </div>
+                    </div>
+
+                    <!-- Sağ: Büyük Dokunmatik Aksiyon Paneli -->
+                    <div class="lg:col-span-7 p-6 rounded-3xl bg-charcoal-800 border border-champagne-400/25 space-y-5">
+                        <div class="flex items-start justify-between gap-4">
+                            <div>
+                                <span id="kiosk-active-code" class="px-2.5 py-1 rounded-lg bg-champagne-400/20 text-champagne-300 font-mono text-xs font-bold">SP-2026-0127</span>
+                                <h4 id="kiosk-active-title" class="font-serif text-2xl font-bold text-white mt-2">Bienca BNA-018 • Varak Çerçeveli</h4>
+                                <p id="kiosk-active-spec" class="text-sm text-stonewarm-300 mt-1">160×230 (2 Adet) + 200×300 (1 Adet) • Toplam 13.36 m²</p>
+                            </div>
+                            <div class="text-right font-mono">
+                                <span class="text-[10px] text-stonewarm-400 block">İSTASYON SÜRESİ</span>
+                                <span id="kiosk-timer" class="text-2xl font-bold text-emerald-400">00:18:42</span>
+                            </div>
+                        </div>
+
+                        <!-- Büyük Saha Butonları -->
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5 pt-2">
+                            <button onclick="kioskStartJob()" class="py-5 px-4 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-base shadow-lg active:scale-98 transition-all flex items-center justify-center gap-2.5">
+                                <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M5.25 5.653c0-.856.917-1.398 1.667-.986l11.54 6.348a1.125 1.125 0 010 1.971l-11.54 6.347a1.125 1.125 0 01-1.667-.985V5.653z"></path>
+                                </svg>
+                                <span>İŞLEMİ BAŞLAT</span>
+                            </button>
+
+                            <button onclick="kioskCompleteStage()" class="py-5 px-4 rounded-2xl bg-champagne-400 hover:bg-champagne-300 text-charcoal-950 font-bold text-base shadow-lg active:scale-98 transition-all flex items-center justify-center gap-2.5">
+                                <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                                </svg>
+                                <span>TAMAMLA &amp; SONRAKİNE AKTAR</span>
+                            </button>
+                        </div>
+
+                        <p class="text-[11px] text-center text-stonewarm-300/70">
+                            Bu işlem onaylandığında <strong>Bayi Mobil Uygulaması</strong> üzerindeki sipariş zaman tüneli anlık olarak güncellenir.
+                        </p>
+                    </div>
+
+                </div>
+            </div>
+        </main>
+
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- ÜRETİM İŞ EMRİ & MALZEME REÇETESİ ÇEKMECESİ (SLIDE-OVER DRAWER)       -->
+    <!-- ===================================================================== -->
+    <div id="order-drawer-backdrop" onclick="closeOrderDrawer()" class="hidden fixed inset-0 bg-black/50 backdrop-blur-xs z-40"></div>
+    <aside id="order-drawer" class="hidden fixed top-0 right-0 bottom-0 w-full max-w-lg bg-white border-l border-stonewarm-200 shadow-2xl z-50 flex flex-col drawer-enter">
+        
+        <!-- Çekmece Üst Başlık -->
+        <div class="p-5 bg-charcoal-900 text-white flex items-center justify-between shrink-0">
+            <div>
+                <div class="flex items-center gap-2">
+                    <span id="drawer-code" class="font-mono text-xs font-bold text-champagne-300">SP-2026-0123</span>
+                    <span id="drawer-stage-badge" class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-champagne-400/20 text-champagne-300 border border-champagne-400/30">Dikiş &amp; Aplikasyon</span>
+                </div>
+                <h3 id="drawer-title" class="font-serif text-xl font-bold mt-1">İpek Peluş IPS-442 • Baklava Kafes</h3>
+            </div>
+            <button onclick="closeOrderDrawer()" class="p-2 rounded-xl bg-white/10 hover:bg-white/20 text-white">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"></path>
+                </svg>
+            </button>
+        </div>
+
+        <!-- Çekmece İçeriği -->
+        <div class="flex-1 overflow-y-auto p-5 space-y-5">
+            
+            <!-- 1. Görsel Halı & Ölçü Kartı -->
+            <div class="p-4 rounded-2xl bg-stonewarm-50 border border-stonewarm-200 flex items-center gap-4">
+                <!-- Canlı SVG Halı Önizlemesi -->
+                <div id="drawer-rug-preview" class="w-24 h-32 rounded-sm shadow-md shrink-0 flex items-center justify-center p-2 fabric-texture" style="background-color: #1A1918; border: 8px solid #9E6B43;">
+                    <div class="w-full h-full border border-[#DFC58D]/70 flex items-center justify-center">
+                        <div class="w-6 h-6 rotate-45 border border-[#DFC58D]/60"></div>
+                    </div>
+                </div>
+
+                <div class="space-y-1.5 text-xs flex-1">
+                    <div class="flex justify-between">
+                        <span class="text-stone-500">Bayi:</span>
+                        <strong id="drawer-dealer" class="text-charcoal-900">Deneme Bayi</strong>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="text-stone-500">Ölçü &amp; Adet:</span>
+                        <strong id="drawer-size" class="font-mono text-charcoal-900">160 × 230 cm (1 Adet)</strong>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="text-stone-500">Sorumlu Usta / Makine:</span>
+                        <strong id="drawer-assignee" class="text-champagne-600">Hasan Usta</strong>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="text-stone-500">Termin Tarihi:</span>
+                        <strong id="drawer-deadline" class="text-rose-700">15 Aralık 2026</strong>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 2. Malzeme Reçetesi (BOM - Bill of Materials) -->
+            <div class="space-y-2.5">
+                <div class="flex items-center justify-between">
+                    <h4 class="text-xs font-bold uppercase tracking-wider text-charcoal-900">Malzeme Reçetesi (BOM • Fire Dahil)</h4>
+                    <span class="text-[10px] font-mono text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">Stok Rezerve Edildi</span>
+                </div>
+
+                <div class="rounded-xl border border-stonewarm-200 overflow-hidden text-xs">
+                    <table class="w-full text-left border-collapse">
+                        <thead class="bg-stonewarm-100 text-[10px] uppercase text-stone-600">
+                            <tr>
+                                <th class="py-2 px-3">Bileşen</th>
+                                <th class="py-2 px-3">Kartela / Lot</th>
+                                <th class="py-2 px-3 text-right">Sarfiyat</th>
+                            </tr>
+                        </thead>
+                        <tbody id="drawer-bom-tbody" class="divide-y divide-stonewarm-100">
+                            <!-- JS ile doldurulur -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- 3. Üretim Dosyaları & Barkod Çıktısı -->
+            <div class="grid grid-cols-2 gap-2.5">
+                <button onclick="showToast('DXF Lazer Kesim Şablonu indirildi (AutoCAD/Lazer uyumlu)')" class="p-3 rounded-xl bg-charcoal-900 hover:bg-charcoal-800 text-white text-xs font-semibold flex items-center justify-center gap-2 transition-all">
+                    <svg class="w-4 h-4 text-champagne-300" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3"></path>
+                    </svg>
+                    <span>DXF Kesim İndir</span>
+                </button>
+                <button onclick="showToast('Barkodlu İş Emri Fişi atölye yazıcısına gönderildi')" class="p-3 rounded-xl bg-stonewarm-100 hover:bg-stonewarm-200 border border-stonewarm-300 text-charcoal-900 text-xs font-semibold flex items-center justify-center gap-2 transition-all">
+                    <svg class="w-4 h-4 text-charcoal-800" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6.72 13.829c-.24.03-.48.062-.72.096m.72-.096a42.415 42.415 0 0110.56 0m-10.56 0L6.34 18m10.94-4.171c.24.03.48.062.72.096m-.72-.096L17.66 18m0 0l.229 2.523a1.125 1.125 0 01-1.12 1.227H7.231c-.662 0-1.18-.568-1.12-1.227L6.34 18m11.318 0h1.091A2.25 2.25 0 0021 15.75V9.456c0-1.081-.768-2.015-1.837-2.175a48.055 48.055 0 00-1.913-.247M6.34 18H5.25A2.25 2.25 0 013 15.75V9.456c0-1.081.768-2.015 1.837-2.175a48.041 48.041 0 011.913-.247m10.5 0a48.536 48.536 0 00-10.5 0m10.5 0V3.375c0-.621-.504-1.125-1.125-1.125h-8.25c-.621 0-1.125.504-1.125 1.125v3.659M18 10.5h.008v.008H18V10.5zm-3 0h.008v.008H15V10.5z"></path>
+                    </svg>
+                    <span>İş Emri Yazdır</span>
+                </button>
+            </div>
+
+            <!-- 4. Şirket İçi Atölye & Bayi Revize Notları -->
+            <div class="space-y-2.5">
+                <h4 class="text-xs font-bold uppercase tracking-wider text-charcoal-900">Atölye &amp; Bayi İletişim Notları</h4>
+                <div id="drawer-notes-list" class="space-y-2">
+                    <!-- JS ile doldurulur -->
+                </div>
+
+                <!-- Yeni Not Ekleme -->
+                <div class="flex gap-2 pt-1">
+                    <input id="drawer-new-note" type="text" placeholder="Ustalara veya bayiye not ekle..." class="flex-1 px-3 py-2 rounded-xl bg-stonewarm-50 border border-stonewarm-200 text-xs focus:outline-none focus:border-champagne-400">
+                    <button onclick="addDrawerNote()" class="px-3.5 py-2 rounded-xl bg-champagne-400 text-charcoal-950 text-xs font-bold">Ekle</button>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- Çekmece Alt Aksiyon -->
+        <div class="p-4 border-t border-stonewarm-200 bg-stonewarm-50 flex items-center justify-between gap-3 shrink-0">
+            <button onclick="closeOrderDrawer()" class="px-4 py-2.5 rounded-xl border border-stonewarm-300 text-xs font-semibold text-stone-700">Kapat</button>
+            <button id="drawer-advance-btn" onclick="advanceOrderFromDrawer()" class="flex-1 py-2.5 rounded-xl bg-champagne-400 hover:bg-champagne-500 text-charcoal-950 text-xs font-bold shadow-sm transition-all">
+                Sonraki Üretim İstasyonuna Aktar →
+            </button>
+        </div>
+    </aside>
+
+    <!-- ===================================================================== -->
+    <!-- YENİ STOK / RULO GİRİŞ MODALI                                         -->
+    <!-- ===================================================================== -->
+    <div id="stock-modal" class="hidden fixed inset-0 bg-black/50 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+        <div class="w-full max-w-md bg-white rounded-3xl border border-stonewarm-200 p-6 space-y-4 shadow-2xl">
+            <h3 class="font-serif text-xl font-bold text-charcoal-900">Yeni Hammadde Top / Rulo Girişi</h3>
+            <div class="space-y-3 text-xs">
+                <div>
+                    <label class="block font-semibold mb-1">Malzeme Türü &amp; Kartela</label>
+                    <select id="new-stock-name" class="w-full p-2.5 rounded-xl bg-stonewarm-50 border border-stonewarm-200">
+                        <option>Rono Suni Deri — RNO-05 Bakır Kahve</option>
+                        <option>İpek Peluş — IPS-01 Antrasit Siyah</option>
+                        <option>Bienca Varak — BNA-02 Şampanya Altın</option>
+                        <option>Kaymaz Pamuk Taban Keçesi (220 cm)</option>
+                    </select>
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block font-semibold mb-1">Lot / Parti No</label>
+                        <input id="new-stock-lot" type="text" value="LOT-2026-89" class="w-full p-2.5 rounded-xl bg-stonewarm-50 border border-stonewarm-200 font-mono">
+                    </div>
+                    <div>
+                        <label class="block font-semibold mb-1">Metraj (mt)</label>
+                        <input id="new-stock-meters" type="number" value="45" class="w-full p-2.5 rounded-xl bg-stonewarm-50 border border-stonewarm-200 font-mono">
+                    </div>
+                </div>
+            </div>
+            <div class="flex justify-end gap-2 pt-2">
+                <button onclick="closeAddStockModal()" class="px-4 py-2 rounded-xl border border-stonewarm-200 text-xs font-semibold">Vazgeç</button>
+                <button onclick="saveNewStockRoll()" class="px-4 py-2 rounded-xl bg-charcoal-900 text-champagne-300 text-xs font-bold">Stok Kartına İşle</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- TOAST BİLDİRİMİ -->
+    <div id="erp-toast" class="pointer-events-none opacity-0 translate-y-2 fixed bottom-6 right-6 z-50 transition-all duration-300">
+        <div class="px-4 py-3 rounded-2xl bg-charcoal-900 text-white text-xs font-medium shadow-2xl border border-champagne-400/50 flex items-center gap-2.5">
+            <span class="text-champagne-400">✦</span>
+            <span id="erp-toast-msg">İşlem güncellendi</span>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- JAVASCRIPT: VERİ MODELİ VE ETKİLEŞİM MANTIĞI                          -->
+    <!-- ===================================================================== -->
+    <script>
+        // 5 Aşamalı Bienna Fur Üretim Akışı
+        const STAGES = [
+            { id: 'onay', title: '1. Onay & Reçete', color: 'amber', badgeBg: 'bg-amber-50 text-amber-800 border-amber-200' },
+            { id: 'lazer', title: '2. Lazer Kesim', color: 'sky', badgeBg: 'bg-sky-50 text-sky-800 border-sky-200' },
+            { id: 'dikis', title: '3. Dikiş & Aplikasyon', color: 'purple', badgeBg: 'bg-purple-50 text-purple-800 border-purple-200' },
+            { id: 'kenar', title: '4. Kenar Biye & Kalite', color: 'orange', badgeBg: 'bg-orange-50 text-orange-800 border-orange-200' },
+            { id: 'sevk', title: '5. Sevk Hazır', color: 'emerald', badgeBg: 'bg-emerald-50 text-emerald-800 border-emerald-200' }
+        ];
+
+        // Canlı Üretim Siparişleri Verisi
+        let orders = [
+            {
+                id: 'SP-2026-0131',
+                stage: 'onay',
+                collection: 'İpek Peluş',
+                model: 'İpek Peluş IPS-476',
+                dealer: 'Nişantaşı Showroom',
+                size: '200 × 290 cm (1 Adet)',
+                area: '5.80 m²',
+                assignee: 'Reçete Bekliyor',
+                deadline: '28 Aralık 2026',
+                urgent: false,
+                baseColor: '#191817',
+                borderColor: '#D8C5A0',
+                bom: [
+                    { part: 'Zemin Kumaş', code: 'IPS-476 Siyah Peluş (Lot #12)', qty: '6.25 m²' },
+                    { part: 'Bordür Şerit', code: 'RNO-02 Şampanya Deri (Lot #08)', qty: '10.4 mt' },
+                    { part: 'Taban Keçe', code: 'Kaymaz Pamuk Taban 220cm', qty: '5.90 m²' },
+                    { part: 'Kenar Biye', code: 'Şampanya Saten Biye 3cm', qty: '10.2 mt' }
+                ],
+                notes: ['Nişantaşı Showroom özel müşteri siparişi. DXF kesim dosyası otomatik oluşturuldu.']
+            },
+            {
+                id: 'SP-2026-0127',
+                stage: 'lazer',
+                collection: 'Bienca',
+                model: 'Bienca BNA-018 Varak',
+                dealer: 'Etiler Home Design',
+                size: '160×230 (×2) + 200×300',
+                area: '13.36 m²',
+                assignee: 'CO2 Lazer #1 (Ahmet Y.)',
+                deadline: '22 Aralık 2026',
+                urgent: true,
+                baseColor: '#E5DEC9',
+                borderColor: '#8A7254',
+                bom: [
+                    { part: 'Zemin Kumaş', code: 'BNA-018 Krem Varak (Lot #19)', qty: '14.50 m²' },
+                    { part: 'Bordür Şerit', code: 'RNO-09 Vizon Süet (Lot #11)', qty: '26.8 mt' },
+                    { part: 'Taban Keçe', code: 'Kaymaz Pamuk Taban 220cm', qty: '13.60 m²' },
+                    { part: 'Kenar Biye', code: 'Bronz Deri Biye 3cm', qty: '26.4 mt' }
+                ],
+                notes: ['4 halıdan 2 tanesinin lazer kesimi tamamlandı, dikiş bandına aktarıldı.']
+            },
+            {
+                id: 'SP-2026-0123',
+                stage: 'dikis',
+                collection: 'İpek Peluş',
+                model: 'İpek Peluş IPS-442',
+                dealer: 'Deneme Bayi',
+                size: '160 × 230 cm (1 Adet)',
+                area: '3.68 m²',
+                assignee: 'Hasan Usta (Makine #3)',
+                deadline: '15 Aralık 2026',
+                urgent: true,
+                baseColor: '#1A1918',
+                borderColor: '#9E6B43',
+                bom: [
+                    { part: 'Zemin Kumaş', code: 'IPS-442 Antrasit Peluş (Lot #14)', qty: '3.98 m²' },
+                    { part: 'Bordür Şerit', code: 'RNO-05 Bakır Kahve (Lot #04)', qty: '8.2 mt' },
+                    { part: 'Taban Keçe', code: 'Kaymaz Pamuk Taban 220cm', qty: '3.75 m²' },
+                    { part: 'Kenar Biye', code: 'Bakır Süet Biye 3cm', qty: '8.0 mt' }
+                ],
+                notes: ['Bayi notu: Bordür rengi RNO5 olarak güncellendi, atölye onayı verildi.']
+            },
+            {
+                id: 'SP-2026-0119',
+                stage: 'kenar',
+                collection: 'Rono',
+                model: 'Rono RNO-010 Bakır',
+                dealer: 'Ankara Mobilya A.Ş.',
+                size: '180 × 270 cm (1 Adet)',
+                area: '4.86 m²',
+                assignee: 'Zeynep Kaya (Kalite)',
+                deadline: '14 Aralık 2026',
+                urgent: true,
+                baseColor: '#3B2B23',
+                borderColor: '#C6A468',
+                bom: [
+                    { part: 'Zemin Kumaş', code: 'RNO-010 Koyu Kahve Süet (Lot #07)', qty: '5.25 m²' },
+                    { part: 'Bordür Şerit', code: 'BNA-02 Şampanya Varak (Lot #03)', qty: '9.4 mt' },
+                    { part: 'Taban Keçe', code: 'Kaymaz Pamuk Taban 220cm', qty: '4.95 m²' },
+                    { part: 'Kenar Biye', code: 'Altın Saten Biye 3cm', qty: '9.2 mt' }
+                ],
+                notes: ['Köşe biye dikişleri kontrol edildi, vakum ambalaj öncesi son ütüde.']
+            },
+            {
+                id: 'SP-2026-0115',
+                stage: 'sevk',
+                collection: 'Bienca',
+                model: 'Bienca BNA-022 Çerçeveli',
+                dealer: 'İzmir Concept',
+                size: '200 × 300 cm (1 Adet)',
+                area: '6.00 m²',
+                assignee: 'Lojistik Peron #2',
+                deadline: '12 Aralık 2026',
+                urgent: false,
+                baseColor: '#DFD5C5',
+                borderColor: '#242220',
+                bom: [
+                    { part: 'Zemin Kumaş', code: 'BNA-022 Krem Süet (Lot #15)', qty: '6.45 m²' },
+                    { part: 'Bordür Şerit', code: 'RNO-01 Mat Siyah Deri (Lot #09)', qty: '10.6 mt' },
+                    { part: 'Taban Keçe', code: 'Kaymaz Pamuk Taban 220cm', qty: '6.10 m²' },
+                    { part: 'Kenar Biye', code: 'Siyah Deri Biye 3cm', qty: '10.4 mt' }
+                ],
+                notes: ['Kalite kontrol barkodu okutuldu. Yurtiçi Lojistik irsaliyesi kesildi.']
+            }
+        ];
+
+        // Hammadde Rulo Envanteri
+        let inventoryRolls = [
+            { name: 'İpek Peluş — IPS-442 Antrasit', lot: 'LOT-2026-14', width: '220 cm', remaining: 68.5, unit: 'mt', status: 'Yeterli' },
+            { name: 'Rono Suni Deri — RNO-05 Bakır Kahve', lot: 'LOT-2026-04', width: '140 cm', remaining: 14.2, unit: 'mt', status: 'Kritik Stok' },
+            { name: 'Bienca Varak — BNA-018 İpek Krem', lot: 'LOT-2026-19', width: '220 cm', remaining: 52.0, unit: 'mt', status: 'Yeterli' },
+            { name: 'Rono Suni Deri — RNO-010 Koyu Kahve', lot: 'LOT-2026-07', width: '220 cm', remaining: 41.8, unit: 'mt', status: 'Yeterli' },
+            { name: 'Kaymaz Pamuk Taban Keçesi', lot: 'LOT-2026-31', width: '220 cm', remaining: 19.0, unit: 'mt', status: 'Kritik Stok' }
+        ];
+
+        // Bayi Onay Bekleyen Siparişler
+        let pendingDealerApprovals = [
+            { id: 'SP-2026-0134', dealer: 'Deneme Bayi', spec: 'RNO-010 • Koyu Kahve + Bakır Bordür', size: '180 × 270 cm', area: '4.86 m²', amount: '₺14.580', deadline: '29 Aralık', approved: false },
+            { id: 'SP-2026-0133', dealer: 'Etiler Home Design', spec: 'IPS-442 • İpek Krem + Şampanya Kafes', size: '200 × 290 cm', area: '5.80 m²', amount: '₺18.270', deadline: '27 Aralık', approved: false },
+            { id: 'SP-2026-0132', dealer: 'İzmir Concept', spec: 'BNA-018 • Vizon Süet + Mat Siyah Biye', size: '200 × 300 cm', area: '6.00 m²', amount: '₺17.400', deadline: '26 Aralık', approved: false }
+        ];
+
+        let activeFilterCollection = 'all';
+        let activeSearchQuery = '';
+        let currentDrawerOrderId = null;
+
+        // Sayfa Yüklendiğinde Tüm Görünümü Başlat
+        window.onload = function () {
+            renderKanbanBoard();
+            renderInventoryTable();
+            renderDealerApprovals();
+            renderKioskQueue();
+        };
+
+        // Modüller Arası Geçiş (Sol Sidebar)
+        function switchModule(modId) {
+            const modules = ['kanban', 'inventory', 'dealers', 'kiosk'];
+            const titles = {
+                kanban: 'Canlı Üretim Panosu',
+                inventory: 'Kesim & Hammadde Reçeteleri',
+                dealers: 'Bayi & Fiyat / Onay Yönetimi',
+                kiosk: 'Barkod / İstasyon Tablet Modu'
+            };
+
+            modules.forEach(m => {
+                const el = document.getElementById('module-' + m);
+                if (m === modId) {
+                    el.classList.remove('hidden');
+                } else {
+                    el.classList.add('hidden');
+                }
+            });
+
+            document.getElementById('topbar-title').textContent = titles[modId];
+
+            document.querySelectorAll('.mod-btn').forEach(btn => {
+                if (btn.getAttribute('data-mod') === modId) {
+                    btn.className = 'mod-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-semibold bg-champagne-400 text-charcoal-950 shadow-sm transition-all';
+                } else {
+                    btn.className = 'mod-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-medium text-stonewarm-200/80 hover:bg-white/5 hover:text-white transition-all';
+                }
+            });
+        }
+
+        function toggleMobileNav() {
+            const nav = document.getElementById('sidebar-nav');
+            nav.classList.toggle('hidden');
+            nav.classList.add('flex');
+        }
+
+        // =================================================================
+        // 1. KANBAN PANOSU OLUŞTURMA & AŞAMA İLERLETME
+        // =================================================================
+        function renderKanbanBoard() {
+            const board = document.getElementById('kanban-board');
+            board.innerHTML = '';
+
+            STAGES.forEach((stage, stageIdx) => {
+                const stageOrders = orders.filter(o => {
+                    const matchStage = o.stage === stage.id;
+                    const matchColl = activeFilterCollection === 'all' || o.collection.includes(activeFilterCollection);
+                    const matchSearch = !activeSearchQuery || 
+                        o.id.toLowerCase().includes(activeSearchQuery) ||
+                        o.dealer.toLowerCase().includes(activeSearchQuery) ||
+                        o.model.toLowerCase().includes(activeSearchQuery);
+                    return matchStage && matchColl && matchSearch;
+                });
+
+                const col = document.createElement('div');
+                col.className = 'bg-stonewarm-100/80 rounded-2xl border border-stonewarm-200/90 p-3 space-y-3 min-h-[420px]';
+
+                col.innerHTML = `
+                    <div class="flex items-center justify-between px-1">
+                        <span class="px-2.5 py-1 rounded-lg text-[11px] font-bold border ${stage.badgeBg}">${stage.title}</span>
+                        <span class="font-mono text-xs font-bold text-stone-500">${stageOrders.length}</span>
+                    </div>
+                    <div class="space-y-3" id="col-cards-${stage.id}"></div>
+                `;
+
+                board.appendChild(col);
+                const cardsContainer = col.querySelector(`#col-cards-${stage.id}`);
+
+                stageOrders.forEach(order => {
+                    const isLastStage = stageIdx === STAGES.length - 1;
+                    const card = document.createElement('div');
+                    card.className = 'bg-white rounded-xl border border-stonewarm-200 hover:border-champagne-400 p-3.5 shadow-2xs space-y-2.5 cursor-pointer transition-all group';
+                    card.onclick = (e) => {
+                        if (e.target.closest('.advance-btn')) return;
+                        openOrderDrawer(order.id);
+                    };
+
+                    card.innerHTML = `
+                        <div class="flex items-center justify-between">
+                            <span class="font-mono text-[11px] font-bold text-champagne-600">${order.id}</span>
+                            ${order.urgent 
+                                ? '<span class="px-1.5 py-0.5 rounded bg-rose-50 text-rose-700 border border-rose-200 text-[9px] font-bold">Kritik Termin</span>' 
+                                : `<span class="text-[10px] text-stone-400">${order.area}</span>`}
+                        </div>
+
+                        <div class="flex items-center gap-2.5">
+                            <div class="w-9 h-12 rounded-xs shrink-0 fabric-texture shadow-xs" style="background-color: ${order.baseColor}; border: 3px solid ${order.borderColor};"></div>
+                            <div class="min-w-0">
+                                <h4 class="text-xs font-bold text-charcoal-900 truncate group-hover:text-champagne-600 transition-colors">${order.model}</h4>
+                                <p class="text-[11px] text-stone-500 truncate">${order.size}</p>
+                                <span class="text-[10px] font-medium text-stone-400 block truncate">Bayi: ${order.dealer}</span>
+                            </div>
+                        </div>
+
+                        <div class="pt-2 border-t border-stonewarm-100 flex items-center justify-between gap-2">
+                            <span class="text-[10px] text-stone-500 truncate">👤 ${order.assignee}</span>
+                            ${!isLastStage ? `
+                                <button onclick="advanceOrderStage('${order.id}')" class="advance-btn px-2.5 py-1 rounded-lg bg-stonewarm-100 hover:bg-champagne-400 text-charcoal-900 text-[10px] font-bold transition-colors shrink-0">
+                                    + İlerlet
+                                </button>
+                            ` : `
+                                <span class="text-[10px] font-bold text-emerald-600">✓ Hazır</span>
+                            `}
+                        </div>
+                    `;
+                    cardsContainer.appendChild(card);
+                });
+            });
+        }
+
+        function advanceOrderStage(orderId) {
+            const order = orders.find(o => o.id === orderId);
+            if (!order) return;
+            const currentIdx = STAGES.findIndex(s => s.id === order.stage);
+            if (currentIdx < STAGES.length - 1) {
+                const nextStage = STAGES[currentIdx + 1];
+                order.stage = nextStage.id;
+                renderKanbanBoard();
+                renderKioskQueue();
+                showToast(`${order.id} → "${nextStage.title}" istasyonuna aktarıldı!`);
+            }
+        }
+
+        function filterKanbanCollection(coll, btnEl) {
+            activeFilterCollection = coll;
+            document.querySelectorAll('.kb-filter').forEach(b => {
+                b.className = 'kb-filter px-3 py-1.5 rounded-xl text-xs font-medium bg-white border border-stonewarm-200 text-stone-600 hover:border-champagne-400 transition-all';
+            });
+            btnEl.className = 'kb-filter px-3 py-1.5 rounded-xl text-xs font-semibold bg-charcoal-900 text-white transition-all';
+            renderKanbanBoard();
+        }
+
+        function filterOrdersBySearch(q) {
+            activeSearchQuery = q.trim().toLowerCase();
+            renderKanbanBoard();
+        }
+
+        // =================================================================
+        // 2. İŞ EMRİ & MALZEME REÇETESİ ÇEKMECESİ (DRAWER)
+        // =================================================================
+        function openOrderDrawer(orderId) {
+            const order = orders.find(o => o.id === orderId);
+            if (!order) return;
+            currentDrawerOrderId = orderId;
+
+            const stageObj = STAGES.find(s => s.id === order.stage);
+            document.getElementById('drawer-code').textContent = order.id;
+            document.getElementById('drawer-stage-badge').textContent = stageObj ? stageObj.title : order.stage;
+            document.getElementById('drawer-title').textContent = order.model;
+            document.getElementById('drawer-dealer').textContent = order.dealer;
+            document.getElementById('drawer-size').textContent = `${order.size} (${order.area})`;
+            document.getElementById('drawer-assignee').textContent = order.assignee;
+            document.getElementById('drawer-deadline').textContent = order.deadline;
+
+            const preview = document.getElementById('drawer-rug-preview');
+            preview.style.backgroundColor = order.baseColor;
+            preview.style.borderColor = order.borderColor;
+
+            // BOM Tablosu
+            const bomBody = document.getElementById('drawer-bom-tbody');
+            bomBody.innerHTML = order.bom.map(item => `
+                <tr>
+                    <td class="py-2 px-3 font-medium text-charcoal-900">${item.part}</td>
+                    <td class="py-2 px-3 text-stone-500">${item.code}</td>
+                    <td class="py-2 px-3 text-right font-mono font-bold text-charcoal-900">${item.qty}</td>
+                </tr>
+            `).join('');
+
+            // Notlar Listesi
+            renderDrawerNotes(order);
+
+            document.getElementById('order-drawer-backdrop').classList.remove('hidden');
+            document.getElementById('order-drawer').classList.remove('hidden');
+        }
+
+        function renderDrawerNotes(order) {
+            const list = document.getElementById('drawer-notes-list');
+            list.innerHTML = order.notes.map(n => `
+                <div class="p-2.5 rounded-xl bg-champagne-100/70 border border-champagne-300/60 text-xs text-charcoal-900">
+                    <span class="text-champagne-600 font-bold mr-1">✦</span> ${n}
+                </div>
+            `).join('');
+        }
+
+        function addDrawerNote() {
+            const input = document.getElementById('drawer-new-note');
+            const val = input.value.trim();
+            if (!val || !currentDrawerOrderId) return;
+            const order = orders.find(o => o.id === currentDrawerOrderId);
+            order.notes.push(val);
+            input.value = '';
+            renderDrawerNotes(order);
+            showToast('Atölye notu iş emrine eklendi');
+        }
+
+        function advanceOrderFromDrawer() {
+            if (!currentDrawerOrderId) return;
+            advanceOrderStage(currentDrawerOrderId);
+            closeOrderDrawer();
+        }
+
+        function closeOrderDrawer() {
+            document.getElementById('order-drawer-backdrop').classList.add('hidden');
+            document.getElementById('order-drawer').classList.add('hidden');
+        }
+
+        // =================================================================
+        // 3. STOK & HAMMADDE TABLOSU + NESTING
+        // =================================================================
+        function renderInventoryTable() {
+            const tbody = document.getElementById('inventory-tbody');
+            tbody.innerHTML = inventoryRolls.map(r => {
+                const isLow = r.remaining < 25;
+                return `
+                    <tr class="hover:bg-stonewarm-50/80">
+                        <td class="py-3 px-2 font-semibold text-charcoal-900">${r.name}</td>
+                        <td class="py-3 px-2 font-mono text-stone-500">${r.lot}</td>
+                        <td class="py-3 px-2 font-mono">${r.width}</td>
+                        <td class="py-3 px-2 font-mono font-bold ${isLow ? 'text-rose-600' : 'text-charcoal-900'}">${r.remaining.toFixed(1)} ${r.unit}</td>
+                        <td class="py-3 px-2">
+                            ${isLow 
+                                ? '<span class="px-2 py-0.5 rounded-full bg-rose-50 text-rose-700 border border-rose-200 text-[10px] font-bold">Kritik Stok</span>' 
+                                : '<span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-semibold">Yeterli</span>'}
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        function openAddStockModal() {
+            document.getElementById('stock-modal').classList.remove('hidden');
+        }
+        function closeAddStockModal() {
+            document.getElementById('stock-modal').classList.add('hidden');
+        }
+        function saveNewStockRoll() {
+            const name = document.getElementById('new-stock-name').value;
+            const lot = document.getElementById('new-stock-lot').value || 'LOT-2026-99';
+            const meters = parseFloat(document.getElementById('new-stock-meters').value) || 40;
+
+            inventoryRolls.unshift({
+                name,
+                lot,
+                width: '220 cm',
+                remaining: meters,
+                unit: 'mt',
+                status: 'Yeterli'
+            });
+            renderInventoryTable();
+            closeAddStockModal();
+            showToast(`${lot} (${meters} mt) rulo stoğa eklendi`);
+        }
+
+        function updateNestingPreset(val) {
+            showToast(val === 'batch1' ? 'Vardiya 1 Nesting planı yüklendi (%8.4 fire)' : 'Vardiya 2 Çoklu Kesim planı yüklendi (%6.9 fire)');
+        }
+
+        // =================================================================
+        // 4. BAYİ & ONAY YÖNETİMİ
+        // =================================================================
+        function renderDealerApprovals() {
+            const tbody = document.getElementById('dealer-orders-tbody');
+            tbody.innerHTML = pendingDealerApprovals.map(item => `
+                <tr class="hover:bg-stonewarm-50">
+                    <td class="py-3 px-3">
+                        <span class="font-mono font-bold text-champagne-600 block">${item.id}</span>
+                        <span class="font-semibold text-charcoal-900">${item.dealer}</span>
+                    </td>
+                    <td class="py-3 px-3 text-stone-700">${item.spec}</td>
+                    <td class="py-3 px-3 font-mono">${item.size} <span class="text-stone-400">(${item.area})</span></td>
+                    <td class="py-3 px-3 font-mono font-bold text-charcoal-900">${item.amount}</td>
+                    <td class="py-3 px-3 text-stone-600">${item.deadline}</td>
+                    <td class="py-3 px-3 text-right">
+                        ${item.approved 
+                            ? '<span class="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 font-bold text-[11px]">✓ Üretim Hattında</span>'
+                            : `<button onclick="approveDealerOrder('${item.id}')" class="px-3 py-1.5 rounded-xl bg-charcoal-900 hover:bg-champagne-400 hover:text-charcoal-950 text-white text-[11px] font-bold transition-all">Üretime Onayla</button>`}
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        function approveDealerOrder(id) {
+            const item = pendingDealerApprovals.find(x => x.id === id);
+            if (!item) return;
+            item.approved = true;
+
+            // Onaylanan siparişi Canlı Üretim Panosuna ekle
+            orders.unshift({
+                id: item.id,
+                stage: 'lazer',
+                collection: 'Rono',
+                model: item.spec.split('•')[0].trim() + ' Özel Tasarım',
+                dealer: item.dealer,
+                size: `${item.size} (1 Adet)`,
+                area: item.area,
+                assignee: 'CO2 Lazer #2 (Atandı)',
+                deadline: item.deadline + ' 2026',
+                urgent: false,
+                baseColor: '#3B2B23',
+                borderColor: '#C6A468',
+                bom: [
+                    { part: 'Zemin Kumaş', code: 'Özel Seçim Kartela', qty: item.area },
+                    { part: 'Taban Keçe', code: 'Kaymaz Pamuk Taban', qty: item.area }
+                ],
+                notes: ['Bayi mobil uygulamasından onaylanarak Lazer Kesim kuyruğuna alındı.']
+            });
+
+            renderDealerApprovals();
+            renderKanbanBoard();
+            renderKioskQueue();
+            showToast(`${id} onaylandı ve Lazer Kesim hattına aktarıldı!`);
+        }
+
+        // =================================================================
+        // 5. İSTASYON TABLET MODU (KİOSK)
+        // =================================================================
+        function selectKioskStation(stationName, operatorName, btnEl) {
+            document.getElementById('kiosk-station-name').textContent = stationName;
+            document.getElementById('kiosk-operator-name').textContent = operatorName;
+            document.querySelectorAll('.kiosk-st-btn').forEach(b => {
+                b.className = 'kiosk-st-btn px-3.5 py-2 rounded-xl text-xs font-medium text-stonewarm-200 hover:bg-white/5 transition-all';
+            });
+            btnEl.className = 'kiosk-st-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-champagne-400 text-charcoal-950 transition-all';
+        }
+
+        function renderKioskQueue() {
+            const container = document.getElementById('kiosk-queue-list');
+            const activeJobs = orders.filter(o => o.stage !== 'sevk').slice(0, 3);
+            container.innerHTML = activeJobs.map(job => `
+                <div onclick="selectKioskJob('${job.id}')" class="p-3 rounded-xl bg-charcoal-800 hover:border-champagne-400 border border-white/10 flex items-center justify-between cursor-pointer transition-all">
+                    <div>
+                        <span class="font-mono text-xs font-bold text-champagne-300">${job.id}</span>
+                        <p class="text-xs text-white font-medium">${job.model} • ${job.size}</p>
+                    </div>
+                    <span class="text-[10px] px-2 py-0.5 rounded bg-white/10 text-stonewarm-200 uppercase">${job.stage}</span>
+                </div>
+            `).join('');
+        }
+
+        function selectKioskJob(orderId) {
+            const job = orders.find(o => o.id === orderId);
+            if (!job) return;
+            document.getElementById('kiosk-barcode-input').value = job.id;
+            document.getElementById('kiosk-active-code').textContent = job.id;
+            document.getElementById('kiosk-active-title').textContent = job.model;
+            document.getElementById('kiosk-active-spec').textContent = `${job.size} • Toplam ${job.area}`;
+            showToast(`${job.id} istasyon ekranına yüklendi`);
+        }
+
+        function simulateBarcodeScan() {
+            const code = document.getElementById('kiosk-barcode-input').value.trim();
+            selectKioskJob(code);
+        }
+
+        function kioskStartJob() {
+            const code = document.getElementById('kiosk-active-code').textContent;
+            showToast(`${code} için istasyon kronometresi başlatıldı!`);
+        }
+
+        function kioskCompleteStage() {
+            const code = document.getElementById('kiosk-active-code').textContent;
+            advanceOrderStage(code);
+        }
+
+        function openNewOrderModal() {
+            switchModule('dealers');
+            showToast('Bayi onay listesinden hızlı iş emri oluşturabilirsiniz');
+        }
+
+        // Toast Bildirim Helper
+        let toastTimeout;
+        function showToast(msg) {
+            const box = document.getElementById('erp-toast');
+            document.getElementById('erp-toast-msg').textContent = msg;
+            box.classList.remove('opacity-0', 'translate-y-2');
+            box.classList.add('opacity-100', 'translate-y-0');
+
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                box.classList.add('opacity-0', 'translate-y-2');
+                box.classList.remove('opacity-100', 'translate-y-0');
+            }, 2800);
+        }
+    </script>
+
+</body></html>

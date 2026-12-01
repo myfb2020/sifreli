@@ -1,0 +1,1654 @@
+<!DOCTYPE html><html lang="tr"><head><script data-bard-client-injected="true">(function(firebaseConfig, initialAuthToken, appId) {
+        window.__firebase_config = firebaseConfig;
+        window.__initial_auth_token = initialAuthToken;
+        window.__app_id = appId;
+            })("\n{\n  \"apiKey\": \"AIzaSyCqyCcs2R2e7AegGjvFAwG98wlamtbHvZY\",\n  \"authDomain\": \"bard-frontend.firebaseapp.com\",\n  \"projectId\": \"bard-frontend\",\n  \"storageBucket\": \"bard-frontend.firebasestorage.app\",\n  \"messagingSenderId\": \"175205271074\",\n  \"appId\": \"1:175205271074:web:2b7bd4d34d33bf38e6ec7b\"\n}\n","","5a5127058b0d693e470472c693743c82-bienna-fur-prototype.html-540")</script><script data-bard-client-injected="true">
+  document.addEventListener('input', (event) => {
+    if (event.target && (event.target.isContentEditable || event.target.hasAttribute('contenteditable'))) {
+      const clonedDoc = document.cloneNode(true);
+      const injectedScripts = clonedDoc.querySelectorAll('[data-bard-client-injected="true"]');
+      injectedScripts.forEach(el => el.remove());
+      window.parent.postMessage({
+        type: 'inlineEdit',
+        html: '<!DOCTYPE html>\n' + clonedDoc.documentElement.outerHTML
+      }, '*');
+    }
+  });
+</script><script data-bard-client-injected="true">(function(){'use strict';window.addEventListener("message",a=>{a.data&&a.data.type==="SUPPLEMENTAL_DATA_UPDATE"&&window.dispatchEvent(new CustomEvent("supplementaldataupdate",{detail:a.data.data}))});}).call(this);
+</script><script data-bard-client-injected="true">(function(){'use strict';var k=typeof Object.defineProperties=="function"?Object.defineProperty:function(a,b,d){if(a==Array.prototype||a==Object.prototype)return a;a[b]=d.value;return a};function m(a){a=["object"==typeof globalThis&&globalThis,a,"object"==typeof window&&window,"object"==typeof self&&self,"object"==typeof global&&global];for(var b=0;b<a.length;++b){var d=a[b];if(d&&d.Math==Math)return d}throw Error("Cannot find global object");}var q=m(this);
+function r(a,b){if(b)a:{var d=q;a=a.split(".");for(var c=0;c<a.length-1;c++){var e=a[c];if(!(e in d))break a;d=d[e]}a=a[a.length-1];c=d[a];b=b(c);b!=c&&b!=null&&k(d,a,{configurable:!0,writable:!0,value:b})}}function t(a){function b(c){return a.next(c)}function d(c){return a.throw(c)}return new Promise(function(c,e){function f(g){g.done?c(g.value):Promise.resolve(g.value).then(b,d).then(f,e)}f(a.next())})}function u(a){return t(a())}
+r("Object.values",function(a){return a?a:function(b){var d=[],c;for(c in b)Object.prototype.hasOwnProperty.call(b,c)&&d.push(b[c]);return d}});r("Array.prototype.includes",function(a){return a?a:function(b,d){var c=this;c instanceof String&&(c=String(c));var e=c.length;d=d||0;for(d<0&&(d=Math.max(d+e,0));d<e;d++){var f=c[d];if(f===b||Object.is(f,b))return!0}return!1}});/*
+
+ MIT License
+
+ Copyright (c) 2017-2023 W.Y.
+
+ Permission is hereby granted, free of charge, to any person obtaining a copy
+ of this software and associated documentation files (the "Software"), to deal
+ in the Software without restriction, including without limitation the rights
+ to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+ copies of the Software, and to permit persons to whom the Software is
+ furnished to do so, subject to the following conditions:
+
+ The above copyright notice and this permission notice shall be included in
+ all copies or substantial portions of the Software.
+
+ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+ FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+ SOFTWARE.
+
+*/
+function v(a,b){var d=a.style;b.backgroundColor&&(d.backgroundColor=b.backgroundColor);b.width&&(d.width=`${b.width}px`);b.height&&(d.height=`${b.height}px`);var c=b.style;c!=null&&Object.keys(c).forEach(e=>{d[e]=c[e]})};var aa=(()=>{var a=0;return()=>{a+=1;return`u${`0000${(Math.random()*1679616<<0).toString(36)}`.slice(-4)}${a}`}})();function w(a){var b=[];for(let d=0,c=a.length;d<c;d++)b.push(a[d]);return b}let y=null;function z(a={}){return y?y:a.u?y=a.u:y=w(window.getComputedStyle(document.documentElement))}function A(a,b){return(a=(a.ownerDocument.defaultView||window).getComputedStyle(a).getPropertyValue(b))?parseFloat(a.replace("px","")):0}
+function B(a,b={}){var d;if(!(d=b.width)){d=A(a,"border-left-width");var c=A(a,"border-right-width");d=a.clientWidth+d+c}(b=b.height)||(b=A(a,"border-top-width"),c=A(a,"border-bottom-width"),b=a.clientHeight+b+c);return{width:d,height:b}}function C(a){return new Promise((b,d)=>{var c=new Image;c.onload=()=>{c.decode().then(()=>{requestAnimationFrame(()=>b(c))})};c.onerror=d;c.crossOrigin="anonymous";c.decoding="async";c.src=a})}
+function ba(a){return u(function*(){return Promise.resolve().then(()=>(new XMLSerializer).serializeToString(a)).then(encodeURIComponent).then(b=>`data:image/svg+xml;charset=utf-8,${b}`)})}
+function ca(a,b,d){return u(function*(){var c=document.createElementNS("http://www.w3.org/2000/svg","svg"),e=document.createElementNS("http://www.w3.org/2000/svg","foreignObject");c.setAttribute("width",`${b}`);c.setAttribute("height",`${d}`);c.setAttribute("viewBox",`0 0 ${b} ${d}`);e.setAttribute("width","100%");e.setAttribute("height","100%");e.setAttribute("x","0");e.setAttribute("y","0");e.setAttribute("externalResourcesRequired","true");c.appendChild(e);e.appendChild(a);return ba(c)})}
+var D=(a,b)=>{if(a instanceof b)return!0;a=Object.getPrototypeOf(a);return a===null?!1:a.constructor.name===b.name||D(a,b)};function da(a,b){return z(b).map(d=>{var c=a.getPropertyValue(d),e=a.getPropertyPriority(d);return`${d}: ${c}${e?" !important":""};`}).join(" ")}
+function E(a,b,d,c){a=window.getComputedStyle(a,d);var e=a.getPropertyValue("content");if(e!==""&&e!=="none"){var f=aa();try{b.className=`${b.className} ${f}`}catch(h){return}e=document.createElement("style");var g=e.appendChild;d=`.${f}:${d}`;a.cssText?(c=a.getPropertyValue("content"),c=`${a.cssText} content: '${c.replace(/'|"/g,"")}';`):c=da(a,c);g.call(e,document.createTextNode(`${d}{${c}}`));b.appendChild(e)}};function F(a){return a.search(/^(data:)/)!==-1}function G(a,b,d){return u(function*(){var c=yield fetch(a,b);if(c.status===404)throw Error(`Resource "${c.url}" not found`);var e=yield c.blob();return new Promise((f,g)=>{var h=new FileReader;h.onerror=g;h.onloadend=()=>{try{f(d({v:c,result:h.result}))}catch(l){g(l)}};h.readAsDataURL(e)})})}const H={};function ea(a,b,d){var c=a.replace(/\?.*/,"");d&&(c=a);/ttf|otf|eot|woff2?/i.test(c)&&(c=c.replace(/.*\//,""));return b?`[${b}]${c}`:c}
+function I(a,b,d){return u(function*(){var c=ea(a,b,d.F);if(H[c]!=null)return H[c];d.B&&(a+=(/\?/.test(a)?"&":"?")+(new Date).getTime());try{let f=yield G(a,d.l,({v:g,result:h})=>{b||(b=g.headers.get("Content-Type")||"");return h.split(/,/)[1]});var e=`data:${b};base64,${f}`}catch(f){e=d.o||""}return H[c]=e})};const J={R:"application/font-woff",S:"application/font-woff",O:"application/font-truetype",C:"application/vnd.ms-fontobject",J:"image/png",H:"image/jpeg",G:"image/jpeg",D:"image/gif",N:"image/tiff",M:"image/svg+xml",P:"image/webp"};function K(a){return(a=/\.([^./]*?)$/g.exec(a))?a[1]:""};function fa(a){return u(function*(){var b=a.toDataURL();return b==="data:,"?a.cloneNode(!1):C(b)})}function ha(a,b){return u(function*(){if(a.currentSrc){var d=document.createElement("canvas");let c=d.getContext("2d");d.width=a.clientWidth;d.height=a.clientHeight;c==null||c.drawImage(a,0,0,d.width,d.height);d=d.toDataURL();return C(d)}d=a.poster;d=yield I(d,J[K(d).toLowerCase()]||"",b);return C(d)})}
+function ia(a,b){return u(function*(){try{let d;if(a==null?0:(d=a.contentDocument)==null?0:d.body)return yield L(a.contentDocument.body,b,!0)}catch(d){}return a.cloneNode(!1)})}function ja(a,b){return u(function*(){return D(a,HTMLCanvasElement)?fa(a):D(a,HTMLVideoElement)?ha(a,b):D(a,HTMLIFrameElement)?ia(a,b):a.cloneNode(a.tagName!=null&&a.tagName.toUpperCase()==="SVG")})}
+function ka(a,b,d){return u(function*(){if(b.tagName!=null&&b.tagName.toUpperCase()==="SVG")return b;var c=[];if(a.tagName!=null&&a.tagName.toUpperCase()==="SLOT"&&a.assignedNodes)c=w(a.assignedNodes());else{let e;if(D(a,HTMLIFrameElement)&&((e=a.contentDocument)==null?0:e.body))c=w(a.contentDocument.body.childNodes);else{let f;c=w(((f=a.shadowRoot)!=null?f:a).childNodes)}}if(c.length===0||D(a,HTMLVideoElement))return b;yield c.reduce((e,f)=>e.then(()=>L(f,d)).then(g=>{g&&b.appendChild(g)}),Promise.resolve());
+return b})}function la(a,b,d){var c=b.style;if(c){var e=window.getComputedStyle(a);e.cssText?(c.cssText=e.cssText,c.transformOrigin=e.transformOrigin):z(d).forEach(f=>{var g=e.getPropertyValue(f);f==="font-size"&&g.endsWith("px")&&(g=`${Math.floor(parseFloat(g.substring(0,g.length-2)))-.1}px`);D(a,HTMLIFrameElement)&&f==="display"&&g==="inline"&&(g="block");f==="d"&&b.getAttribute("d")&&(g=`path(${b.getAttribute("d")})`);c.setProperty(f,g,e.getPropertyPriority(f))})}}
+function ma(a,b){D(a,HTMLSelectElement)&&(b=Array.from(b.children).find(d=>a.value===d.getAttribute("value")))&&b.setAttribute("selected","")}
+function na(a,b){return u(function*(){var d=a.querySelectorAll?a.querySelectorAll("use"):[];if(d.length===0)return a;var c={};for(var e=0;e<d.length;e++){var f=d[e].getAttribute("xlink:href");if(f){let g=document.querySelector(f);a.querySelector(f)||!g||c[f]||(c[f]=yield L(g,b,!0))}}d=Object.values(c);if(d.length){c=document.createElementNS("http://www.w3.org/1999/xhtml","svg");c.setAttribute("xmlns","http://www.w3.org/1999/xhtml");c.style.position="absolute";c.style.width="0";c.style.height="0";
+c.style.overflow="hidden";c.style.display="none";e=document.createElementNS("http://www.w3.org/1999/xhtml","defs");c.appendChild(e);for(f=0;f<d.length;f++)e.appendChild(d[f]);a.appendChild(c)}return a})}
+function L(a,b,d){return u(function*(){return d||!b.filter||b.filter(a)?Promise.resolve(a).then(c=>ja(c,b)).then(c=>ka(a,c,b)).then(c=>{D(c,Element)&&(la(a,c,b),E(a,c,":before",b),E(a,c,":after",b),D(a,HTMLTextAreaElement)&&(c.textContent=a.value),D(a,HTMLInputElement)&&c.setAttribute("value",a.value),ma(a,c));return c}).then(c=>na(c,b)):null})};const M=/url\((['"]?)([^'"]+?)\1\)/g,oa=/url\([^)]+\)\s*format\((["']?)([^"']+)\1\)/g,pa=/src:\s*(?:url\([^)]+\)\s*format\([^)]+\)[,;]\s*)+/g;function qa(a){var b=[];a.replace(M,(d,c,e)=>{b.push(e);return d});return b.filter(d=>!F(d))}
+function ra(a,b,d,c){return u(function*(){try{let e=d?(new URL(b,d||void 0)).toString():b,f;f=yield I(e,J[K(b).toLowerCase()]||"",c);return a.replace(new RegExp(`(url\\(['"]?)(${b.replace(/([.*+?^${}()|\[\]\/\\])/g,"\\$1")})(['"]?\\))`,"g"),`$1${f}$3`)}catch(e){}return a})}function sa(a,{K:b}){return b?a.replace(pa,d=>{for(;;){let [c,,e]=oa.exec(d)||[];if(!e)return"";if(e===b)return`src: ${c};`}}):a}
+function N(a,b,d){return u(function*(){if(a.search(M)===-1)return a;var c=sa(a,d);return qa(c).reduce((e,f)=>e.then(g=>ra(g,f,b,d)),Promise.resolve(c))})};function O(a,b,d){return u(function*(){var c,e=(c=b.style)==null?void 0:c.getPropertyValue(a);return e?(c=yield N(e,null,d),b.style.setProperty(a,c,b.style.getPropertyPriority(a)),!0):!1})}function ta(a,b){return u(function*(){(yield O("background",a,b))||(yield O("background-image",a,b));(yield O("mask",a,b))||(yield O("-webkit-mask",a,b))||(yield O("mask-image",a,b))||(yield O("-webkit-mask-image",a,b))})}
+function ua(a,b){return u(function*(){var d=D(a,HTMLImageElement);if(d&&!F(a.src)||D(a,SVGImageElement)&&!F(a.href.baseVal)){var c=d?a.src:a.href.baseVal,e=yield I(c,J[K(c).toLowerCase()]||"",b);yield new Promise((f,g)=>{a.onload=f;a.onerror=b.h?(...h)=>{try{f(b.h(...h))}catch(l){g(l)}}:g;a.decode&&(a.decode=f);a.loading==="lazy"&&(a.loading="eager");d?(a.srcset="",a.src=e):a.href.baseVal=e})}})}
+function va(a,b){return u(function*(){var d=w(a.childNodes).map(c=>P(c,b));yield Promise.all(d).then(()=>a)})}function P(a,b){return u(function*(){D(a,Element)&&(yield ta(a,b),yield ua(a,b),yield va(a,b))})};const Q={};function R(a){return u(function*(){var b=Q[a];if(b!=null)return b;b=yield(yield fetch(a)).text();b={url:a,cssText:b};return Q[a]=b})}function S(a,b){return u(function*(){var d=a.cssText,c=/url\(["']?([^"')]+)["']?\)/g,e=(d.match(/url\([^)]+\)/g)||[]).map(f=>u(function*(){var g=f.replace(c,"$1");g.startsWith("https://")||(g=(new URL(g,a.url)).href);return G(g,b.l,({result:h})=>{d=d.replace(f,`url(${h})`);return[f,h]})}));return Promise.all(e).then(()=>d)})}
+function T(a){if(a==null)return[];var b=[];a=a.replace(/(\/\*[\s\S]*?\*\/)/gi,"");for(var d=RegExp("((@.*?keyframes [\\s\\S]*?){([\\s\\S]*?}\\s*?)})","gi");;){var c=d.exec(a);if(c===null)break;b.push(c[0])}a=a.replace(d,"");d=/@import[\s\S]*?url\([^)]*\)[\s\S]*?;/gi;for(c=RegExp("((\\s*?(?:\\/\\*[\\s\\S]*?\\*\\/)?\\s*?@media[\\s\\S]*?){([\\s\\S]*?)}\\s*?})|(([\\s\\S]*?){([\\s\\S]*?)})","gi");;){let e=d.exec(a);if(e===null)if(e=c.exec(a),e===null)break;else d.lastIndex=c.lastIndex;else c.lastIndex=
+d.lastIndex;b.push(e[0])}return b}
+function wa(a,b){return u(function*(){var d=[],c=[];a.forEach(e=>{if("cssRules"in e)try{w(e.cssRules||[]).forEach((f,g)=>{if(f.type===CSSRule.IMPORT_RULE){let h=g+1;f=R(f.href).then(l=>S(l,b)).then(l=>T(l).forEach(p=>{try{e.insertRule(p,p.startsWith("@import")?h+=1:e.cssRules.length)}catch(x){}})).catch(()=>{});c.push(f)}})}catch(f){let g=a.find(h=>h.href==null)||document.styleSheets[0];e.href!=null&&c.push(R(e.href).then(h=>S(h,b)).then(h=>T(h).forEach(l=>{g.insertRule(l,g.cssRules.length)})).catch(()=>
+{}))}});return Promise.all(c).then(()=>{a.forEach(e=>{if("cssRules"in e)try{w(e.cssRules||[]).forEach(f=>{d.push(f)})}catch(f){}});return d})})}function xa(a){return a.filter(b=>b.type===CSSRule.FONT_FACE_RULE).filter(b=>b.style.getPropertyValue("src").search(M)!==-1)}function ya(a,b){return u(function*(){if(a.ownerDocument==null)throw Error("Provided element is not within a Document");var d=yield wa(w(a.ownerDocument.styleSheets),b);return xa(d)})}
+function za(a){function b(c){(c.style.fontFamily||getComputedStyle(c).fontFamily).split(",").forEach(e=>{d.add(e.trim().replace(/["']/g,""))});Array.from(c.children).forEach(e=>{e instanceof HTMLElement&&b(e)})}var d=new Set;b(a);return d}function Aa(a,b){return u(function*(){var d=yield ya(a,b),c=za(a);return(yield Promise.all(d.filter(e=>c.has(e.style.fontFamily.trim().replace(/["']/g,""))).map(e=>N(e.cssText,e.parentStyleSheet?e.parentStyleSheet.href:null,b)))).join("\n")})}
+function Ba(a,b){return u(function*(){var d=b.m!=null?b.m:b.A?null:yield Aa(a,b);if(d){let c=document.createElement("style");c.appendChild(document.createTextNode(d));a.firstChild?a.insertBefore(c,a.firstChild):a.appendChild(c)}})};function Ca(a,b={}){return u(function*(){var {width:d,height:c}=B(a,b),e=yield L(a,b,!0);yield Ba(e,b);yield P(e,b);v(e,b);return yield ca(e,d,c)})}
+function Da(a,b={}){return u(function*(){var {width:d,height:c}=B(a,b),e=yield Ca(a,b);e=yield C(e);var f=document.createElement("canvas"),g=f.getContext("2d"),h=b.I||window.devicePixelRatio||1,l=b.j||d,p=b.i||c;f.width=l*h;f.height=p*h;!b.L&&(f.width>16384||f.height>16384)&&(f.width>16384&&f.height>16384?f.width>f.height?(f.height*=16384/f.width,f.width=16384):(f.width*=16384/f.height,f.height=16384):f.width>16384?(f.height*=16384/f.width,f.width=16384):(f.width*=16384/f.height,f.height=16384));
+f.style.width=`${l}`;f.style.height=`${p}`;b.backgroundColor&&(g.fillStyle=b.backgroundColor,g.fillRect(0,0,f.width,f.height));g.drawImage(e,0,0,f.width,f.height);return f})}function Ea(a,b={}){return u(function*(){return(yield Da(a,b)).toDataURL()})};const Fa=["gemini.google.com","corp.google.com","proxy.googlers.com"];function V(a){a=Number(a.replace(/px$/,""));return Number.isFinite(a)?a:0}function W(){return document.body.querySelectorAll('[class*="animate"]').length>0}function X(a,b){var d=document.createElement("canvas");d.width=a;d.height=b;return d.toDataURL("image/png")}const Y=X(1,1);
+function Z(a,b){return u(function*(){var d=Math.max(b?b.width:a.offsetWidth,1),c=Math.max(b?b.height:a.offsetHeight,1),e=HTMLCanvasElement.prototype.toDataURL;b&&(HTMLCanvasElement.prototype.toDataURL=function(f,g){var h;if(h=this.isConnected&&a.contains(this)){{let n=this.getBoundingClientRect();if(n.width===0||n.height===0)h=!1;else if(window.getComputedStyle(this).position==="fixed")h=n.bottom>0&&n.top<b.height&&n.right>0&&n.left<b.width;else{h=a.getBoundingClientRect();var l=n.top-h.top,p=n.left-
+h.left,x=n.right-h.left;h=n.bottom-h.top>b.scrollTop&&l<b.scrollTop+b.height&&x>b.scrollLeft&&p<b.scrollLeft+b.width}}h=!h}return h?"data:,":e.call(this,f,g)});try{let f=window.getComputedStyle(a),g=b?`${V(f.marginTop)-b.scrollTop}px`:void 0,h=b?`${V(f.marginLeft)-b.scrollLeft}px`:void 0,l=`${Math.max(a.offsetWidth,d)}px`,p,x=`${Math.max(a.offsetHeight,c+((p=b==null?void 0:b.scrollTop)!=null?p:0))}px`;return yield Ea(a,Object.assign({},{width:d,height:c,j:d,i:c},b?{style:{width:l,height:x,marginTop:g,
+marginLeft:h,marginBlockStart:g,marginInlineStart:h}}:{},{A:!0,filter:n=>{if(n.tagName==="IMG"){let U=n.getAttribute("src");if(!U||U.trim()===""||n.style.display==="none")return!1}return!0},o:Y,h:()=>Y}))}catch(f){return X(d,c)}finally{HTMLCanvasElement.prototype.toDataURL=e}})}
+function Ga(){return u(function*(){var a=document.body.offsetWidth,b=document.body.offsetHeight,d=document.body.cloneNode(!0);d.querySelectorAll('[class*="animate"]').forEach(c=>{c.classList.remove(...Array.from(c.classList).filter(e=>e.startsWith("animate")))});d.style.width=`${a}px`;d.style.height=`${b}px`;return d})}
+function Ha(a){return u(function*(){var b={width:window.innerWidth||document.documentElement.clientWidth||document.body.offsetWidth,height:window.innerHeight||document.documentElement.clientHeight||document.body.offsetHeight,scrollTop:window.scrollY||document.documentElement.scrollTop||document.body.scrollTop||0,scrollLeft:window.scrollX||document.documentElement.scrollLeft||document.body.scrollLeft||0},d=document.body;if(W()){let c=yield Ga();d=c;document.body.appendChild(c)}b=yield Z(d,b);W()&&
+document.body.removeChild(d);window.parent.postMessage({type:"SEND_SCREENSHOT",image:b,topOffset:0},a.origin)})}function Ia(a){return u(function*(){var b={type:"SEND_SCREENSHOT_FOR_DATA_VISUALIZATION",image:yield Z(document.body),topOffset:0};window.parent.postMessage(b,a.origin)})}window.addEventListener("message",a=>u(function*(){if(Fa.some(d=>a.origin.includes(d))){var b=a.data;b&&(b.type==="MAKE_SCREENSHOT"&&(yield Ha(a)),b.type==="MAKE_SCREENSHOT_FOR_DATA_VISUALIZATION"&&(yield Ia(a)))}}));
+})();</script><script data-bard-client-injected="true">(function() {
+  // Ensure this script is executed only once
+  if (window.firebaseAuthBridgeScriptLoaded) {
+    return;
+  }
+  window.firebaseAuthBridgeScriptLoaded = true;
+
+  let nextTokenPromiseId = 0;
+
+  // Stores { resolve, reject } for ongoing token requests
+  const pendingTokenPromises = {};
+
+  // Listen for messages from the Host Application
+  window.addEventListener('message', function(event) {
+
+    const messageData = event.data;
+
+  if (messageData && messageData.type === 'RESOLVE_NEW_FIREBASE_TOKEN') {
+      const { success, token, error, promiseId } = messageData ?? {};
+      if (pendingTokenPromises[promiseId]) {
+        if (success) {
+          pendingTokenPromises[promiseId].resolve(token);
+        } else {
+          pendingTokenPromises[promiseId].reject(new Error(error || 'Token refresh failed from host.'));
+        }
+        delete pendingTokenPromises[promiseId];
+      }
+    }
+  });
+
+  // Expose a function for the Generated App to request a new Firebase token
+  window.requestNewFirebaseToken = function() {
+    const currentPromiseId = nextTokenPromiseId++;
+    const promise = new Promise((resolve, reject) => {
+      pendingTokenPromises[currentPromiseId] = { resolve, reject };
+    });
+    if (window.parent && window.parent !== window) {
+      window.parent.postMessage({
+        type: 'REQUEST_NEW_FIREBASE_TOKEN',
+        promiseId: currentPromiseId
+      }, '*');
+    } else {
+      pendingTokenPromises[currentPromiseId].reject(new Error('No parent window to request token from.'));
+      delete pendingTokenPromises[currentPromiseId];
+    }
+    return promise;
+  };
+})();</script><script data-bard-client-injected="true">
+let realOriginalGetUserMedia = null;
+if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+  realOriginalGetUserMedia = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
+}
+
+(function() {
+  if (navigator.mediaDevices && navigator.mediaDevices.__proto__) {
+    try {
+      Object.defineProperty(navigator.mediaDevices.__proto__, 'getUserMedia', {
+        get: function() {
+          return undefined; // Or throw an error
+        },
+        configurable: false
+      });
+    } catch (error) {
+      console.error("Error defining prototype getter:", error);
+    }
+  }
+})();
+
+(function() {
+  const pendingMediaResolvers = {};
+  let nextMediaPromiseId = 0;
+
+  function requestMediaPermissions(constraints) {
+    const mediaPromiseId = nextMediaPromiseId++;
+    const promise = new Promise((resolve, reject) => {
+      pendingMediaResolvers[mediaPromiseId] = (granted) => {
+        delete pendingMediaResolvers[mediaPromiseId];
+        resolve(granted);
+      };
+    });
+
+    window.parent.postMessage({
+      type: 'requestMediaPermission',
+      constraints: constraints,
+      promiseId: mediaPromiseId,
+    }, '*');
+
+    return promise;
+  }
+
+  let originalGetUserMedia = realOriginalGetUserMedia;
+
+  function interceptGetUserMedia() {
+    if (navigator.mediaDevices) {
+      Object.defineProperty(navigator.mediaDevices, 'getUserMedia', {
+        value: function(constraints) {
+          return requestMediaPermissions(constraints).then((granted) => {
+            if (granted) {
+              if (originalGetUserMedia) {
+                return originalGetUserMedia(constraints);
+              } else {
+                throw new Error("Original getUserMedia not available.");
+              }
+            } else {
+              throw new DOMException('Permission denied', 'NotAllowedError');
+            }
+          });
+        },
+        writable: false,
+        configurable: false
+      });
+    }
+  }
+
+  interceptGetUserMedia();
+
+  const observer = new MutationObserver(function(mutationsList, observer) {
+    for (const mutation of mutationsList) {
+      if (mutation.type === 'reconfigured' && mutation.name === 'getUserMedia' && mutation.object === navigator.mediaDevices) {
+        interceptGetUserMedia();
+      } else if (mutation.type === 'attributes' && mutation.attributeName === 'getUserMedia' && mutation.target === navigator.mediaDevices) {
+        interceptGetUserMedia();
+      } else if (mutation.type === 'childList' && mutation.addedNodes) {
+        mutation.addedNodes.forEach(node => {
+          if (node === navigator.mediaDevices) {
+            interceptGetUserMedia();
+          }
+        });
+      }
+    }
+  });
+
+  function interceptSpeechRecognition() {
+    if (!window.SpeechRecognition && !window.webkitSpeechRecognition) {
+      return;
+    }
+
+    const OriginalSpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+
+    const SpeechRecognitionWrapper = function(...args) {
+      const recognizer = new OriginalSpeechRecognition(...args);
+      const originalStart = recognizer.start.bind(recognizer);
+
+      recognizer.start = function() {
+        requestMediaPermissions({ audio: true }).then(granted => {
+          if (granted) {
+            originalStart();
+          } else {
+            const errorEvent = new SpeechRecognitionErrorEvent('error');
+            errorEvent.error = 'not-allowed'; // This is the standard error for permission denial.
+            recognizer.dispatchEvent(errorEvent);
+          }
+        });
+      };
+
+      return recognizer;
+    };
+
+    SpeechRecognitionWrapper.prototype = OriginalSpeechRecognition.prototype;
+    SpeechRecognitionWrapper.prototype.constructor = SpeechRecognitionWrapper;
+
+    if (window.SpeechRecognition) {
+      window.SpeechRecognition = SpeechRecognitionWrapper;
+    }
+    if (window.webkitSpeechRecognition) {
+      window.webkitSpeechRecognition = SpeechRecognitionWrapper;
+    }
+  }
+
+  interceptSpeechRecognition();
+
+  window.addEventListener('message', function(event) {
+    if (event.data) {
+      if (event.data.type === 'resolveMediaPermission') {
+        const { promiseId, granted } = event.data;
+        if (pendingMediaResolvers[promiseId]) {
+          pendingMediaResolvers[promiseId](granted);
+        }
+      }
+    }
+  });
+
+})();</script><script ws-interception-config="{&quot;parentOrigin&quot;:&quot;https://gemini.google.com&quot;,&quot;proxiedDomains&quot;:[]}" data-bard-client-injected="true">(function(){'use strict';var u=typeof Object.defineProperties=="function"?Object.defineProperty:function(b,d,e){if(b==Array.prototype||b==Object.prototype)return b;b[d]=e.value;return b};function v(b){b=["object"==typeof globalThis&&globalThis,b,"object"==typeof window&&window,"object"==typeof self&&self,"object"==typeof global&&global];for(var d=0;d<b.length;++d){var e=b[d];if(e&&e.Math==Math)return e}throw Error("Cannot find global object");}var w=v(this);
+function y(b,d){if(d)a:{var e=w;b=b.split(".");for(var h=0;h<b.length-1;h++){var k=b[h];if(!(k in e))break a;e=e[k]}b=b[b.length-1];h=e[b];d=d(h);d!=h&&d!=null&&u(e,b,{configurable:!0,writable:!0,value:d})}}function z(b){function d(h){return b.next(h)}function e(h){return b.throw(h)}return new Promise(function(h,k){function m(n){n.done?h(n.value):Promise.resolve(n.value).then(d,e).then(m,k)}m(b.next())})}y("globalThis",function(b){return b||w});/*
+
+ Copyright The Closure Library Authors.
+ SPDX-License-Identifier: Apache-2.0
+*/
+function A(b,d){function e(){}e.prototype=d.prototype;b.i=d.prototype;b.prototype=new e;b.prototype.constructor=b;b.h=function(h,k,m){for(var n=Array(arguments.length-2),p=2;p<arguments.length;p++)n[p-2]=arguments[p];return d.prototype[k].apply(h,n)}};function B(b,d,e="*"){function h(a){if(typeof a==="string")return F.encode(a).buffer;if(a instanceof ArrayBuffer)return a.slice(0);if(ArrayBuffer.isView(a))return a.buffer.slice(a.byteOffset,a.byteOffset+a.byteLength);throw Error("Invalid data type");}function k(a){a=h(a);var f={type:"send",data:new Uint8Array(a)},g;(g=r)==null||g.postMessage(f,[a])}function m(){if(!r)throw Error("Data port not captured yet.");r.onmessage=a=>{if(a.data.type==="message"){a=new MessageEvent("message",{data:G.decode(a.data.data)});
+let f;(f=c.onmessage)==null||f.call(c,a);c.dispatchEvent(a)}}}function n(){if(!t)throw Error("Control port not captured yet.");t.onmessage=a=>{switch(a.data.type){case "open":l=1;var f=new Event("open"),g;(g=c.onopen)==null||g.call(c,f);c.dispatchEvent(f);q.forEach(H=>{k(H)});q=[];break;case "close":g=a.data;l=3;g=new CloseEvent("close",{code:g.code,reason:g.reason,wasClean:g.wasClean});(f=c.onclose)==null||f.call(c,g);c.dispatchEvent(g);break;case "error":l=3;f=new Event("error");let x;(x=c.onerror)==
+null||x.call(c,f);c.dispatchEvent(f)}}}function p(a){return z(function*(){var f=new MessageChannel;t=f.port1;var g=new MessageChannel;r=g.port1;n();m();window.parent.postMessage({type:"websocket_open",portOrdering:["control","data"],url:b,protocols:a||[],connectionId:I},e,[f.port2,g.port2])}())}var c=Reflect.construct(EventTarget,[],new.target);c.CONNECTING=0;c.OPEN=1;c.CLOSING=2;c.CLOSED=3;c.url=b;c.binaryType="arraybuffer";c.protocol="";c.extensions="";var l=0,t=null,r=null,q=[],F=new TextEncoder,
+G=new TextDecoder;c.onopen=null;c.onmessage=null;c.onclose=null;c.onerror=null;Object.defineProperty(c,"readyState",{get:()=>l,enumerable:!0,configurable:!0});Object.defineProperty(c,"bufferedAmount",{get:()=>{var a=0;q.forEach(f=>{a+=typeof f==="string"?f.length:f.byteLength});return a},enumerable:!0,configurable:!0});var I=function(){var a;return((a=globalThis.crypto)==null?0:a.randomUUID)?globalThis.crypto.randomUUID():"xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g,f=>{var g=Math.random()*
+16|0;return(f==="x"?g:g&3|8).toString(16)})}();c.send=a=>{if(l===1)a instanceof Blob?a.arrayBuffer().then(f=>{k(f)}):k(a);else if(l===0)if(typeof a==="string")q.push(a);else if(a instanceof ArrayBuffer||ArrayBuffer.isView(a))q.push(h(a));else throw Error("Sending Blob is not supported before the connection is open.");else console.debug("WebSocket send called in CLOSING or CLOSED state; ignored.")};c.close=(a=1E3,f="")=>{if(l!==2&&l!==3){l=2;a={type:"close",code:a,reason:f,wasClean:a===1E3};var g;
+(g=t)==null||g.postMessage(a)}};Promise.resolve().then(()=>p(d));return c}A(B,EventTarget);var C=document.currentScript,D=C==null?void 0:C.getAttribute("ws-interception-config");if(!D)throw Error("WebSocket Interceptor: Missing ws-interception-config attribute in the script tag.");var E=JSON.parse(D);if(!E.parentOrigin||typeof E.parentOrigin!=="string")throw Error("WebSocket Interceptor: Invalid parentOrigin in ws-interception-config");
+(function(b){var d=Object.getOwnPropertyDescriptor(window,"WebSocket");if(!d||d.writable||d.configurable)d=Object.assign(function(e,h){try{let k=(new URL(e)).hostname;if(b.proxiedDomains.some(m=>k===m||k.endsWith(`.${m}`)))return new B(e,h,b.parentOrigin)}catch(k){throw window.parent.postMessage({type:"websocket_blocked",url:e,reason:"blocked_invalid_url"},b.parentOrigin),new DOMException(`WebSocket connection to '${e}' is not allowed in Canvas.`,"SecurityError");}window.parent.postMessage({type:"websocket_blocked",
+url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMException(`WebSocket connection to '${e}' is not allowed in Canvas.`,"SecurityError");},{CONNECTING:0,OPEN:1,CLOSING:2,CLOSED:3}),Object.defineProperty(window,"WebSocket",{value:d,writable:!1,configurable:!1})})({proxiedDomains:E.proxiedDomains||[],parentOrigin:E.parentOrigin});}).call(this);
+</script><script data-bard-client-injected="true">(function() {
+  const OVERLAY_SELECTOR =
+    'dialog[open], [role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"], [role="combobox"]';
+
+  function isVisibleOverlay(element) {
+    if (element.closest('[hidden], [aria-hidden="true"], [inert]')) {
+      return false;
+    }
+    if (window.getComputedStyle(element).visibility === 'hidden') {
+      return false;
+    }
+    for (let cur = element; cur; cur = cur.parentElement) {
+      if (window.getComputedStyle(cur).display === 'none') {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  function hasOpenOverlay() {
+    const candidates = document.querySelectorAll(OVERLAY_SELECTOR);
+    for (let i = 0; i < candidates.length; i++) {
+      if (isVisibleOverlay(candidates[i])) {
+        return true;
+      }
+    }
+    try {
+      if (document.querySelector('[popover]:popover-open')) {
+        return true;
+      }
+    } catch (e) {
+      // Ignore engines that do not support :popover-open.
+    }
+    return false;
+  }
+
+  function isNonEmptySearchInput(target) {
+    return (
+      Boolean(target) &&
+      target.tagName === 'INPUT' &&
+      typeof target.type === 'string' &&
+      target.type.toLowerCase() === 'search' &&
+      typeof target.value === 'string' &&
+      target.value.length > 0
+    );
+  }
+
+  function shouldIgnoreEscape(event) {
+    return (
+      event.key !== 'Escape' ||
+      event.altKey ||
+      event.ctrlKey ||
+      event.metaKey ||
+      event.shiftKey ||
+      event.isComposing ||
+      event.repeat ||
+      event.keyCode === 229 ||
+      isNonEmptySearchInput(event.target)
+    );
+  }
+
+  let shouldIgnoreCaptureState = false;
+
+  window.addEventListener(
+    'keydown',
+    function(event) {
+      if (event.key === 'Escape') {
+        shouldIgnoreCaptureState =
+          hasOpenOverlay() || isNonEmptySearchInput(event.target);
+      }
+    },
+    {capture: true},
+  );
+
+  window.addEventListener('keydown', function(event) {
+    if (
+      shouldIgnoreEscape(event) ||
+      event.defaultPrevented ||
+      shouldIgnoreCaptureState
+    ) {
+      return;
+    }
+    const wasBlockedOnCapture = shouldIgnoreCaptureState;
+    queueMicrotask(function() {
+      if (event.defaultPrevented || wasBlockedOnCapture) {
+        return;
+      }
+      if (window.parent && window.parent !== window) {
+        window.parent.postMessage({'type': 'escapeKey'}, '*');
+      }
+    });
+  });
+})();</script><script data-bard-client-injected="true">(function() {
+  function normalizeSlug(str) {
+    try {
+      return str
+        .trim()
+        .toLowerCase()
+        .replace(/[^p{L}p{N}s_-]/gu, '')
+        .replace(/s+/g, '-');
+    } catch (e) {
+      return str
+        .trim()
+        .toLowerCase()
+        .replace(/[^a-z0-9s_-]/g, '')
+        .replace(/s+/g, '-');
+    }
+  }
+
+  function findTargetElement(hash) {
+    if (!hash || hash === '#') {
+      return null;
+    }
+    const rawId = hash.startsWith('#') ? hash.slice(1) : hash;
+    let decodedId = rawId;
+    try {
+      decodedId = decodeURIComponent(rawId);
+    } catch (e) {
+      // Ignore URI malformed errors.
+    }
+
+    // 1. Direct ID match (raw and decoded).
+    let target = document.getElementById(rawId) || document.getElementById(decodedId);
+    if (target) {
+      return target;
+    }
+
+    // 2. Name attribute match (<a name="...">).
+    try {
+      if (typeof CSS !== 'undefined' && CSS.escape) {
+        target =
+          document.querySelector('[name="' + CSS.escape(rawId) + '"]') ||
+          document.querySelector('[name="' + CSS.escape(decodedId) + '"]');
+      } else {
+        const namedElements = document.getElementsByName(rawId);
+        if (namedElements && namedElements.length > 0) {
+          return namedElements[0];
+        }
+      }
+    } catch (e) {
+      // Ignore querySelector syntax errors.
+    }
+    if (target) {
+      return target;
+    }
+
+    // 3. Match heading text by slug (for Markdown TOCs where headings lack explicit IDs).
+    const targetSlug = normalizeSlug(decodedId);
+    if (targetSlug) {
+      for (const heading of document.querySelectorAll('h1, h2, h3, h4, h5, h6')) {
+        if (normalizeSlug(heading.textContent || '') === targetSlug) {
+          return heading;
+        }
+      }
+    }
+
+    return null;
+  }
+
+  document.addEventListener('click', function(event) {
+    const target = event.target;
+    const anchor = target && typeof target.closest === 'function' ? target.closest('a') : null;
+    if (!anchor) {
+      return;
+    }
+
+    const href = anchor.getAttribute('href');
+    if (
+      !href ||
+      href.trim().toLowerCase().startsWith('javascript:') ||
+      anchor.hasAttribute('download')
+    ) {
+      return;
+    }
+
+    // Check if the link is an in-page hash / anchor link.
+    if (href.startsWith('#')) {
+      event.preventDefault();
+      const targetElement = findTargetElement(href);
+      if (targetElement) {
+        targetElement.scrollIntoView({behavior: 'smooth', block: 'start'});
+      }
+      return;
+    }
+
+    // Check if the URL has the same origin/pathname but with a hash.
+    try {
+      const url = new URL(anchor.href, window.location.href);
+      if (
+        url.hash &&
+        url.origin === window.location.origin &&
+        url.pathname === window.location.pathname
+      ) {
+        event.preventDefault();
+        const targetElement = findTargetElement(url.hash);
+        if (targetElement) {
+          targetElement.scrollIntoView({behavior: 'smooth', block: 'start'});
+        }
+        return;
+      }
+    } catch (e) {
+      // Fall through if URL parsing fails.
+    }
+
+    // For all external or full navigation links, prevent iframe-level navigation
+    // (which breaks in AGSA WebView or sandboxed iframes) and ensure they open
+    // safely in a new tab/window.
+    if (anchor.target !== '_blank') {
+      event.preventDefault();
+      window.open(anchor.href, '_blank', 'noopener,noreferrer');
+    }
+  }, {capture: true});
+})();</script><script data-bard-client-injected="true">(function(){'use strict';function a(){window.parent.postMessage({type:"interaction"},"*")}window.addEventListener("click",a,{capture:!0,passive:!0});window.addEventListener("touchstart",a,{capture:!0,passive:!0});window.addEventListener("keydown",a,{capture:!0,passive:!0});}).call(this);
+</script><script data-bard-client-injected="true">(function() {
+  const originalConsoleLog = console.log;
+  const originalConsoleError = console.error;
+
+    /**
+   * Normalizes an error event or a promise rejection reason into a structured error object.
+   * @param {*} errorEventOrReason The error object or reason.
+   * @return {object} Structured error data { message, name, stack }.
+   */
+  function getErrorObject(errorEventOrReason) {
+    if (errorEventOrReason instanceof Error) {
+      return {
+        message: errorEventOrReason.message,
+        name: errorEventOrReason.name,
+        stack: errorEventOrReason.stack,
+      };
+    }
+    // Fallback for non-Error objects.
+    try {
+      return {
+        message: JSON.stringify(errorEventOrReason),
+        name: 'UnknownErrorType',
+        stack: null,
+      };
+    } catch (e) {
+      return {
+        message: String(errorEventOrReason),
+        name: 'UnknownErrorTypeNonStringifiable',
+        stack: null,
+      };
+    }
+  }
+
+  /**
+   * Converts an array of arguments (from log/error) into a single string.
+   * Handles Error objects specially to include their message and stack.
+   * @param {Array<*>} args - Arguments passed to console methods.
+   * @return {string} A string representation of the arguments.
+   */
+  function stringifyArgs(args) {
+    return args
+      .map((arg) => {
+        if (arg instanceof Error) {
+          const {message, stack} = arg;
+          return `Error: ${message}${stack ? ('\nStack: ' + stack) : ''}`;
+        }
+        if (typeof arg === 'object' && arg !== null) {
+          try {
+            return JSON.stringify(arg);
+          } catch (error) {
+            return '[Circular Object]';
+          }
+        } else {
+          return String(arg);
+        }
+      })
+      .join(' ');
+  }
+
+  console.log = function(...args) {
+    const logString = stringifyArgs(args);
+    window.parent.postMessage({ type: 'log', message: logString }, '*');
+    originalConsoleLog.apply(console, args);
+  };
+
+  console.error = function(...args) {
+    let errorData;
+    if (args.length > 0 && args[0] instanceof Error) {
+      const err = args[0];
+      // If the first arg is an Error, capture its details.
+      errorData = {
+        type: 'error',
+        source: 'CONSOLE_ERROR',
+        ...getErrorObject(err),
+        rawArgsString: stringifyArgs(args.slice(1)),
+        timestamp: new Date().toISOString(),
+      };
+    } else {
+      // If not an Error object, treat all args as a general error message.
+      errorData = {
+        type: 'error',
+        source: 'CONSOLE_ERROR',
+        message: stringifyArgs(args),
+        name: 'ConsoleLoggedError',
+        stack: null,
+        timestamp: new Date().toISOString(),
+      };
+    }
+    window.parent.postMessage(errorData, '*');
+    originalConsoleError.apply(console, args);
+  };
+
+  // Listen for global unhandled synchronous errors.
+  window.addEventListener('error', function(event) {
+    const errorDetails = event.error ? getErrorObject(event.error) : {
+      message: event.message,
+      name: 'GlobalError',
+      stack: null,
+      filename: event.filename,
+      lineno: event.lineno,
+      colno: event.colno,
+    };
+
+    window.parent.postMessage({
+      type: 'error',
+      source: 'global',
+      ...errorDetails,
+      message: errorDetails.message || event.message,
+      timestamp: new Date().toISOString(),
+    }, '*');
+  });
+
+  // Listen for unhandled promise rejections (asynchronous errors).
+  window.addEventListener('unhandledrejection', function(event) {
+    const errorDetails = getErrorObject(event.reason);
+
+    window.parent.postMessage({
+      type: 'error',
+      source: 'unhandledrejection',
+      ...errorDetails,
+      message: errorDetails.message || 'Unhandled Promise Rejection',
+      timestamp: new Date().toISOString(),
+    }, '*');
+  });
+
+})();</script>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bienna Fur — Lüks B2B Tasarım Stüdyosu</title>
+    <!-- Google Fonts: Serif (Playfair Display) & Modern Sans (Plus Jakarta Sans) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,600;1,400;1,600&amp;family=Plus+Jakarta+Sans:wght@300;400;500;600;700&amp;display=swap" rel="stylesheet">
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        serif: ['"Playfair Display"', 'serif'],
+                        sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+                    },
+                    colors: {
+                        cream: {
+                            50: '#FAF8F5',
+                            100: '#F4F1EA',
+                            200: '#E8E2D9',
+                            300: '#D6CEC2',
+                        },
+                        gold: {
+                            300: '#DFC58D',
+                            400: '#C5A059',
+                            500: '#A8843E',
+                            600: '#8A6A2D',
+                        },
+                        obsidian: {
+                            800: '#1C1C1E',
+                            900: '#121212',
+                            950: '#0A0A0B',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Özel Kaydırma Çubuğu Gizleme */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+
+        /* Dokunsal (Tactile) Peluş & Suni Deri Doku Efektleri */
+        .texture-suede {
+            background-image: 
+                radial-gradient(rgba(255, 255, 255, 0.08) 1px, transparent 0),
+                radial-gradient(rgba(0, 0, 0, 0.15) 1px, transparent 0);
+            background-size: 6px 6px;
+            background-position: 0 0, 3px 3px;
+        }
+
+        .texture-plush {
+            background-image: repeating-linear-gradient(
+                45deg,
+                rgba(255, 255, 255, 0.03) 0px,
+                rgba(255, 255, 255, 0.03) 2px,
+                rgba(0, 0, 0, 0.08) 2px,
+                rgba(0, 0, 0, 0.08) 4px
+            );
+        }
+
+        .texture-gold-foil {
+            background: linear-gradient(135deg, #DFC58D 0%, #C5A059 45%, #8A6A2D 100%);
+        }
+
+        /* Cam Efekti (Glassmorphism) */
+        .glass-panel {
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+        }
+
+        /* Yumuşak Geçişler */
+        .screen-transition {
+            animation: fadeSlideUp 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+
+        @keyframes fadeSlideUp {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* Özel Range Slider (Işık Simülasyonu İçin) */
+        input[type=range].luxury-slider {
+            -webkit-appearance: none;
+            background: transparent;
+        }
+        input[type=range].luxury-slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            height: 18px;
+            width: 18px;
+            border-radius: 50%;
+            background: #C5A059;
+            border: 2px solid #FAF8F5;
+            cursor: pointer;
+            margin-top: -7px;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.3);
+        }
+        input[type=range].luxury-slider::-webkit-slider-runnable-track {
+            width: 100%;
+            height: 4px;
+            cursor: pointer;
+            background: linear-gradient(90deg, #E2E8F0 0%, #C5A059 50%, #D97706 100%);
+            border-radius: 999px;
+        }
+    </style>
+</head>
+<body class="bg-[#EAE5DC] dark:bg-[#080809] text-[#181818] font-sans antialiased min-h-screen flex flex-col items-center justify-center p-2 sm:p-6 transition-colors duration-500">
+
+    <!-- Masaüstü Sunum Üst Bilgisi (Tasarımcı Notu & Hızlı Kontrol) -->
+    <div class="hidden md:flex items-center justify-between w-full max-w-[420px] mb-3 px-2 text-xs text-stone-600">
+        <div class="flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-gold-400 animate-pulse"></span>
+            <span class="font-medium tracking-wide uppercase text-[10px]">Bienna Fur UI/UX Redesign Prototipi</span>
+        </div>
+        <span class="text-[11px] italic font-serif">Etkileşimli Önizleme</span>
+    </div>
+
+    <!-- TELEFON ÇERÇEVESİ (Mobile Frame) -->
+    <div id="app-wrapper" class="relative w-full max-w-[400px] h-[820px] max-h-[92vh] bg-cream-50 dark:bg-obsidian-900 text-[#181818] dark:text-cream-50 rounded-[44px] shadow-[0_25px_70px_-15px_rgba(0,0,0,0.35)] border-[8px] border-[#1E1E20] dark:border-[#2C2C2E] overflow-hidden flex flex-col transition-colors duration-500">
+        
+        <!-- Üst Çentik (Dynamic Island Simülasyonu) -->
+        <div class="w-full pt-2 pb-1 flex justify-center items-center shrink-0 z-30 bg-cream-50/90 dark:bg-obsidian-900/90 glass-panel transition-colors duration-500">
+            <div class="w-24 h-5 bg-black rounded-full flex items-center justify-between px-2.5">
+                <span class="w-2 h-2 rounded-full bg-[#1a1a2e] border border-stone-800"></span>
+                <span class="w-1.5 h-1.5 rounded-full bg-emerald-500/60"></span>
+            </div>
+        </div>
+
+        <!-- SABİT ÜST BAR (Header) -->
+        <header class="px-5 py-2.5 flex items-center justify-between shrink-0 z-20 bg-cream-50/90 dark:bg-obsidian-900/90 glass-panel border-b border-cream-200/70 dark:border-white/10 transition-colors duration-500">
+            <div class="flex items-center gap-2.5 cursor-pointer" onclick="navigateTo('home')">
+                <!-- Bienna Fur Amblem -->
+                <div class="w-9 h-9 rounded-full bg-[#181818] dark:bg-obsidian-800 border border-gold-400/50 flex items-center justify-center shadow-sm">
+                    <span class="font-serif italic text-gold-400 text-sm font-semibold tracking-tighter">BF</span>
+                </div>
+                <div>
+                    <h1 class="text-[13px] font-bold tracking-[0.18em] uppercase leading-tight">BIENNA FUR</h1>
+                    <p class="text-[10px] text-stone-500 dark:text-stone-400 font-medium">Deneme Bayi • Bayi Paneli</p>
+                </div>
+            </div>
+
+            <!-- Sağ Aksiyonlar: Showroom Modu Anahtarı & Bildirim -->
+            <div class="flex items-center gap-2">
+                <!-- Müşteri Sunum Modu (Showroom Mode) Geçişi -->
+                <button id="showroom-toggle" onclick="toggleShowroomMode()" title="Müşteri Sunum Modu (Karanlık Lüks Tema)" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-full text-[10px] font-semibold tracking-wide border border-cream-300 dark:border-gold-400/40 bg-white dark:bg-obsidian-800 text-[#181818] dark:text-gold-300 shadow-sm active:scale-95 transition-all">
+                    <svg id="icon-moon" class="w-3.5 h-3.5 text-gold-500" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M21.752 15.002A9.718 9.718 0 0118 15.75c-5.385 0-9.75-4.365-9.75-9.75 0-1.33.266-2.597.748-3.752A9.753 9.753 0 003 11.25C3 16.635 7.365 21 12.75 21a9.753 9.753 0 009.002-5.998z"></path>
+                    </svg>
+                    <svg id="icon-sun" class="w-3.5 h-3.5 text-gold-400 hidden" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v2.25m6.364.386l-1.591 1.591M21 12h-2.25m-.386 6.364l-1.591-1.591M12 18.75V21m-4.773-4.227l-1.591 1.591M5.25 12H3m4.227-4.773L5.636 5.636M15.75 12a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0z"></path>
+                    </svg>
+                    <span id="showroom-label">Showroom</span>
+                </button>
+
+                <!-- Bildirim İkonu -->
+                <button onclick="showToast('2 yeni atölye güncellemesi mevcut')" class="relative p-2 rounded-full hover:bg-cream-200/50 dark:hover:bg-white/5 transition-colors">
+                    <svg class="w-4 h-4 text-stone-700 dark:text-stone-300" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M14.857 17.082a23.848 23.848 0 005.454-1.31A8.967 8.967 0 0118 9.75v-.7V9A6 6 0 006 9v.75a8.967 8.967 0 01-2.312 6.022c1.733.64 3.56 1.085 5.455 1.31m5.714 0a24.255 24.255 0 01-5.714 0m5.714 0a3 3 0 11-5.714 0"></path>
+                    </svg>
+                    <span class="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-gold-400 ring-2 ring-cream-50 dark:ring-obsidian-900"></span>
+                </button>
+            </div>
+        </header>
+
+        <!-- ANA İÇERİK ALANI (Kaydırılabilir Ekranlar) -->
+        <main id="main-content" class="flex-1 overflow-y-auto no-scrollbar pb-24">
+            
+            <!-- ========================================== -->
+            <!-- EKRAN 1: ANA SAYFA (LÜKS ATÖLYE VİTRİNİ)    -->
+            <!-- ========================================== -->
+            <section id="screen-home" class="px-5 pt-4 space-y-6 screen-transition">
+                
+                <!-- Minimalist Arama Çubuğu -->
+                <div class="relative flex items-center">
+                    <svg class="w-4 h-4 absolute left-3.5 text-stone-400" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z"></path>
+                    </svg>
+                    <input type="text" placeholder="Model, renk kodu veya kartela ara..." onclick="navigateTo('catalog')" readonly="" class="w-full pl-10 pr-10 py-2.5 rounded-2xl bg-white dark:bg-obsidian-800 border border-cream-200 dark:border-white/10 text-xs placeholder:text-stone-400 focus:outline-none cursor-pointer shadow-xs">
+                    <button onclick="showToast('Görsel ile halı tarama kamerası açılıyor...')" class="absolute right-3 p-1 text-gold-500 dark:text-gold-400">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M6.827 6.175A2.31 2.31 0 015.186 7.23c-.38.054-.757.112-1.134.175C2.999 7.58 2.25 8.507 2.25 9.574V18a2.25 2.25 0 002.25 2.25h15A2.25 2.25 0 0021.75 18V9.574c0-1.067-.75-1.994-1.802-2.169a47.865 47.865 0 00-1.134-.175 2.31 2.31 0 01-1.64-1.055l-.822-1.316a2.192 2.192 0 00-1.736-1.039 48.774 48.774 0 00-5.232 0 2.192 2.192 0 00-1.736 1.039l-.821 1.316z"></path>
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M16.5 12.75a4.5 4.5 0 11-9 0 4.5 4.5 0 019 0z"></path>
+                        </svg>
+                    </button>
+                </div>
+
+                <!-- LÜKS HERO VİTRİN KARTI -->
+                <div class="relative rounded-[22px] overflow-hidden bg-[#181615] text-cream-50 p-5 shadow-lg border border-gold-400/25 texture-suede">
+                    <!-- Dekoratif Sağ Halı Dokusu Önizlemesi -->
+                    <div class="absolute -right-6 -bottom-6 w-40 h-48 rounded-tl-2xl border-4 border-gold-400/40 bg-[#2C241E] texture-plush rotate-6 shadow-2xl flex items-center justify-center">
+                        <div class="w-28 h-36 border border-gold-300/30 flex items-center justify-center">
+                            <div class="w-12 h-12 rounded-full border border-gold-400/40 rotate-45"></div>
+                        </div>
+                    </div>
+
+                    <div class="relative z-10 max-w-[68%] space-y-2.5">
+                        <span class="inline-block text-[9px] tracking-[0.22em] uppercase text-gold-300 font-semibold">Yeni Tasarım Stüdyosu</span>
+                        <h2 class="font-serif text-2xl leading-[1.15] font-medium">
+                            Halını <span class="italic text-gold-300">kendin</span> tasarla
+                        </h2>
+                        <p class="text-[11px] text-stone-300 leading-relaxed font-light">
+                            9 özel koleksiyonda zemin, bordür ve ölçüyü belirleyin; müşterinize anında 3B sunun.
+                        </p>
+                        <div class="pt-1.5">
+                            <button onclick="openStudio('RNO-010')" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl texture-gold-foil text-[#141414] font-semibold text-xs shadow-md active:scale-95 transition-transform">
+                                <span>Tasarlamaya Başla</span>
+                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3"></path>
+                                </svg>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 4'LÜ ZARİF KISAYOL İKONLARI (1px Altın Çizgili & Dokulu) -->
+                <div>
+                    <div class="grid grid-cols-4 gap-2.5">
+                        <!-- 1. Tasarla -->
+                        <button onclick="openStudio('RNO-010')" class="group flex flex-col items-center gap-2">
+                            <div class="w-full aspect-square rounded-2xl bg-white dark:bg-obsidian-800 border border-cream-200 dark:border-white/10 group-hover:border-gold-400 flex items-center justify-center transition-all shadow-xs">
+                                <svg class="w-6 h-6 text-gold-500 dark:text-gold-400" fill="none" stroke="currentColor" stroke-width="1.2" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M9.53 16.122a3 3 0 00-5.78 1.128 2.25 2.25 0 01-2.4 2.245 4.5 4.5 0 008.4-2.245c0-.399-.078-.78-.22-1.128zm0 0a15.998 15.998 0 003.388-1.62m-5.043-.025a15.994 15.994 0 011.622-3.395m3.42 3.42a15.995 15.995 0 004.764-4.648l3.876-5.814a1.151 1.151 0 00-1.597-1.597L14.146 6.32a15.996 15.996 0 00-4.649 4.763m3.42 3.42a6.776 6.776 0 00-3.42-3.42"></path>
+                                </svg>
+                            </div>
+                            <span class="text-[11px] font-medium text-stone-700 dark:text-stone-300">Tasarla</span>
+                        </button>
+
+                        <!-- 2. Odamda Gör (AR) -->
+                        <button onclick="openStudioWithAR()" class="group flex flex-col items-center gap-2">
+                            <div class="w-full aspect-square rounded-2xl bg-white dark:bg-obsidian-800 border border-cream-200 dark:border-white/10 group-hover:border-gold-400 flex items-center justify-center transition-all shadow-xs">
+                                <svg class="w-6 h-6 text-gold-500 dark:text-gold-400" fill="none" stroke="currentColor" stroke-width="1.2" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M7.5 3.75H6A2.25 2.25 0 003.75 6v1.5M16.5 3.75H18A2.25 2.25 0 0120.25 6v1.5m0 9V18A2.25 2.25 0 0118 20.25h-1.5m-9 0H6A2.25 2.25 0 013.75 18v-1.5M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
+                                </svg>
+                            </div>
+                            <span class="text-[11px] font-medium text-stone-700 dark:text-stone-300">Odamda Gör</span>
+                        </button>
+
+                        <!-- 3. Kartela (Gerçek Deri/Peluş Renk Doku Önizlemeli) -->
+                        <button onclick="navigateTo('catalog')" class="group flex flex-col items-center gap-2">
+                            <div class="w-full aspect-square rounded-2xl bg-white dark:bg-obsidian-800 border border-cream-200 dark:border-white/10 group-hover:border-gold-400 p-2 flex flex-col justify-between transition-all shadow-xs">
+                                <div class="grid grid-cols-2 gap-1 w-full h-full rounded-lg overflow-hidden">
+                                    <span class="bg-[#3B2F2F] texture-suede"></span>
+                                    <span class="bg-[#C5A059] texture-plush"></span>
+                                    <span class="bg-[#E5DEC9] texture-plush"></span>
+                                    <span class="bg-[#1E1E20] texture-suede"></span>
+                                </div>
+                            </div>
+                            <span class="text-[11px] font-medium text-stone-700 dark:text-stone-300">Kartela</span>
+                        </button>
+
+                        <!-- 4. Siparişlerim -->
+                        <button onclick="navigateTo('orders')" class="group flex flex-col items-center gap-2">
+                            <div class="relative w-full aspect-square rounded-2xl bg-white dark:bg-obsidian-800 border border-cream-200 dark:border-white/10 group-hover:border-gold-400 flex items-center justify-center transition-all shadow-xs">
+                                <svg class="w-6 h-6 text-gold-500 dark:text-gold-400" fill="none" stroke="currentColor" stroke-width="1.2" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M21 7.5l-9-5.25L3 7.5m18 0l-9 5.25m9-5.25v9l-9 5.25M3 7.5l9 5.25M3 7.5v9l9 5.25m0-9v9"></path>
+                                </svg>
+                                <span class="absolute top-1.5 right-1.5 px-1.5 py-0.5 text-[9px] font-bold rounded-full bg-gold-400/20 text-gold-600 dark:text-gold-300">8</span>
+                            </div>
+                            <span class="text-[11px] font-medium text-stone-700 dark:text-stone-300">Siparişler</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- SADELEŞTİRİLMİŞ OPERASYON ÖZETİ (Tek Yatay Şerit) -->
+                <div class="rounded-2xl bg-white dark:bg-obsidian-800 border border-cream-200 dark:border-white/10 py-3.5 px-2 grid grid-cols-3 divide-x divide-cream-200 dark:divide-white/10 shadow-xs">
+                    <div onclick="navigateTo('orders')" class="flex flex-col items-center justify-center cursor-pointer">
+                        <span class="text-lg font-semibold text-[#181818] dark:text-cream-50">3</span>
+                        <span class="text-[10px] text-stone-500 dark:text-stone-400 mt-0.5">Onay Bekleyen</span>
+                    </div>
+                    <div onclick="navigateTo('orders')" class="flex flex-col items-center justify-center cursor-pointer">
+                        <span class="text-lg font-semibold text-gold-500 dark:text-gold-400">5</span>
+                        <span class="text-[10px] text-stone-500 dark:text-stone-400 mt-0.5">Üretimde</span>
+                    </div>
+                    <div onclick="navigateTo('orders')" class="flex flex-col items-center justify-center cursor-pointer">
+                        <span class="text-sm font-semibold text-[#181818] dark:text-cream-50 py-0.5">15 Ara</span>
+                        <span class="text-[10px] text-stone-500 dark:text-stone-400 mt-0.5">En Yakın Teslim</span>
+                    </div>
+                </div>
+
+                <!-- AKTİF SİPARİŞ ÖNİZLEMESİ (Temiz Kart) -->
+                <div class="space-y-2.5">
+                    <div class="flex items-center justify-between">
+                        <h3 class="text-xs font-semibold uppercase tracking-wider text-stone-500 dark:text-stone-400">Aktif Üretim Takibi</h3>
+                        <button onclick="navigateTo('orders')" class="text-xs font-medium text-gold-600 dark:text-gold-400 hover:underline">Tümü →</button>
+                    </div>
+
+                    <div onclick="navigateTo('orders')" class="p-3.5 rounded-2xl bg-white dark:bg-obsidian-800 border border-cream-200 dark:border-white/10 shadow-xs cursor-pointer hover:border-gold-400/50 transition-all">
+                        <div class="flex items-center gap-3.5">
+                            <!-- Mini Halı Önizleme -->
+                            <div class="w-12 h-14 rounded-lg bg-[#231F1E] border-2 border-gold-400/60 texture-plush shrink-0 flex items-center justify-center">
+                                <div class="w-7 h-9 border border-gold-300/40"></div>
+                            </div>
+                            <div class="flex-1 min-w-0">
+                                <div class="flex items-center justify-between">
+                                    <span class="text-[11px] font-bold tracking-wide text-gold-600 dark:text-gold-400">SP-2026-0123</span>
+                                    <span class="text-[10px] text-stone-400">Teslim: 15 Ara</span>
+                                </div>
+                                <p class="text-xs font-semibold truncate mt-0.5">İpek Peluş IPS-442 • 160×230 cm</p>
+                                <!-- İnce Zaman Tüneli Çubuğu -->
+                                <div class="mt-2.5">
+                                    <div class="flex justify-between text-[9px] text-stone-400 mb-1">
+                                        <span>Onay</span>
+                                        <span>Lazer</span>
+                                        <span class="text-gold-600 dark:text-gold-400 font-semibold">● Dikiş Aşaması</span>
+                                        <span>Sevk</span>
+                                    </div>
+                                    <div class="w-full h-1 bg-cream-200 dark:bg-white/10 rounded-full overflow-hidden">
+                                        <div class="w-3/5 h-full bg-gold-400 rounded-full"></div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+
+            <!-- ========================================== -->
+            <!-- EKRAN 2: KATALOG (GALERİ KATALOĞU)         -->
+            <!-- ========================================== -->
+            <section id="screen-catalog" class="hidden px-5 pt-4 space-y-4 screen-transition">
+                
+                <!-- Başlık & Görünüm -->
+                <div class="flex items-end justify-between">
+                    <div>
+                        <span class="text-[10px] uppercase tracking-[0.2em] text-gold-600 dark:text-gold-400 font-semibold">Koleksiyon 2026</span>
+                        <h2 class="font-serif text-2xl font-medium mt-0.5">Suni Deri &amp; Peluş</h2>
+                    </div>
+                    <span class="text-[11px] text-stone-500 dark:text-stone-400">9 Özel Model</span>
+                </div>
+
+                <!-- Zarif Kategori Filtre Hapları -->
+                <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
+                    <button onclick="filterCatalog('all', this)" class="filter-pill px-3.5 py-1.5 rounded-full text-xs font-medium bg-[#181818] dark:bg-gold-400 text-cream-50 dark:text-[#121212] shrink-0 transition-all">Tümü</button>
+                    <button onclick="filterCatalog('custom', this)" class="filter-pill px-3.5 py-1.5 rounded-full text-xs font-medium bg-white dark:bg-obsidian-800 border border-cream-200 dark:border-white/10 text-stone-600 dark:text-stone-300 shrink-0 transition-all">✦ Tasarlanabilir</button>
+                    <button onclick="filterCatalog('bienca', this)" class="filter-pill px-3.5 py-1.5 rounded-full text-xs font-medium bg-white dark:bg-obsidian-800 border border-cream-200 dark:border-white/10 text-stone-600 dark:text-stone-300 shrink-0 transition-all">Bienca</button>
+                    <button onclick="filterCatalog('rono', this)" class="filter-pill px-3.5 py-1.5 rounded-full text-xs font-medium bg-white dark:bg-obsidian-800 border border-cream-200 dark:border-white/10 text-stone-600 dark:text-stone-300 shrink-0 transition-all">Rono</button>
+                    <button onclick="filterCatalog('pelus', this)" class="filter-pill px-3.5 py-1.5 rounded-full text-xs font-medium bg-white dark:bg-obsidian-800 border border-cream-200 dark:border-white/10 text-stone-600 dark:text-stone-300 shrink-0 transition-all">İpek Peluş</button>
+                </div>
+
+                <!-- Galeri Tarzı Ferah 2 Sütunlu Ürün Kartları -->
+                <div id="catalog-grid" class="grid grid-cols-2 gap-3.5 pt-1">
+                    
+                    <!-- Ürün 1: Rono RNO-010 -->
+                    <div data-category="custom rono" onclick="openStudio('RNO-010')" class="catalog-card group cursor-pointer space-y-2">
+                        <div class="relative aspect-[3/4] rounded-2xl bg-cream-100 dark:bg-obsidian-800 p-4 flex items-center justify-center overflow-hidden border border-cream-200/70 dark:border-white/5 group-hover:border-gold-400/60 transition-all">
+                            <!-- Zarif Altın Tasarlanabilir İkonu (Kalabalık etiket yerine) -->
+                            <div title="Kişiselleştirilebilir Model" class="absolute top-2.5 right-2.5 w-7 h-7 rounded-full bg-white/90 dark:bg-obsidian-900/90 glass-panel border border-gold-400/40 flex items-center justify-center text-gold-500 shadow-xs">
+                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M9.813 15.904L9 18.75l-.813-2.846a4.5 4.5 0 00-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 003.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 003.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 00-3.09 3.09z"></path>
+                                </svg>
+                            </div>
+                            <!-- Havada Süzülen Halı Görseli -->
+                            <div class="w-full h-full rounded-sm bg-[#3A2B24] border-[6px] border-[#9C7A54] texture-suede shadow-[0_12px_24px_rgba(0,0,0,0.22)] group-hover:scale-105 transition-transform duration-500 flex items-center justify-center p-2">
+                                <div class="w-full h-full border border-[#D4B483]/40"></div>
+                            </div>
+                        </div>
+                        <div class="px-0.5 space-y-1">
+                            <div class="flex items-center justify-between">
+                                <span class="text-[10px] font-bold tracking-wider text-gold-600 dark:text-gold-400">RNO-010 • RONO</span>
+                                <!-- Gerçek Doku Kesitli Kartela Noktaları -->
+                                <div class="flex items-center -space-x-1">
+                                    <span class="w-3 h-3 rounded-full bg-[#3A2B24] texture-suede ring-1 ring-white dark:ring-obsidian-900"></span>
+                                    <span class="w-3 h-3 rounded-full bg-[#1F1F22] texture-suede ring-1 ring-white dark:ring-obsidian-900"></span>
+                                    <span class="w-3 h-3 rounded-full bg-[#C8B9A6] texture-suede ring-1 ring-white dark:ring-obsidian-900"></span>
+                                </div>
+                            </div>
+                            <h3 class="text-xs font-semibold leading-snug">Bakır Bordürlü Suni Deri</h3>
+                            <p class="text-[10px] text-stone-500 dark:text-stone-400">Özel ölçü &amp; 7 kartela</p>
+                        </div>
+                    </div>
+
+                    <!-- Ürün 2: İpek Peluş IPS-442 -->
+                    <div data-category="custom pelus" onclick="openStudio('IPS-442')" class="catalog-card group cursor-pointer space-y-2">
+                        <div class="relative aspect-[3/4] rounded-2xl bg-cream-100 dark:bg-obsidian-800 p-4 flex items-center justify-center overflow-hidden border border-cream-200/70 dark:border-white/5 group-hover:border-gold-400/60 transition-all">
+                            <div class="absolute top-2.5 left-2.5 px-2 py-0.5 rounded-full bg-[#181818] text-gold-300 text-[9px] font-semibold tracking-wider uppercase">Yeni</div>
+                            <div title="Kişiselleştirilebilir Model" class="absolute top-2.5 right-2.5 w-7 h-7 rounded-full bg-white/90 dark:bg-obsidian-900/90 glass-panel border border-gold-400/40 flex items-center justify-center text-gold-500 shadow-xs">
+                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M9.813 15.904L9 18.75l-.813-2.846a4.5 4.5 0 00-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 003.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 003.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 00-3.09 3.09z"></path>
+                                </svg>
+                            </div>
+                            <!-- Siyah & Şampanya Kafes Bordürlü Peluş Halı -->
+                            <div class="w-full h-full rounded-sm bg-[#1A1918] border-[6px] border-[#D8C7A8] texture-plush shadow-[0_12px_24px_rgba(0,0,0,0.25)] group-hover:scale-105 transition-transform duration-500 flex items-center justify-center p-2">
+                                <div class="w-full h-full border border-dashed border-[#D8C7A8]/60 flex items-center justify-center">
+                                    <div class="w-6 h-6 border border-[#D8C7A8]/50 rotate-45"></div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="px-0.5 space-y-1">
+                            <div class="flex items-center justify-between">
+                                <span class="text-[10px] font-bold tracking-wider text-gold-600 dark:text-gold-400">IPS-442 • PELUŞ</span>
+                                <div class="flex items-center -space-x-1">
+                                    <span class="w-3 h-3 rounded-full bg-[#1A1918] texture-plush ring-1 ring-white dark:ring-obsidian-900"></span>
+                                    <span class="w-3 h-3 rounded-full bg-[#8C7A6B] texture-plush ring-1 ring-white dark:ring-obsidian-900"></span>
+                                    <span class="w-3 h-3 rounded-full bg-[#EFECE6] texture-plush ring-1 ring-white dark:ring-obsidian-900"></span>
+                                </div>
+                            </div>
+                            <h3 class="text-xs font-semibold leading-snug">Baklava Kafes Bordürlü</h3>
+                            <p class="text-[10px] text-stone-500 dark:text-stone-400">Özel ölçü &amp; 8 kartela</p>
+                        </div>
+                    </div>
+
+                    <!-- Ürün 3: Bienca BNA-018 -->
+                    <div data-category="custom bienca" onclick="openStudio('BNA-018')" class="catalog-card group cursor-pointer space-y-2">
+                        <div class="relative aspect-[3/4] rounded-2xl bg-cream-100 dark:bg-obsidian-800 p-4 flex items-center justify-center overflow-hidden border border-cream-200/70 dark:border-white/5 group-hover:border-gold-400/60 transition-all">
+                            <div title="Kişiselleştirilebilir Model" class="absolute top-2.5 right-2.5 w-7 h-7 rounded-full bg-white/90 dark:bg-obsidian-900/90 glass-panel border border-gold-400/40 flex items-center justify-center text-gold-500 shadow-xs">
+                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M9.813 15.904L9 18.75l-.813-2.846a4.5 4.5 0 00-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 003.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 003.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 00-3.09 3.09z"></path>
+                                </svg>
+                            </div>
+                            <!-- Varak Zemin Çerçeveli Krem/Vizon Halı -->
+                            <div class="w-full h-full rounded-sm bg-[#DFD5C5] border-[6px] border-[#8A7560] texture-suede shadow-[0_12px_24px_rgba(0,0,0,0.18)] group-hover:scale-105 transition-transform duration-500 flex items-center justify-center p-2">
+                                <div class="w-full h-full border-2 border-[#A68B6A]/50"></div>
+                            </div>
+                        </div>
+                        <div class="px-0.5 space-y-1">
+                            <div class="flex items-center justify-between">
+                                <span class="text-[10px] font-bold tracking-wider text-gold-600 dark:text-gold-400">BNA-018 • BİENCA</span>
+                                <div class="flex items-center -space-x-1">
+                                    <span class="w-3 h-3 rounded-full bg-[#DFD5C5] texture-suede ring-1 ring-white dark:ring-obsidian-900"></span>
+                                    <span class="w-3 h-3 rounded-full bg-[#8A7560] texture-suede ring-1 ring-white dark:ring-obsidian-900"></span>
+                                </div>
+                            </div>
+                            <h3 class="text-xs font-semibold leading-snug">Varak Zemin Çerçeveli</h3>
+                            <p class="text-[10px] text-stone-500 dark:text-stone-400">Özel ölçü &amp; 5 kartela</p>
+                        </div>
+                    </div>
+
+                    <!-- Ürün 4: Rono RNO-024 -->
+                    <div data-category="rono" onclick="openStudio('RNO-024')" class="catalog-card group cursor-pointer space-y-2">
+                        <div class="relative aspect-[3/4] rounded-2xl bg-cream-100 dark:bg-obsidian-800 p-4 flex items-center justify-center overflow-hidden border border-cream-200/70 dark:border-white/5 group-hover:border-gold-400/60 transition-all">
+                            <div class="w-full h-full rounded-sm bg-[#5C5349] border-[6px] border-[#262320] texture-suede shadow-[0_12px_24px_rgba(0,0,0,0.2)] group-hover:scale-105 transition-transform duration-500 flex items-center justify-center p-2">
+                                <div class="w-full h-full border border-white/15"></div>
+                            </div>
+                        </div>
+                        <div class="px-0.5 space-y-1">
+                            <div class="flex items-center justify-between">
+                                <span class="text-[10px] font-bold tracking-wider text-gold-600 dark:text-gold-400">RNO-024 • RONO</span>
+                                <div class="flex items-center -space-x-1">
+                                    <span class="w-3 h-3 rounded-full bg-[#5C5349] texture-suede ring-1 ring-white dark:ring-obsidian-900"></span>
+                                    <span class="w-3 h-3 rounded-full bg-[#262320] texture-suede ring-1 ring-white dark:ring-obsidian-900"></span>
+                                </div>
+                            </div>
+                            <h3 class="text-xs font-semibold leading-snug">Vizon Süet &amp; Biye Kenar</h3>
+                            <p class="text-[10px] text-stone-500 dark:text-stone-400">Standart &amp; Özel ölçü</p>
+                        </div>
+                    </div>
+
+                </div>
+            </section>
+
+
+            <!-- ========================================================== -->
+            <!-- EKRAN 3: ÜRÜN DETAY & İNTERAKTİF TASARIM STÜDYOSU         -->
+            <!-- ========================================================== -->
+            <section id="screen-studio" class="hidden px-5 pt-3 space-y-4 screen-transition">
+                
+                <!-- Üst Geri & Paylaş Barı -->
+                <div class="flex items-center justify-between">
+                    <button onclick="navigateTo('catalog')" class="inline-flex items-center gap-1.5 text-xs font-medium text-stone-600 dark:text-stone-300 hover:text-gold-500">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 19.5L8.25 12l7.5-7.5"></path>
+                        </svg>
+                        <span>Katalog</span>
+                    </button>
+                    <span id="studio-badge" class="text-[10px] font-bold tracking-[0.2em] uppercase text-gold-600 dark:text-gold-400">STÜDYO • RNO-010</span>
+                    <button onclick="showToast('Tasarım kartelası PDF olarak kopyalandı')" class="p-1.5 rounded-full bg-white dark:bg-obsidian-800 border border-cream-200 dark:border-white/10">
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M7.217 10.907a2.25 2.25 0 100 2.186m0-2.186c.18.324.283.696.283 1.093s-.103.77-.283 1.093m0-2.186l9.566-5.314m-9.566 7.5l9.566 5.314m0 0a2.25 2.25 0 103.935 2.186 2.25 2.25 0 00-3.935-2.186zm0-12.814a2.25 2.25 0 103.933-2.185 2.25 2.25 0 00-3.933 2.185z"></path>
+                        </svg>
+                    </button>
+                </div>
+
+                <!-- İNTERAKTİF HALI SAHNESİ (3B Stüdyo & AR Oda Simülasyonu) -->
+                <div id="rug-stage" class="relative w-full h-[270px] rounded-[24px] bg-cream-100 dark:bg-obsidian-800 border border-cream-200 dark:border-white/10 overflow-hidden flex items-center justify-center transition-all duration-500 shadow-inner">
+                    
+                    <!-- AR Oda Arka Planı (Sadece AR modu aktifken görünür) -->
+                    <div id="ar-room-bg" class="hidden absolute inset-0 bg-gradient-to-b from-[#E8E2D7] via-[#DCD3C4] to-[#C2B5A3] dark:from-[#252320] dark:via-[#1C1A18] dark:to-[#141311] transition-all">
+                        <!-- Minimalist Salon Mobilya Silüetleri -->
+                        <div class="absolute top-6 left-6 right-6 h-14 rounded-xl bg-white/40 dark:bg-white/5 border border-white/30 backdrop-blur-xs flex items-center justify-center">
+                            <span class="text-[9px] uppercase tracking-widest text-stone-500/70">Modern Salon Koltuk Hattı</span>
+                        </div>
+                        <div class="absolute top-4 right-5 w-8 h-16 rounded-full bg-emerald-900/20 border border-emerald-800/20"></div>
+                        <div class="absolute bottom-3 inset-x-0 text-center">
+                            <span class="px-2.5 py-1 rounded-full bg-black/60 text-cream-50 text-[9px] tracking-wide">AR Zemin Algılandı • Gerçek Ölçek</span>
+                        </div>
+                    </div>
+
+                    <!-- Dinamik Işık Katmanı (Slider ile kontrol edilir) -->
+                    <div id="light-overlay" class="pointer-events-none absolute inset-0 transition-opacity duration-200" style="background: radial-gradient(circle at 30% 20%, rgba(255,250,240,0.25), transparent 70%);"></div>
+
+                    <!-- CANLI ÖZELLEŞTİRİLEBİLİR HALI ÇİZİMİ -->
+                    <div id="interactive-rug" class="relative w-[155px] h-[215px] rounded-[4px] shadow-[0_20px_40px_rgba(0,0,0,0.35)] transition-all duration-500 flex items-center justify-center p-3 texture-suede" style="background-color: #3A2B24; border: 10px solid #9C7A54;">
+                        <!-- İç İnce Biye / Kafes Çizgisi -->
+                        <div id="rug-inner-trim" class="w-full h-full border border-[#D4B483]/60 flex items-center justify-center transition-all duration-300">
+                            <!-- Opsiyonel Orta Madalyon Detayı -->
+                            <div id="rug-medallion" class="w-10 h-10 rounded-full border border-[#D4B483]/30 opacity-60"></div>
+                        </div>
+                        <!-- Ölçü Etiketi -->
+                        <span id="rug-size-tag" class="absolute -bottom-6 text-[10px] font-medium text-stone-500 dark:text-stone-400 tracking-wider">160 × 230 cm</span>
+                    </div>
+
+                    <!-- Sol/Sağ Üst Sahne Modu Butonları -->
+                    <div class="absolute bottom-3 left-3 right-3 flex items-center justify-between z-10">
+                        <button id="btn-mode-studio" onclick="toggleARView(false)" class="px-3 py-1.5 rounded-full text-[10px] font-semibold bg-[#181818] text-cream-50 shadow-sm transition-all">
+                            Stüdyo Görünümü
+                        </button>
+                        <button id="btn-mode-ar" onclick="toggleARView(true)" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[10px] font-semibold bg-white/90 dark:bg-obsidian-900/90 text-[#181818] dark:text-gold-300 border border-gold-400/40 shadow-sm active:scale-95 transition-all">
+                            <svg class="w-3 h-3 text-gold-500" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M7.5 3.75H6A2.25 2.25 0 003.75 6v1.5M16.5 3.75H18A2.25 2.25 0 0120.25 6v1.5m0 9V18A2.25 2.25 0 0118 20.25h-1.5m-9 0H6A2.25 2.25 0 013.75 18v-1.5"></path>
+                            </svg>
+                            <span>Odamda Gör (AR)</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- IŞIK SİMÜLASYONU KAYDIRICISI (Gün Işığı <-> Sıcak Salon Işığı) -->
+                <div class="p-3 rounded-2xl bg-white dark:bg-obsidian-800 border border-cream-200 dark:border-white/10 space-y-1.5">
+                    <div class="flex items-center justify-between text-[10px] font-medium">
+                        <span class="text-stone-500 dark:text-stone-400 flex items-center gap-1">
+                            ☀️ Gün Işığı (6500K)
+                        </span>
+                        <span class="font-semibold text-gold-600 dark:text-gold-400 uppercase tracking-wider text-[9px]">Doku &amp; Işık Simülasyonu</span>
+                        <span class="text-amber-600 dark:text-amber-400 flex items-center gap-1">
+                            Sıcak Salon (2700K) 🕯️
+                        </span>
+                    </div>
+                    <input type="range" min="0" max="100" value="35" oninput="updateLighting(this.value)" class="w-full luxury-slider">
+                </div>
+
+                <!-- ÜRÜN BAŞLIK & CANLI ÖZELLEŞTİRME KONTROLLERİ -->
+                <div class="space-y-3.5">
+                    <div>
+                        <div class="flex items-center justify-between">
+                            <h2 id="studio-title" class="font-serif text-xl font-medium">RNO-010 Bakır Bordürlü</h2>
+                            <span class="text-xs font-semibold text-gold-600 dark:text-gold-400">3.68 m²</span>
+                        </div>
+                        <p id="studio-desc" class="text-[11px] text-stone-500 dark:text-stone-400 mt-0.5">Koyu kahve Rono süet zemin, bakır tonlu geniş bordür, ince biye kenar.</p>
+                    </div>
+
+                    <!-- 1. Zemin Rengi Seçimi -->
+                    <div class="space-y-1.5">
+                        <div class="flex justify-between text-[11px]">
+                            <span class="font-semibold">Zemin Kartelası</span>
+                            <span id="selected-base-name" class="text-stone-500 dark:text-stone-400">Koyu Kahve Süet</span>
+                        </div>
+                        <div class="flex items-center gap-2.5">
+                            <button onclick="setRugBase('#3A2B24', 'Koyu Kahve Süet', this)" class="base-swatch w-8 h-8 rounded-full bg-[#3A2B24] texture-suede ring-2 ring-gold-400 ring-offset-2 ring-offset-cream-50 dark:ring-offset-obsidian-900 transition-all"></button>
+                            <button onclick="setRugBase('#1D1D20', 'Antrasit Siyah Peluş', this)" class="base-swatch w-8 h-8 rounded-full bg-[#1D1D20] texture-plush opacity-80 hover:opacity-100 transition-all"></button>
+                            <button onclick="setRugBase('#E6DEC8', 'İpek Krem Peluş', this)" class="base-swatch w-8 h-8 rounded-full bg-[#E6DEC8] texture-plush border border-stone-300 opacity-80 hover:opacity-100 transition-all"></button>
+                            <button onclick="setRugBase('#7A6A58', 'Vizon Toprak Süet', this)" class="base-swatch w-8 h-8 rounded-full bg-[#7A6A58] texture-suede opacity-80 hover:opacity-100 transition-all"></button>
+                        </div>
+                    </div>
+
+                    <!-- 2. Bordür Rengi Seçimi -->
+                    <div class="space-y-1.5">
+                        <div class="flex justify-between text-[11px]">
+                            <span class="font-semibold">Bordür Çerçevesi</span>
+                            <span id="selected-border-name" class="text-stone-500 dark:text-stone-400">Bakır Altın</span>
+                        </div>
+                        <div class="flex items-center gap-2.5">
+                            <button onclick="setRugBorder('#9C7A54', 'Bakır Altın', this)" class="border-swatch w-8 h-8 rounded-full bg-[#9C7A54] texture-suede ring-2 ring-gold-400 ring-offset-2 ring-offset-cream-50 dark:ring-offset-obsidian-900 transition-all"></button>
+                            <button onclick="setRugBorder('#141414', 'Mat Siyah Deri', this)" class="border-swatch w-8 h-8 rounded-full bg-[#141414] texture-suede opacity-80 hover:opacity-100 transition-all"></button>
+                            <button onclick="setRugBorder('#D8C7A8', 'Şampanya Bej', this)" class="border-swatch w-8 h-8 rounded-full bg-[#D8C7A8] texture-suede opacity-80 hover:opacity-100 transition-all"></button>
+                        </div>
+                    </div>
+
+                    <!-- 3. Ölçü Seçimi -->
+                    <div class="space-y-1.5">
+                        <span class="text-[11px] font-semibold block">Ölçü Seçimi</span>
+                        <div class="grid grid-cols-3 gap-2">
+                            <button onclick="setRugSize('160 × 230 cm', '3.68 m²', 155, 215, this)" class="size-btn py-2 rounded-xl text-[11px] font-semibold border border-gold-400 bg-gold-400/10 text-gold-700 dark:text-gold-300 transition-all">160 × 230</button>
+                            <button onclick="setRugSize('200 × 290 cm', '5.80 m²', 175, 230, this)" class="size-btn py-2 rounded-xl text-[11px] font-medium border border-cream-200 dark:border-white/10 bg-white dark:bg-obsidian-800 text-stone-600 dark:text-stone-300 transition-all">200 × 290</button>
+                            <button onclick="setRugSize('Özel Ölçü (m²)', 'Özel Kesim', 165, 220, this)" class="size-btn py-2 rounded-xl text-[11px] font-medium border border-cream-200 dark:border-white/10 bg-white dark:bg-obsidian-800 text-stone-600 dark:text-stone-300 transition-all">Özel Ölçü</button>
+                        </div>
+                    </div>
+
+                    <!-- TEK SATIR SADELEŞTİRİLMİŞ ALT AKSİYON BARI -->
+                    <div class="pt-2">
+                        <div class="p-2 rounded-2xl bg-white dark:bg-obsidian-800 border border-cream-200 dark:border-white/10 flex items-center justify-between gap-3 shadow-md">
+                            <div class="pl-2">
+                                <span id="bar-size-label" class="block text-xs font-bold">160 × 230 cm • 1 Adet</span>
+                                <span id="bar-area-label" class="text-[10px] text-stone-500 dark:text-stone-400">3.68 m² • Özel Kombinasyon</span>
+                            </div>
+                            <button onclick="submitCustomOrder()" class="px-5 py-3 rounded-xl texture-gold-foil text-[#141414] font-bold text-xs shadow-sm active:scale-95 transition-transform shrink-0">
+                                Siparişe Ekle
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+
+            <!-- ========================================== -->
+            <!-- EKRAN 4: SİPARİŞLERİM (ZAMAN TÜNELİ)       -->
+            <!-- ========================================== -->
+            <section id="screen-orders" class="hidden px-5 pt-4 space-y-4 screen-transition">
+                
+                <!-- Başlık -->
+                <div class="flex items-center justify-between">
+                    <div>
+                        <span class="text-[10px] uppercase tracking-[0.2em] text-gold-600 dark:text-gold-400 font-semibold">Atölye Takibi</span>
+                        <h2 class="font-serif text-2xl font-medium mt-0.5">Siparişlerim</h2>
+                    </div>
+                    <button onclick="openStudio('RNO-010')" class="inline-flex items-center gap-1 px-3 py-2 rounded-xl texture-gold-foil text-[#141414] text-xs font-bold shadow-xs active:scale-95 transition-transform">
+                        <span>+ Yeni Sipariş</span>
+                    </button>
+                </div>
+
+                <!-- En Yakın Teslim Vurgu Kartı -->
+                <div class="p-4 rounded-2xl bg-[#181615] text-cream-50 border border-gold-400/30 flex items-center justify-between shadow-md texture-suede">
+                    <div class="flex items-center gap-3.5">
+                        <div class="px-3 py-2 rounded-xl bg-gold-400/15 border border-gold-400/40 text-center">
+                            <span class="block font-serif text-lg font-bold text-gold-300 leading-none">15</span>
+                            <span class="text-[9px] uppercase tracking-widest text-gold-400">Aralık</span>
+                        </div>
+                        <div>
+                            <span class="text-[10px] uppercase tracking-wider text-gold-300 font-semibold">En Yakın Teslimat</span>
+                            <p class="text-xs font-semibold mt-0.5">SP-2026-0123 • Dikiş Aşamasında</p>
+                        </div>
+                    </div>
+                    <span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
+                </div>
+
+                <!-- Sipariş Kartları (Temiz Yatay Zaman Tüneli Görünümü) -->
+                <div class="space-y-3.5">
+
+                    <!-- Sipariş 1: SP-2026-0131 (Onay Bekliyor) -->
+                    <div class="p-4 rounded-2xl bg-white dark:bg-obsidian-800 border border-cream-200 dark:border-white/10 space-y-3 shadow-xs">
+                        <div class="flex items-start justify-between gap-3">
+                            <div class="flex items-center gap-3">
+                                <div class="w-11 h-14 rounded-lg bg-[#1A1918] border-2 border-[#D8C7A8] texture-plush shrink-0"></div>
+                                <div>
+                                    <div class="flex items-center gap-2">
+                                        <span class="text-xs font-bold">SP-2026-0131</span>
+                                        <span class="px-2 py-0.5 rounded-full text-[9px] font-semibold bg-amber-500/15 text-amber-700 dark:text-amber-300">Onay Bekliyor</span>
+                                    </div>
+                                    <p class="text-xs text-stone-700 dark:text-stone-300 font-medium mt-0.5">İpek Peluş IPS-476 • 200 × 290 cm</p>
+                                    <span class="text-[10px] text-stone-400">İstenen Teslim: 28 Aralık 2026</span>
+                                </div>
+                            </div>
+                        </div>
+                        <!-- Yatay Zaman Tüneli -->
+                        <div class="pt-1">
+                            <div class="flex justify-between text-[9px] font-medium text-stone-400 mb-1.5">
+                                <span class="text-gold-600 dark:text-gold-400 font-bold">● Onay</span>
+                                <span>Lazer</span>
+                                <span>Dikiş</span>
+                                <span>Kenar</span>
+                                <span>Sevk</span>
+                            </div>
+                            <div class="w-full h-1.5 bg-cream-200 dark:bg-white/10 rounded-full overflow-hidden">
+                                <div class="w-[18%] h-full bg-gold-400 rounded-full"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Sipariş 2: SP-2026-0127 (Lazer Kesimde) -->
+                    <div class="p-4 rounded-2xl bg-white dark:bg-obsidian-800 border border-cream-200 dark:border-white/10 space-y-3 shadow-xs">
+                        <div class="flex items-start justify-between gap-3">
+                            <div class="flex items-center gap-3">
+                                <div class="w-11 h-14 rounded-lg bg-[#DFD5C5] border-2 border-[#8A7560] texture-suede shrink-0"></div>
+                                <div>
+                                    <div class="flex items-center gap-2">
+                                        <span class="text-xs font-bold">SP-2026-0127</span>
+                                        <span class="px-2 py-0.5 rounded-full text-[9px] font-semibold bg-gold-400/20 text-gold-700 dark:text-gold-300">Üretimde</span>
+                                    </div>
+                                    <p class="text-xs text-stone-700 dark:text-stone-300 font-medium mt-0.5">Bienca BNA-018 • 160×230 (+2 adet)</p>
+                                    <span class="text-[10px] text-stone-400">Planlanan Teslim: 22 Aralık • 4 halıdan 2'si hazır</span>
+                                </div>
+                            </div>
+                        </div>
+                        <!-- Yatay Zaman Tüneli -->
+                        <div class="pt-1">
+                            <div class="flex justify-between text-[9px] font-medium text-stone-400 mb-1.5">
+                                <span class="text-stone-500">Onay</span>
+                                <span class="text-gold-600 dark:text-gold-400 font-bold">● Lazer Kesim</span>
+                                <span>Dikiş</span>
+                                <span>Kenar</span>
+                                <span>Sevk</span>
+                            </div>
+                            <div class="w-full h-1.5 bg-cream-200 dark:bg-white/10 rounded-full overflow-hidden">
+                                <div class="w-[40%] h-full bg-gold-400 rounded-full"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Sipariş 3: SP-2026-0123 (Dikiş & Atölye Notu) -->
+                    <div class="p-4 rounded-2xl bg-white dark:bg-obsidian-800 border border-cream-200 dark:border-white/10 space-y-3 shadow-xs">
+                        <div class="flex items-start justify-between gap-3">
+                            <div class="flex items-center gap-3">
+                                <div class="w-11 h-14 rounded-lg bg-[#231F1E] border-2 border-gold-400 texture-plush shrink-0"></div>
+                                <div>
+                                    <div class="flex items-center gap-2">
+                                        <span class="text-xs font-bold">SP-2026-0123</span>
+                                        <span class="px-2 py-0.5 rounded-full text-[9px] font-semibold bg-gold-400/20 text-gold-700 dark:text-gold-300">Üretimde</span>
+                                    </div>
+                                    <p class="text-xs text-stone-700 dark:text-stone-300 font-medium mt-0.5">İpek Peluş IPS-442 • 160 × 230 cm</p>
+                                    <span class="text-[10px] text-stone-400">Teslim: 15 Aralık 2026</span>
+                                </div>
+                            </div>
+                        </div>
+                        <!-- Yatay Zaman Tüneli -->
+                        <div class="pt-1">
+                            <div class="flex justify-between text-[9px] font-medium text-stone-400 mb-1.5">
+                                <span class="text-stone-500">Onay</span>
+                                <span class="text-stone-500">Lazer</span>
+                                <span class="text-gold-600 dark:text-gold-400 font-bold">● Dikiş</span>
+                                <span>Kenar</span>
+                                <span>Sevk</span>
+                            </div>
+                            <div class="w-full h-1.5 bg-cream-200 dark:bg-white/10 rounded-full overflow-hidden">
+                                <div class="w-[62%] h-full bg-gold-400 rounded-full"></div>
+                            </div>
+                        </div>
+                        <!-- Zarif Atölye Notu Balonu -->
+                        <div class="p-2.5 rounded-xl bg-cream-100 dark:bg-white/5 border border-gold-400/25 flex items-start gap-2">
+                            <span class="text-gold-500 text-xs mt-0.5">✦</span>
+                            <p class="text-[11px] text-stone-600 dark:text-stone-300 leading-snug">
+                                <strong class="font-semibold text-[#181818] dark:text-gold-300">Bienna Atölye Notu:</strong> Bordür rengi talebiniz üzerine RNO5 tonu olarak güncellendi.
+                            </p>
+                        </div>
+                    </div>
+
+                </div>
+            </section>
+
+        </main>
+
+        <!-- TOAST BİLDİRİM MESAJI (alert() yerine lüks bildirim kutusu) -->
+        <div id="toast-box" class="pointer-events-none opacity-0 translate-y-2 absolute bottom-24 left-5 right-5 z-50 transition-all duration-300">
+            <div class="px-4 py-3 rounded-2xl bg-[#181818] dark:bg-gold-400 text-cream-50 dark:text-[#121212] text-xs font-medium shadow-xl border border-gold-400/40 flex items-center gap-2.5">
+                <span class="text-gold-400 dark:text-[#121212]">✦</span>
+                <span id="toast-message">İşlem tamamlandı</span>
+            </div>
+        </div>
+
+        <!-- SABİT ALT GEZİNME ÇUBUĞU (Bottom Navigation Bar) -->
+        <nav class="absolute bottom-0 inset-x-0 h-20 bg-cream-50/95 dark:bg-obsidian-900/95 glass-panel border-t border-cream-200/80 dark:border-white/10 px-6 flex items-center justify-between z-30 transition-colors duration-500">
+            
+            <!-- 1. Ana Sayfa -->
+            <button onclick="navigateTo('home')" data-nav="home" class="nav-btn flex flex-col items-center gap-1 text-gold-600 dark:text-gold-400 transition-colors">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 12l8.954-8.955c.44-.439 1.152-.439 1.591 0L21.75 12M4.5 9.75v10.125c0 .621.504 1.125 1.125 1.125H9.75v-4.875c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125V21h4.125c.621 0 1.125-.504 1.125-1.125V9.75M8.25 21h8.25"></path>
+                </svg>
+                <span class="text-[10px] font-semibold">Ana sayfa</span>
+            </button>
+
+            <!-- 2. Katalog -->
+            <button onclick="navigateTo('catalog')" data-nav="catalog" class="nav-btn flex flex-col items-center gap-1 text-stone-400 hover:text-[#181818] dark:hover:text-cream-50 transition-colors">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6A2.25 2.25 0 016 3.75h2.25A2.25 2.25 0 0110.5 6v2.25a2.25 2.25 0 01-2.25 2.25H6a2.25 2.25 0 01-2.25-2.25V6zM3.75 15.75A2.25 2.25 0 016 13.5h2.25a2.25 2.25 0 012.25 2.25V18a2.25 2.25 0 01-2.25 2.25H6A2.25 2.25 0 013.75 18v-2.25zM13.5 6a2.25 2.25 0 012.25-2.25H18A2.25 2.25 0 0120.25 6v2.25A2.25 2.25 0 0118 10.5h-2.25a2.25 2.25 0 01-2.25-2.25V6zM13.5 15.75a2.25 2.25 0 012.25-2.25H18a2.25 2.25 0 012.25 2.25V18A2.25 2.25 0 0118 20.25h-2.25A2.25 2.25 0 0113.5 18v-2.25z"></path>
+                </svg>
+                <span class="text-[10px] font-medium">Katalog</span>
+            </button>
+
+            <!-- 3. Tasarla (Merkezi Vurgulu Stüdyo Butonu) -->
+            <button onclick="openStudio('RNO-010')" data-nav="studio" class="nav-btn relative -top-3 flex flex-col items-center gap-1">
+                <div class="w-13 h-13 p-3.5 rounded-full bg-[#181818] dark:bg-obsidian-800 border-2 border-gold-400 text-gold-400 shadow-[0_8px_20px_rgba(197,160,89,0.35)] flex items-center justify-center active:scale-95 transition-transform">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M9.53 16.122a3 3 0 00-5.78 1.128 2.25 2.25 0 01-2.4 2.245 4.5 4.5 0 008.4-2.245c0-.399-.078-.78-.22-1.128zm0 0a15.998 15.998 0 003.388-1.62m-5.043-.025a15.994 15.994 0 011.622-3.395m3.42 3.42a15.995 15.995 0 004.764-4.648l3.876-5.814a1.151 1.151 0 00-1.597-1.597L14.146 6.32a15.996 15.996 0 00-4.649 4.763m3.42 3.42a6.776 6.776 0 00-3.42-3.42"></path>
+                    </svg>
+                </div>
+                <span class="text-[10px] font-semibold text-gold-600 dark:text-gold-400">Tasarla</span>
+            </button>
+
+            <!-- 4. Siparişlerim -->
+            <button onclick="navigateTo('orders')" data-nav="orders" class="nav-btn relative flex flex-col items-center gap-1 text-stone-400 hover:text-[#181818] dark:hover:text-cream-50 transition-colors">
+                <div class="relative">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M21 7.5l-9-5.25L3 7.5m18 0l-9 5.25m9-5.25v9l-9 5.25M3 7.5l9 5.25M3 7.5v9l9 5.25m0-9v9"></path>
+                    </svg>
+                    <span class="absolute -top-1 -right-1.5 w-3.5 h-3.5 rounded-full bg-gold-400 text-[#121212] text-[8px] font-bold flex items-center justify-center">3</span>
+                </div>
+                <span class="text-[10px] font-medium">Siparişlerim</span>
+            </button>
+
+        </nav>
+
+        <!-- Alt Home Indicator Çizgisi -->
+        <div class="absolute bottom-1.5 inset-x-0 flex justify-center pointer-events-none z-40">
+            <div class="w-28 h-1 rounded-full bg-stone-400/50 dark:bg-stone-600/50"></div>
+        </div>
+    </div>
+
+    <!-- ETKİLEŞİM MANTIĞI (JavaScript) -->
+    <script>
+        // Ekranlar arası geçiş
+        function navigateTo(screenId) {
+            const screens = ['home', 'catalog', 'studio', 'orders'];
+            screens.forEach(id => {
+                const el = document.getElementById('screen-' + id);
+                if (el) {
+                    if (id === screenId) {
+                        el.classList.remove('hidden');
+                        // Animasyonu yeniden tetikle
+                        el.classList.remove('screen-transition');
+                        void el.offsetWidth;
+                        el.classList.add('screen-transition');
+                    } else {
+                        el.classList.add('hidden');
+                    }
+                }
+            });
+
+            // Alt menü aktif renk güncellemesi
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                const navTarget = btn.getAttribute('data-nav');
+                if (navTarget === 'studio') return; // Orta buton sabit stil
+                if (navTarget === screenId) {
+                    btn.classList.remove('text-stone-400');
+                    btn.classList.add('text-gold-600', 'dark:text-gold-400');
+                } else {
+                    btn.classList.add('text-stone-400');
+                    btn.classList.remove('text-gold-600', 'dark:text-gold-400');
+                }
+            });
+
+            // Kaydırmayı en üste al
+            document.getElementById('main-content').scrollTop = 0;
+        }
+
+        // Müşteri Sunum Modu (Showroom Mode - Karanlık Lüks Tema)
+        let isShowroomMode = false;
+        function toggleShowroomMode() {
+            isShowroomMode = !isShowroomMode;
+            const htmlEl = document.documentElement;
+            const iconMoon = document.getElementById('icon-moon');
+            const iconSun = document.getElementById('icon-sun');
+            const label = document.getElementById('showroom-label');
+
+            if (isShowroomMode) {
+                htmlEl.classList.add('dark');
+                iconMoon.classList.add('hidden');
+                iconSun.classList.remove('hidden');
+                label.textContent = 'Gündüz';
+                showToast('Müşteri Sunum Modu (Showroom) aktif edildi');
+            } else {
+                htmlEl.classList.remove('dark');
+                iconMoon.classList.remove('hidden');
+                iconSun.classList.add('hidden');
+                label.textContent = 'Showroom';
+                showToast('Atölye Gündüz Moduna geçildi');
+            }
+        }
+
+        // Katalog Filtreleme
+        function filterCatalog(category, btnEl) {
+            // Buton stilleri
+            document.querySelectorAll('.filter-pill').forEach(pill => {
+                pill.className = 'filter-pill px-3.5 py-1.5 rounded-full text-xs font-medium bg-white dark:bg-obsidian-800 border border-cream-200 dark:border-white/10 text-stone-600 dark:text-stone-300 shrink-0 transition-all';
+            });
+            btnEl.className = 'filter-pill px-3.5 py-1.5 rounded-full text-xs font-medium bg-[#181818] dark:bg-gold-400 text-cream-50 dark:text-[#121212] shrink-0 transition-all';
+
+            // Kartları filtrele
+            document.querySelectorAll('.catalog-card').forEach(card => {
+                const cats = card.getAttribute('data-category');
+                if (category === 'all' || cats.includes(category)) {
+                    card.classList.remove('hidden');
+                } else {
+                    card.classList.add('hidden');
+                }
+            });
+        }
+
+        // Tasarım Stüdyosunu Belirli Bir Model İle Aç
+        function openStudio(modelCode) {
+            const models = {
+                'RNO-010': {
+                    badge: 'STÜDYO • RNO-010',
+                    title: 'RNO-010 Bakır Bordürlü',
+                    desc: 'Koyu kahve Rono süet zemin, bakır tonlu geniş bordür, ince biye kenar.',
+                    base: '#3A2B24',
+                    border: '#9C7A54',
+                    baseName: 'Koyu Kahve Süet',
+                    borderName: 'Bakır Altın'
+                },
+                'IPS-442': {
+                    badge: 'STÜDYO • IPS-442',
+                    title: 'IPS-442 Baklava Kafes Peluş',
+                    desc: 'Derin siyah ipek peluş zemin, şampanya bej kafes bordür ve el işçiliği biye.',
+                    base: '#1D1D20',
+                    border: '#D8C7A8',
+                    baseName: 'Antrasit Siyah Peluş',
+                    borderName: 'Şampanya Bej'
+                },
+                'BNA-018': {
+                    badge: 'STÜDYO • BNA-018',
+                    title: 'BNA-018 Varak Zeminli',
+                    desc: 'İpek krem süet zemin üzerine vizon çerçeveli özel tasarım koleksiyonu.',
+                    base: '#E6DEC8',
+                    border: '#7A6A58',
+                    baseName: 'İpek Krem Peluş',
+                    borderName: 'Bakır Altın'
+                },
+                'RNO-024': {
+                    badge: 'STÜDYO • RNO-024',
+                    title: 'RNO-024 Vizon Süet',
+                    desc: 'Vizon toprak tonlarında yumuşak dokulu suni deri ve mat siyah biye.',
+                    base: '#7A6A58',
+                    border: '#141414',
+                    baseName: 'Vizon Toprak Süet',
+                    borderName: 'Mat Siyah Deri'
+                }
+            };
+
+            const data = models[modelCode] || models['RNO-010'];
+            document.getElementById('studio-badge').textContent = data.badge;
+            document.getElementById('studio-title').textContent = data.title;
+            document.getElementById('studio-desc').textContent = data.desc;
+
+            const rug = document.getElementById('interactive-rug');
+            rug.style.backgroundColor = data.base;
+            rug.style.borderColor = data.border;
+            document.getElementById('selected-base-name').textContent = data.baseName;
+            document.getElementById('selected-border-name').textContent = data.borderName;
+
+            toggleARView(false);
+            navigateTo('studio');
+        }
+
+        function openStudioWithAR() {
+            openStudio('IPS-442');
+            setTimeout(() => toggleARView(true), 150);
+        }
+
+        // Halı Zemin Rengi Değiştir
+        function setRugBase(colorHex, labelName, btnEl) {
+            document.getElementById('interactive-rug').style.backgroundColor = colorHex;
+            document.getElementById('selected-base-name').textContent = labelName;
+
+            document.querySelectorAll('.base-swatch').forEach(sw => {
+                sw.classList.remove('ring-2', 'ring-gold-400', 'ring-offset-2', 'ring-offset-cream-50', 'dark:ring-offset-obsidian-900');
+                sw.classList.add('opacity-80');
+            });
+            btnEl.classList.add('ring-2', 'ring-gold-400', 'ring-offset-2', 'ring-offset-cream-50', 'dark:ring-offset-obsidian-900');
+            btnEl.classList.remove('opacity-80');
+        }
+
+        // Halı Bordür Rengi Değiştir
+        function setRugBorder(colorHex, labelName, btnEl) {
+            document.getElementById('interactive-rug').style.borderColor = colorHex;
+            document.getElementById('selected-border-name').textContent = labelName;
+
+            document.querySelectorAll('.border-swatch').forEach(sw => {
+                sw.classList.remove('ring-2', 'ring-gold-400', 'ring-offset-2', 'ring-offset-cream-50', 'dark:ring-offset-obsidian-900');
+                sw.classList.add('opacity-80');
+            });
+            btnEl.classList.add('ring-2', 'ring-gold-400', 'ring-offset-2', 'ring-offset-cream-50', 'dark:ring-offset-obsidian-900');
+            btnEl.classList.remove('opacity-80');
+        }
+
+        // Halı Ölçüsü Değiştir
+        function setRugSize(sizeText, areaText, widthPx, heightPx, btnEl) {
+            const rug = document.getElementById('interactive-rug');
+            rug.style.width = widthPx + 'px';
+            rug.style.height = heightPx + 'px';
+            document.getElementById('rug-size-tag').textContent = sizeText;
+            document.getElementById('bar-size-label').textContent = sizeText + ' • 1 Adet';
+            document.getElementById('bar-area-label').textContent = areaText + ' • Özel Kombinasyon';
+
+            document.querySelectorAll('.size-btn').forEach(b => {
+                b.className = 'size-btn py-2 rounded-xl text-[11px] font-medium border border-cream-200 dark:border-white/10 bg-white dark:bg-obsidian-800 text-stone-600 dark:text-stone-300 transition-all';
+            });
+            btnEl.className = 'size-btn py-2 rounded-xl text-[11px] font-semibold border border-gold-400 bg-gold-400/10 text-gold-700 dark:text-gold-300 transition-all';
+        }
+
+        // Doku & Işık Simülasyonu Slider'ı
+        function updateLighting(val) {
+            const overlay = document.getElementById('light-overlay');
+            // 0 = Soğuk Gün Işığı (6500K), 100 = Sıcak Salon Işığı (2700K)
+            if (val < 50) {
+                const intensity = (50 - val) / 100;
+                overlay.style.background = `radial-gradient(circle at 30% 20%, rgba(226, 240, 255, ${0.25 + intensity}), transparent 75%)`;
+            } else {
+                const warmth = (val - 50) / 100;
+                overlay.style.background = `radial-gradient(circle at 70% 25%, rgba(245, 175, 65, ${0.25 + warmth}), rgba(180, 100, 20, ${warmth * 0.25}) 80%)`;
+            }
+        }
+
+        // Odamda Gör (AR) Simülasyon Modu
+        function toggleARView(isAR) {
+            const arBg = document.getElementById('ar-room-bg');
+            const rug = document.getElementById('interactive-rug');
+            const btnStudio = document.getElementById('btn-mode-studio');
+            const btnAr = document.getElementById('btn-mode-ar');
+
+            if (isAR) {
+                arBg.classList.remove('hidden');
+                // Halıyı perspektif açıya yatır (Salon zemininde duruyormuş gibi)
+                rug.style.transform = 'perspective(500px) rotateX(38deg) translateY(22px) scale(0.92)';
+                btnAr.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[10px] font-semibold bg-[#181818] text-gold-300 border border-gold-400 shadow-sm transition-all';
+                btnStudio.className = 'px-3 py-1.5 rounded-full text-[10px] font-semibold bg-white/80 dark:bg-obsidian-900/80 text-stone-600 dark:text-stone-300 transition-all';
+            } else {
+                arBg.classList.add('hidden');
+                rug.style.transform = 'none';
+                btnStudio.className = 'px-3 py-1.5 rounded-full text-[10px] font-semibold bg-[#181818] text-cream-50 shadow-sm transition-all';
+                btnAr.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[10px] font-semibold bg-white/90 dark:bg-obsidian-900/90 text-[#181818] dark:text-gold-300 border border-gold-400/40 shadow-sm transition-all';
+            }
+        }
+
+        // Özel Tasarımı Siparişe Ekle
+        function submitCustomOrder() {
+            showToast('Özel tasarım halınız bayi sipariş listesine eklendi!');
+            setTimeout(() => {
+                navigateTo('orders');
+            }, 900);
+        }
+
+        // Toast Bildirim Yardımcısı
+        let toastTimeout;
+        function showToast(msg) {
+            const box = document.getElementById('toast-box');
+            const text = document.getElementById('toast-message');
+            text.textContent = msg;
+
+            box.classList.remove('opacity-0', 'translate-y-2');
+            box.classList.add('opacity-100', 'translate-y-0');
+
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                box.classList.add('opacity-0', 'translate-y-2');
+                box.classList.remove('opacity-100', 'translate-y-0');
+            }, 2600);
+        }
+    </script>
+
+</body></html>
