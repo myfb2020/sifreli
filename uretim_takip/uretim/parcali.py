@@ -49,7 +49,7 @@ DIZILIMLER = [("gecis", "Merkezden kenara geçiş"), ("dama", "Dama (sırayla)")
 # Suni deri malzemeler: doku = fotoğraf dokusu (tasarim_varlik/doku), yoksa renk.
 MALZEMELER = [
     # katalogdaki lazer serilerinin malzemeleri (İpek Peluş, Peluche, Bienca, Rono); adlar geçici
-    ("pelus_krem", "Krem peluş", "#e8dfcf"),
+    ("pelus_krem", "Krem peluş", "#ded8d3"),
     ("pelus_beyaz", "Beyaz peluş", "#efece6"),
     ("pelus_gri", "Gri peluş", "#9a9a9c"),
     ("pelus_vizon", "Vizon peluş", "#8c7a68"),
@@ -148,6 +148,9 @@ for _eski, _yeni in ESKI_MALZEME.items():
     MALZEME_AD[_eski], MALZEME_HEX[_eski] = MALZEME_AD[_yeni], MALZEME_HEX[_yeni]
 ALTLAR = [("yok", "Boş (altı yok)"), ("siyah", "Siyah"), ("kahve", "Kahve"), ("krem", "Krem"), ("altin_sim", "Altın sim"),
           ("gumus_sim", "Gümüş sim"), ("siyah_rugan", "Siyah rugan")]
+# Peluş modellerde (IPS/PCH) bordür zemini = lazer deseninin altındaki peluş (2026-12-01, kullanıcı: desen değişince
+# geniş krem alan sabit kalıyordu). Zemindeki peluş renklerinin aynısı.
+PELUS_ALTLAR = [(k, MALZEME_AD[k]) for k in ("pelus_krem", "pelus_beyaz", "pelus_gri", "pelus_vizon", "pelus_siyah")]
 NAKISLAR = [("yok", "Nakış yok"), ("grek_kare", "Grek kare (altın iplik)"), ("grek_kare_gumus", "Grek kare (gümüş iplik)")]
 
 # Nakış makinesindeki motifler (atölyenin nakış kataloğundan; ölçüler nakış dosyasındaki gibi, cm).
@@ -565,7 +568,7 @@ BAYI_VITRINI = ["BNA-018", "BNA-019", "IPS-442", "IPS-457", "IPS-476", "RNO-004"
 
 
 def hazir_degerler(kod):
-    ips_alt = {"desen_alti": "krem"} if kod[:3] in ("IPS", "PCH") and "desen_alti" not in HAZIR.get(kod, {}) else {}
+    ips_alt = {"desen_alti": "pelus_krem"} if kod[:3] in ("IPS", "PCH") and "desen_alti" not in HAZIR.get(kod, {}) else {}
     tanim = ara_bantla({**HAZIR.get(kod, {}), **FOTO_RENK.get(kod, {})})
     v = {**VARSAYILAN, **ips_alt, **tanim,
          "hazir": kod if kod in HAZIR else "", "katalog": kod if kod in HAZIR else ""}
@@ -640,6 +643,10 @@ def temizle(veri, desen_kodlari=()):
     return v
 
 
+def pelus_modeli(v):
+    return (v.get("katalog", "") or "")[:3] in ("IPS", "PCH")
+
+
 def veri_alt_izinli(v):
     k = v.get("katalog", "") or ""
     return k in FOTO_RENK or k[:3] in ("IPS", "PCH")
@@ -647,7 +654,8 @@ def veri_alt_izinli(v):
 
 def _halkali_temizle(v, g, desen):
     # atölyede desenli parçanın altı çoğu modelde boş; bazı katalog modellerinde altta açık renk lamine görünür
-    v["desen_alti"] = _sec(g("desen_alti"), ALTLAR, "yok") if veri_alt_izinli(v) else "yok"
+    altlar = ALTLAR + PELUS_ALTLAR if pelus_modeli(v) else ALTLAR
+    v["desen_alti"] = _sec(g("desen_alti"), altlar, "yok") if veri_alt_izinli(v) else "yok"
     v["sekil"] = _sec(g("sekil"), SEKILLER, "dikdortgen")
     v["en"] = _sayi(g("en"), 120, 60, 400)
     v["boy"] = _sayi(g("boy"), 180, 60, 600)
@@ -1527,6 +1535,8 @@ def _halkali_montaj(v):
     n = _halkali_nakis(v)
     if n:
         adimlar.append(f"Nakış: nakışlı parçalara {n['adet']} motif işle ({NAKIS_KAFA} kafa, {n['tur']} tur).")
+    if str(v.get("desen_alti", "")).startswith("pelus_") and any(h.get("tur") == "desenli" for h in halkalar(v)):
+        adimlar.append(f"Bordür zemini: desenli bordürlerin altına {MALZEME_AD[v['desen_alti']].lower()} koy.")
     if v["orta"] == "panel":
         adimlar.append("Orta: nakış panelini zemin parçalarının arasına zig-zag ile dik.")
     elif v["orta"] == "serit":
@@ -1552,7 +1562,9 @@ def _halkali_ozet(v):
             continue
         tur = {"duz": "düz", "desenli": "lazer desenli", "nakisli": "nakışlı"}[h["tur"]]
         p.append(f"{h['no']}. bordür {h['gen']:g} cm {tur} {MALZEME_AD[h['malzeme']].lower()}"
-                 + (f" {h['desen']}" if h["desen"] else "") + (f" {h['nakis']}" if h["nakis"] else ""))
+                 + (f" {h['desen']}" if h["desen"] else "") + (f" {h['nakis']}" if h["nakis"] else "")
+                 + (f" (zemini {MALZEME_AD[v['desen_alti']].lower()})"
+                    if h["tur"] == "desenli" and str(v.get("desen_alti", "")).startswith("pelus_") else ""))
     orta = f"orta {MALZEME_AD[v['zemin']].lower()}"
     iplik = dict((k, a) for k, a, _ in IPLIKLER)[v["iplik"]].lower()
     if v["orta"] == "panel":

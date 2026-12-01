@@ -45,6 +45,7 @@
   #istasyon table { margin:4px 0 6px; }
   footer { margin-top:14px; font-size:9pt; color:var(--soluk); border-top:1px solid var(--cizgi); padding-top:5px; }
   #buro footer { margin-top:2px; }
+  #buro { line-height:1.4; }
   #buro h2 { margin-top:9px; }
 </style>
 </head>
@@ -137,7 +138,7 @@
 </ul>
 
 <h2>Bayiler</h2>
-<p><b class="d">🤝 Bayiler</b> → <b>+ Yeni bayi</b> (ad, telefon) → <b class="d">📲 WhatsApp'ta gönder</b>. Bayi bağlantıyı açıp kendi şifresini koyar (bağlantı 7 gün, tek kullanım). Bayi sipariş gönderince ekranda ses + yeşil bant çıkar; telefona bildirim için bu sayfada <b class="d">🔔 Bildirimleri aç</b>. <b>Yanlışlıkla Başla / Bitti:</b> yönetici işin sayfasında son işlemin yanındaki <b class="d">↩ Geri al</b> ile düzeltir. Düzeltme yetkili lazer tableti de geri alır, çift işi/siparişi iptal eder (<b class="d">🛠 Düzeltmeler</b>).</p>
+<p><b class="d">🤝 Bayiler</b> → <b>+ Yeni bayi</b> (ad, telefon) → <b class="d">📲 WhatsApp'ta gönder</b>. Bayi bağlantıyı açıp kendi şifresini koyar (bağlantı 7 gün, tek kullanım). Bayi sipariş gönderince ekranda ses + yeşil bant çıkar; telefona bildirim için bu sayfada <b class="d">🔔 Bildirimleri aç</b>. Bayi mesajı: <b class="d">💬 Bayi mesajı</b>, cevap sipariş sayfasından. <b>Yanlışlıkla Başla / Bitti:</b> yönetici işin sayfasında son işlemin yanındaki <b class="d">↩ Geri al</b> ile düzeltir. Düzeltme yetkili lazer tableti de geri alır, çift işi/siparişi iptal eder (<b class="d">🛠 Düzeltmeler</b>).</p>
 <p><b>Tamir:</b> <b class="d">🔧 Tamirler</b> → sipariş no → <b class="d">+ Yeni tamir</b> (kaydı olmayan halıda <b class="d">+ Sipariş numarası yok</b>); kenar istasyonları da kendi ekranından açar. Bayi görmez. <b>Öncelik:</b> siparişte <b class="d">⚡ Öne al</b>, sıra istasyonda ↑ ↓. <b>Katalog:</b> bayi yalnız seçili 9 modeli görür; <b>Pasif modeller</b> iyi fotoğraf gelince <b class="d">Aktif yap</b> / <b class="d">Bayiye aç</b>.</p>
 
 <h2>Çalışan hesapları (yönetici)</h2>
@@ -202,8 +203,10 @@
 <p>Bienna Fur'dan size verilen kullanıcı adı ve şifreyle girin. Telefonunuza kurmak için Android'de <b class="d">Uygulamayı yükle</b>'ye, iPhone'da Safari'de <b class="d">Paylaş ⬆ → Ana Ekrana Ekle</b>'ye dokunun.</p>
 
 <table>
-  <tr><th style="width:30%">🛒 Sipariş ver</th><td>Önce halı türünü seçin: <b>Suni deri halı</b> ya da <b>Deri / kürk halı</b>. Sonra model, renk, ölçü → gönder.</td></tr>
-  <tr><th>📦 Siparişlerim</th><td>Gönderdiğiniz siparişlerin durumu ve teslim tarihi.</td></tr>
+  <tr><th style="width:30%">🏠 Ana sayfa</th><td>Arama, siparişlerinizin durumu, Seçimim, son baktıklarınız, atölyeden gelen mesajlar.</td></tr>
+  <tr><th>🛒 Katalog</th><td>Önce halı türü (<b>Suni deri</b> ya da <b>Deri / kürk</b>), sonra model, renk, ölçü → gönder. ♡ ile modeli favorilere alın.</td></tr>
+  <tr><th>✎ Tasarla (ortada)</th><td><b>Showroom</b>: müşterinizle birlikte seçmek için sade sunum ekranı (aşağıda 5).</td></tr>
+  <tr><th>📦 Siparişlerim</th><td>Gönderdiğiniz siparişlerin durumu, teslim tarihi ve atölyeye mesaj.</td></tr>
 </table>
 
 <h2>1. Suni deri halı (Rono · Bienca · peluş)</h2>
@@ -224,9 +227,11 @@
   <li>Gönderdiğiniz tasarım önce <b>"Onay bekliyor"</b> olur. Bienna Fur kontrol edip onaylayınca üretime girer ve teslim tarihi yazılır.</li>
   <li><b class="d">📦 Siparişlerim</b>'de her sipariş tek satırdır: <i>Onay bekliyor → Sipariş alındı → Üretimde · istasyon → Hazır → Sevk edildi</i>. WhatsApp'tan verdiğiniz ve Bienna Fur'un girdiği siparişler de burada görünür.</li>
   <li>Reddedilirse ya da Bienna Fur bir not yazarsa, siparişin altında <b>"Bienna Fur: …"</b> diye görünür.</li>
-  <li>Aynı halının benzerini istemek için <b class="d">Bu tasarımdan yenisini yap</b>.</li>
-  <li><b class="d">👤 Hesabım</b>: kampanya iletisi tercihiniz ve <b>Hesabımı sil</b>. Kişisel verileriniz hakkında: sayfanın altındaki <b>Gizlilik ve KVKK</b>.</li>
+  <li>Siparişin altındaki <b class="d">💬 Atölyeye yaz</b> ile atölyeye yazabilirsiniz; cevap aynı yerde görünür.</li>
+  <li><b class="d">👤 Hesabım</b>: mağaza vitrini QR'ı (müşteri telefonuyla okutup katalogu fiyatsız görür, <b>Bayime yaz</b> ile size WhatsApp'tan ulaşır), kampanya iletisi tercihiniz ve <b>Hesabımı sil</b>. Kişisel verileriniz hakkında: sayfanın altındaki <b>Gizlilik ve KVKK</b>.</li>
 </ul>
+<h2>5. Showroom (müşterinizle birlikte)</h2>
+<p><b class="d">✎ Tasarla</b> açık renkli sunum ekranını açar: <b>Vitrin · Stüdyo · Odamda Gör · Kartela</b>. Müşteri zemin, bordür (peluşta desen rengi ve bordür zemini), desen ve ölçüyü seçer; <b>☀ ışık kaydırıcısı</b> halıyı gün ışığında ve akşam salon ışığında gösterir. Beğenilenler <b class="d">♡ Seçimime ekle</b> ile 30 gün saklanır (kısa not yazılabilir); sonra <b class="d">Seçimim → Siparişe çevir</b>. Fiyat görünmez. Sunumdan çıkmak için sağ üstteki 🔒.</p>
 <div class="kutu"><b>Not:</b> Ekrandaki resim gerçeğe yakın bir çizimdir; doku ve renk tonları gerçek malzemede biraz farklı görünebilir.</div>
 <footer>Bienna Fur · Bayi rehberi · Sorularınız için Bienna Fur ile iletişime geçin.</footer>
 </section>

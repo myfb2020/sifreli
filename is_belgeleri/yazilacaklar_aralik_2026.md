@@ -1,7 +1,7 @@
 # Birlikte yazılacaklar – Aralık 2026 (ana liste)
 
 Hazırlandı: 2026-12-01. Kullanıcı: "hepsini birlikte yazıp bitirelim", "program yazma şu an".
-Durum: **yazma onayı YOK.** Kullanıcı "Yaz" deyince bu listeden çalışılır.
+Durum: **A, B, C (mağazaya göndermeden), D YAZILDI 2026-12-01** (kullanıcı: "1+2+3+4 hepsini yazalım … google android ve Apple göndermeden şimdi yaz"). E, F, G bekliyor.
 
 ## A. Showroom (Tasarla) – kararlar tamam
 - Vizon zemin, Cormorant + Plus Jakarta Sans (yerel dosya), "Evinize özel zanaat".
@@ -18,13 +18,13 @@ Durum: **yazma onayı YOK.** Kullanıcı "Yaz" deyince bu listeden çalışılı
 - Kamera ile görsel arama, uydurma özellikler alınmaz.
 
 ## C. Mağaza yayını için gerekenler (iOS en geç ~15–16 Aralık)
-- Yazıldı: gizlilik/KVKK, hesap silme, kampanya onayı.
-- Kalan: inceleme için demo bayi hesabı, assetlinks.json (Android TWA), çevrimdışı ekranı, Android TWA paketi, iOS kabuk (Capacitor + Codemagic; yerel QR + AR Quick Look; push sonraki sürüm), izin metinleri (kamera, fotoğraf, bildirim), mağaza yazıları/ekran görüntüleri.
+- Yazıldı: gizlilik/KVKK, hesap silme, kampanya onayı; 2026-12-01 (16) aşağıdakilerin hepsi (`mobil/README.md`, `mobil/magaza/metinler.md`). GÖNDERİLMEDİ.
+- Yazılanlar: inceleme için demo bayi hesabı, assetlinks.json (Android TWA), çevrimdışı ekranı, Android TWA paketi, iOS kabuk (Capacitor + Codemagic; yerel QR + AR Quick Look; push sonraki sürüm), izin metinleri (kamera, fotoğraf, bildirim), mağaza yazıları/ekran görüntüleri.
 - Kullanıcıda: Play Console + Apple Developer şirket kaydı (D-U-N-S 751179488; e-postada Türkçe harfler '?' — ad kontrolü), anahtarlar request_credential ile.
 
 ## D. Peluş bordür (2026-11-30 / 12-01 kararları)
 - Peluşta (IPS) bordürde "Desen rengi" + "Bordür zemini (desen altı)" seçimi ("olabilir").
-- Peluş KREM dokusu = kullanıcının 1. fotoğrafı (açık gri-bej), BEYAZ = 2. fotoğraf (kare kare). Bordür zemini renk listesi sorulacak.
+- Peluş KREM dokusu = kullanıcının 1. fotoğrafı (açık gri-bej), BEYAZ = 2. fotoğraf (kare kare). YAZILDI: bordür zemini = zemindeki 5 peluş rengi (krem, beyaz, gri, vizon, siyah), varsayılan krem peluş.
 
 ## E. Türkiye sunucusuna taşıma (kod hazır)
 - Kullanıcı Yalnız Net VDS-4 alır (Ubuntu 24.04!), Ticimax'te `yeni` A kaydı → kur.sh → kapı anahtarı → yükle → deneme taşıma → paralel → son taşıma → DNS → PA kapanır.

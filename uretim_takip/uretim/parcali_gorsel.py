@@ -227,7 +227,22 @@ def _pelus(ad, boyut, px):
     for katman, g in zip((dalga, tarak, gren), guc):
         ton = ImageChops.add(ton, katman.point(lambda q, g=g: int((q - 128) * g) + 128), 1, -128)
     taban = Image.new("RGB", boyut, tuple(min(255, c + (5 if koyu else 0)) for c in renk))
-    return ImageChops.multiply(taban, Image.merge("RGB", (ton,) * 3)).point(lambda q: min(255, q * 2))
+    sonuc = ImageChops.multiply(taban, Image.merge("RGB", (ton,) * 3)).point(lambda q: min(255, q * 2))
+    if ad == "pelus_beyaz":  # beyaz peluş kare kare (~8 cm) parçalı; ekler hafif sıcak gölge (kullanıcı fotoğrafı 2026-12-01)
+        from PIL import ImageDraw
+        adim, cizgi = max(6, px * 8), Image.new("L", boyut, 0)
+        c = ImageDraw.Draw(cizgi)
+        kalin = max(1, round(px * 0.35))
+        x = adim / 2
+        while x < w:
+            c.line([(x, 0), (x, h)], fill=255, width=kalin); x += adim
+        y = adim / 2
+        while y < h:
+            c.line([(0, y), (w, y)], fill=255, width=kalin); y += adim
+        cizgi = cizgi.filter(ImageFilter.GaussianBlur(max(0.6, px * 0.25))).point(lambda q: int(q * 0.55))
+        ek = Image.new("RGB", boyut, (196, 188, 176))
+        sonuc = Image.composite(ImageChops.multiply(sonuc, ek).point(lambda q: min(255, int(q * 1.08))), sonuc, cizgi)
+    return sonuc
 
 
 VARAKLAR = {"varak_altin", "varak_gumus", "varak_sampanya", "bakir_varak"}
@@ -373,7 +388,8 @@ def ciz(v, uzun_kenar=900, arka=(252, 251, 249), kose_cm=3):
     resim = Image.new("RGB", boyut, (0, 0, 0))
     dokular = {}
     bos_alt = v["desen_alti"] == "yok"  # delikler boş: altından halının altı (zemin) görünür
-    alt = None if bos_alt else hg.alt_katman(v["desen_alti"], boyut, px)
+    alt = None if bos_alt else (malzeme_dokusu(v["desen_alti"], boyut, px) if v["desen_alti"].startswith("pelus_")
+                                else hg.alt_katman(v["desen_alti"], boyut, px))
     delikler = Image.new("L", boyut, 0)
 
     # desen maskeleri (tüm halka/çerçeve için bir kez)

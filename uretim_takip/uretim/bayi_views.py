@@ -9,7 +9,7 @@ from datetime import timedelta
 from django import forms
 from django.contrib import messages
 from django.contrib.auth import get_user_model, login
-from django.contrib.auth.decorators import login_required
+from django.contrib.auth.decorators import login_required, permission_required
 from django.contrib.auth.forms import SetPasswordForm
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import transaction
@@ -106,7 +106,8 @@ def bayi_mesaj(request, pk):
 
 
 @require_POST
-@sadece_ofis
+@login_required
+@permission_required("uretim.view_siparis", raise_exception=True)  # siparişi gören (ofis grubu) cevap da yazar
 def ofis_mesaj(request, pk):
     """Ofis siparişin sayfasından bayiye cevap yazar; bayinin mesajları okunmuş sayılır."""
     siparis = get_object_or_404(Siparis, pk=pk)

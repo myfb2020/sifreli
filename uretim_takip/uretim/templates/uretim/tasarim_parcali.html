@@ -13,8 +13,8 @@
   <input type="hidden" name="aynen" value="{{ v.aynen }}">
   <input type="hidden" name="pay" value="{{ v.pay|stringformat:"g" }}">
   <input type="hidden" name="halka_sayisi" id="halka_sayisi" value="{{ v.halka_sayisi }}">
-  {# desen altı ekranda seçilmez; modelin kendi değeri korunur (yoksa sunucu varsayılanı koyar ve desenli bordür değişmiş sayılır) #}
-  <input type="hidden" name="desen_alti" value="{{ v.desen_alti }}">
+  {# desen altı: peluş modelde (IPS/PCH) desenli bordür varken ekranda "Bordür zemini" seçilir; ötekilerde modelin kendi değeri korunur (yoksa sunucu varsayılanı koyar ve desenli bordür değişmiş sayılır) #}
+  <input type="hidden" name="desen_alti" id="desen-alti-gizli" value="{{ v.desen_alti }}">
   <div class="studyo-onizleme kart">
     {# açılışta varsayılan şablon çizilmez (2026-11-30, kullanıcı: önce şablon geliyordu): resim betikten yüklenir, o sırada modelin katalog fotoğrafı arka planda görünür #}
     <div class="isik-kap onizleme-kap"><img id="onizleme" alt="Halı önizlemesi" data-isik-hedef{% if showroom %} data-golge{% endif %} src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"><div class="isik-perde"></div>
@@ -37,7 +37,8 @@
       <div class="kucuk-baslik">Stüdyo{% if v.katalog %} · {{ v.katalog }}{% endif %}</div>
       <h2 style="margin:4px 0 8px">{{ model_adi|default:"Size özel halı" }}</h2>
       <div class="sade-grup"><div class="sade-bolum"><b>Zemin</b><span class="soluk" data-ad></span></div><div class="sade-cip" data-ayna="zemin"></div></div>
-      <div class="sade-grup"><div class="sade-bolum"><b>Bordür</b><span class="soluk" data-ad></span></div><div class="sade-cip" data-ayna="h1_malzeme"></div></div>
+      <div class="sade-grup"><div class="sade-bolum"><b id="sade-bordur-ad">Bordür</b><span class="soluk" data-ad></span></div><div class="sade-cip" data-ayna="h1_malzeme"></div></div>
+      <div class="sade-grup"><div class="sade-bolum"><b>Bordür zemini</b><span class="soluk" data-ad></span></div><div class="sade-cip" data-ayna="desen_alti"></div></div>
       <div class="sade-grup" id="sade-desen"><div class="sade-bolum"><b>Desen</b><span class="soluk" data-ad></span></div><div class="sade-desen" data-ayna-desen="h1_desen"></div></div>
       <div class="sade-grup"><div class="sade-bolum"><b>Ölçü</b><span class="soluk" id="sade-olcu-ad"></span></div>
         <div class="secim-cipler" id="sade-olcu">{% for en, boy in showroom_olculer %}<button type="button" data-en="{{ en }}" data-boy="{{ boy }}">{{ en }} × {{ boy }}</button>{% endfor %}<button type="button" data-ozel="1">Özel ölçü</button></div></div>
@@ -96,7 +97,7 @@
         <p class="soluk nakis-kural" hidden style="margin:2px 0">Lazer desenli çerçeve olduğu için nakışlı bordür seçilemez.</p>
         <div class="secim-izgara">{% for k, ad in halka_turleri %}<label class="secim"><input type="radio" name="h{{ r.no }}_tur" value="{{ k }}"{% if r.tur == k %} checked{% endif %}><span>{{ ad }}</span></label>{% endfor %}</div>
         <p><label for="h{{ r.no }}_gen">Genişlik (cm)</label><input id="h{{ r.no }}_gen" name="h{{ r.no }}_gen" type="number" min="0" max="50" step="0.5" value="{{ r.gen|stringformat:"g" }}"></p>
-        <label class="alt-baslik">Malzeme</label>
+        <label class="alt-baslik mal-baslik">Malzeme</label>
         {% include "uretim/_malzeme_secimi.html" with alan=r.ad_malzeme secili=r.malzeme %}
         <div data-kosul="h{{ r.no }}_tur=desenli">
           <label class="alt-baslik">Lazer deseni</label>
@@ -115,6 +116,10 @@
       </div>
       {% endif %}
       {% endfor %}
+      <div class="desen-alti-kap" id="desen-alti-kap" hidden>
+        <label class="alt-baslik">Bordür zemini <small class="soluk">(lazer deseninin altında görünen peluş)</small></label>
+        <div class="mal-izgara acik" data-alan="desen_alti">{% for k, ad in pelus_altlar %}<label class="mal" title="{{ ad }}"><input type="radio" name="desen_alti" value="{{ k }}"{% if v.desen_alti == k %} checked{% endif %} disabled><span style="background-image:url('{% url 'parcali_malzeme' k %}')"></span>{{ ad }}</label>{% endfor %}</div>
+      </div>
       <p class="soluk" id="halka-yok">Bordür yok: halı yalnız orta parçadan oluşur.</p>
     </section>
 
@@ -488,8 +493,32 @@
     });
     if (secili && secili.hidden && ilk) ilk.querySelector("input").checked = true;
   }
+  // Peluş modelde (IPS/PCH) desenli bordür varsa bordür zemini (desen altı) seçilir; yoksa gizli alan gönderilir
+  function desenAltiGuncelle(katalog) {
+    const kap = document.getElementById("desen-alti-kap"), gizli = document.getElementById("desen-alti-gizli");
+    const n = parseInt(document.getElementById("halka_sayisi").value, 10) || 0;
+    const pelus = ["IPS", "PCH"].includes(katalog.slice(0, 3));
+    let desenli = false;
+    for (let i = 1; i <= n; i++) if (deger(`h${i}_tur`) === "desenli") desenli = true;
+    const goster = pelus && desenli, secenekler = [...kap.querySelectorAll("input")];
+    kap.hidden = !goster; gizli.disabled = goster;
+    secenekler.forEach((g) => { g.disabled = !goster; });
+    if (goster && !secenekler.some((g) => g.checked)) {
+      (secenekler.find((g) => g.value === gizli.value) || secenekler[0]).checked = true;
+    }
+    const sec = secenekler.find((g) => g.checked);
+    if (goster && sec) gizli.value = sec.value;
+    // peluşta desenli bordürün malzemesi = desen çizgileri: adı "Desen rengi"
+    document.querySelectorAll(".halka").forEach((h) => {
+      const b = h.querySelector(".mal-baslik");
+      if (b) b.textContent = pelus && deger(`h${h.dataset.halka}_tur`) === "desenli" ? "Desen rengi" : "Malzeme";
+    });
+    const sb = document.getElementById("sade-bordur-ad");
+    if (sb) sb.textContent = pelus && n >= 1 && deger("h1_tur") === "desenli" ? "Desen rengi" : "Bordür";
+  }
   function kartelaFiltre() {
     const katalog = form.querySelector('[name="katalog"]').value || "";
+    desenAltiGuncelle(katalog);
     const aile = aileMalzemeleri[katalog.slice(0, 3)] || null;
     const model = hazirlar[katalog] || {};
     // peluş ailesinde madalyon yalnız peluş: nakışlı madalyon seçilemez
@@ -580,7 +609,7 @@
         const taban = "{% url 'model_olcu_3b' 'KOD' 'TUR' %}".replace("KOD", encodeURIComponent(g.kod));
         yuzey = taban.replace("TUR", "yuzey") + olcu; kabartma = taban.replace("TUR", "kabartma") + olcu;
       } else {
-        const q = "s=9&" + sorgu();
+        const q = "s=10&" + sorgu();
         yuzey = "{% url 'parcali_3b' 'yuzey' %}?" + q; kabartma = "{% url 'parcali_3b' 'kabartma' %}?" + q;
       }
       d.disabled = true;
@@ -602,7 +631,7 @@
     } else if (fotoKalsin && katalogResmi()) {
       bekleyenAdres = null; hedefAdres = null; delete resim.dataset.on; resim.src = katalogResmi();  // "bu modelden başla": bayi bir şey değiştirene kadar modelin kendi fotoğrafı
     } else {
-      resimYukle(resimAdresi + `?s=9&b=${resimBoyu}&${SZ}` + q);
+      resimYukle(resimAdresi + `?s=10&b=${resimBoyu}&${SZ}` + q);
     }
     try {
       const j = await (await fetch(veriAdresi + "?" + q)).json();
@@ -676,7 +705,7 @@
   const buyukResim = document.getElementById("buyuk-resim");
   function ac() {
     buyukResim.src = (!secimKutusu.hidden && secilen) ? secilen.dataset.resim
-      : form.querySelector('[name="aynen"]').value ? katalogResmi() : resimAdresi + "?s=9&b=1200&" + sorgu();
+      : form.querySelector('[name="aynen"]').value ? katalogResmi() : resimAdresi + "?s=10&b=1200&" + sorgu();
     buyukIc.classList.remove("yakin");
     buyuk.hidden = false; document.body.style.overflow = "hidden";
     history.pushState({ buyuk: 1 }, "");
@@ -766,7 +795,7 @@
     liste.forEach((f) => {
       const d = document.createElement("button");
       d.type = "button"; d.className = "hazir";
-      d.innerHTML = `<img src="${resimAdresi}?s=9&b=240&${new URLSearchParams(f.v)}" alt="" loading="lazy"><span>${kac(f.baslik)}</span>`;
+      d.innerHTML = `<img src="${resimAdresi}?s=10&b=240&${new URLSearchParams(f.v)}" alt="" loading="lazy"><span>${kac(f.baslik)}</span>`;
       d.addEventListener("click", () => { fotoKalsin = false; uygula(f.v, ""); secimiIsaretle(d); });
       kap.appendChild(d);
     });
@@ -820,7 +849,7 @@
         const alan = kap.dataset.ayna, grup = kap.closest(".sade-grup");
         const izgara = form.querySelector(`.mal-izgara[data-alan="${alan}"]`);
         const n = parseInt(document.getElementById("halka_sayisi").value, 10) || 0;
-        grup.hidden = !izgara || (alan.startsWith("h1_") && n < 1);
+        grup.hidden = !izgara || (alan.startsWith("h1_") && n < 1) || (alan === "desen_alti" && document.getElementById("desen-alti-kap").hidden);
         if (grup.hidden) return;
         kap.innerHTML = "";
         const etiketler = [...izgara.querySelectorAll("label.mal")].filter((l) => !l.hidden);

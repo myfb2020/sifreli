@@ -2774,7 +2774,7 @@ class FotoModelTesti(TasarimStudyosuTesti):
         self.client.force_login(self.bayi_hesap)
         from . import parcali
         vitrin = KatalogModeli.objects.get(kod=parcali.BAYI_VITRINI[0])
-        self.assertContains(self.client.get(reverse("bayi_siparis") + "?tur=suni"), vitrin.ortali_kucuk.replace("&", "&amp;"))
+        self.assertContains(self.client.get(reverse("bayi_siparis") + "?tur=suni"), vitrin.kesik_kucuk.replace("&", "&amp;"))
         yanit = self.client.get(model.ortali_buyuk)
         self.assertEqual((yanit.status_code, yanit["Content-Type"]), (200, "image/jpeg"))
         resim = Image.open(io.BytesIO(yanit.content)).convert("RGB")
@@ -4389,3 +4389,148 @@ class KvkkTesti(TemelVeri):
         self.assertIsNotNone(kvkk.gunluk_imha())
         self.assertIsNone(kvkk.gunluk_imha())
         f_yeni.resim.delete(save=False)
+
+
+class ShowroomTesti(TemelVeri):
+    """2026-12: Showroom (Tasarla modülü), Seçimim, favori, son bakılanlar, sipariş mesajı, kalıcı vitrin, mağaza."""
+
+    def setUp(self):
+        from django.contrib.auth.models import User
+
+        from .models import HesapAyari
+
+        self.musteri = Musteri.objects.create(ad="Bayi Showroom", telefon="05321112233")
+        self.bayi = User.objects.create_user("bayisr", password="Deneme.1234")
+        HesapAyari.objects.create(kullanici=self.bayi, musteri=self.musteri)
+        self.client.force_login(self.bayi)
+
+    def _ekle(self, **g):
+        import json
+        return self.client.post(reverse("secim_ekle"), json.dumps(g), content_type="application/json")
+
+    def test_showroom_sayfalari_ve_secimim(self):
+        from .models import ShowroomSecimi
+        for ad in ("showroom_vitrin", "showroom_kartela", "showroom_secimim", "showroom_odamda", "bayi_secimim", "bayi_ana"):
+            self.assertEqual(self.client.get(reverse(ad)).status_code, 200, ad)
+        sayfa = self.client.get(reverse("showroom_model", args=["IPS-476"]))
+        self.assertContains(sayfa, "Seçimime ekle")
+        self.assertNotContains(sayfa, "₺")  # fiyat yok
+        stud = self.client.get(reverse("parcali_studyo") + "?hazir=IPS-457&showroom=1")
+        self.assertContains(stud, 'id="sade"')
+        self.assertContains(stud, "Bordür zemini")
+        # seçime ekle (ölçü + renk) → listede, not, siparişe çevir
+        yanit = self._ekle(tur="model", kod="IPS-476", veri={"en": 200, "boy": 290, "foto_renk": 1})
+        self.assertEqual(yanit.status_code, 200)
+        s = ShowroomSecimi.objects.get(musteri=self.musteri)
+        self.assertEqual((s.veri.get("en"), s.veri.get("boy")), (200, 290))
+        self.assertIn(self._ekle(tur="model", kod="YOK-999", veri={}).status_code, (400, 404))
+        self.client.post(reverse("secim_not", args=[s.pk]), {"not": "salon için " * 30})
+        s.refresh_from_db()
+        self.assertLessEqual(len(s.kisa_not), 120)
+        cevir = self.client.post(reverse("siparise_cevir", args=[s.pk]))
+        self.assertEqual(cevir.status_code, 302)
+        self.assertIn("model=IPS-476", cevir["Location"])
+        self.assertIn("en=200", cevir["Location"])
+        self.assertEqual(self.client.get(cevir["Location"]).status_code, 200)
+        # başka bayinin seçimi silinemez
+        from django.contrib.auth.models import User
+
+        from .models import HesapAyari
+        baska = Musteri.objects.create(ad="Öteki bayi")
+        u = User.objects.create_user("oteki", password="x")
+        HesapAyari.objects.create(kullanici=u, musteri=baska)
+        self.client.force_login(u)
+        self.assertEqual(self.client.post(reverse("secim_sil", args=[s.pk])).status_code, 404)
+        self.assertTrue(ShowroomSecimi.objects.filter(pk=s.pk).exists())
+
+    def test_secim_30_gun_sonra_silinir(self):
+        from . import kvkk
+        from .models import ShowroomSecimi
+        self._ekle(tur="model", kod="IPS-476", veri={"en": 160, "boy": 230})
+        s = ShowroomSecimi.objects.get(musteri=self.musteri)
+        ShowroomSecimi.objects.filter(pk=s.pk).update(guncelleme=timezone.now() - timedelta(days=31))
+        kvkk.imha()
+        self.assertFalse(ShowroomSecimi.objects.filter(pk=s.pk).exists())
+
+    def test_favori_ve_son_bakilan_ve_arama(self):
+        from .models import ShowroomSecimi
+        y = self.client.post(reverse("favori"), {"kod": "IPS-476"})
+        self.assertTrue(y.json()["favori"])
+        self.assertTrue(ShowroomSecimi.objects.filter(musteri=self.musteri, kod="IPS-476", veri={}).exists())
+        self.assertFalse(self.client.post(reverse("favori"), {"kod": "IPS-476"}).json()["favori"])
+        self.client.post(reverse("son_bakilan"), {"kod": "BNA-018"})
+        self.assertIn("BNA-018", self.client.session.get("son_bakilanlar", []))
+        self.assertEqual(self.client.get(reverse("bayi_siparis") + "?ara=grek").status_code, 200)
+
+    def test_siparis_mesaji_bayi_ofis(self):
+        from django.contrib.auth.models import User
+
+        from .models import SiparisMesaji
+        sp = Siparis.objects.create(musteri=self.musteri, urun="Halı", teslim_tarihi=timezone.localdate())
+        self.client.post(reverse("bayi_mesaj", args=[sp.pk]), {"metin": "Teslimi öne alabilir miyiz?"})
+        m = SiparisMesaji.objects.get(siparis=sp)
+        self.assertTrue(m.bayiden and not m.okundu)
+        # başka bayinin siparişine yazamaz
+        self.assertEqual(self.client.post(reverse("bayi_mesaj", args=[self.siparis.pk]), {"metin": "x"}).status_code, 404)
+        from .hesaplar import ofis_grubu
+        ofis = User.objects.create_user("ofissr", password="x")
+        ofis.groups.add(ofis_grubu())
+        self.client.force_login(ofis)
+        self.assertContains(self.client.get(reverse("siparis_detay", args=[sp.pk])), "Teslimi öne alabilir miyiz?")
+        self.client.post(reverse("ofis_mesaj", args=[sp.pk]), {"metin": "Olur, cuma."})
+        m.refresh_from_db()
+        self.assertTrue(m.okundu)
+        self.client.force_login(self.bayi)
+        self.assertContains(self.client.get(reverse("bayi_ana")), "Olur, cuma.")
+
+    def test_kalici_vitrin_girissiz(self):
+        from .models import GorBaglantisi
+        self.client.post(reverse("vitrin_baglantisi"))
+        self.musteri.refresh_from_db()
+        anahtar = self.musteri.vitrin_anahtari
+        self.assertGreaterEqual(len(anahtar), 8)
+        self.assertContains(self.client.get(reverse("hesabim")), anahtar)
+        self.client.logout()
+        sayfa = self.client.get(reverse("acik_vitrin", args=[anahtar]))
+        self.assertContains(sayfa, "wa.me/905321112233")
+        self.assertNotContains(sayfa, "₺")
+        y = self.client.post(reverse("acik_vitrin_odamda", args=[anahtar]), {"kod": "IPS-476"})
+        self.assertEqual(y.status_code, 302)
+        self.assertTrue(GorBaglantisi.objects.filter(kod="IPS-476", olusturan=self.bayi).exists())
+        self.assertEqual(self.client.get(reverse("acik_vitrin", args=["yanlisanahtar1"])).status_code, 404)
+        # kapatınca eski QR açılmaz
+        self.client.force_login(self.bayi)
+        self.client.post(reverse("vitrin_baglantisi"), {"kapat": "1"})
+        self.client.logout()
+        self.assertEqual(self.client.get(reverse("acik_vitrin", args=[anahtar])).status_code, 404)
+
+    def test_magaza_assetlinks_cevrimdisi_demo(self):
+        from django.contrib.auth.models import User
+        from django.core.management import call_command
+        self.client.logout()
+        self.assertEqual(self.client.get("/.well-known/assetlinks.json").json(), [])
+        with self.settings(ANDROID_PAKET="com.biennafur.uygulama", ANDROID_SHA256="aa:bb"):
+            v = self.client.get("/.well-known/assetlinks.json").json()
+            self.assertEqual(v[0]["target"]["package_name"], "com.biennafur.uygulama")
+            self.assertEqual(v[0]["target"]["sha256_cert_fingerprints"], ["AA:BB"])
+        call_command("demo_bayi", "--sifre", "Demo.Sifre.2026")
+        demo = User.objects.get(username="demo")
+        self.assertTrue(demo.is_active and not demo.is_staff)
+        self.assertEqual(Siparis.objects.filter(musteri__ad__startswith="Demo bayi").count(), 2)
+        self.client.force_login(demo)
+        self.assertEqual(self.client.get(reverse("bayi_ana")).status_code, 200)
+        call_command("demo_bayi", "--kapat")
+        demo.refresh_from_db()
+        self.assertFalse(demo.is_active)
+
+    def test_pelus_bordur_zemini(self):
+        from . import hali_gorsel, parcali
+        v = parcali.temizle({**parcali.hazir_degerler("IPS-457"), "katalog": "IPS-457", "desen_alti": "pelus_beyaz"},
+                            set(hali_gorsel.desen_bilgisi()))
+        self.assertEqual(v["desen_alti"], "pelus_beyaz")
+        self.assertIn("zemini beyaz peluş", parcali.ozet(v))
+        self.assertTrue(any("Bordür zemini" in a for a in parcali.montaj_sirasi(v)))
+        # peluş olmayan modelde peluş desen altı kabul edilmez
+        r = parcali.temizle({**parcali.hazir_degerler("RNO-004"), "katalog": "RNO-004", "desen_alti": "pelus_beyaz"},
+                            set(hali_gorsel.desen_bilgisi()))
+        self.assertNotEqual(r["desen_alti"], "pelus_beyaz")
