@@ -7,6 +7,8 @@ from .models import hesap_bayisi
 
 IZINLI = ("/bayi/", "/tasarim/", "/medya/", "/cikis/", "/giris/", "/static/", "/manifest.webmanifest", "/sw.js",
           "/cevrimdisi/", "/saglik/", "/davet/", "/gor/", "/gizlilik/", "/hesap-silme/", "/hesabim/", "/v/", "/.well-known/")
+GOZ_ANAHTARI = "bayi_gozu"
+GOZ_YOLLARI = ("/bayi/", "/tasarim/parcali/")
 STUDYO = ("/tasarim/", "/tasarim/parcali/")  # tasarım stüdyoları yalnız yönetici (2026-11-05: bayiden kalktı)
 
 
@@ -32,6 +34,7 @@ class BayiSiniri:
 
     def __call__(self, request):
         kullanici = getattr(request, "user", None)
+        request.bayi_gozu = False
         if kullanici is not None and kullanici.is_authenticated and not kullanici.is_staff:
             bayi = hesap_bayisi(kullanici)
             request.bayi = bayi
@@ -42,6 +45,16 @@ class BayiSiniri:
                 return redirect("bayi_siparis")
         else:
             request.bayi = None
+            # 👁 Bayi gözüyle (2026-12-02, kullanıcı): yönetici ve ofis seçtiği bayinin ekranlarını onun gibi görür ve
+            # onun adına sipariş verebilir; yalnız bayi ekranlarında (/bayi/, /tasarim/parcali/), öteki sayfalar ofis gibi.
+            if kullanici is not None and kullanici.is_authenticated and kullanici.is_staff \
+                    and request.session.get(GOZ_ANAHTARI) and request.path.startswith(GOZ_YOLLARI):
+                from .models import Musteri
+                bayi = Musteri.objects.filter(pk=request.session[GOZ_ANAHTARI], bayi_hesaplari__isnull=False).first()
+                if bayi is not None:
+                    request.bayi, request.bayi_gozu = bayi, True
+                else:
+                    request.session.pop(GOZ_ANAHTARI, None)
         if request.path in STUDYO and not _eski_duzen() and kullanici is not None and kullanici.is_authenticated \
                 and not kullanici.is_superuser and not (request.bayi is not None and _secili_model_tasarimi(request)):
             return redirect("bayi_siparis" if request.bayi is not None else "pano")

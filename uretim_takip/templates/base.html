@@ -198,8 +198,8 @@
       .etiket { border:1px dashed #666; }
     }
   </style>
-{% if bayi or showroom %}<link rel="stylesheet" href="{% static 'uretim/yazi/yazi.css' %}">
-<link rel="stylesheet" href="{% static 'uretim/tema.css' %}?v=2">{% endif %}
+{% if bayi or showroom or giris_sayfasi %}<link rel="stylesheet" href="{% static 'uretim/yazi/yazi.css' %}">
+<link rel="stylesheet" href="{% static 'uretim/tema.css' %}?v=3">{% endif %}
 <script>
   // Android "Paylaş" ile gelen fotoğraflar (service worker "paylasilan" önbelleğine koyar)
   async function paylasilanFotograflar() {
@@ -213,8 +213,29 @@
     }));
   }
 </script>
+<style>
+  #sayfa-bekle { position:fixed; inset:0; z-index:900; display:flex; flex-direction:column; gap:14px; align-items:center; justify-content:center;
+                 background:rgba(247,243,236,.62); -webkit-backdrop-filter:blur(3px); backdrop-filter:blur(3px); }
+  #sayfa-bekle:not([hidden]) { animation:bekle-gel .2s ease .35s both; }
+  @keyframes bekle-gel { from { opacity:0; visibility:hidden; } to { opacity:1; visibility:visible; } }
+  body.showroom #sayfa-bekle { background:rgba(232,223,213,.6); }
+  #sayfa-bekle[hidden] { display:none; }
+  #sayfa-bekle small { font-size:13px; font-weight:600; letter-spacing:.04em; color:#6f655d; }
+  .bekle-buyuk { position:relative; width:112px; height:112px; display:grid; place-items:center; }
+  .bekle-buyuk img { width:84px; height:84px; border-radius:50%; box-shadow:0 14px 34px -12px rgba(0,0,0,.55); }
+  .bekle-buyuk i { position:absolute; inset:0; border-radius:50%; border:3px solid rgba(201,164,92,.25); border-top-color:#C9A45C; border-right-color:#E2C992;
+                   animation:logo-don 1s linear infinite; }
+  .bekle-logo { display:inline-flex; align-items:center; gap:8px; }
+  .bekle-logo img, .bekle-logo .daire { width:28px; height:28px; border-radius:50%; animation:logo-don 1.6s linear infinite; }
+  .bekle-logo .daire { border:2px solid #C9A45C; border-top-color:transparent; }
+  @keyframes logo-don { to { transform:rotate(360deg); } }
+  @media (prefers-reduced-motion: reduce) { .bekle-buyuk i, .bekle-logo img { animation-duration:4s; } }
+  .goz-bant { position:sticky; top:0; z-index:400; display:flex; align-items:center; gap:10px; padding:8px 14px; background:#f6d365; color:#3a2a05; font-size:13.5px; box-shadow:0 2px 8px rgba(0,0,0,.15); }
+  .goz-bant span { flex:1; min-width:0; } .goz-bant form { margin:0; }
+  .goz-bant button { border:0; border-radius:999px; padding:6px 12px; background:#3a2a05; color:#fff; font:inherit; font-weight:600; cursor:pointer; }
+</style>
 </head>
-<body class="{% if showroom %}showroom{% elif user.is_authenticated %}{% if bayi %}bayili{% elif user.is_staff %}yanli{% else %}tabletli{% endif %}{% endif %}">
+<body class="{% if giris_sayfasi %}giris{% elif showroom %}showroom{% elif user.is_authenticated %}{% if bayi %}bayili{% elif user.is_staff %}yanli{% else %}tabletli{% endif %}{% endif %}">
 {% if showroom %}
 {# Showroom (Tasarla modülü): bayi menüsü, sipariş numaraları, öteki müşteriler görünmez; kilit bayi paneline döndürür #}
 <header class="sr-ust">
@@ -274,6 +295,7 @@
   {% if perms.uretim.view_siparis %}<a href="{% url 'siparis_listesi' %}{% if onay_bekleyen %}?durum=onay{% endif %}">🧾 Siparişler{% if onay_bekleyen %} <span class="rozet bekliyor" title="Onay bekleyen bayi tasarımı">{{ onay_bekleyen }}</span>{% endif %}</a>{% endif %}
   {% if okunmamis_mesaj %}<a href="{% url 'siparis_listesi' %}?durum=mesaj">💬 Bayi mesajı <span class="rozet bekliyor">{{ okunmamis_mesaj }}</span></a>{% endif %}
   {% if user.is_staff %}<a href="{% url 'bayi_listesi' %}">🤝 Bayiler</a>{% endif %}
+  {% if user.is_staff %}<a href="{% url 'bayi_listesi' %}#liste">👁 Bayi gözüyle</a>{% endif %}
   {% if user.is_superuser %}<a href="{% url 'parcali_studyo' %}">🎨 Stüdyo</a>
   {% endif %}
   <a href="{% url 'katalog' %}">📚 Katalog</a>
@@ -292,6 +314,8 @@
   </nav>
 </header>
 {% endif %}
+{% if request.bayi_gozu %}<div class="goz-bant yazdirma-gizle" role="status">👁 <span><b>{{ bayi }}</b> bayisinin gözüyle bakıyorsunuz · verdiğiniz sipariş bu bayi adına girer</span>
+  <form method="post" action="{% url 'bayi_gozu_kapat' %}">{% csrf_token %}<button type="submit">✕ Çık</button></form></div>{% endif %}
 <main>
   {% for m in messages %}<div class="mesaj {{ m.tags }}">{{ m }}</div>{% endfor %}
   <div id="kur-bandi" class="kart kur-bandi yazdirma-gizle" hidden>
@@ -313,22 +337,39 @@
     });
     if (en) en.classList.add("etkin");
   })();
-  {% if bayi or showroom %}
-  // Bayi / Showroom: sayfa açılırken ortada dönen logo (yavaş bağlantıda boş ekran görünmesin)
+  // Bütün hesaplarda: sayfa açılırken / form gönderilirken ekranın ortasında büyük dönen logo (2026-12-02, kullanıcı:
+  // telefonda kenardaki küçük gösterge belli olmuyordu). Kısa süren geçişte hiç görünmez (350 ms).
   (function () {
     const p = document.createElement("div");
-    p.id = "sayfa-bekle"; p.hidden = true;
-    p.innerHTML = '<span class="bekle-logo">{% if marka_logo %}<img src="{{ marka_logo }}" alt="">{% else %}<i class="daire"></i>{% endif %}</span>';
+    p.id = "sayfa-bekle"; p.hidden = true; p.setAttribute("role", "status");
+    p.innerHTML = '<span class="bekle-buyuk">{% if marka_logo %}<img src="{{ marka_logo }}" alt="">{% endif %}<i></i></span><small>Yükleniyor…</small>';
     document.body.appendChild(p);
-    let z = null;
+    let z = null, zz = null;
+    const goster = (acik) => {
+      clearTimeout(z); clearTimeout(zz);
+      if (!acik) { p.hidden = true; return; }
+      p.hidden = false;  // CSS ile 0,35 sn sonra belirir (kısa geçişte görünmez; sayfa giderken zamanlayıcılar durabilir)
+      zz = setTimeout(() => { p.hidden = true; }, 15000);  // indirilen dosya vb. sayfa değişmezse kendiliğinden kalkar
+    };
+    window.sayfaBekle = goster;
+    const indirme = (yol, arama) => /\.(xlsx|pdf|zip|csv|sqlite3|jpg|png|webp|glb|dxf|svg)$/i.test(yol) || /(^|[?&])(excel|indir|format)=/.test(arama)
+      || /\/(yedek|indir|excel|dxf|etiket)/.test(yol);
     document.addEventListener("click", (e) => {
       const a = e.target.closest("a[href]");
       if (!a || e.defaultPrevented || a.target || a.hasAttribute("download") || a.classList.contains("buyut") || e.metaKey || e.ctrlKey) return;
       const u = new URL(a.href, location.href);
-      if (u.origin !== location.origin || (u.pathname === location.pathname && u.hash) || u.pathname.startsWith("/medya/")) return;
-      clearTimeout(z); z = setTimeout(() => { p.hidden = false; }, 350);
+      if (u.origin !== location.origin || (u.pathname === location.pathname && u.hash) || u.pathname.startsWith("/medya/")
+          || u.protocol.indexOf("http") !== 0 || indirme(u.pathname, u.search)) return;
+      goster(true);
     });
-    window.addEventListener("pageshow", () => { clearTimeout(z); p.hidden = true; });
+    document.addEventListener("submit", (e) => {
+      const f = e.target;
+      if (e.defaultPrevented || f.target || f.hasAttribute("data-bekleme-yok")) return;
+      const u = new URL(f.action || location.href, location.href);
+      if (indirme(u.pathname, u.search)) return;
+      goster(true);
+    });
+    window.addEventListener("pageshow", () => goster(false));
     const kilit = document.getElementById("sr-kilit"), perde = document.getElementById("sr-cikis");
     if (kilit && perde) {
       kilit.addEventListener("click", () => { perde.hidden = false; });
@@ -340,7 +381,6 @@
       t.textContent = metin; t.hidden = false; clearTimeout(t._z); t._z = setTimeout(() => { t.hidden = true; }, 2200);
     };
   })();
-  {% endif %}
   if ("serviceWorker" in navigator && window.isSecureContext) {
     navigator.serviceWorker.register("{% url 'service_worker' %}", { scope: "/" });
   }

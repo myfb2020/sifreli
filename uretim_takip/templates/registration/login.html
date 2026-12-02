@@ -1,17 +1,80 @@
 {% extends "base.html" %}
-{% block baslik %}Giriş – Üretim Takip{% endblock %}
+{% block baslik %}Giriş – Bienna Fur{% endblock %}
 {% block icerik %}
-<div class="kart" style="max-width:420px;margin:40px auto">
-  <div style="text-align:center;margin-bottom:12px">
-    {% if marka_logo %}<img src="{{ marka_logo }}" alt="" style="height:96px;width:96px;border-radius:50%">{% endif %}<div class="marka-yazi" style="font-size:26px">{{ marka_adi }}</div>
+{# Giriş sayfası (2026-12-02, kullanıcı: güzelleştirelim): üstte siyah vitrin + üç halı, altta beyaz giriş kartı #}
+<div class="gr-ust">
+  {% if marka_logo %}<img class="gr-logo" src="{{ marka_logo }}" alt="">{% endif %}
+  <div class="gr-marka">{{ marka_adi }}</div>
+  <div class="gr-soz">Evinize özel zanaat</div>
+  <div class="gr-alt-soz">Deri · kürk · suni deri halı atölyesi</div>
+  <div class="gr-haliler" aria-hidden="true">
+    <img class="h2" src="{% url 'giris_halisi' 0 %}" alt="" loading="lazy">
+    <img class="h1" src="{% url 'giris_halisi' 1 %}" alt="">
+    <img class="h3" src="{% url 'giris_halisi' 2 %}" alt="" loading="lazy">
   </div>
-  <h1 style="text-align:center">Üretim Takip – Giriş</h1>
-  <form method="post" class="dikey">
+</div>
+<div class="gr-kart">
+  <h1>Hoş geldiniz</h1>
+  <p class="gr-ac">Bayi, ofis ve atölye hesabınızla giriş yapın</p>
+  <form method="post" class="dikey" id="giris-formu">
     {% csrf_token %}
-    {% if form.non_field_errors %}<ul class="errorlist">{% for e in form.non_field_errors %}<li>Kullanıcı adı veya şifre hatalı.</li>{% endfor %}</ul>{% endif %}
-    <p><label for="id_username">Kullanıcı adı</label>{{ form.username }}</p>
-    <p><label for="id_password">Şifre</label>{{ form.password }}</p>
-    <button class="btn buyuk" type="submit" style="width:100%">Giriş</button>
+    {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+    {% if form.non_field_errors %}<p class="gr-hata" role="alert">Kullanıcı adı veya şifre hatalı.</p>{% endif %}
+    <label for="id_username">Kullanıcı adı</label>
+    <div class="gr-alan"><span class="ik" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 5-6 8-6s6.5 2 8 6"/></svg></span>
+      <input type="text" name="username" id="id_username" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" required autofocus value="{{ form.username.value|default:'' }}"></div>
+    <label for="id_password">Şifre</label>
+    <div class="gr-alan"><span class="ik" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span>
+      <input type="password" name="password" id="id_password" autocomplete="current-password" required>
+      <button type="button" class="gr-goz" id="sifre-goster" aria-label="Şifreyi göster">Göster</button></div>
+    <button class="gr-giris" type="submit" id="giris-dugme">Giriş yap</button>
   </form>
 </div>
+<style>
+  body.giris { background:#F7F3EC; font-family:'Plus Jakarta Sans',system-ui,sans-serif; }
+  body.giris main { max-width:none; padding:0; margin:0; display:flex; flex-direction:column; }
+  body.giris main > .mesaj { margin:12px 16px 0; order:-1; }
+  body.giris #kur-bandi { order:3; margin:16px auto 0; width:calc(100% - 32px); max-width:440px; padding:10px 12px; font-size:12.5px;
+    border:1px dashed #D8CBB5; background:#FBF8F2; box-shadow:none; color:#7A7064; }
+  body.giris #kur-bandi .btn { padding:6px 12px; font-size:12.5px; }
+  body.giris main > p.soluk { order:4; }
+  .gr-ust { position:relative; background:radial-gradient(120% 90% at 50% 0%, #2a2520 0%, #121212 62%); color:#F4EEDF;
+            padding:34px 20px 120px; text-align:center; overflow:hidden; }
+  .gr-logo { width:86px; height:86px; border-radius:50%; box-shadow:0 0 0 1px rgba(226,201,146,.35), 0 14px 30px -10px rgba(0,0,0,.8); }
+  .gr-marka { font-family:'Cormorant Garamond',Georgia,serif; font-weight:600; letter-spacing:.32em; font-size:22px; color:#E2C992; margin:14px 0 2px; }
+  .gr-soz { font-family:'Cormorant Garamond',Georgia,serif; font-style:italic; font-size:30px; line-height:1.1; margin-top:4px; }
+  .gr-alt-soz { font-size:12.5px; color:#CFC5B4; letter-spacing:.04em; margin-top:8px; }
+  .gr-haliler { position:relative; height:160px; margin-top:16px; }
+  .gr-haliler img { position:absolute; left:50%; top:0; height:150px; filter:drop-shadow(0 16px 16px rgba(0,0,0,.7)); }
+  .gr-haliler .h1 { transform:translateX(-50%) rotate(-2deg); z-index:2; height:160px; }
+  .gr-haliler .h2 { transform:translateX(-118%) rotate(-12deg) scale(.82); opacity:.9; }
+  .gr-haliler .h3 { transform:translateX(18%) rotate(11deg) scale(.82); opacity:.9; }
+  .gr-kart { position:relative; z-index:3; background:#fff; margin:-96px auto 0; width:calc(100% - 32px); max-width:440px; border-radius:24px;
+             padding:24px 20px 22px; box-shadow:0 24px 50px -24px rgba(30,20,10,.35); border:1px solid #E6DED2; }
+  .gr-kart h1 { font-family:'Cormorant Garamond',Georgia,serif; font-weight:600; font-size:28px; margin:0 0 2px; text-align:center; }
+  .gr-ac { text-align:center; color:#7A7064; font-size:13px; margin:0 0 14px; }
+  .gr-kart label { display:block; font-size:12.5px; font-weight:600; color:#7A7064; margin:12px 0 6px; letter-spacing:.02em; }
+  .gr-alan { position:relative; }
+  .gr-alan input { width:100%; font:inherit; font-size:16px; padding:14px 76px 14px 44px; border:1px solid #E6DED2; border-radius:14px; background:#FBF9F5; color:#1E1B18; }
+  .gr-alan input:focus { outline:2px solid #C9A45C; background:#fff; }
+  .gr-alan .ik { position:absolute; left:14px; top:50%; transform:translateY(-50%); width:18px; height:18px; color:#9A8E80; }
+  .gr-alan .ik svg { width:18px; height:18px; display:block; }
+  .gr-goz { position:absolute; right:8px; top:50%; transform:translateY(-50%); border:0; background:none; font:inherit; font-size:13px; color:#7A7064; font-weight:600; padding:8px; cursor:pointer; }
+  .gr-giris { width:100%; margin-top:22px; padding:16px; border:0; border-radius:999px; font:inherit; font-weight:700; font-size:16px; color:#1E1B18; cursor:pointer;
+              background:linear-gradient(180deg, #E8CF96, #C49A4E); box-shadow:0 10px 22px -10px rgba(160,120,40,.7), inset 0 1px 0 rgba(255,255,255,.5); }
+  .gr-giris:disabled { opacity:.7; }
+  .gr-hata { background:#fdf0ee; color:#9b2d22; border-radius:12px; padding:10px 12px; font-size:14px; margin:0 0 4px; }
+  @media (min-width:900px) { .gr-ust { padding-top:50px; } .gr-haliler { height:200px; } .gr-haliler img { height:190px; } .gr-haliler .h1 { height:205px; } }
+</style>
+<script>
+  (function () {
+    const s = document.getElementById("id_password"), d = document.getElementById("sifre-goster");
+    d.addEventListener("click", () => { const g = s.type === "password"; s.type = g ? "text" : "password"; d.textContent = g ? "Gizle" : "Göster"; });
+    // şifre kontrolü sunucuda birkaç saniye sürebilir: düğme "Giriş yapılıyor…" olur, ortada dönen logo çıkar
+    document.getElementById("giris-formu").addEventListener("submit", () => {
+      const b = document.getElementById("giris-dugme"); b.disabled = true; b.textContent = "Giriş yapılıyor…";
+      if (window.sayfaBekle) window.sayfaBekle(true);
+    });
+  })();
+</script>
 {% endblock %}

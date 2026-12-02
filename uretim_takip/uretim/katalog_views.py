@@ -158,6 +158,19 @@ def model_kesik_resim(request, kod):
     return kesik_yanit(model, request.GET.get("b", 360))
 
 
+GIRIS_HALILARI = ["BNA-018", "IPS-476", "RNO-010"]  # giriş sayfasının üstündeki üç halı (girişsiz açılır)
+
+
+def giris_halisi(request, sira):
+    """Giriş sayfası süsü: yalnız bu üç vitrin halısının saydam resmi (katalogun geri kalanı girişsiz açılmaz)."""
+    if not 0 <= sira < len(GIRIS_HALILARI):
+        raise Http404
+    model = get_object_or_404(KatalogModeli, kod=GIRIS_HALILARI[sira])
+    yanit = kesik_yanit(model, 1000 if sira == 1 else 360)
+    yanit["Cache-Control"] = "public, max-age=604800"
+    return yanit
+
+
 def kesik_yanit(model, b):
     import hashlib
     from pathlib import Path

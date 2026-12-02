@@ -76,16 +76,32 @@ class Command(BaseCommand):
             v = parcali.temizle(parcali.hazir_degerler(kod), desenler)
             k = v.get("kenar_renk") if v.get("kenar_renk") in parcali.KENAR_AD else "altin"
             for i in range(1, int(v.get("halka_sayisi") or 0) + 1):
-                m, z = v.get(f"h{i}_malzeme"), v.get("zemin")
-                if m not in parcali.MALZEME_AD or z not in parcali.MALZEME_AD:
-                    continue
-                for d in dict.fromkeys(sirali[:6] + [v.get(f"h{i}_desen")]):
-                    if d not in sirali:
+                z = v.get("zemin")
+                # 2026-12-02 (hız): yalnız açılış rengi değil, bu bordüre seçilebilen BÜTÜN renklerle (peluşa desen kesilmez)
+                renkler = [v.get(f"h{i}_malzeme")] + [m for m in parcali.MALZEME_AD if not m.startswith("pelus_")
+                                                      and parcali.izinli_mi(kod, f"h{i}_malzeme", m)]
+                for m in dict.fromkeys(renkler):
+                    if m not in parcali.MALZEME_AD or z not in parcali.MALZEME_AD:
                         continue
-                    try:
-                        _hazir_onizleme({"desen_ornek": d, "m": m, "z": z, "k": k, "c": 2}, 240,
-                                        lambda d=d, m=m, z=z: parcali_gorsel.desen_ornegi(d, m, z, k))
-                        sayi += 1
-                    except Exception as hata:  # noqa: BLE001
-                        self.stderr.write(f"{kod} {d}: {hata}")
+                    for d in dict.fromkeys(sirali[:6] + [v.get(f"h{i}_desen")]):
+                        if d not in sirali:
+                            continue
+                        try:
+                            _hazir_onizleme({"desen_ornek": d, "m": m, "z": z, "k": k, "c": 2}, 240,
+                                            lambda d=d, m=m, z=z: parcali_gorsel.desen_ornegi(d, m, z, k))
+                            sayi += 1
+                        except Exception as hata:  # noqa: BLE001
+                            self.stderr.write(f"{kod} {d}: {hata}")
         self.stdout.write(f"{sayi} desen kutusu hazır ({time.time() - bas:.0f} sn)")
+        # saydam katalog resimleri (2026-12-02, hız): bayiye açık bütün modeller, kart (360) ve büyük (1000) boyda
+        from uretim.katalog_views import KESIK_BOYLAR, kesik_yanit
+        from uretim.models import KatalogModeli
+        bas, sayi = time.time(), 0
+        for m in KatalogModeli.objects.filter(aktif=True, bayiye_acik=True).exclude(resim=""):
+            for boy in KESIK_BOYLAR:
+                try:
+                    kesik_yanit(m, boy)
+                    sayi += 1
+                except Exception as hata:  # noqa: BLE001
+                    self.stderr.write(f"{m.kod} kesik: {hata}")
+        self.stdout.write(f"{sayi} katalog resmi hazır ({time.time() - bas:.0f} sn)")

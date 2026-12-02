@@ -2,6 +2,7 @@
 {% block baslik %}Bayiler{% endblock %}
 {% block icerik %}
 <h1>🤝 Bayiler</h1>
+<p class="soluk">👁 <b>Bayi gözüyle</b>: bayinin ana sayfasını, katalogunu, Showroom'unu ve siparişlerini onun gördüğü gibi açar; verdiğiniz sipariş o bayi adına girer. 📱 <b>Müşteri sayfası</b>: bayinin müşterisine gönderdiği "Odamda gör" sayfasının örneği.</p>
 {% if davet %}
 <div class="kart davet-kart">
   <h2>🔗 {{ davet.musteri }} – davet bağlantısı</h2>
@@ -13,7 +14,7 @@
   </div>
 </div>
 {% endif %}
-<div class="kart">
+<div class="kart" id="liste">
   <h2>Bayi listesi</h2>
   {% for r in satirlar %}
   <div class="bayi-sira">
@@ -27,6 +28,9 @@
       </span>
     </div>
     <div class="bayi-dugmeler">
+      <form method="post" action="{% url 'bayi_gozu_ac' r.m.pk %}">{% csrf_token %}<button class="btn kucuk altin">👁 Bayi gözüyle</button></form>
+      <form method="post" action="{% url 'musteri_ornegi' r.m.pk %}" target="_blank">{% csrf_token %}<button class="btn kucuk ikincil" title="Bayinin müşterisine giden 'Odamda gör' sayfasının örneği">📱 Müşteri sayfası</button></form>
+      {% if r.m.vitrin_anahtari %}<a class="btn kucuk ikincil" href="{% url 'acik_vitrin' r.m.vitrin_anahtari %}" target="_blank" rel="noopener">🏬 Vitrini</a>{% endif %}
       {% if r.k.is_active %}<form method="post" action="{% url 'bayi_davet' r.m.pk %}">{% csrf_token %}<button class="btn kucuk">🔗 Davet bağlantısı</button></form>{% endif %}
       {% if user.is_superuser %}<form method="post" action="{% url 'bayi_hesap' r.m.pk %}" onsubmit="return confirm('Emin misiniz?')">{% csrf_token %}<button class="btn kucuk ikincil">{% if r.k.is_active %}Hesabı kapat{% else %}Hesabı aç{% endif %}</button></form>{% endif %}
     </div>

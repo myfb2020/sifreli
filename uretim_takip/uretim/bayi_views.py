@@ -31,6 +31,13 @@ from .views import sadece_ofis
 DAVET_GUN = 7
 
 
+def bayi_adina_notu(request):
+    """Ofis 👁 Bayi gözüyle sipariş verdiyse siparişin notuna kimin girdiği yazılır."""
+    if getattr(request, "bayi_gozu", False):
+        return f"\n(Ofis bayi adına girdi: {request.user.get_full_name() or request.user.username})"
+    return ""
+
+
 def _bayi(request):
     if getattr(request, "bayi", None) is None:
         raise PermissionDenied("Bu sayfa bayi hesapları içindir.")
@@ -67,7 +74,7 @@ def bayi_ana(request):
     from .showroom_views import _secim_satiri, son_bakilanlar
     from .models import ShowroomSecimi
     yeni = set(SiparisMesaji.objects.filter(siparis__musteri=bayi, bayiden=False, okundu=False).values_list("pk", flat=True))
-    if yeni:  # bayi sayfayı açınca atölyenin mesajları okunmuş sayılır (🔔 söner); yeniler bu sefer vurgulu
+    if yeni and not request.bayi_gozu:  # bayi sayfayı açınca atölyenin mesajları okunmuş sayılır (🔔 söner); yeniler bu sefer vurgulu
         SiparisMesaji.objects.filter(pk__in=yeni).update(okundu=True)
     en_yakin = min((r for r in acik if r["d"]["kod"] in ("onay", "acik", "uretimde") and r["s"].teslim_tarihi),
                    key=lambda r: r["s"].teslim_tarihi, default=None)
@@ -97,7 +104,11 @@ def bayi_mesaj(request, pk):
     bayi = _bayi(request)
     siparis = get_object_or_404(Siparis, pk=pk, musteri=bayi, bayide_gizli=False)
     metin = (request.POST.get("metin") or "").strip()[:1000]
-    if metin:
+    if metin and request.bayi_gozu:  # ofis bayi gözüyle yazdıysa: atölyenin cevabı
+        SiparisMesaji.objects.create(siparis=siparis, yazan=request.user, bayiden=False, metin=metin)
+        siparis.mesajlar.filter(bayiden=True, okundu=False).update(okundu=True)
+        messages.success(request, "Cevabınız bayiye iletildi.")
+    elif metin:
         SiparisMesaji.objects.create(siparis=siparis, yazan=request.user, bayiden=True, metin=metin)
         bildirim.ofise_bildir("💬 Bayi mesajı", f"{bayi} · {siparis.siparis_no}: {metin[:80]}",
                               reverse("siparis_detay", args=[siparis.pk]) + "#mesajlar")
@@ -281,7 +292,8 @@ def bayi_siparis(request):
                     urun=(model.kod if v["foto_secim"] else f"{model.kod} · {renk or v['renk_notu'].strip()}")[:200],
                     teslim_tarihi=v["teslim"] or timezone.localdate() + timedelta(days=21),
                     notlar=v["notlar"] + ("" if v["teslim"] else "\n(Bayi teslim tarihi istemedi; tarih ofisçe belirlenecek.)")
-                    + (f"\nRenkler: {foto_model.metin(model.kod, v['foto_secim'])}" if v["foto_secim"] else ""),
+                    + (f"\nRenkler: {foto_model.metin(model.kod, v['foto_secim'])}" if v["foto_secim"] else "")
+                    + bayi_adina_notu(request),
                 )
                 servisler.kalemleri_kaydet(siparis, satirlar)
                 # resim yalnız 'Fotoğraftaki renklerle': kartela rengi seçildiyse çizim başka renkte olurdu
@@ -644,3 +656,40 @@ def bildirim_abone(request):
     BildirimAboneligi.objects.update_or_create(endpoint=endpoint, defaults={
         "kullanici": request.user, "p256dh": p256dh, "auth": auth})
     return JsonResponse({"tamam": True})
+
+
+# --- 👁 Bayi gözüyle (2026-12-02): yönetici + ofis bayinin ekranını onun gibi görür, onun adına sipariş verebilir ---
+
+
+@require_POST
+@sadece_ofis
+def bayi_gozu_ac(request, pk):
+    from .bayi_siniri import GOZ_ANAHTARI
+    bayi = get_object_or_404(Musteri.objects.filter(bayi_hesaplari__isnull=False).distinct(), pk=pk)
+    request.session[GOZ_ANAHTARI] = bayi.pk
+    messages.info(request, f"👁 {bayi} bayisinin gözüyle bakıyorsunuz. Verdiğiniz siparişler bu bayi adına girer.")
+    return redirect("bayi_ana")
+
+
+@require_POST
+@login_required
+def bayi_gozu_kapat(request):
+    from .bayi_siniri import GOZ_ANAHTARI
+    request.session.pop(GOZ_ANAHTARI, None)
+    return redirect("bayi_listesi" if request.user.is_staff else "pano")
+
+
+@require_POST
+@sadece_ofis
+def musteri_ornegi(request, pk):
+    """Bayinin müşterisine giden 'Odamda gör' sayfasının örneği (1 günlük bağlantı, bayi adına)."""
+    from . import parcali
+    from .models import GorBaglantisi
+    bayi = get_object_or_404(Musteri.objects.filter(bayi_hesaplari__isnull=False).distinct(), pk=pk)
+    hesap = bayi.bayi_hesaplari.select_related("kullanici").first()
+    kod = request.POST.get("kod") or parcali.BAYI_VITRINI[0]
+    model = get_object_or_404(KatalogModeli, kod=kod.upper()[:20], aktif=True)
+    b = GorBaglantisi.objects.create(anahtar=secrets.token_urlsafe(18), olusturan=hesap.kullanici if hesap else request.user,
+                                     tur="model", kod=model.kod,
+                                     son_gecerlilik=timezone.now() + timedelta(hours=GorBaglantisi.SURE_SAAT))
+    return redirect("gor_sayfa", b.anahtar)

@@ -176,6 +176,15 @@ def hesap_formu(request, pk=None):
 class GirisView(LoginView):
     """İstasyonu belirlenmiş tablet giriş yapınca doğrudan o istasyonun ekranına gider."""
 
+    # Girişten sonra herkes kendi ana sayfasını görür (2026-12-02, kullanıcı); yalnız okutulan QR / davet / müşteri
+    # bağlantısıyla gelindiyse o sayfa açılır.
+    NEXT_IZINLI = ("/q/", "/davet/", "/gor/", "/v/")
+    extra_context = {"giris_sayfasi": True}
+
+    def get_redirect_url(self):
+        adres = super().get_redirect_url()
+        return adres if adres and adres.startswith(self.NEXT_IZINLI) else ""
+
     def get_default_redirect_url(self):
         if hesap_bayisi(self.request.user) is not None:
             return reverse("bayi_ana")

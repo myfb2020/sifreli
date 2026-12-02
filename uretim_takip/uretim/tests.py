@@ -4534,3 +4534,77 @@ class ShowroomTesti(TemelVeri):
         r = parcali.temizle({**parcali.hazir_degerler("RNO-004"), "katalog": "RNO-004", "desen_alti": "pelus_beyaz"},
                             set(hali_gorsel.desen_bilgisi()))
         self.assertNotEqual(r["desen_alti"], "pelus_beyaz")
+
+
+class GirisVeBayiGozuTesti(TemelVeri):
+    """2026-12-02: yeni giriş sayfası, girişten sonra ana sayfa, hızlı şifre, 👁 Bayi gözüyle (ofis bayi adına sipariş)."""
+
+    def setUp(self):
+        from django.contrib.auth.models import User
+
+        from .hesaplar import ofis_grubu
+        from .models import HesapAyari
+        self.musteri = Musteri.objects.create(ad="Göz Bayi", telefon="05321112233")
+        self.bayi = User.objects.create_user("gozbayi", password="Deneme.1234")
+        HesapAyari.objects.create(kullanici=self.bayi, musteri=self.musteri)
+        self.ofis = User.objects.create_user("gozofis", password="Deneme.1234", is_staff=True)
+        self.ofis.groups.add(ofis_grubu())
+
+    def test_giris_sayfasi_ve_ana_sayfaya_yonlendirme(self):
+        sayfa = self.client.get(reverse("login") + "?next=/isler/")
+        self.assertContains(sayfa, "Hoş geldiniz")
+        self.assertContains(sayfa, reverse("giris_halisi", args=[1]))
+        self.assertEqual(self.client.get(reverse("giris_halisi", args=[1]))["Content-Type"], "image/webp")
+        self.assertEqual(self.client.get(reverse("giris_halisi", args=[7])).status_code, 404)
+        y = self.client.post(reverse("login") + "?next=/tasarim/parcali/",
+                             {"username": "gozbayi", "password": "Deneme.1234", "next": "/tasarim/parcali/"})
+        self.assertEqual(y["Location"], reverse("bayi_ana"))
+        self.client.logout()
+        y = self.client.post(reverse("login"), {"username": "gozofis", "password": "Deneme.1234", "next": "/stok/"})
+        self.assertEqual(y["Location"], reverse("pano"))
+        self.client.logout()
+        y = self.client.post(reverse("login"), {"username": "gozofis", "password": "Deneme.1234", "next": "/q/BNN-0001/"})
+        self.assertEqual(y["Location"], "/q/BNN-0001/")  # okutulan QR etiketi girişten sonra açılır
+
+    def test_sifre_300000_tur(self):
+        from django.contrib.auth.hashers import PBKDF2PasswordHasher, check_password, make_password
+        self.assertIn("$300000$", make_password("x"))
+        eski = PBKDF2PasswordHasher().encode("x", PBKDF2PasswordHasher().salt())  # 1.000.000 tur
+        yeni = []
+        self.assertTrue(check_password("x", eski, setter=yeni.append))
+        self.assertEqual(yeni, ["x"])  # girişte hızlı biçime geçer
+
+    def test_bayi_gozuyle_ve_bayi_adina_siparis(self):
+        from .models import SiparisMesaji
+        # bayi kendisi açamaz
+        self.client.force_login(self.bayi)
+        self.client.post(reverse("bayi_gozu_ac", args=[self.musteri.pk]))
+        self.assertNotIn("bayi_gozu", self.client.session)
+        self.client.force_login(self.ofis)
+        self.assertEqual(self.client.get(reverse("bayi_ana")).status_code, 403)
+        self.assertContains(self.client.get(reverse("bayi_listesi")), "Bayi gözüyle")
+        y = self.client.post(reverse("bayi_gozu_ac", args=[self.musteri.pk]))
+        self.assertEqual(y["Location"], reverse("bayi_ana"))
+        ana = self.client.get(reverse("bayi_ana"))
+        self.assertContains(ana, "bayisinin gözüyle bakıyorsunuz")
+        self.assertEqual(self.client.get(reverse("showroom_vitrin")).status_code, 200)
+        # bayi adına sipariş (olduğu gibi)
+        from .models import KatalogModeli
+        model = KatalogModeli.objects.filter(aktif=True, bayiye_acik=True).exclude(resim="").first()
+        y = self.client.post(reverse("bayi_siparis"), {
+            "model": model.kod, "renk_notu": "Fotoğraftaki renklerle", "foto_renk": "on",
+            "olcu-TOTAL_FORMS": "1", "olcu-INITIAL_FORMS": "0", "olcu-MIN_NUM_FORMS": "0", "olcu-MAX_NUM_FORMS": "20",
+            "olcu-0-en_cm": "160", "olcu-0-boy_cm": "230", "olcu-0-adet": "1"})
+        sp = Siparis.objects.filter(musteri=self.musteri).order_by("-pk").first()
+        self.assertIsNotNone(sp, getattr(y, "context", None) and y.context.get("form") and y.context["form"].errors)
+        self.assertIn("Ofis bayi adına girdi: gozofis", sp.notlar)
+        # mesaj ofisin cevabı sayılır
+        self.client.post(reverse("bayi_mesaj", args=[sp.pk]), {"metin": "Bilginize"})
+        self.assertFalse(SiparisMesaji.objects.get(siparis=sp).bayiden)
+        # müşteri sayfası örneği: bağlantı bayinin hesabıyla (Bayime yaz)
+        y = self.client.post(reverse("musteri_ornegi", args=[self.musteri.pk]))
+        self.assertEqual(y.status_code, 302)
+        self.assertContains(self.client.get(y["Location"]), "wa.me/905321112233")
+        # çık
+        self.client.post(reverse("bayi_gozu_kapat"))
+        self.assertEqual(self.client.get(reverse("bayi_ana")).status_code, 403)

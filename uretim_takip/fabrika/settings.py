@@ -118,6 +118,12 @@ DATABASES = {
 # Password validation
 # https://docs.djangoproject.com/en/5.2/ref/settings/#auth-password-validators
 
+# şifre: 300.000 turluk PBKDF2 (uretim/hasher.py; giriş yavaştı).
+PASSWORD_HASHERS = [
+    "uretim.hasher.HizliPBKDF2",
+    "django.contrib.auth.hashers.ScryptPasswordHasher",
+]
+
 AUTH_PASSWORD_VALIDATORS = [
     {
         "NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator",

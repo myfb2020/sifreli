@@ -49,14 +49,15 @@ def _model(kod):
     return KatalogModeli.objects.select_related("seri").filter(kod=kod, aktif=True).first()
 
 
-def kaynak(b):
-    """{'yuzey', 'kabartma', 'en', 'boy', 'sekil', 'kalinlik', 'baslik', 'not'} — 3B görünümle aynı resimler."""
+def kaynak(b, resimli=True):
+    """{'yuzey', 'kabartma', 'en', 'boy', 'sekil', 'kalinlik', 'baslik', 'not'} — 3B görünümle aynı resimler.
+    resimli=False: yalnız ölçü / başlık (sayfa hemen açılsın; resim hali.jpg / hali.glb istenince çizilir, 2026-12-02 hız)."""
     from .bayi_views import olcu_degerleri, olcuye_gore_mu, seri_turu
 
     if b.tur == "tasarim":
         v = _tasarim_degerleri(b.sorgu)
         baslik = f"{v['katalog']} · size özel renklerle" if v.get("katalog") else "Size özel tasarım"
-        return _tasarim_kaynagi(v, baslik)
+        return _tasarim_kaynagi(v, baslik, resimli)
     model = _model(b.kod)
     if model is None:
         raise Http404
@@ -65,21 +66,24 @@ def kaynak(b):
         hd = parcali.hazir_degerler(b.kod)
         v = olcu_degerleri(b.kod, b.en or int(float(hd["en"])), b.boy or int(float(hd["boy"])))[0]
         if v is not None:
-            return _tasarim_kaynagi(v, b.kod)
+            return _tasarim_kaynagi(v, b.kod, resimli)
     if not ucboyut.foto_mu(b.kod):
         raise Http404
     en, boy, sekil = ucboyut.foto_olcusu(b.kod, b.en, b.boy)
     veri = {"foto3b": b.kod, "en": en, "boy": boy, "sekil": sekil}
     uret = lambda: ucboyut.foto_dosyalari(b.kod, en, boy, sekil)  # noqa: E731
     kurk = seri_turu(model.seri) == "deri"
-    return {"yuzey": ucboyut.onbellekli(veri, "yuzey", uret=uret), "kabartma": ucboyut.onbellekli(veri, "kabartma", uret=uret),
+    resimler = {"yuzey": ucboyut.onbellekli(veri, "yuzey", uret=uret), "kabartma": ucboyut.onbellekli(veri, "kabartma", uret=uret)} \
+        if resimli else {}
+    return {**resimler,
             "en": en, "boy": boy, "sekil": sekil, "baslik": b.kod,
             "kalinlik": ucboyut.KURK_KALINLIK_CM if kurk else ucboyut.KALINLIK_CM,
             "not": "Katalog fotoğrafından · tüyler kamerada düz görünür" if kurk else ucboyut.FOTO_NOTU}
 
 
-def _tasarim_kaynagi(v, baslik):
-    return {"yuzey": ucboyut.onbellekli(v, "yuzey"), "kabartma": ucboyut.onbellekli(v, "kabartma"),
+def _tasarim_kaynagi(v, baslik, resimli=True):
+    resimler = {"yuzey": ucboyut.onbellekli(v, "yuzey"), "kabartma": ucboyut.onbellekli(v, "kabartma")} if resimli else {}
+    return {**resimler,
             "en": v["en"], "boy": v["boy"], "sekil": ucboyut.sekil(v), "kalinlik": ucboyut.KALINLIK_CM,
             "baslik": baslik, "not": ""}
 
@@ -116,7 +120,11 @@ def gor_baglantisi(request):
     else:
         raise Http404
     _temizlik()
-    b = GorBaglantisi.objects.create(anahtar=secrets.token_urlsafe(18), olusturan=request.user,
+    olusturan = request.user
+    if getattr(request, "bayi_gozu", False):  # ofis bayi gözüyle açtıysa müşteri 'Bayime yaz' ile bayiye yazar
+        hesap = request.bayi.bayi_hesaplari.select_related("kullanici").first()
+        olusturan = hesap.kullanici if hesap else request.user
+    b = GorBaglantisi.objects.create(anahtar=secrets.token_urlsafe(18), olusturan=olusturan,
                                      son_gecerlilik=timezone.now() + timedelta(hours=GorBaglantisi.SURE_SAAT), **alanlar)
     yol = reverse("gor_sayfa", args=[b.anahtar])
     if request.POST.get("git") == "1":
@@ -137,7 +145,7 @@ def gor_sayfa(request, anahtar):
     b = _baglanti(anahtar)
     if not b.gecerli:
         return render(request, "uretim/gor.html", {"bitti": True}, status=410)
-    k = kaynak(b)
+    k = kaynak(b, resimli=False)
     resim = reverse("gor_resim", args=[b.anahtar])
     from .models import hesap_bayisi
     from .showroom_views import _whatsapp

@@ -83,7 +83,10 @@ def studyo(request):
                                          " bu modelde kullanılamaz; kartelasından bir renk seçin.")
                     break
         if form.is_valid():
-            tasarim = tasarim_gonder(bayi=bayi, kullanici=request.user, veri=veri, ek=ek, **form.cleaned_data)
+            from .bayi_views import bayi_adina_notu
+            alanlar = {**form.cleaned_data}
+            alanlar["notlar"] = (alanlar.get("notlar") or "") + bayi_adina_notu(request)
+            tasarim = tasarim_gonder(bayi=bayi, kullanici=request.user, veri=veri, ek=ek, **alanlar)
             messages.success(request, f"Tasarımınız gönderildi ({tasarim.siparis.siparis_no}). "
                                       "Onaylanınca üretime alınacak; durumunu bu sayfadan izleyebilirsiniz.")
             return redirect("bayi_ana")

@@ -65,7 +65,7 @@ def _tasarim_erisim(request, pk):
     return tasarim
 
 
-ONIZLEME_SINIR = 1500  # diskte en çok bu kadar hazır önizleme tutulur (Fikir ver resimleri önceden hazırlanır)
+ONIZLEME_SINIR = 4000  # diskte en çok bu kadar hazır önizleme tutulur (Fikir ver resimleri önceden hazırlanır)
 ONIZLEME_SURUM = 10  # çizim değişince artır: eski hazır resimler kullanılmaz
 
 
