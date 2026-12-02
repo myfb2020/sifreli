@@ -17,4 +17,4 @@ for kod, (n, pxcm, hedef, (cen, cboy)) in KAYNAK.items():
     olc[f"bienca_{kod}"] = round(c.width / hedef, 1)
     c.save(f"{CIK}/doku_{kod}.jpg", quality=85)
     print(kod, n, c.size, olc[f"bienca_{kod}"], "cm")
-json.dump(olc, open(f"{D}/olcek.json", "w"), ensure_ascii=False)
+json.dump(olc, open(f"{D}/olcek.json", "w"), ensure_ascii=False, indent=1)

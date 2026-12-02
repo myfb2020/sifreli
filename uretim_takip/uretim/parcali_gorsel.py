@@ -132,6 +132,8 @@ def _yamali_doldur(kaynak, boyut, anahtar, kontrast=1.3):
                                for b, o in zip(tuval.split(), ort)])
 
 
+# 2026-12-02 yeni çekim (Süheyla): gümüş/altın varağın parıltısı küçük ölçekte de görünsün
+BIENCA_DETAY = {"bienca_bn02": 1.5, "bienca_bn03": 1.5, "bienca_bn04": 1.5, "bienca_bn05": 1.4}
 BIENCA_ZEMIN_KAT = 1.6  # zeminde Bienca baskısı numunenin ~1,6 katı ölçekte (katalog fotoğraflarındaki gibi)
 
 
@@ -145,7 +147,11 @@ def _bienca_kaynak(ad, px, kat):
     ort = max(1, gri.resize((1, 1), Image.BOX).getpixel((0, 0)))
     genis = gri.filter(ImageFilter.GaussianBlur(max(4, b.width / 6)))
     duz = genis.point(lambda q: max(0, min(255, round(128 * ort / max(q, 1)))))
-    return ImageChops.multiply(b, Image.merge("RGB", (duz,) * 3)).point(lambda q: min(255, q * 2))
+    sonuc = ImageChops.multiply(b, Image.merge("RGB", (duz,) * 3)).point(lambda q: min(255, q * 2))
+    detay = BIENCA_DETAY.get(ad)
+    if detay:  # dağınık ışıkta çekilmiş numune: küçülünce varak parıltısı kaybolmasın (yerel ayrıntı güçlenir)
+        sonuc = Image.blend(sonuc.filter(ImageFilter.GaussianBlur(max(1.5, b.width / 90))), sonuc, detay)
+    return sonuc
 
 
 @lru_cache(maxsize=24)

@@ -58,11 +58,11 @@ MALZEMELER = [
     ("pelus_lacivert", "Lacivert peluş", "#283458"),
     ("pelus_siyah", "Siyah peluş", "#262424"),
     # Bienca – müşteri kartelası BN01–BN04 (2026-11-05, kartla ölçülü numune fotoğraflarından)
-    ("bienca_bn01", "Bienca BN01 Gümüş & altın varak", "#d9d6cc"),
-    ("bienca_bn02", "Bienca BN02 Bakır eskitme / gri", "#9a8577"),
-    ("bienca_bn03", "Bienca BN03 Gümüş & gri eskitme", "#9aa1a3"),
-    ("bienca_bn04", "Bienca BN04 Altın & gümüş eskitme", "#c8ab62"),
-    ("bienca_bn05", "Bienca BN05 Gri & siyah-gümüş varak", "#8f8a84"),
+    ("bienca_bn01", "Bienca BN01 Gümüş & altın varak", "#97948a"),
+    ("bienca_bn02", "Bienca BN02 Bakır eskitme / gri", "#90725b"),
+    ("bienca_bn03", "Bienca BN03 Gümüş & gri eskitme", "#9f9390"),
+    ("bienca_bn04", "Bienca BN04 Altın & gümüş eskitme", "#9a7d4f"),
+    ("bienca_bn05", "Bienca BN05 Siyah & gümüş varak", "#2c2a23"),
     # Rono (üçlü lamine: süet + keçe + Rono) – müşteri kartelası RN01–RN07 (2026-11-05). Anahtarlar eski kayıtlar için aynı.
     ("acik_gri_keten", "Rono RN01 Gri / vizon", "#a09489"),
     ("gri_keten", "Rono RN02 Koyu gri / gümüş", "#676361"),
@@ -89,7 +89,7 @@ MALZEMELER = [
 # Kartelada olmayan eski malzemeler: eski kayıtlar açılınca en yakın Rono rengine çevrilir.
 ESKI_MALZEME = {"bej_keten": "krem_keten", "siyah_keten": "antrasit_keten", "rona_kahve_simli": "kahve_keten",
                 "bienca_krem": "bienca_bn01", "bienca_gri": "bienca_bn03",
-                "siyah_simli": "antrasit_keten", "altin_ayna": "altin"}  # 2026-11-09: BN05 geri geldi (gri & siyah-gümüş, BNA-005)  # 2026-11-05: simli ve ayna altın kalktı
+                "siyah_simli": "antrasit_keten", "altin_ayna": "altin"}  # 2026-11-09: BN05 geri geldi; 2026-12-02: eski BN05 resmi = BN01, BN05 = siyah & gümüş (Süheyla çekimi)  # 2026-11-05: simli ve ayna altın kalktı
 # Kartelalı seriler: modelin bütün parçaları yalnız kendi kartelasından; ince çizgiler metalik; kenar kartelaya bağlı.
 KARTELA_MALZEMELERI = {
     "RNO": ["acik_gri_keten", "gri_keten", "krem_keten", "antrasit_keten", "vizon_keten", "kahve_keten", "beyaz_keten"],
@@ -438,7 +438,7 @@ FOTO_RENK = {
                      ("desenli", 10, "beyaz_keten", "LZ01")),
     "BNA-001": _yapi("bienca_bn01", "bienca_bn01", ("desenli", 15, "bienca_bn01", "LZ02")),
     "BNA-003": _yapi("bienca_bn01", "altin", ("desenli", 28, "antrasit_keten", "LZ03"), alt="krem"),
-    "BNA-005": _yapi("bienca_bn05", "gumus", ("desenli", 24, "gumus", "LZ01"), alt="krem"),
+    "BNA-005": _yapi("bienca_bn01", "gumus", ("desenli", 24, "gumus", "LZ01"), alt="krem"),
     "BNA-009": _yapi("bienca_bn04", "altin", ("desenli", 25, "bienca_bn04", "LZ02")),
     "BNA-018": _yapi("bienca_bn01", "gumus", ("desenli", 28, "kahve_keten", "LZ02")),
     "BNA-026": _yapi("bienca_bn01", "altin", ("duz", 7, "bienca_bn01", ""), ("desenli", 17, "bienca_bn01", "LZ02"),
