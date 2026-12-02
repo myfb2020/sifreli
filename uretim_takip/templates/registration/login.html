@@ -22,10 +22,10 @@
     {% if form.non_field_errors %}<p class="gr-hata" role="alert">Kullanıcı adı veya şifre hatalı.</p>{% endif %}
     <label for="id_username">Kullanıcı adı</label>
     <div class="gr-alan"><span class="ik" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 5-6 8-6s6.5 2 8 6"/></svg></span>
-      <input type="text" name="username" id="id_username" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" required autofocus value="{{ form.username.value|default:'' }}"></div>
+      <input type="text" name="username" id="id_username" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder=" " required autofocus value="{{ form.username.value|default:'' }}"></div>
     <label for="id_password">Şifre</label>
     <div class="gr-alan"><span class="ik" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span>
-      <input type="password" name="password" id="id_password" autocomplete="current-password" required>
+      <input type="password" name="password" id="id_password" autocomplete="current-password" placeholder=" " required>
       <button type="button" class="gr-goz" id="sifre-goster" aria-label="Şifreyi göster">Göster</button></div>
     <button class="gr-giris" type="submit" id="giris-dugme">Giriş yap</button>
   </form>
@@ -55,9 +55,15 @@
   .gr-ac { text-align:center; color:#7A7064; font-size:13px; margin:0 0 14px; }
   .gr-kart label { display:block; font-size:12.5px; font-weight:600; color:#7A7064; margin:12px 0 6px; letter-spacing:.02em; }
   .gr-alan { position:relative; }
-  .gr-alan input { width:100%; font:inherit; font-size:16px; padding:14px 76px 14px 44px; border:1px solid #E6DED2; border-radius:14px; background:#FBF9F5; color:#1E1B18; }
-  .gr-alan input:focus { outline:2px solid #C9A45C; background:#fff; }
-  .gr-alan .ik { position:absolute; left:14px; top:50%; transform:translateY(-50%); width:18px; height:18px; color:#9A8E80; }
+  /* form.dikey (base.html) kutu ayarı burayı eziyordu: yazı simgenin üstüne biniyordu (2026-12-02) → seçici daha güçlü */
+  form.dikey .gr-alan input { width:100%; font:inherit; font-size:16px; padding:14px 76px 14px 44px; border:1px solid #E6DED2; border-radius:14px;
+                              background:#FBF9F5; color:#1E1B18; transition:padding-left .15s ease; }
+  form.dikey .gr-alan input:focus { outline:2px solid #C9A45C; background:#fff; }
+  .gr-alan .ik { position:absolute; left:14px; top:50%; transform:translateY(-50%); width:18px; height:18px; color:#9A8E80;
+                 pointer-events:none; transition:opacity .15s ease; }
+  /* yazmaya başlayınca (ya da kutuya dokununca) simge kaybolur, yazı kutunun başından başlar */
+  .gr-alan:focus-within .ik, .gr-alan.dolu .ik { opacity:0; }
+  form.dikey .gr-alan:focus-within input, form.dikey .gr-alan.dolu input { padding-left:14px; }
   .gr-alan .ik svg { width:18px; height:18px; display:block; }
   .gr-goz { position:absolute; right:8px; top:50%; transform:translateY(-50%); border:0; background:none; font:inherit; font-size:13px; color:#7A7064; font-weight:600; padding:8px; cursor:pointer; }
   .gr-giris { width:100%; margin-top:22px; padding:16px; border:0; border-radius:999px; font:inherit; font-weight:700; font-size:16px; color:#1E1B18; cursor:pointer;
@@ -69,6 +75,11 @@
 <script>
   (function () {
     const s = document.getElementById("id_password"), d = document.getElementById("sifre-goster");
+    // kutu doluysa (yazılmış ya da tarayıcı doldurmuş) simge görünmez
+    document.querySelectorAll(".gr-alan input").forEach((k) => {
+      const bak = () => k.parentElement.classList.toggle("dolu", k.value !== "");
+      ["input", "change"].forEach((o) => k.addEventListener(o, bak)); bak(); setTimeout(bak, 600);
+    });
     d.addEventListener("click", () => { const g = s.type === "password"; s.type = g ? "text" : "password"; d.textContent = g ? "Gizle" : "Göster"; });
     // şifre kontrolü sunucuda birkaç saniye sürebilir: düğme "Giriş yapılıyor…" olur, ortada dönen logo çıkar
     document.getElementById("giris-formu").addEventListener("submit", () => {

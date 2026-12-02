@@ -9,7 +9,7 @@
       <img id="model-resim" src="{{ m.kesik_buyuk }}" alt="{{ m.gorunen_ad }}" data-isik-hedef data-golge>
       <div class="isik-perde"></div>
       <span class="sr-olcu" id="olcu-rozet" hidden></span>
-      <span class="sr-bekle bekle-buyuk" id="ciziliyor" hidden>{% if marka_logo %}<img src="{{ marka_logo }}" alt="">{% endif %}<i></i></span>
+      <span class="sr-bekle bekle-buyuk bekle-orta" id="ciziliyor" hidden>{% if marka_logo %}<img src="{{ marka_logo }}" alt="">{% endif %}<i></i></span>
     </div>
     {% include "uretim/_isik_ayar.html" %}
   </div>
@@ -57,7 +57,6 @@
   .sr-sahne > img { position:absolute; inset:0; margin:auto; max-width:84%; max-height:88%; object-fit:contain; filter:drop-shadow(0 14px 14px rgba(0,0,0,.3)); transition:opacity .2s; }
   .sr-sahne.bekle > img { opacity:.55; }
   .sr-olcu { position:absolute; left:12px; bottom:12px; background:var(--kart); border:1px solid var(--cizgi); border-radius:999px; padding:4px 10px; font-size:12px; font-weight:600; }
-  .sr-bekle { position:absolute; left:50%; top:50%; transform:translate(-50%,-50%) scale(.72); pointer-events:none; }
   .sr-bekle[hidden] { display:none; }
   .sr-bolum { display:flex; justify-content:space-between; align-items:baseline; margin:14px 0 6px; }
   .sr-bolum b { font-size:14px; }

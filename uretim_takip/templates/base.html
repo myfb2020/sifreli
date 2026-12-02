@@ -221,6 +221,9 @@
   body.showroom #sayfa-bekle { background:rgba(232,223,213,.6); }
   #sayfa-bekle[hidden] { display:none; }
   #sayfa-bekle small { font-size:13px; font-weight:600; letter-spacing:.04em; color:#6f655d; }
+  /* resim çizilirken dönen logo (stüdyo, bayi siparişi, showroom): küçük resmin üstünde değil, ekranın ortasında (2026-12-02) */
+  .bekle-buyuk.bekle-orta { position:fixed; left:50%; top:50%; transform:translate(-50%,-50%); z-index:850; pointer-events:none;
+                            border-radius:50%; background:rgba(247,243,236,.55); box-shadow:0 0 0 18px rgba(247,243,236,.45); }
   .bekle-buyuk { position:relative; width:112px; height:112px; display:grid; place-items:center; }
   .bekle-buyuk img { width:84px; height:84px; border-radius:50%; box-shadow:0 14px 34px -12px rgba(0,0,0,.55); }
   .bekle-buyuk i { position:absolute; inset:0; border-radius:50%; border:3px solid rgba(201,164,92,.25); border-top-color:#C9A45C; border-right-color:#E2C992;
@@ -344,6 +347,8 @@
     p.id = "sayfa-bekle"; p.hidden = true; p.setAttribute("role", "status");
     p.innerHTML = '<span class="bekle-buyuk">{% if marka_logo %}<img src="{{ marka_logo }}" alt="">{% endif %}<i></i></span><small>Yükleniyor…</small>';
     document.body.appendChild(p);
+    // sayfaların resim bekleme göstergeleri gövdeye taşınır: süzgeçli/kırpılmış kutunun içinde kalırsa ortaya oturmaz
+    document.querySelectorAll(".bekle-orta").forEach((e) => document.body.appendChild(e));
     let z = null, zz = null;
     const goster = (acik) => {
       clearTimeout(z); clearTimeout(zz);

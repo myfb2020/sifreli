@@ -25,7 +25,7 @@
       {% for m in x.modeller %}{% if forloop.counter0 == x.tasarla_sayi and x.tasarla_sayi %}<p class="izgara-ara">Fotoğraftaki gibi sipariş</p>{% endif %}{% include "uretim/_bayi_model_kart.html" with seri=x.seri %}{% endfor %}
     </div>{% endfor %}
     <p id="secilen-model" class="soluk">Henüz model seçilmedi.</p>
-    <div id="model-buyuk" class="foto-onizleme" hidden><a class="buyut" id="model-buyuk-a" href=""><img id="model-buyuk-resim" alt="Seçilen modelin fotoğrafı"></a><span id="olcu-bekle" class="bekle-buyuk" hidden aria-label="Çiziliyor">{% if marka_logo %}<img src="{{ marka_logo }}" alt="">{% endif %}<i></i></span></div>
+    <div id="model-buyuk" class="foto-onizleme" hidden><a class="buyut" id="model-buyuk-a" href=""><img id="model-buyuk-resim" alt="Seçilen modelin fotoğrafı"></a><span id="olcu-bekle" class="bekle-buyuk bekle-orta" hidden aria-label="Çiziliyor">{% if marka_logo %}<img src="{{ marka_logo }}" alt="">{% endif %}<i></i></span></div>
     <p id="olcu-yazi" class="soluk" hidden></p>
     <p style="margin:4px 0" class="odamda-gor-dugmeler" id="gorunum-dugmeler" hidden><button type="button" id="ucb-ac" class="btn kucuk altin" hidden>🧊 3B görünüm</button>
       <button type="button" class="btn kucuk altin" data-odamda-gor>🏠 Odamda gör</button>
@@ -37,7 +37,7 @@
     <p id="renk-once" class="soluk">Önce model seçin.</p>
     <button type="button" id="foto-renk" class="renk-kart foto-renk-kart" hidden><span style="font-size:28px">📷</span><span><b>Fotoğraftaki renklerle</b><br><small class="soluk">Halı fotoğraftaki gibi yapılır. Değişiklik isterseniz aşağıdan kartela rengi seçin ya da notunuza yazın.</small></span></button>
     <div id="foto-panel" hidden>
-      <div class="foto-onizleme"><img id="foto-resim" alt="Seçtiğiniz renklerle halı"><span id="foto-bekle" class="bekle-buyuk" hidden aria-label="Boyanıyor">{% if marka_logo %}<img src="{{ marka_logo }}" alt="">{% endif %}<i></i></span></div>
+      <div class="foto-onizleme"><img id="foto-resim" alt="Seçtiğiniz renklerle halı"><span id="foto-bekle" class="bekle-buyuk bekle-orta" hidden aria-label="Boyanıyor">{% if marka_logo %}<img src="{{ marka_logo }}" alt="">{% endif %}<i></i></span></div>
       <p class="soluk foto-not">Fotoğraf gerçek halıdır; renge dokununca halı o renkle boyanır. Ölçüyü aşağıda yazın.</p>
       <div id="foto-bolgeler"></div>
       <h3 class="fikir-baslik">💡 Fikir ver <small class="soluk">– aynı model, başka kartela renkleri</small></h3>
@@ -307,7 +307,6 @@
 <style>
   .foto-renk-kart { flex-direction:row !important; text-align:left; gap:10px !important; padding:10px !important; width:100%; margin-bottom:10px; }
   #model-buyuk { position:relative; }
-  #olcu-bekle, #foto-bekle { position:absolute; left:50%; top:50%; transform:translate(-50%,-50%) scale(.72); pointer-events:none; }
   #olcu-bekle[hidden], #olcu-yazi[hidden], #olcu-uyari[hidden], #foto-renk[hidden] { display:none; }
   .seri-sekme { display:flex; gap:6px; flex-wrap:wrap; margin-bottom:10px; }
   .seri-sekme button { border:1px solid var(--cizgi, #ddd); background:#fff; border-radius:20px; padding:6px 12px; }
