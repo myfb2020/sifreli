@@ -87,5 +87,6 @@ Takip (ATT): **yok**. Üçüncü taraf reklam / analiz: **yok**.
 ## Ekran görüntüleri (`ekran/`)
 - `iphone_69/` 1320×2868 (iPhone 6,9") — App Store zorunlu boyut
 - `ipad_13/` 2064×2752 (iPad 13") — iPad desteklendiği için zorunlu
-- `android/` 1080×2400 (telefon) + `android_tanitim_1024x500.png` (Google öne çıkan görsel)
+- `android/` 1080×2400 (telefon) — Google Play'e UYGUN DEĞİL (uzun kenar kısa kenarın 2 katını aşamaz)
+- `android_play/` 1080×1920 (Google Play telefon, 2026-12-02, `ekran_cek_play.js`) + `android_tanitim_1024x500.png` (öne çıkan görsel)
 - `ikon/` ios_1024.png (saydamlıksız), android_512.png, android_maskable_512.png
