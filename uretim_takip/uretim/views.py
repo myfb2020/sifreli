@@ -12,7 +12,7 @@ from django.views.decorators.http import require_POST
 from openpyxl import Workbook
 from openpyxl.styles import Font
 
-from . import raporlar, servisler, uyarilar
+from . import mesaj_views, raporlar, servisler, uyarilar
 from .forms import IslemBaslatForm, IslemBitirForm, IsNotuForm, MalzemeKullanimFormSet, TarihAraligiForm
 from .models import Asama, IslemKaydi, Malzeme, OturumKaydi, Personel, Siparis, SistemAyari, UretimLotu, hesap_personeli
 
@@ -231,6 +231,7 @@ def lot_detay(request, pk):
     if duzeltir and islemler and servisler.geri_alinabilir(islemler[-1]):
         islemler[-1].geri_alinir = True
     return render(request, "uretim/lot_detay.html", {
+        "is_mesajlari": mesaj_views.is_mesajlari(request, lot) if mesaj_views.calisan_mi(request) else [],
         "lot": lot, "islemler": islemler, "is_iptal_edilir": duzeltir and lot.durum != "iptal",
         "siparis_iptal_edilir": lot.siparis_id and not request.user.is_staff
         and servisler.siparis_iptal_edilebilir(request.user, lot.siparis)})

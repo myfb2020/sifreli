@@ -1,0 +1,10 @@
+{# Bayi ↔ ofis mesaj balonu. m: SiparisMesaji; bayi_gozu: bayi ekranında mı (ad "Siz"); siparis_goster: sipariş no #}
+<div class="mesaj-sat{% if not m.bayiden %} atolye{% endif %}{% if m.pk in yeni %} yeni{% endif %}">
+  <small class="soluk">{% if bayi_ekrani %}{% if m.bayiden %}Siz{% else %}Bienna atölye{% endif %}{% else %}{% if m.bayiden %}{{ m.musteri }}{% else %}Atölye{% if m.yazan %} ({{ m.yazan.get_full_name|default:m.yazan.username }}){% endif %}{% endif %}{% endif %}
+    · {{ m.zaman|date:"d.m H:i" }}{% if siparis_goster %} · {% if m.siparis %}{{ m.siparis.siparis_no }}{% else %}genel{% endif %}{% endif %}</small>
+  {% if m.metin %}<div>{{ m.metin|linebreaksbr }}</div>{% endif %}
+  {% if m.foto %}<a class="buyut" href="{{ m.foto.url }}"><img class="mesaj-foto" src="{{ m.foto.url }}" alt="Mesaj fotoğrafı" loading="lazy"></a>{% endif %}
+  {% if ilet and m.bayiden %}<form method="post" action="{% url 'bayi_mesaj_ilet' m.pk %}" class="ilet-form">{% csrf_token %}<input type="hidden" name="geri" value="{{ request.get_full_path }}">
+    <select name="istasyon" aria-label="İletilecek istasyon">{% for a in istasyonlar %}<option value="{{ a.pk }}">{{ a.ad }}</option>{% endfor %}</select>
+    <input name="not" maxlength="200" placeholder="Not (isteğe bağlı)"><button class="btn kucuk ikincil" type="submit">➜ İstasyona ilet</button></form>{% endif %}
+</div>

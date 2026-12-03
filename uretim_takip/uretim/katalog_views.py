@@ -23,6 +23,18 @@ def medya(request, yol):
         from .models import SiparisFotografi  # bayi yalnız kendi siparişinin fotoğraflarını görür
         if not SiparisFotografi.objects.filter(resim=yol, siparis__musteri=bayi, siparis__bayide_gizli=False).exists():
             raise Http404
+    if yol.startswith("mesaj/") and (bayi is not None or not request.user.is_authenticated):
+        raise Http404  # atölye mesajı fotoğrafı: bayi görmez
+    if yol.startswith("bmesaj/") and bayi is not None:
+        from .models import SiparisMesaji  # bayi ↔ ofis mesaj fotoğrafı: bayi yalnız kendi yazışmasını
+        if not SiparisMesaji.objects.filter(foto=yol, musteri=bayi).exists():
+            raise Http404
+    if yol.startswith("istek/"):
+        from .models import MusteriIstekFotografi  # müşteri isteği: yalnız o bayi ve ofis
+        if bayi is not None and not MusteriIstekFotografi.objects.filter(resim=yol, istek__musteri=bayi).exists():
+            raise Http404
+        if bayi is None and not request.user.is_staff:
+            raise Http404
     yanit = serve(request, yol, document_root=settings.MEDIA_ROOT)
     yanit["Cache-Control"] = "private, max-age=604800"
     return yanit

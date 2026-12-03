@@ -54,6 +54,8 @@ def _baglam(asama, sekme=None, kullanici=None):
 def istasyon_ekrani(request, pk):
     asama = get_object_or_404(Asama, pk=pk, aktif=True)
     oturum.kaydet(request, "istasyon", asama=asama)
+    from .mesaj_views import SON_ISTASYON
+    request.session[SON_ISTASYON] = asama.pk  # bu tablet bu istasyonun mesajlarını görür, mesajı bu istasyondan gider
     return render(request, "uretim/istasyon_ekrani.html", _baglam(asama, request.GET.get("sekme"), request.user))
 
 

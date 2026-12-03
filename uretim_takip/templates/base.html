@@ -271,7 +271,7 @@
     {% if marka_logo %}<img src="{{ marka_logo }}" alt="">{% endif %}<span class="yazilar"><span class="marka-yazi">{{ marka_adi }}</span>
     <span class="marka-alt">{{ bayi }}</span></span></a>
   <a class="by-showroom" href="{% url 'showroom_vitrin' %}">✦ Showroom</a>
-  <a class="by-zil" href="{% url 'bayi_ana' %}#siparislerim" aria-label="Atölyeden mesajlar">🔔{% if bayi_yeni_mesaj %}<i>{{ bayi_yeni_mesaj }}</i>{% endif %}</a>
+  <a class="by-zil" href="{% url 'bayi_mesajlarim' %}" aria-label="Atölyeden mesajlar">🔔{% if bayi_yeni_mesaj %}<i>{{ bayi_yeni_mesaj }}</i>{% endif %}</a>
   <nav class="menu by-menu" aria-label="Bayi menüsü">
     <a href="{% url 'bayi_ana' %}"><i class="ikon">⌂</i>Ana sayfa</a>
     <a href="{% url 'bayi_siparis' %}"><i class="ikon">▦</i>Katalog</a>
@@ -294,9 +294,11 @@
   <a href="{% url 'lot_listesi' %}">☰ İşler</a>
   <a href="{% url 'islem_merkezi' %}">▶ İşlem Başlat</a>
   {% endif %}
+  <a href="{% url 'mesajlar' %}">💬 Mesajlar{% if atolye_mesaj %} <span class="rozet bekliyor">{{ atolye_mesaj }}</span>{% endif %}</a>
+  {% if acik_talep %}<a href="{% url 'mesajlar' %}?gor=talep">📦 Malzeme talebi <span class="rozet bekliyor">{{ acik_talep }}</span></a>{% endif %}
   <small>Satış</small>
   {% if perms.uretim.view_siparis %}<a href="{% url 'siparis_listesi' %}{% if onay_bekleyen %}?durum=onay{% endif %}">🧾 Siparişler{% if onay_bekleyen %} <span class="rozet bekliyor" title="Onay bekleyen bayi tasarımı">{{ onay_bekleyen }}</span>{% endif %}</a>{% endif %}
-  {% if okunmamis_mesaj %}<a href="{% url 'siparis_listesi' %}?durum=mesaj">💬 Bayi mesajı <span class="rozet bekliyor">{{ okunmamis_mesaj }}</span></a>{% endif %}
+  {% if perms.uretim.view_siparis and user.is_staff %}<a href="{% url 'ofis_bayi_mesajlari_ozet' %}">✉️ Bayi mesajları{% if okunmamis_mesaj %} <span class="rozet bekliyor">{{ okunmamis_mesaj }}</span>{% endif %}</a>{% endif %}
   {% if user.is_staff %}<a href="{% url 'bayi_listesi' %}">🤝 Bayiler</a>{% endif %}
   {% if user.is_staff %}<a href="{% url 'bayi_listesi' %}#liste">👁 Bayi gözüyle</a>{% endif %}
   {% if user.is_superuser %}<a href="{% url 'parcali_studyo' %}">🎨 Stüdyo</a>
@@ -472,6 +474,13 @@
     }
     bant.querySelector("button").addEventListener("click", () => { bant.hidden = true; });
     bak(); setInterval(bak, 60000);
+  })();
+</script>
+{% endif %}
+{% if user.is_authenticated %}
+<script>
+  // 🔔 telefona bildirim aç (ofis, tablet, bayi): servis çalışanı + web push aboneliği
+  (function () {
     window.bildirimleriAc = async function (dugme) {
       const anahtar = "{{ bildirim_anahtari }}";
       if (!anahtar || !("serviceWorker" in navigator) || !("PushManager" in window)) {
@@ -491,7 +500,44 @@
   })();
 </script>
 {% endif %}
+{% if calisan %}
+<div id="mesaj-bandi" class="yeni-siparis-bandi mesaj-bandi" hidden><a href="{% url 'mesajlar' %}"></a><button type="button" aria-label="Kapat">✕</button></div>
+<script>
+  // 💬 Atölye mesajı: 30 sn'de bir bakılır; yeni mesajda üst bant + ses (🔇 Mesajlar sayfasından kapatılır)
+  (function () {
+    const ANAHTAR = "mesaj-ses", bant = document.getElementById("mesaj-bandi");
+    let ctx = null, son = null;
+    window.mesajSesiAcik = () => { try { return localStorage.getItem(ANAHTAR) !== "0"; } catch (e) { return true; } };
+    window.mesajSesiAyarla = (acik) => { try { localStorage.setItem(ANAHTAR, acik ? "1" : "0"); } catch (e) {} if (acik) cal(); };
+    function hazirla() { const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC && !ctx) { try { ctx = new AC(); } catch (e) {} } if (ctx && ctx.state === "suspended") ctx.resume(); }
+    document.addEventListener("pointerdown", hazirla, { passive: true });  // tarayıcı sesi ilk dokunuştan sonra çalar
+    function cal() {
+      if (!window.mesajSesiAcik()) return;
+      hazirla();
+      if (ctx) [0, 0.22].forEach((t, i) => { const o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.value = i ? 1046 : 784;
+        o.connect(g); g.connect(ctx.destination); g.gain.setValueAtTime(0.3, ctx.currentTime + t);
+        g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + t + 0.2); o.start(ctx.currentTime + t); o.stop(ctx.currentTime + t + 0.22); });
+      if (navigator.vibrate) navigator.vibrate([150, 80, 150]);
+    }
+    try { son = Number(localStorage.getItem("son-atolye-mesaji")) || null; } catch (e) {}
+    async function bak() {
+      try {
+        const j = await (await fetch("{% url 'mesaj_durum' %}", { credentials: "same-origin" })).json();
+        if (j.son && (son === null || j.son > son) && j.sayi && !location.pathname.startsWith("{% url 'mesajlar' %}")) {
+          if (son !== null) { bant.querySelector("a").textContent = j.metin + (j.sayi > 1 ? `  (+${j.sayi - 1})` : ""); bant.hidden = false; cal(); }
+        }
+        son = Math.max(son || 0, j.son || 0);
+        try { localStorage.setItem("son-atolye-mesaji", String(son)); } catch (e) {}
+      } catch (e) {}
+    }
+    bant.querySelector("button").addEventListener("click", () => { bant.hidden = true; });
+    bak(); setInterval(bak, 30000);
+  })();
+</script>
+{% endif %}
 <style>
+  .mesaj-bandi { background:#24476b; }
   .yeni-siparis-bandi { position:fixed; top:0; left:0; right:0; z-index:150; background:#2f7a3a; color:#fff; display:flex; gap:10px; align-items:center; padding:12px 16px; box-shadow:0 2px 8px rgba(0,0,0,.25); }
   .yeni-siparis-bandi a { color:#fff; font-weight:600; flex:1; }
   .yeni-siparis-bandi button { background:transparent; color:#fff; border:0; font-size:22px; }

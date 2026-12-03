@@ -148,14 +148,12 @@
 {% if bayili or mesajlar %}
 <div class="kart" id="mesajlar">
   <h2>💬 Bayi ile mesajlar</h2>
-  {% for m in mesajlar %}<div class="mesaj-sat{% if not m.bayiden %} atolye{% endif %}"><small class="soluk">{% if m.bayiden %}{{ siparis.musteri }}{% else %}Atölye{% if m.yazan %} ({{ m.yazan.get_full_name|default:m.yazan.username }}){% endif %}{% endif %} · {{ m.zaman|date:"d.m.Y H:i" }}</small><div>{{ m.metin|linebreaksbr }}</div></div>
+  {% for m in mesajlar %}{% include "uretim/_bayi_mesaj_sat.html" with ilet=user.is_staff %}
   {% empty %}<p class="soluk">Henüz mesaj yok. Bayiye buradan yazabilirsiniz; bayi kendi Siparişlerim sayfasında görür.</p>{% endfor %}
-  {% if user.is_staff %}<form method="post" action="{% url 'ofis_mesaj' siparis.pk %}" class="dikey" style="margin-top:10px">{% csrf_token %}
-    <p><label for="mesaj-metin">Bayiye yaz</label><textarea id="mesaj-metin" name="metin" rows="2" maxlength="1000" required></textarea></p>
-    <button class="btn" type="submit">Gönder</button></form>{% endif %}
+  {% if user.is_staff %}<p style="margin:10px 0 4px"><b>Bayiye yaz</b> <span class="soluk" style="font-size:13px">(bayinin telefonuna bildirim gider)</span></p>
+    {% url 'ofis_mesaj' siparis.pk as eylem %}{% include "uretim/_bayi_mesaj_form.html" %}{% endif %}
 </div>
-<style>.mesaj-sat { padding:8px 10px; border-radius:10px; background:#f6f1e8; margin-bottom:6px; max-width:80%; }
-  .mesaj-sat.atolye { background:#eef4fb; margin-left:auto; }</style>
+{% include "uretim/_bayi_mesaj_stil.html" %}
 {% endif %}
 {% if notlar %}
 <div class="kart">

@@ -10,6 +10,11 @@
 
   {% if bayi_hesabi %}
   <div class="kart">
+    <h2 style="margin-top:0">Telefon bildirimi</h2>
+    <p style="margin:0 0 8px">Atölye mesajınıza cevap yazınca ya da müşteriniz vitrininizden halı isteği gönderince bu telefona bildirim gelir.</p>
+    <button type="button" class="btn ikincil" onclick="bildirimleriAc(this)">🔔 Bu telefonda bildirimleri aç</button>
+  </div>
+  <div class="kart">
     <h2 style="margin-top:0">İleti tercihi</h2>
     <form method="post">
       {% csrf_token %}

@@ -88,4 +88,10 @@
     {% if lot.durum != "iptal" %}<a class="btn kucuk ikincil" href="{% url 'is_notu' lot.pk %}?geri={{ request.path|urlencode }}">+ Not ekle</a>{% endif %}</h2>
   {% for n in lot.is_notlari.all %}{% include "uretim/_is_notu.html" %}{% empty %}<p class="soluk">Not yok.</p>{% endfor %}
 </div>
+{% if calisan %}<div class="kart">
+  <h2 style="display:flex;justify-content:space-between;align-items:center">💬 Bu işle ilgili mesajlar
+    <a class="btn kucuk ikincil" href="{% url 'mesaj_yeni' %}?lot={{ lot.pk }}&geri={{ request.path|urlencode }}">+ Mesaj yaz</a></h2>
+  {% for m in is_mesajlari %}<p style="margin:6px 0"><b>{{ m.get_tur_display }}</b> · {{ m.kimden }} <span class="soluk">{{ m.zaman|date:"j M H:i" }}</span><br>{{ m.metin }}{% if m.talep == 'acik' %} <span class="rozet islemde">talep açık</span>{% endif %}</p>
+  {% empty %}<p class="soluk">Mesaj yok.</p>{% endfor %}
+</div>{% endif %}
 {% endblock %}

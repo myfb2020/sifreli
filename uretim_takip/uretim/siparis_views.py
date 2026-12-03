@@ -10,7 +10,7 @@ from django.views.decorators.http import require_POST
 from . import fotograf, servisler
 from .forms import FotografForm, KayitsizHaliForm, SiparisForm, TamirForm, olcu_formseti
 from .katalog_views import secim_verisi
-from .models import IsNotu, Siparis, SiparisFotografi, UretimLotu
+from .models import Asama, IsNotu, Siparis, SiparisFotografi, UretimLotu
 
 SEKMELER = [
     ("onay", "Onay bekleyen"),
@@ -71,6 +71,7 @@ def siparis_detay(request, pk):
         "notlar": IsNotu.objects.filter(lot__siparis=siparis).select_related("lot", "asama", "personel", "kullanici"),
         "duzenlenir": siparis.durum not in ("sevk", "iptal"),
         "mesajlar": _mesajlar_okundu(siparis, request.user.is_staff),
+        "istasyonlar": Asama.objects.filter(aktif=True).order_by("sira") if request.user.is_staff else [],
         "bayili": siparis.musteri.bayi_hesaplari.exists(),
     })
 

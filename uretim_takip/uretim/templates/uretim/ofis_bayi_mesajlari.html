@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block baslik %}Bayi mesajları{% endblock %}
+{% block icerik %}
+{% if musteri %}
+<p style="margin:0 0 8px"><a href="{% url 'ofis_bayi_mesajlari_ozet' %}">← Bayi mesajları</a></p>
+<h1 style="margin:4px 0 12px">💬 {{ musteri }}</h1>
+<div class="kart">
+  {% for m in mesajlar %}{% include "uretim/_bayi_mesaj_sat.html" with siparis_goster=1 ilet=1 %}
+  {% empty %}<p class="soluk">Henüz yazışma yok.</p>{% endfor %}
+</div>
+<div class="kart">
+  <h2 style="margin-top:0">Bayiye yaz (genel)</h2>
+  {% url 'ofis_bayi_mesajlari' musteri.pk as eylem %}{% include "uretim/_bayi_mesaj_form.html" with ipucu="Bayi kendi ekranında görür; telefonuna bildirim gider." %}
+  <p class="soluk" style="font-size:13px;margin:6px 0 0">Bir siparişle ilgili cevabı siparişin sayfasından da yazabilirsiniz.</p>
+</div>
+{% else %}
+<h1 style="margin:4px 0 12px">💬 Bayi mesajları</h1>
+<div class="kart">
+  {% for b in bayiler %}<p style="margin:8px 0;display:flex;gap:8px;align-items:baseline;flex-wrap:wrap">
+    <a href="{% url 'ofis_bayi_mesajlari' b.m.pk %}"><b>{{ b.m }}</b></a>{% if b.yeni %} <span class="rozet acil">{{ b.yeni }} yeni</span>{% endif %}
+    <span class="soluk" style="font-size:14px">{% if b.son %}{{ b.son.zaman|date:"d.m H:i" }} · {% if b.son.bayiden %}bayi{% else %}atölye{% endif %}: {{ b.son.metin|default:"📷 Fotoğraf"|truncatechars:70 }}{% endif %}</span></p>
+  {% empty %}<p class="soluk">Henüz bayi mesajı yok.</p>{% endfor %}
+</div>
+{% endif %}
+{% include "uretim/_bayi_mesaj_stil.html" %}
+{% endblock %}

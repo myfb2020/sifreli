@@ -104,6 +104,7 @@ TEMPLATES = [
                 "uretim.baglam.marka",
                 "uretim.baglam.hesap",
                 "uretim.baglam.tasarim",
+                "uretim.baglam.mesaj",
             ],
         },
     },

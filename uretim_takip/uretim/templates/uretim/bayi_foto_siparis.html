@@ -10,6 +10,9 @@
   {% if form.non_field_errors %}<div class="mesaj error">{% for e in form.non_field_errors %}{{ e }}<br>{% endfor %}</div>{% endif %}
   <div class="kart">
     <h2>1. Fotoğraf</h2>
+    {% if istek %}<input type="hidden" name="istek" value="{{ istek.pk }}">
+    <p class="mesaj info" style="margin:0 0 8px">📨 Müşteri isteğinden: {% if istek_fotolari %}aşağıdaki {{ istek_fotolari|length }} fotoğraf siparişe eklenecek; isterseniz başka fotoğraf da ekleyin.{% else %}fotoğraf ekleyin.{% endif %}</p>
+    <div class="foto-onizle" style="margin-bottom:8px">{% for f in istek_fotolari %}<img src="{{ f.resim.url }}" alt="Müşterinin fotoğrafı">{% endfor %}</div>{% endif %}
     {% include "uretim/_alan.html" with alan=form.fotograflar %}
     <div id="foto-onizle" class="foto-onizle"></div>
   </div>

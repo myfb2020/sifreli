@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block baslik %}Atölye ile yazışma{% endblock %}
+{% block icerik %}
+<div class="kucuk-baslik">Bienna atölye</div>
+<h1 style="margin:4px 0 6px">💬 Atölye ile yazışma</h1>
+<p class="soluk" style="margin:0 0 12px">Sorularınızı buradan yazabilirsiniz; fotoğraf da ekleyebilirsiniz. Bir siparişle ilgiliyse <a href="{% url 'bayi_ana' %}#siparislerim">Siparişlerim</a>'de o siparişin altından yazın.</p>
+<div class="kart">
+  <h2 style="margin-top:0">Yeni mesaj</h2>
+  {% url 'bayi_genel_mesaj' as eylem %}{% include "uretim/_bayi_mesaj_form.html" with ipucu="Ör. Yeni kartela geldi mi?" %}
+  <p class="soluk" style="margin:8px 0 0;font-size:13px"><button type="button" class="btn kucuk ikincil" onclick="bildirimleriAc(this)">🔔 Cevap gelince telefonuma bildirim</button></p>
+</div>
+<div class="kart">
+  {% for m in mesajlar %}{% include "uretim/_bayi_mesaj_sat.html" with bayi_ekrani=1 siparis_goster=1 %}
+  {% empty %}<p class="soluk">Henüz yazışma yok.</p>{% endfor %}
+</div>
+{% include "uretim/_bayi_mesaj_stil.html" %}
+{% endblock %}

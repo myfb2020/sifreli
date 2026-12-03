@@ -1,0 +1,92 @@
+{% load static %}<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="referrer" content="same-origin">
+  <meta name="theme-color" content="#E8DFD5">
+  <title>Bayime gönder · {{ bayi.ad }}</title>
+  <link rel="stylesheet" href="{% static 'uretim/yazi/yazi.css' %}">
+  <link rel="stylesheet" href="{% static 'uretim/tema.css' %}?v=4">
+  <style>
+    * { box-sizing:border-box; } body { margin:0; }
+    main { max-width:640px; margin:0 auto; padding:16px 16px 48px; }
+    .ust { display:flex; align-items:center; gap:10px; padding:calc(env(safe-area-inset-top) + 12px) 16px 12px; border-bottom:1px solid var(--cizgi); }
+    .ust b { letter-spacing:.22em; font-size:12.5px; }
+    h1 { margin:10px 0 4px; }
+    .kutu { background:var(--kart); border:1px solid var(--cizgi); border-radius:18px; padding:14px 16px; margin:12px 0; }
+    .hali { display:flex; gap:12px; align-items:center; }
+    .hali img { width:96px; height:120px; object-fit:contain; background:var(--sahne); border-radius:12px; }
+    .secim { display:flex; flex-direction:column; gap:8px; }
+    .secim label { display:flex; gap:10px; align-items:center; border:1.5px solid var(--cizgi); border-radius:14px; padding:12px; background:#fff; cursor:pointer; font-weight:600; }
+    .secim input { accent-color:#B8924A; width:20px; height:20px; }
+    .alan { margin:10px 0; } .alan label { display:block; font-weight:600; margin-bottom:4px; font-size:15px; }
+    .alan input, .alan textarea { width:100%; font:inherit; padding:11px 12px; border:1px solid var(--cizgi); border-radius:12px; background:#fff; }
+    .iki { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+    .hata { color:#9b2c1f; font-size:14px; margin:4px 0 0; }
+    .gonder { width:100%; padding:14px; font-size:17px; border-radius:999px; border:0; background:#1E1B18; color:#fff; font-weight:700; cursor:pointer; }
+    .kvkk { font-size:12.5px; color:var(--soluk); line-height:1.45; }
+    .tuzak { position:absolute; left:-9999px; width:1px; height:1px; overflow:hidden; }
+    .onizle { display:flex; gap:8px; flex-wrap:wrap; margin-top:6px; } .onizle img { width:80px; height:80px; object-fit:cover; border-radius:10px; }
+    #foto-alani[hidden] { display:none; }
+  </style>
+</head>
+<body class="showroom">
+  <div class="ust"><span class="sr-logo">BF</span><span><b>BIENNA FUR</b><br><i class="serif soluk">{{ bayi.ad }}</i></span></div>
+  <main>
+    {% if tamam %}
+    <div class="kucuk-baslik">Bayime gönder</div>
+    <h1>Teşekkürler, isteğiniz <em class="altin-i">bayinize</em> ulaştı</h1>
+    <p class="soluk">{{ bayi.ad }} isteğinizi görecek. Telefonunuzu yazdıysanız size dönecek.</p>
+    <p><a class="btn" href="{{ geri }}">← Geri dön</a></p>
+    {% else %}
+    <p style="margin:0"><a href="{{ geri }}">← Geri</a></p>
+    <div class="kucuk-baslik" style="margin-top:10px">Bayime gönder</div>
+    <h1>{{ bayi.ad }} bayinize <em class="altin-i">gönderin</em></h1>
+    <p class="soluk" style="margin:0">Beğendiğiniz halıyı ya da istediğiniz halının fotoğrafını gönderin; bayiniz size dönsün.</p>
+    <form method="post" enctype="multipart/form-data" id="istek-formu">
+      {% csrf_token %}{% if hali.kod %}<input type="hidden" name="kod" value="{{ hali.kod }}">{% endif %}
+      {% if form.non_field_errors %}<p class="hata">{% for e in form.non_field_errors %}{{ e }} {% endfor %}</p>{% endif %}
+      <div class="kutu">
+        {% if hali %}<div class="hali" style="margin-bottom:10px"><img src="{{ hali.resim }}" alt=""><div><b>{{ hali.baslik }}</b>{% if hali.en %}<br><span class="soluk">{{ hali.en }} × {{ hali.boy }} cm</span>{% endif %}</div></div>{% endif %}
+        <div class="secim">{% for r in form.secim %}<label>{{ r.tag }}{{ r.choice_label }}</label>{% endfor %}</div>
+        <div id="foto-alani" class="alan">
+          <label for="{{ form.fotograflar.id_for_label }}">{{ form.fotograflar.label }}</label>{{ form.fotograflar }}
+          {% for e in form.fotograflar.errors %}<p class="hata">{{ e }}</p>{% endfor %}
+          <div class="onizle" id="onizle"></div>
+        </div>
+      </div>
+      <div class="kutu">
+        <div class="iki">
+          <div class="alan"><label for="id_en">{{ form.en.label }}</label>{{ form.en }}{% for e in form.en.errors %}<p class="hata">{{ e }}</p>{% endfor %}</div>
+          <div class="alan"><label for="id_boy">{{ form.boy.label }}</label>{{ form.boy }}{% for e in form.boy.errors %}<p class="hata">{{ e }}</p>{% endfor %}</div>
+        </div>
+        <div class="alan"><label for="id_notlar">{{ form.notlar.label }}</label>{{ form.notlar }}</div>
+      </div>
+      <div class="kutu">
+        <div class="iki">
+          <div class="alan"><label for="id_ad">{{ form.ad.label }}</label>{{ form.ad }}</div>
+          <div class="alan"><label for="id_telefon">{{ form.telefon.label }}</label>{{ form.telefon }}{% for e in form.telefon.errors %}<p class="hata">{{ e }}</p>{% endfor %}</div>
+        </div>
+        <p class="kvkk">Adınızı ve telefonunuzu yazmanız <b>zorunlu değildir</b>; yazarsanız yalnız {{ bayi.ad }} ve Bienna Fur size dönmek için görür.
+          İsteğiniz {{ saklama }} gün sonra silinir. Ayrıntı: <a href="{% url 'gizlilik' %}" style="color:inherit">Gizlilik ve KVKK</a>.</p>
+      </div>
+      <div class="tuzak" aria-hidden="true"><label>Web {{ form.web }}</label></div>
+      <button class="gonder" type="submit">📨 Bayime gönder</button>
+    </form>
+    {% endif %}
+  </main>
+  <script>
+    (function () {
+      const alan = document.getElementById("foto-alani");
+      if (!alan) return;
+      const uygula = () => { const s = document.querySelector("input[name=secim]:checked"); alan.hidden = !!s && s.value === "hali"; };
+      document.querySelectorAll("input[name=secim]").forEach((r) => r.addEventListener("change", uygula));
+      uygula();
+      const g = alan.querySelector("input[type=file]"), o = document.getElementById("onizle");
+      g.addEventListener("change", () => { o.innerHTML = ""; [...g.files].slice(0, 3).forEach((d) => { const i = new Image(); i.src = URL.createObjectURL(d); o.appendChild(i); }); });
+    })();
+  </script>
+</body>
+</html>

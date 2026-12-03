@@ -27,7 +27,7 @@ def hesap(request):
     ek = {}
     if bayi is not None:  # bayi üst çubuğunda 🔔: atölyeden gelen okunmamış mesaj
         from .models import SiparisMesaji
-        ek["bayi_yeni_mesaj"] = SiparisMesaji.objects.filter(siparis__musteri=bayi, bayiden=False, okundu=False).count()
+        ek["bayi_yeni_mesaj"] = SiparisMesaji.objects.filter(musteri=bayi, bayiden=False, okundu=False).count()
     return {"hesap_istasyonu": hesap_istasyonu(getattr(request, "user", None)), "bayi": bayi, **ek}
 
 
@@ -45,4 +45,18 @@ def tasarim(request):
         anahtar = ""
     from .models import SiparisMesaji
     return {"onay_bekleyen": Siparis.objects.filter(durum="onay").count(), "bildirim_anahtari": anahtar,
-            "okunmamis_mesaj": SiparisMesaji.objects.filter(bayiden=True, okundu=False).values("siparis").distinct().count()}
+            "okunmamis_mesaj": SiparisMesaji.objects.filter(bayiden=True, okundu=False).count()}
+
+
+def mesaj(request):
+    """Menüde 💬 Mesajlar ve (ofiste) 📦 açık malzeme talebi rozetleri; bildirim anahtarı herkese (bayi dahil)."""
+    if not getattr(getattr(request, "user", None), "is_authenticated", False):
+        return {}
+    from . import bildirim
+    from .mesaj_views import calisan_mi, mesaj_sayilari
+
+    try:
+        anahtar = bildirim.acik_anahtar()
+    except Exception:
+        anahtar = ""
+    return {"calisan": calisan_mi(request), "bildirim_anahtari": anahtar, **mesaj_sayilari(request)}

@@ -1507,10 +1507,14 @@ class ShowroomSecimi(models.Model):
 class SiparisMesaji(models.Model):
     """Sipariş üstüne bayi ↔ atölye yazışması (2026-12-01, 'mesaj kutusu'). Ofis sipariş sayfasından cevaplar."""
 
-    siparis = models.ForeignKey("Siparis", on_delete=models.CASCADE, related_name="mesajlar")
+    # siparis boşsa siparişe bağlı olmayan genel mesaj (2026-12-03); musteri her zaman dolu (hangi bayiyle yazışma)
+    siparis = models.ForeignKey("Siparis", on_delete=models.CASCADE, related_name="mesajlar", null=True, blank=True)
+    musteri = models.ForeignKey(Musteri, on_delete=models.CASCADE, related_name="bayi_mesajlari", null=True, blank=True,
+                                verbose_name="bayi")
     yazan = models.ForeignKey("auth.User", on_delete=models.SET_NULL, null=True, blank=True, related_name="+")
     bayiden = models.BooleanField(default=True)
-    metin = models.TextField(max_length=1000)
+    metin = models.TextField(max_length=1000, blank=True)
+    foto = models.ImageField(upload_to="bmesaj/%Y/%m/", blank=True)
     zaman = models.DateTimeField(default=timezone.now)
     okundu = models.BooleanField("karşı taraf okudu", default=False)
 
@@ -1520,7 +1524,12 @@ class SiparisMesaji(models.Model):
         verbose_name_plural = "sipariş mesajları"
 
     def __str__(self):
-        return f"{self.siparis} · {'bayi' if self.bayiden else 'atölye'}"
+        return f"{self.siparis or self.musteri} · {'bayi' if self.bayiden else 'atölye'}"
+
+    def save(self, *args, **kwargs):
+        if self.musteri_id is None and self.siparis_id:
+            self.musteri_id = self.siparis.musteri_id
+        super().save(*args, **kwargs)
 
 
 class Tasarim(models.Model):
@@ -1708,3 +1717,89 @@ class SistemAyari(models.Model):
     def yukle(cls):
         ayar, _ = cls.objects.get_or_create(pk=1)
         return ayar
+
+
+# --- 💬 Atölye mesajları (2026-12-03, kullanıcı) ------------------------------------------------
+# İstasyonlar, ofis, yönetici ve personel birbirine yazar (bayi bu bölümü görmez). Malzeme talebi ofiste açık durur,
+# "Getirildi" ile kapanır. Bayi yalnız ofisle yazışır (SiparisMesaji); ofis bayinin isteğini istasyona iletebilir.
+
+
+class AtolyeMesaji(models.Model):
+    TURLER = [("mesaj", "💬 Mesaj"), ("malzeme", "📦 Malzeme lazım"), ("bitti", "✓ İş bitti / hazır"),
+              ("sorun", "⚠ Sorun var"), ("ariza", "🔧 Makine arızası"), ("bayi", "🤝 Bayiden iletildi"),
+              ("getirildi", "📦 Malzeme getirildi")]
+    HEDEFLER = [("herkes", "Herkes"), ("ofis", "Ofis"), ("istasyon", "İstasyon"), ("kisi", "Kişi")]
+    TALEPLER = [("", "—"), ("acik", "Açık"), ("getirildi", "Getirildi")]
+
+    gonderen = models.ForeignKey("auth.User", on_delete=models.SET_NULL, null=True, blank=True, related_name="+")
+    gonderen_istasyon = models.ForeignKey(Asama, on_delete=models.SET_NULL, null=True, blank=True, related_name="+",
+                                          verbose_name="gönderen istasyon")
+    hedef = models.CharField(max_length=10, choices=HEDEFLER, default="ofis")
+    hedef_istasyon = models.ForeignKey(Asama, on_delete=models.SET_NULL, null=True, blank=True, related_name="+",
+                                       verbose_name="alıcı istasyon")
+    hedef_kisi = models.ForeignKey("auth.User", on_delete=models.SET_NULL, null=True, blank=True,
+                                   related_name="gelen_atolye_mesajlari", verbose_name="alıcı kişi")
+    tur = models.CharField(max_length=10, choices=TURLER, default="mesaj")
+    metin = models.TextField(max_length=500, blank=True)
+    foto = models.ImageField(upload_to="mesaj/%Y/%m/", blank=True)
+    lot = models.ForeignKey(UretimLotu, on_delete=models.SET_NULL, null=True, blank=True, related_name="mesajlar",
+                            verbose_name="iş")
+    siparis = models.ForeignKey(Siparis, on_delete=models.SET_NULL, null=True, blank=True, related_name="atolye_mesajlari")
+    zaman = models.DateTimeField(default=timezone.now)
+    okuyan = models.ForeignKey("auth.User", on_delete=models.SET_NULL, null=True, blank=True, related_name="+")
+    okunma = models.DateTimeField(null=True, blank=True)
+    talep = models.CharField("malzeme talebi", max_length=10, choices=TALEPLER, blank=True, default="")
+    kapatan = models.ForeignKey("auth.User", on_delete=models.SET_NULL, null=True, blank=True, related_name="+")
+    kapanma = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["-zaman", "-pk"]
+        verbose_name = "atölye mesajı"
+        verbose_name_plural = "atölye mesajları"
+
+    def __str__(self):
+        return f"{self.get_tur_display()} · {self.zaman:%d.%m %H:%M}"
+
+
+class MesajOkuma(models.Model):
+    """Hesabın en son baktığı mesaj (okunmamış sayısı için; ortak mesajlar herkes için ayrı okunur)."""
+
+    kullanici = models.OneToOneField("auth.User", on_delete=models.CASCADE, related_name="mesaj_okuma")
+    son_pk = models.PositiveBigIntegerField(default=0)
+
+
+class MusteriIstegi(models.Model):
+    """Müşterinin bayinin vitrininden / Odamda gör sayfasından bayiye gönderdiği istek (sohbet yok).
+    Beğendiği halı ya da kendi fotoğrafı; ad ve telefon isteğe bağlı. 30 gün sonra silinir (kvkk.imha)."""
+
+    TURLER = [("model", "Beğendiği halı"), ("tasarim", "Tasarladığı halı"), ("foto", "Kendi fotoğrafı")]
+    SAKLAMA_GUN = 30
+    GUNLUK_BAYI = 50
+    GUNLUK_KAYNAK = 10
+
+    musteri = models.ForeignKey(Musteri, on_delete=models.CASCADE, related_name="musteri_istekleri", verbose_name="bayi")
+    tur = models.CharField(max_length=10, choices=TURLER)
+    model_kod = models.CharField("model", max_length=20, blank=True)
+    baslik = models.CharField(max_length=120, blank=True)
+    en = models.PositiveIntegerField(null=True, blank=True)
+    boy = models.PositiveIntegerField(null=True, blank=True)
+    notlar = models.CharField("not", max_length=300, blank=True)
+    ad = models.CharField(max_length=60, blank=True)
+    telefon = models.CharField(max_length=20, blank=True)
+    zaman = models.DateTimeField(default=timezone.now)
+    okundu = models.BooleanField(default=False)
+    kaynak_ozet = models.CharField(max_length=16, blank=True, editable=False)  # gönderen bağlantının özeti (günlük sınır)
+
+    class Meta:
+        ordering = ["-zaman", "-pk"]
+        verbose_name = "müşteri isteği"
+        verbose_name_plural = "müşteri istekleri"
+
+    def __str__(self):
+        return f"{self.musteri} · {self.get_tur_display()}"
+
+
+class MusteriIstekFotografi(models.Model):
+    EN_COK = 3
+    istek = models.ForeignKey(MusteriIstegi, on_delete=models.CASCADE, related_name="fotograflar")
+    resim = models.ImageField(upload_to="istek/%Y/%m/")

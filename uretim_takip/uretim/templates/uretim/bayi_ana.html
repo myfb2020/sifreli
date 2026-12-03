@@ -50,6 +50,8 @@
     <span><b>Deri / kürk halı</b><small>Toskana · tilki · dana · tavşan</small><i class="btn kucuk">Modelleri gör</i></span></a>
 </div>
 
+{% if istek_sayisi %}<a class="atolye-yaz" href="{% url 'musteri_istekleri' %}"><span aria-hidden="true">📨</span><span><b>Müşteri istekleri</b><small>Vitrininizden gelen halı ve fotoğraflar</small></span>{% if istek_yeni %}<em>{{ istek_yeni }} yeni</em>{% endif %}<i aria-hidden="true">›</i></a>{% endif %}
+<a class="atolye-yaz" href="{% url 'bayi_mesajlarim' %}"><span aria-hidden="true">💬</span><span><b>Atölyeye yaz</b><small>Siparişe bağlı olmayan sorularınız; fotoğraf da ekleyebilirsiniz</small></span>{% if genel_yeni %}<em>{{ genel_yeni }} yeni</em>{% endif %}<i aria-hidden="true">›</i></a>
 <div class="bolum-bas" id="siparislerim"><div><div class="kucuk-baslik">Atölye takibi</div><h2>Siparişlerim</h2></div><a href="{% url 'bayi_siparis' %}">+ Yeni sipariş</a></div>
 {% if en_yakin %}<div class="en-yakin"><span class="tarih"><b>{{ en_yakin.s.teslim_tarihi|date:"j" }}</b>{{ en_yakin.s.teslim_tarihi|date:"M" }}</span>
   <span><small>En yakın teslim</small><b>{{ en_yakin.s.siparis_no }} · {{ en_yakin.d.etiket }}{% if en_yakin.d.istasyonlar %} · {{ en_yakin.d.istasyonlar|join:", " }}{% endif %}</b></span></div>{% endif %}
@@ -72,8 +74,8 @@
     {% with mesajlar=s.mesajlar.all %}
     <details class="mesajlar"{% for m in mesajlar %}{% if m.pk in yeni_mesajlar %} open{% endif %}{% endfor %}>
       <summary>💬 Atölyeye yaz{% if mesajlar %} ({{ mesajlar|length }}){% endif %}{% for m in mesajlar %}{% if m.pk in yeni_mesajlar and forloop.first %} · <b>yeni cevap</b>{% endif %}{% endfor %}</summary>
-      {% for m in mesajlar %}<div class="mesaj-sat{% if not m.bayiden %} atolye{% endif %}{% if m.pk in yeni_mesajlar %} yeni{% endif %}"><small>{% if m.bayiden %}Siz{% else %}Bienna atölye{% endif %} · {{ m.zaman|date:"d.m H:i" }}</small><div>{{ m.metin|linebreaksbr }}</div></div>{% endfor %}
-      <form method="post" action="{% url 'bayi_mesaj' s.pk %}">{% csrf_token %}<textarea name="metin" rows="2" maxlength="1000" required placeholder="Ör. teslim tarihini öne alabilir miyiz?"></textarea><button class="btn kucuk" type="submit">Gönder</button></form>
+      {% for m in mesajlar %}{% include "uretim/_bayi_mesaj_sat.html" with bayi_ekrani=1 yeni=yeni_mesajlar %}{% endfor %}
+      {% url 'bayi_mesaj' s.pk as eylem %}{% include "uretim/_bayi_mesaj_form.html" with ipucu="Ör. teslim tarihini öne alabilir miyiz?" %}
     </details>
     {% endwith %}
   </div>
@@ -82,7 +84,13 @@
 <div class="kart bos-durum"><b>Henüz siparişiniz yok</b><a href="{% url 'bayi_siparis' %}">Katalogdan ilk siparişinizi verin →</a></div>
 {% endfor %}
 </div>
+{% include "uretim/_bayi_mesaj_stil.html" %}
 <style>
+  .atolye-yaz { display:flex; align-items:center; gap:12px; margin:18px 0 4px; padding:12px 16px; border:1px solid var(--cizgi); border-radius:16px;
+                background:var(--kart); color:inherit; text-decoration:none; }
+  .atolye-yaz > span:first-child { font-size:24px; } .atolye-yaz b { display:block; font:600 18px/1.15 var(--serif); }
+  .atolye-yaz small { color:var(--soluk); font-size:13px; } .atolye-yaz em { font-style:normal; background:#c0392b; color:#fff; border-radius:999px; padding:2px 8px; font-size:12px; font-weight:700; }
+  .atolye-yaz i { margin-left:auto; font-style:normal; font-size:22px; color:var(--altin); }
   .by-kahraman { display:grid; grid-template-columns:minmax(0,1.3fr) minmax(0,1fr); gap:10px; align-items:center; background:#121212; color:#F4EEDF;
                  border-radius:20px; padding:20px; text-decoration:none; overflow:hidden; position:relative; }
   .by-kahraman .yazi { display:flex; flex-direction:column; gap:6px; align-items:flex-start; z-index:1; }

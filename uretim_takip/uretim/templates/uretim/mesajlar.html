@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% block baslik %}Mesajlar{% endblock %}
+{% block icerik %}
+<div class="msj-bas">
+  <h1 style="margin:0">💬 Mesajlar</h1>
+  <div class="msj-ayar">
+    <button type="button" class="btn kucuk ikincil" id="msj-ses" aria-pressed="true">🔊 Ses açık</button>
+    <button type="button" class="btn kucuk ikincil" onclick="bildirimleriAc(this)">🔔 Bu telefonda bildirim</button>
+  </div>
+</div>
+<div class="hizli-dugmeler">
+  <a class="hizli malzeme" href="{% url 'mesaj_yeni' %}?tur=malzeme">📦<b>Malzeme lazım</b></a>
+  <a class="hizli" href="{% url 'mesaj_yeni' %}?tur=bitti">✓<b>İş bitti / hazır</b></a>
+  <a class="hizli" href="{% url 'mesaj_yeni' %}?tur=sorun">⚠<b>Sorun var</b></a>
+  <a class="hizli ariza" href="{% url 'mesaj_yeni' %}?tur=ariza">🔧<b>Makine arızası</b></a>
+  <a class="hizli yaz" href="{% url 'mesaj_yeni' %}">💬<b>Mesaj yaz</b></a>
+</div>
+<nav class="msj-suzgec" aria-label="Mesajları süz">
+  <a href="?" {% if not gor %}class="etkin"{% endif %}>Hepsi</a>
+  <a href="?gor=gelen" {% if gor == 'gelen' %}class="etkin"{% endif %}>Gelenler</a>
+  <a href="?gor=giden" {% if gor == 'giden' %}class="etkin"{% endif %}>Gönderdiklerim</a>
+  <a href="?gor=talep" {% if gor == 'talep' %}class="etkin"{% endif %}>📦 Açık talepler{% if acik_talep %} <span class="rozet bekliyor">{{ acik_talep }}</span>{% endif %}</a>
+</nav>
+{% for m in satirlar %}
+<article class="msj tur-{{ m.tur }}{% if m.yeni %} yeni{% endif %}{% if m.talep == 'acik' %} acik-talep{% endif %}" id="m{{ m.pk }}">
+  <div class="msj-ust">
+    <span class="msj-tur">{{ m.get_tur_display }}</span>
+    <span class="msj-kim"><b>{{ m.kimden }}</b> → {{ m.kime }}</span>
+    <time class="soluk" datetime="{{ m.zaman|date:'c' }}">{{ m.zaman|date:"j M H:i" }}</time>
+  </div>
+  {% if m.metin %}<p class="msj-metin">{{ m.metin|linebreaksbr }}</p>{% endif %}
+  {% if m.foto %}<a class="buyut msj-foto" href="{{ m.foto.url }}"><img src="{{ m.foto.url }}" alt="Mesaj fotoğrafı" loading="lazy"></a>{% endif %}
+  {% if m.lot or m.siparis %}<p class="msj-is">{% if m.lot %}<a href="{% url 'lot_detay' m.lot.pk %}">{{ m.lot.lot_no }}</a>{% endif %}{% if m.siparis %}{% if m.lot %} · {% endif %}{% if user.is_staff %}<a href="{% url 'siparis_detay' m.siparis.pk %}">{{ m.siparis.siparis_no }}</a>{% else %}{{ m.siparis.siparis_no }}{% endif %}{% endif %}</p>{% endif %}
+  <div class="msj-alt">
+    {% if m.talep == 'acik' %}<span class="rozet islemde">📦 Talep açık</span>
+      {% if talep_kapatir %}<form method="post" action="{% url 'talep_kapat' m.pk %}" class="satir-form">{% csrf_token %}<input type="hidden" name="gor" value="{{ gor }}"><input name="not" maxlength="200" placeholder="Not (isteğe bağlı)"><button class="btn kucuk" type="submit">✓ Getirildi</button></form>{% endif %}
+    {% elif m.talep == 'getirildi' %}<span class="rozet tamamlandi">✓ Getirildi · {{ m.kapanma|date:"j M H:i" }}</span>{% endif %}
+    {% if m.gonderen_id == user.pk and m.hedef != 'herkes' %}<span class="soluk">{% if m.okuyan_adi %}✓✓ Okudu: {{ m.okuyan_adi }} · {{ m.okunma|date:"H:i" }}{% else %}✓ Gönderildi{% endif %}</span>{% endif %}
+    {% if m.cevap %}<a class="btn kucuk ikincil" href="{% url 'mesaj_yeni' %}?alici={{ m.cevap }}{% if m.lot %}&lot={{ m.lot.pk }}{% endif %}">↩ Cevap yaz</a>{% endif %}
+  </div>
+</article>
+{% empty %}
+<div class="bos-durum"><b>Mesaj yok</b>{% if gor == 'talep' %}Açık malzeme talebi yok.{% else %}Yukarıdaki düğmelerle yazabilirsiniz.{% endif %}</div>
+{% endfor %}
+<style>
+  .msj-bas { display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:12px; }
+  .msj-ayar { display:flex; gap:6px; flex-wrap:wrap; }
+  .hizli-dugmeler { display:grid; grid-template-columns:repeat(auto-fit, minmax(130px, 1fr)); gap:8px; margin-bottom:14px; }
+  .hizli { display:flex; flex-direction:column; align-items:center; gap:4px; padding:14px 8px; border-radius:14px; border:1px solid var(--cizgi);
+           background:var(--kart); color:inherit; text-decoration:none; font-size:26px; text-align:center; }
+  .hizli b { font-size:15px; } .hizli.malzeme { border-color:#c9a24a; } .hizli.ariza { border-color:#c0392b; } .hizli.yaz { background:var(--koyu); color:#fff; }
+  .msj-suzgec { display:flex; gap:6px; overflow-x:auto; margin-bottom:12px; }
+  .msj-suzgec a { flex:none; border:1px solid var(--cizgi); border-radius:999px; padding:6px 12px; text-decoration:none; color:inherit; background:var(--kart); font-size:14px; }
+  .msj-suzgec a.etkin { background:var(--koyu); color:#fff; border-color:var(--koyu); }
+  .msj { background:var(--kart); border:1px solid var(--cizgi); border-left:5px solid #b9b0a5; border-radius:12px; padding:10px 14px; margin-bottom:10px; }
+  .msj.yeni { box-shadow:0 0 0 2px var(--altin); }
+  .msj.tur-malzeme, .msj.tur-getirildi { border-left-color:#c9a24a; } .msj.tur-ariza { border-left-color:#c0392b; } .msj.tur-sorun { border-left-color:#e08a00; }
+  .msj.tur-bitti { border-left-color:#2f7a3a; } .msj.tur-bayi { border-left-color:#24476b; }
+  .msj-ust { display:flex; gap:8px; flex-wrap:wrap; align-items:baseline; font-size:14px; }
+  .msj-tur { font-weight:700; } .msj-ust time { margin-left:auto; font-size:13px; }
+  .msj-metin { margin:6px 0; font-size:16px; }
+  .msj-foto img { max-width:180px; max-height:180px; border-radius:10px; display:block; margin:6px 0; object-fit:cover; }
+  .msj-is { margin:4px 0; font-size:14px; }
+  .msj-alt { display:flex; gap:8px; flex-wrap:wrap; align-items:center; font-size:13.5px; margin-top:4px; }
+  .satir-form { display:flex; gap:6px; flex-wrap:wrap; } .satir-form input { min-width:0; width:170px; padding:6px 8px; }
+</style>
+<script>
+(function () {
+  const d = document.getElementById("msj-ses");
+  function goster() { const acik = window.mesajSesiAcik ? window.mesajSesiAcik() : true;
+    d.textContent = acik ? "🔊 Ses açık" : "🔇 Ses kapalı"; d.setAttribute("aria-pressed", String(acik)); }
+  d.addEventListener("click", () => { if (window.mesajSesiAyarla) window.mesajSesiAyarla(!window.mesajSesiAcik()); goster(); });
+  goster();
+})();
+</script>
+{% endblock %}

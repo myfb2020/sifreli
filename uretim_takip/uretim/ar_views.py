@@ -153,7 +153,7 @@ def gor_sayfa(request, anahtar):
     yaz = _whatsapp(bayi.telefon, f"Merhaba, {k['baslik']} ({k['en']:g}×{k['boy']:g} cm) halısını odamda gördüm, "
                     "bilgi almak istiyorum.") if bayi and bayi.telefon else ""
     return render(request, "uretim/gor.html", {
-        "bayime_yaz": yaz, "bayi_adi": bayi.ad if yaz else "",
+        "bayime_yaz": yaz, "bayi_adi": bayi.ad if yaz else "", "istek_var": bayi is not None,
         "b": b, "k": k, "olcu": f"{k['en']:g} × {k['boy']:g} cm" if k["sekil"] != "oval" or k["en"] != k["boy"]
         else f"Ø{k['en']:g} cm",
         "glb": reverse("gor_glb", args=[b.anahtar]), "resim": resim, "resim_tam": request.build_absolute_uri(resim),

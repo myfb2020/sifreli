@@ -10,7 +10,8 @@ from django.db import DatabaseError, transaction
 from django.db.models import F
 from django.db.models.signals import m2m_changed, post_delete, post_save
 
-SAYILMAYANLAR = {"oturumkaydi", "sistemayari"}  # giriş kaydı ekranı değiştirmez
+SAYILMAYANLAR = {"oturumkaydi", "sistemayari", "mesajokuma", "atolyemesaji", "musteriistegi",
+                 "musteriistekfotografi", "siparismesaji"}  # istasyon listesini değiştirmez
 
 
 def _artir():

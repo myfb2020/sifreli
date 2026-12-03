@@ -28,6 +28,9 @@ ONAY_SAKLAMA_GUN = 3 * 365 + 1
 
 
 # --- periyodik silme ------------------------------------------------------------------------------------------------
+ATOLYE_MESAJ_GUN = 365
+
+
 def imha(bugun=None):
     """Saklama süresi dolan verileri siler / anonimleştirir. {ne: adet} döner."""
     from .models import BildirimAboneligi, IletisimOnayi, OturumKaydi, Personel, SiparisFotografi
@@ -72,6 +75,16 @@ def imha(bugun=None):
     from .models import ShowroomSecimi  # Showroom Seçimim (+ kısa not): son değişiklikten 30 gün sonra
     sonuc["showroom seçimi"] = ShowroomSecimi.objects.filter(
         guncelleme__lt=simdi - timedelta(days=ShowroomSecimi.SAKLAMA_GUN)).delete()[0]
+    from .models import AtolyeMesaji, MusteriIstegi  # müşteri isteği 30 gün, atölye mesajı 1 yıl (dosyalarıyla)
+    eski_istek = MusteriIstegi.objects.filter(zaman__lt=simdi - timedelta(days=MusteriIstegi.SAKLAMA_GUN))
+    for istek in eski_istek.prefetch_related("fotograflar"):
+        for f in istek.fotograflar.all():
+            f.resim.delete(save=False)
+    sonuc["müşteri isteği"] = eski_istek.delete()[0]
+    eski_mesaj = AtolyeMesaji.objects.filter(zaman__lt=simdi - timedelta(days=ATOLYE_MESAJ_GUN))
+    for m in eski_mesaj.exclude(foto=""):
+        m.foto.delete(save=False)
+    sonuc["atölye mesajı"] = eski_mesaj.delete()[0]
     return sonuc
 
 

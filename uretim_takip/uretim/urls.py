@@ -1,6 +1,6 @@
 from django.urls import path
 
-from . import aktarim_views, ar_views, showroom_views, kvkk, bayi_views, parcali_views, saglik, fason_views, katalog_views, tasarim_views, hesaplar, istasyon_views, malzeme_views, pwa, qr, satis_views, siparis_views, stok_views, temizlik, views, yedek
+from . import istek_views, mesaj_views, aktarim_views, ar_views, showroom_views, kvkk, bayi_views, parcali_views, saglik, fason_views, katalog_views, tasarim_views, hesaplar, istasyon_views, malzeme_views, pwa, qr, satis_views, siparis_views, stok_views, temizlik, views, yedek
 
 urlpatterns = [
     path("", views.pano, name="pano"),
@@ -56,14 +56,23 @@ urlpatterns = [
     path("bayi/favori/", showroom_views.favori, name="favori"),
     path("bayi/secimim/", bayi_views.bayi_secimim, name="bayi_secimim"),
     path("bayi/siparis/<int:pk>/mesaj/", bayi_views.bayi_mesaj, name="bayi_mesaj"),
+    path("bayi/mesaj/", bayi_views.bayi_mesaj, name="bayi_genel_mesaj"),
+    path("bayi/mesajlarim/", bayi_views.bayi_mesajlarim, name="bayi_mesajlarim"),
+    path("bayi/musteri-istekleri/", istek_views.musteri_istekleri, name="musteri_istekleri"),
+    path("bayi/musteri-istekleri/<int:pk>/sil/", istek_views.musteri_istek_sil, name="musteri_istek_sil"),
+    path("bayi-mesajlari/", bayi_views.ofis_bayi_mesajlari, name="ofis_bayi_mesajlari_ozet"),
+    path("bayi-mesajlari/<int:pk>/", bayi_views.ofis_bayi_mesajlari, name="ofis_bayi_mesajlari"),
+    path("bayi-mesajlari/ilet/<int:pk>/", bayi_views.bayi_mesaj_ilet, name="bayi_mesaj_ilet"),
     path("bayi/son-bakilan/", bayi_views.son_bakilan, name="son_bakilan"),
     path("siparisler/<int:pk>/mesaj/", bayi_views.ofis_mesaj, name="ofis_mesaj"),
     path("bayi/vitrin-baglantisi/", showroom_views.vitrin_baglantisi, name="vitrin_baglantisi"),
     path("v/<str:anahtar>/", showroom_views.acik_vitrin, name="acik_vitrin"),
     path("v/<str:anahtar>/resim/<str:kod>.webp", showroom_views.acik_vitrin_resim, name="acik_vitrin_resim"),
     path("v/<str:anahtar>/odamda/", showroom_views.acik_vitrin_odamda, name="acik_vitrin_odamda"),
+    path("v/<str:anahtar>/gonder/", istek_views.vitrin_istek, name="vitrin_istek"),
     path("bayi/odamda-gor/", ar_views.gor_baglantisi, name="gor_baglantisi"),
     path("gor/<str:anahtar>/", ar_views.gor_sayfa, name="gor_sayfa"),
+    path("gor/<str:anahtar>/gonder/", istek_views.gor_istek, name="gor_istek"),
     path("gor/<str:anahtar>/hali.jpg", ar_views.gor_resim, name="gor_resim"),
     path("gor/<str:anahtar>/hali.glb", ar_views.gor_glb, name="gor_glb"),
     path("bayiler/", bayi_views.bayi_listesi, name="bayi_listesi"),
@@ -75,6 +84,10 @@ urlpatterns = [
     path("bayiler/demo-hesap/", bayi_views.demo_hesap, name="demo_hesap"),
     path("bayiler/<int:pk>/musteri-ornegi/", bayi_views.musteri_ornegi, name="musteri_ornegi"),
     path("bildirim/durum/", bayi_views.bildirim_durum, name="bildirim_durum"),
+    path("mesajlar/", mesaj_views.mesajlar, name="mesajlar"),
+    path("mesajlar/yeni/", mesaj_views.mesaj_yeni, name="mesaj_yeni"),
+    path("mesajlar/durum/", mesaj_views.mesaj_durum, name="mesaj_durum"),
+    path("mesajlar/<int:pk>/getirildi/", mesaj_views.talep_kapat, name="talep_kapat"),
     path("bildirim/abone/", bayi_views.bildirim_abone, name="bildirim_abone"),
     path("tasarim/", tasarim_views.studyo, name="tasarim_studyo"),
     path("tasarim/parcali/", parcali_views.studyo, name="parcali_studyo"),

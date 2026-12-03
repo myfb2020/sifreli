@@ -75,12 +75,16 @@ def bayi_ana(request):
     from .showroom_views import _secim_satiri, son_bakilanlar
     from .models import ShowroomSecimi
     yeni = set(SiparisMesaji.objects.filter(siparis__musteri=bayi, bayiden=False, okundu=False).values_list("pk", flat=True))
+    genel_yeni = SiparisMesaji.objects.filter(musteri=bayi, siparis__isnull=True, bayiden=False, okundu=False).count()
+    from .models import MusteriIstegi
+    istek_sayisi = MusteriIstegi.objects.filter(musteri=bayi).count()
+    istek_yeni = MusteriIstegi.objects.filter(musteri=bayi, okundu=False).count()
     if yeni and not request.bayi_gozu:  # bayi sayfayı açınca atölyenin mesajları okunmuş sayılır (🔔 söner); yeniler bu sefer vurgulu
         SiparisMesaji.objects.filter(pk__in=yeni).update(okundu=True)
     en_yakin = min((r for r in acik if r["d"]["kod"] in ("onay", "acik", "uretimde") and r["s"].teslim_tarihi),
                    key=lambda r: r["s"].teslim_tarihi, default=None)
     return render(request, "uretim/bayi_ana.html", {
-        "satirlar": satirlar, "ozet": ozet, "ornek": _tur_ornekleri(), "yeni_mesajlar": yeni, "en_yakin": en_yakin,
+        "satirlar": satirlar, "ozet": ozet, "ornek": _tur_ornekleri(), "yeni_mesajlar": yeni, "genel_yeni": genel_yeni, "istek_sayisi": istek_sayisi, "istek_yeni": istek_yeni, "en_yakin": en_yakin,
         "secimler": [_secim_satiri(x) for x in ShowroomSecimi.objects.filter(musteri=bayi)[:6]],
         "secim_toplam": ShowroomSecimi.objects.filter(musteri=bayi).count(),
         "son": son_bakilanlar(request)[:8],
@@ -98,37 +102,139 @@ def bayi_secimim(request):
         "saklama": ShowroomSecimi.SAKLAMA_GUN})
 
 
+MESAJ_FOTO_EN_COK = 1
+
+
+def _mesaj_kaydet(request, musteri, siparis, bayiden):
+    """Bayi ↔ ofis mesajı (yazı ve/veya bir fotoğraf). Kaydedilen mesaj ya da None (boş / bozuk fotoğraf)."""
+    metin = (request.POST.get("metin") or "").strip()[:1000]
+    dosya = request.FILES.get("foto")
+    icerik = None
+    if dosya:
+        try:
+            icerik = fotograf.kucult(dosya)
+        except fotograf.FotografHatasi as hata:
+            messages.error(request, str(hata))
+            return None
+    if not metin and not icerik:
+        return None
+    m = SiparisMesaji(siparis=siparis, musteri=musteri, yazan=request.user, bayiden=bayiden, metin=metin)
+    if icerik:
+        from django.core.files.base import ContentFile
+        m.foto.save("mesaj.jpg", ContentFile(icerik), save=False)
+    m.save()
+    return m
+
+
+def bayiye_bildir(musteri, baslik, metin, adres=None):
+    """Bayinin hesaplarının telefonlarına bildirim (ofis cevap yazınca, müşteri isteği gelince)."""
+    try:
+        idler = HesapAyari.objects.filter(musteri=musteri, kullanici__is_active=True).values_list("kullanici_id", flat=True)
+        bildirim.kullanicilara_bildir(list(idler), baslik, metin, adres or reverse("bayi_mesajlarim"))
+    except Exception:
+        pass
+
+
+def _ofis_cevabi(request, musteri, siparis):
+    m = _mesaj_kaydet(request, musteri, siparis, bayiden=False)
+    if m:
+        SiparisMesaji.objects.filter(musteri=musteri, siparis=siparis, bayiden=True, okundu=False).update(okundu=True)
+        bayiye_bildir(musteri, "💬 Bienna atölyeden cevap", (f"{siparis.siparis_no}: " if siparis else "") + (m.metin or "📷 Fotoğraf")[:90])
+    return m
+
+
 @require_POST
 @login_required
-def bayi_mesaj(request, pk):
-    """Bayi siparişi üstüne atölyeye yazar; ofise telefon bildirimi gider."""
+def bayi_mesaj(request, pk=None):
+    """Bayi atölyeye yazar (siparişe bağlı ya da genel; fotoğraf eklenebilir); ofise telefon bildirimi gider."""
     bayi = _bayi(request)
-    siparis = get_object_or_404(Siparis, pk=pk, musteri=bayi, bayide_gizli=False)
-    metin = (request.POST.get("metin") or "").strip()[:1000]
-    if metin and request.bayi_gozu:  # ofis bayi gözüyle yazdıysa: atölyenin cevabı
-        SiparisMesaji.objects.create(siparis=siparis, yazan=request.user, bayiden=False, metin=metin)
-        siparis.mesajlar.filter(bayiden=True, okundu=False).update(okundu=True)
-        messages.success(request, "Cevabınız bayiye iletildi.")
-    elif metin:
-        SiparisMesaji.objects.create(siparis=siparis, yazan=request.user, bayiden=True, metin=metin)
-        bildirim.ofise_bildir("💬 Bayi mesajı", f"{bayi} · {siparis.siparis_no}: {metin[:80]}",
-                              reverse("siparis_detay", args=[siparis.pk]) + "#mesajlar")
+    siparis = get_object_or_404(Siparis, pk=pk, musteri=bayi, bayide_gizli=False) if pk else None
+    geri = f"{reverse('bayi_ana')}#sp-{siparis.pk}" if siparis else reverse("bayi_mesajlarim")
+    if request.bayi_gozu:  # ofis bayi gözüyle yazdıysa: atölyenin cevabı
+        if _ofis_cevabi(request, bayi, siparis):
+            messages.success(request, "Cevabınız bayiye iletildi.")
+        return redirect(geri)
+    m = _mesaj_kaydet(request, bayi, siparis, bayiden=True)
+    if m:
+        bildirim.ofise_bildir("💬 Bayi mesajı", f"{bayi}" + (f" · {siparis.siparis_no}" if siparis else "") + f": {(m.metin or '📷 Fotoğraf')[:80]}",
+                              reverse("siparis_detay", args=[siparis.pk]) + "#mesajlar" if siparis
+                              else reverse("ofis_bayi_mesajlari", args=[bayi.pk]))
         messages.success(request, "Mesajınız atölyeye iletildi.")
-    return redirect(f"{reverse('bayi_ana')}#sp-{siparis.pk}")
+    return redirect(geri)
+
+
+@login_required
+def bayi_mesajlarim(request):
+    """Bayi: atölye ile bütün yazışma (genel + siparişler); genel mesaj buradan yazılır. Açınca cevaplar okunur."""
+    bayi = _bayi(request)
+    mesajlar = list(SiparisMesaji.objects.filter(musteri=bayi).filter(Q(siparis__isnull=True) | Q(siparis__bayide_gizli=False))
+                    .select_related("siparis").order_by("-zaman", "-pk")[:200])
+    yeni = {m.pk for m in mesajlar if not m.bayiden and not m.okundu}
+    if yeni and not request.bayi_gozu:
+        SiparisMesaji.objects.filter(pk__in=yeni).update(okundu=True)
+    return render(request, "uretim/bayi_mesajlarim.html", {"mesajlar": mesajlar, "yeni": yeni})
 
 
 @require_POST
 @login_required
 @permission_required("uretim.view_siparis", raise_exception=True)  # siparişi gören (ofis grubu) cevap da yazar
 def ofis_mesaj(request, pk):
-    """Ofis siparişin sayfasından bayiye cevap yazar; bayinin mesajları okunmuş sayılır."""
+    """Ofis siparişin sayfasından bayiye cevap yazar (fotoğraf eklenebilir); bayinin telefonuna bildirim gider."""
     siparis = get_object_or_404(Siparis, pk=pk)
-    metin = (request.POST.get("metin") or "").strip()[:1000]
-    if metin:
-        SiparisMesaji.objects.create(siparis=siparis, yazan=request.user, bayiden=False, metin=metin)
-        messages.success(request, "Cevabınız bayiye iletildi; bayi sayfasını açınca görür.")
+    if _ofis_cevabi(request, siparis.musteri, siparis):
+        messages.success(request, "Cevabınız bayiye iletildi.")
     siparis.mesajlar.filter(bayiden=True, okundu=False).update(okundu=True)
     return redirect(f"{reverse('siparis_detay', args=[siparis.pk])}#mesajlar")
+
+
+@login_required
+@permission_required("uretim.view_siparis", raise_exception=True)
+def ofis_bayi_mesajlari(request, pk=None):
+    """Ofis: bayi mesajları. pk yoksa bayi bayi özet; pk varsa o bayiyle bütün yazışma + genel cevap formu."""
+    from .models import Asama
+    if pk is None:
+        bayiler = []
+        for musteri in Musteri.objects.filter(bayi_mesajlari__isnull=False).distinct():
+            son = musteri.bayi_mesajlari.order_by("-zaman", "-pk").first()
+            bayiler.append({"m": musteri, "son": son,
+                            "yeni": musteri.bayi_mesajlari.filter(bayiden=True, okundu=False).count()})
+        bayiler.sort(key=lambda x: (-x["yeni"], -(x["son"].zaman.timestamp() if x["son"] else 0)))
+        return render(request, "uretim/ofis_bayi_mesajlari.html", {"bayiler": bayiler})
+    musteri = get_object_or_404(Musteri, pk=pk)
+    if request.method == "POST":
+        if _ofis_cevabi(request, musteri, None):
+            messages.success(request, "Cevabınız bayiye iletildi.")
+        return redirect("ofis_bayi_mesajlari", pk=musteri.pk)
+    mesajlar = list(musteri.bayi_mesajlari.select_related("siparis", "yazan").order_by("zaman", "pk"))
+    musteri.bayi_mesajlari.filter(bayiden=True, okundu=False).update(okundu=True)
+    return render(request, "uretim/ofis_bayi_mesajlari.html", {
+        "musteri": musteri, "mesajlar": mesajlar, "istasyonlar": Asama.objects.filter(aktif=True).order_by("sira")})
+
+
+@require_POST
+@login_required
+@permission_required("uretim.view_siparis", raise_exception=True)
+def bayi_mesaj_ilet(request, pk):
+    """Ofis bayinin mesajını bir istasyona iletir (atölye mesajı 🤝 Bayiden). İstasyon bayiyle doğrudan konuşmaz."""
+    from django.core.files.base import ContentFile
+
+    from .models import Asama
+    from .mesaj_views import mesaj_gonder
+    m = get_object_or_404(SiparisMesaji.objects.select_related("siparis", "musteri"), pk=pk, bayiden=True)
+    istasyon = get_object_or_404(Asama, pk=request.POST.get("istasyon") or 0, aktif=True)
+    lot = m.siparis.lotlar.exclude(durum="iptal").order_by("-pk").first() if m.siparis else None
+    ek = (request.POST.get("not") or "").strip()[:200]
+    metin = f"{m.musteri}" + (f" · {m.siparis.siparis_no}" if m.siparis else "") + f": {m.metin}" + (f"\nOfis: {ek}" if ek else "")
+    icerik = None
+    if m.foto:
+        with m.foto.open("rb") as f:
+            icerik = f.read()
+    mesaj_gonder(request.user, "bayi", f"i{istasyon.pk}", metin, lot=lot, siparis=m.siparis, foto_icerik=icerik)
+    m.okundu = True
+    m.save(update_fields=["okundu"])
+    messages.success(request, f"Mesaj {istasyon.ad} istasyonuna iletildi.")
+    geri = request.POST.get("geri") or ""
+    return redirect(geri if geri.startswith("/") and not geri.startswith("//") else "ofis_bayi_mesajlari_ozet")
 
 
 @login_required
@@ -280,6 +386,11 @@ def bayi_siparis(request):
         ilk["foto_renk"] = True
     if request.GET.get("not"):
         ilk["notlar"] = f"Showroom notu: {request.GET['not'][:120]}"
+    from .istek_views import bayinin_istegi, istek_notu
+    istek = bayinin_istegi(request, bayi)
+    if istek:  # 📨 Müşteri isteği → Siparişe çevir
+        ilk["notlar"] = istek_notu(istek)[:1000]
+        ilk["foto_renk"] = True
     form = BayiSiparisForm(request.POST or None, request.FILES or None, initial=ilk)
     olculer = olcu_formseti(request.POST or None)
     en_, boy_ = _olcu_sayisi(request.GET.get("en"), 40, 600), _olcu_sayisi(request.GET.get("boy"), 40, 1000)
@@ -343,10 +454,16 @@ class BayiFotoSiparisForm(forms.Form):
     notlar = forms.CharField(label="Notunuz (isteğe bağlı)", required=False, max_length=1000,
                              widget=forms.Textarea(attrs={"rows": 2}))
 
+    def __init__(self, *args, hazir_foto=False, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.hazir_foto = hazir_foto  # müşteri isteğinden gelen fotoğraflar varsa yenisi zorunlu değil
+
     def clean(self):
         veri = super().clean()
         dosyalar = veri.get("fotograflar") or []
-        if not dosyalar:
+        if not dosyalar and self.hazir_foto:
+            veri["foto_icerik"] = []
+        elif not dosyalar:
             self.add_error("fotograflar", "Halının fotoğrafını ekleyin.")
         elif len(dosyalar) > BAYI_FOTO:
             self.add_error("fotograflar", f"En çok {BAYI_FOTO} fotoğraf ekleyebilirsiniz.")
@@ -360,9 +477,19 @@ class BayiFotoSiparisForm(forms.Form):
 
 @login_required
 def bayi_foto_siparis(request):
+    from django.core.files.base import ContentFile
+
+    from .forms import OlcuFormSet
+    from .istek_views import bayinin_istegi, istek_notu
     bayi = _bayi(request)
-    form = BayiFotoSiparisForm(request.POST or None, request.FILES or None)
+    istek = bayinin_istegi(request, bayi)  # 📨 müşteri isteğinden: fotoğrafları siparişe eklenir
+    istek_fotolari = list(istek.fotograflar.all()) if istek else []
+    ilk = {"aciklama": istek_notu(istek)[:600]} if istek else {}
+    form = BayiFotoSiparisForm(request.POST or None, request.FILES or None, initial=ilk, hazir_foto=bool(istek_fotolari))
     olculer = olcu_formseti(request.POST or None)
+    if request.method == "GET" and istek and istek.en and istek.boy:
+        olculer = OlcuFormSet(None, prefix="olcu", initial=[{"en_cm": istek.en, "boy_cm": istek.boy, "adet": 1}])
+        olculer.gonderildi = True
     if request.method == "POST" and form.is_valid() and olculer.is_valid():
         satirlar = olculer.satirlar()
         if not satirlar:
@@ -384,13 +511,19 @@ def bayi_foto_siparis(request):
                             + bayi_adina_notu(request)),
                 )
                 servisler.kalemleri_kaydet(siparis, satirlar)
+                eklenen = 0
                 for icerik in v["foto_icerik"]:
                     fotograf.kaydet(siparis, icerik)
+                    eklenen += 1
+                for f in istek_fotolari[:max(0, BAYI_FOTO + 1 - eklenen)]:
+                    with f.resim.open("rb") as d:
+                        fotograf.kaydet(siparis, d.read())
             bildirim.yeni_bayi_siparisi(siparis)
             messages.success(request, f"Siparişiniz gönderildi ({siparis.siparis_no}). Fotoğrafınıza bakıp onaylayacağız.")
             return redirect("bayi_ana")
     return render(request, "uretim/bayi_foto_siparis.html", {"form": form, "olculer": olculer, "vizon": True,
-                                                            "tur": request.GET.get("tur") or ""})
+                                                            "tur": request.GET.get("tur") or "", "istek": istek,
+                                                            "istek_fotolari": istek_fotolari})
 
 
 def _katalog(request, bayi, tur, ara, tasarlanir):
@@ -751,8 +884,8 @@ def bildirim_durum(request):
 
 
 @require_POST
-@sadece_ofis
-def bildirim_abone(request):
+@login_required
+def bildirim_abone(request):  # 2026-12-03: tablet, personel ve bayi de açabilir (atölye mesajı, bayiye cevap)
     try:
         veri = json.loads(request.body or b"{}")
         endpoint, anahtar = veri["endpoint"], veri["keys"]

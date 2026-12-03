@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block baslik %}Müşteri istekleri{% endblock %}
+{% block icerik %}
+<div class="kucuk-baslik">Vitrininizden</div>
+<h1 style="margin:4px 0 6px">📨 Müşteri istekleri</h1>
+<p class="soluk" style="margin:0 0 12px">Müşterileriniz vitrin bağlantınızdan ya da "Odamda gör" sayfasından halı ya da fotoğraf gönderir. İstekler {{ saklama }} gün sonra silinir.</p>
+{% for i in istekler %}
+<article class="kart istek{% if not i.okundu %} yeni{% endif %}">
+  <div class="istek-ust"><b>{% if i.ad %}{{ i.ad }}{% else %}İsimsiz müşteri{% endif %}</b>{% if i.telefon %} · {{ i.telefon }}{% endif %}
+    {% if not i.okundu %}<span class="rozet acil">YENİ</span>{% endif %}<time class="soluk">{{ i.zaman|date:"j M H:i" }}</time></div>
+  <div class="istek-govde">
+    {% if i.model %}<a class="buyut" href="{{ i.model.ortali_buyuk }}"><img src="{{ i.model.kesik_kucuk }}" alt="{{ i.model.kod }}"></a>{% endif %}
+    {% for f in i.fotograflar.all %}<a class="buyut" href="{{ f.resim.url }}"><img src="{{ f.resim.url }}" alt="Müşterinin fotoğrafı" loading="lazy"></a>{% endfor %}
+  </div>
+  <p style="margin:6px 0"><b>{{ i.get_tur_display }}</b>{% if i.baslik %}: {{ i.baslik }}{% elif i.model_kod %}: {{ i.model_kod }}{% endif %}{% if i.en and i.boy %} · {{ i.en }} × {{ i.boy }} cm{% endif %}</p>
+  {% if i.notlar %}<p style="margin:6px 0">“{{ i.notlar }}”</p>{% endif %}
+  <div class="istek-dugmeler">
+    <a class="btn kucuk" href="{{ i.siparis_adresi }}">🛒 Siparişe çevir</a>
+    {% if i.wa %}<a class="btn kucuk ikincil" href="{{ i.wa }}" target="_blank" rel="noopener">💬 WhatsApp'tan yaz</a>{% endif %}
+    <form method="post" action="{% url 'musteri_istek_sil' i.pk %}" onsubmit="return confirm('İstek silinsin mi?')">{% csrf_token %}<button class="btn kucuk ikincil" type="submit">🗑 Sil</button></form>
+  </div>
+</article>
+{% empty %}
+<div class="kart bos-durum"><b>Henüz istek yok</b>Vitrin bağlantınızı (Hesabım → Mağaza vitrini) müşterilerinizle paylaşın.</div>
+{% endfor %}
+<style>
+  .istek.yeni { box-shadow:0 0 0 2px var(--altin); }
+  .istek-ust { display:flex; gap:8px; align-items:baseline; flex-wrap:wrap; } .istek-ust time { margin-left:auto; font-size:13px; }
+  .istek-govde { display:flex; gap:8px; flex-wrap:wrap; margin-top:8px; }
+  .istek-govde img { width:96px; height:110px; object-fit:contain; background:var(--sahne, #f1ece4); border-radius:10px; }
+  .istek-dugmeler { display:flex; gap:8px; flex-wrap:wrap; align-items:center; } .istek-dugmeler form { margin:0; }
+</style>
+{% endblock %}

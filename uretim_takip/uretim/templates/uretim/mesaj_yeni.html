@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block baslik %}Mesaj yaz{% endblock %}
+{% block icerik %}
+<p style="margin:0 0 8px"><a href="{% url 'mesajlar' %}">← Mesajlar</a></p>
+<h1 style="margin:4px 0 12px">💬 Mesaj yaz</h1>
+<form method="post" enctype="multipart/form-data" class="dikey kart" id="mesaj-formu">
+  {% csrf_token %}<input type="hidden" name="geri" value="{{ geri }}">
+  {% if form.non_field_errors %}<div class="mesaj error">{{ form.non_field_errors }}</div>{% endif %}
+  <div class="tur-secim" role="radiogroup" aria-label="Mesaj türü">{% for r in form.tur %}<label>{{ r.tag }}<span>{{ r.choice_label }}</span></label>{% endfor %}</div>
+  <p id="alici-satir">
+    <label for="{{ form.alici.id_for_label }}">{{ form.alici.label }}</label>{{ form.alici }}
+    {% for e in form.alici.errors %}<span class="errorlist">{{ e }}</span>{% endfor %}
+  </p>
+  <p id="ofise-not" class="soluk" hidden>Malzeme talebi ve makine arızası <b>ofise ve yöneticiye</b> gider; telefonlarına bildirim düşer.</p>
+  {% include "uretim/_alan.html" with alan=form.metin %}
+  {% include "uretim/_alan.html" with alan=form.lot_no %}
+  <datalist id="isler">{% for no in isler %}<option value="{{ no }}">{% endfor %}</datalist>
+  {% include "uretim/_alan.html" with alan=form.foto %}
+  <button class="btn buyuk" type="submit">📤 Gönder</button>
+</form>
+<style>
+  .tur-secim { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:6px; }
+  .tur-secim label { position:relative; cursor:pointer; }
+  .tur-secim input { position:absolute; opacity:0; pointer-events:none; }
+  .tur-secim span { display:inline-block; border:1.5px solid var(--cizgi); background:#fff; border-radius:22px; padding:9px 14px; font-size:15px; }
+  .tur-secim input:checked + span { border-color:var(--altin); box-shadow:0 0 0 2px var(--altin); font-weight:700; }
+  .tur-secim input:focus-visible + span { outline:2px solid var(--altin); outline-offset:2px; }
+  #alici-satir[hidden], #ofise-not[hidden] { display:none; }
+</style>
+<script>
+(function () {
+  const ofise = [{% for t in ofise %}"{{ t }}"{% if not forloop.last %}, {% endif %}{% endfor %}];
+  const metin = document.getElementById("id_metin");
+  const ipucu = { malzeme: "Ne lazım? Ör. Rono RN03, 2 rulo · Keçe bitti", bitti: "İsteğe bağlı not", sorun: "Sorunu kısaca yazın", ariza: "Hangi makine, ne oldu?", mesaj: "" };
+  function uygula() {
+    const t = (document.querySelector("input[name=tur]:checked") || {}).value;
+    const ofiseGider = ofise.includes(t);
+    document.getElementById("alici-satir").hidden = ofiseGider;
+    document.getElementById("ofise-not").hidden = !ofiseGider;
+    metin.placeholder = ipucu[t] || "";
+  }
+  document.querySelectorAll("input[name=tur]").forEach((r) => r.addEventListener("change", uygula));
+  uygula();
+})();
+</script>
+{% endblock %}

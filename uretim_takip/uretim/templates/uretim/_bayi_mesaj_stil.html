@@ -1,0 +1,15 @@
+<style>
+  .mesaj-sat { padding:8px 10px; border-radius:10px; background:#f6f1e8; margin-bottom:6px; max-width:82%; }
+  .mesaj-sat.atolye { background:#eef4fb; margin-left:auto; }
+  .mesaj-sat.yeni { box-shadow:0 0 0 2px var(--altin); }
+  .mesaj-foto { max-width:180px; max-height:180px; border-radius:8px; display:block; margin-top:4px; object-fit:cover; }
+  .mesaj-form textarea { width:100%; }
+  .mesaj-form-alt { display:flex; gap:8px; align-items:center; margin-top:6px; flex-wrap:wrap; }
+  .mesaj-form-alt button[type=submit] { margin-left:auto; }
+  .foto-sec { cursor:pointer; }
+  .ilet-form { display:flex; gap:6px; flex-wrap:wrap; margin-top:6px; } .ilet-form input { width:150px; min-width:0; }
+</style>
+<script>
+  document.querySelectorAll(".mesaj-form input[type=file]").forEach((g) => g.addEventListener("change", () => {
+    g.closest(".mesaj-form").querySelector(".foto-ad").textContent = g.files[0] ? "📎 " + g.files[0].name : ""; }));
+</script>

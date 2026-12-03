@@ -15,8 +15,10 @@
     main { max-width:1100px; margin:0 auto; padding:16px 16px 40px; }
     .ust { display:flex; align-items:center; gap:10px; padding:calc(env(safe-area-inset-top) + 12px) 16px 12px; border-bottom:1px solid var(--cizgi); }
     .ust b { letter-spacing:.22em; font-size:12.5px; }
-    .yaz-sabit { position:fixed; right:16px; bottom:calc(16px + env(safe-area-inset-bottom)); background:#25D366; color:#fff; border-radius:999px;
-                 padding:12px 18px; font-weight:700; text-decoration:none; box-shadow:0 10px 24px -10px rgba(0,0,0,.5); z-index:20; }
+    .sabit-dugmeler { position:fixed; right:16px; left:16px; bottom:calc(16px + env(safe-area-inset-bottom)); display:flex; gap:8px; justify-content:flex-end; z-index:20; flex-wrap:wrap; }
+    .yaz-sabit, .sabit-foto { background:#25D366; color:#fff; border-radius:999px; padding:12px 18px; font-weight:700; text-decoration:none; box-shadow:0 10px 24px -10px rgba(0,0,0,.5); }
+    .sabit-foto { background:#1E1B18; }
+    main { padding-bottom:90px !important; }
     .kart-alt { display:flex; gap:6px; margin-top:8px; }
     .kart-alt form { margin:0; flex:1; }
     .kart-alt .btn { width:100%; padding:7px 8px; font-size:12px; text-align:center; }
@@ -39,15 +41,18 @@
         <b>{{ x.m.gorunen_ad }}</b><small>{{ x.m.kod }}</small>
         <div class="kart-alt">
           <form method="post" action="{% url 'acik_vitrin_odamda' anahtar %}" target="_blank">{% csrf_token %}<input type="hidden" name="kod" value="{{ x.m.kod }}"><button class="btn ikincil" type="submit">⌂ Odamda gör</button></form>
-          {% if x.yaz %}<a class="btn" href="{{ x.yaz }}" target="_blank" rel="noopener" style="flex:1">Yaz</a>{% endif %}
+          <a class="btn" href="{% url 'vitrin_istek' anahtar %}?kod={{ x.m.kod }}" style="flex:1">📨 Bayime gönder</a>
         </div>
       </div>
       {% endfor %}
     </div>
     {% endfor %}
-    <p class="soluk" style="text-align:center;font-size:12px;margin-top:28px"><a href="{% url 'gizlilik' %}" style="color:inherit">Gizlilik ve KVKK</a> · Bu sayfa kişisel bilgi istemez.</p>
+    <p class="soluk" style="text-align:center;font-size:12px;margin-top:28px"><a href="{% url 'gizlilik' %}" style="color:inherit">Gizlilik ve KVKK</a> · Bu sayfa kişisel bilgi istemez; “Bayime gönder”de ad ve telefon isteğe bağlıdır.</p>
   </main>
-  {% if genel_yaz %}<a class="yaz-sabit" href="{{ genel_yaz }}" target="_blank" rel="noopener">💬 Bayime yaz</a>{% endif %}
+  <div class="sabit-dugmeler">
+    <a class="sabit-foto" href="{% url 'vitrin_istek' anahtar %}">📷 Kendi halı fotoğrafımı gönder</a>
+    {% if genel_yaz %}<a class="yaz-sabit" href="{{ genel_yaz }}" target="_blank" rel="noopener">💬 Bayime yaz</a>{% endif %}
+  </div>
   <script>
     (function () {
       const kutu = document.getElementById("ara"), kucuk = (t) => t.toLocaleLowerCase("tr");

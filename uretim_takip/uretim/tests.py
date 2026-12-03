@@ -4692,3 +4692,192 @@ class GirisVeBayiGozuTesti(TemelVeri):
         # çık
         self.client.post(reverse("bayi_gozu_kapat"))
         self.assertEqual(self.client.get(reverse("bayi_ana")).status_code, 403)
+
+
+class MesajlasmaTesti(TemelVeri):
+    """2026-12-03: atölye mesajları + malzeme talebi, bayi ↔ ofis (genel, fotoğraf, istasyona ilet), müşteri → bayi isteği."""
+
+    def setUp(self):
+        from django.contrib.auth.models import User
+
+        from .hesaplar import ofis_grubu
+        from .models import HesapAyari
+        self.lazer, self.zigzag = self.asamalar[0], self.asamalar[1]
+        self.tablet = User.objects.create_user("lazertablet", password="Deneme.1234")
+        HesapAyari.objects.create(kullanici=self.tablet, istasyon=self.lazer, personel=self.ahmet)
+        self.tablet2 = User.objects.create_user("zigzagtablet", password="Deneme.1234")
+        HesapAyari.objects.create(kullanici=self.tablet2, istasyon=self.zigzag)
+        self.ofis = User.objects.create_user("mesajofis", password="Deneme.1234", is_staff=True)
+        self.ofis.groups.add(ofis_grubu())
+        self.musteri = Musteri.objects.create(ad="Mesaj Bayi", telefon="05320001122", vitrin_anahtari="vitrinanahtari123")
+        self.bayi = User.objects.create_user("mesajbayi", password="Deneme.1234")
+        HesapAyari.objects.create(kullanici=self.bayi, musteri=self.musteri)
+
+    @staticmethod
+    def foto(ad="a.jpg"):
+        import io
+
+        from django.core.files.uploadedfile import SimpleUploadedFile
+        from PIL import Image
+        t = io.BytesIO()
+        Image.new("RGB", (900, 700), (160, 130, 100)).save(t, "JPEG")
+        return SimpleUploadedFile(ad, t.getvalue(), content_type="image/jpeg")
+
+    def test_atolye_mesaji_ve_malzeme_talebi(self):
+        from .models import AtolyeMesaji
+        c = self.client
+        c.force_login(self.tablet)
+        c.get(reverse("istasyon_ekrani", args=[self.lazer.pk]))
+        sayfa = c.get(reverse("istasyon_ekrani", args=[self.lazer.pk])).content.decode()
+        self.assertIn(reverse("mesajlar"), sayfa)
+        self.assertIn("📦 Malzeme lazım", sayfa)
+        # malzeme talebi: alıcı ne seçilirse seçilsin ofise gider, metin zorunlu
+        y = c.post(reverse("mesaj_yeni"), {"tur": "malzeme", "alici": "herkes", "metin": ""})
+        self.assertContains(y, "Ne lazım olduğunu yazın")
+        y = c.post(reverse("mesaj_yeni"), {"tur": "malzeme", "alici": "herkes", "metin": "Rono RN03, 2 rulo", "foto": self.foto()})
+        self.assertRedirects(y, reverse("mesajlar"))
+        t = AtolyeMesaji.objects.get()
+        self.assertEqual((t.hedef, t.talep, t.gonderen_istasyon, t.gonderen), ("ofis", "acik", self.lazer, self.tablet))
+        self.assertTrue(t.foto.name.startswith("mesaj/"))
+        # ofis görür, rozet; tablet2 (başka istasyon) görmez
+        c.force_login(self.ofis)
+        self.assertEqual(c.get(reverse("mesaj_durum")).json()["sayi"], 1)
+        self.assertEqual(c.get(reverse("mesaj_durum")).json()["talep"], 1)
+        sayfa = c.get(reverse("mesajlar") + "?gor=talep").content.decode()
+        self.assertIn("Rono RN03, 2 rulo", sayfa)
+        self.assertIn("Ahmet · " + self.lazer.ad, sayfa)
+        t.refresh_from_db()
+        self.assertEqual(t.okuyan, self.ofis)  # ofis okudu
+        self.assertEqual(c.get(reverse("mesaj_durum")).json()["sayi"], 0)
+        c.force_login(self.tablet2)
+        self.assertEqual(c.get(reverse("mesaj_durum")).json()["sayi"], 0)
+        self.assertNotIn("Rono RN03", c.get(reverse("mesajlar")).content.decode())
+        # tablet talep kapatamaz; ofis kapatır → lazer istasyonuna haber
+        self.assertEqual(c.post(reverse("talep_kapat", args=[t.pk])).status_code, 403)
+        c.force_login(self.ofis)
+        c.post(reverse("talep_kapat", args=[t.pk]), {"not": "depoda"})
+        t.refresh_from_db()
+        self.assertEqual((t.talep, t.kapatan), ("getirildi", self.ofis))
+        haber = AtolyeMesaji.objects.get(tur="getirildi")
+        self.assertEqual((haber.hedef, haber.hedef_istasyon), ("istasyon", self.lazer))
+        self.assertIn("depoda", haber.metin)
+        c.force_login(self.tablet)
+        c.get(reverse("istasyon_ekrani", args=[self.lazer.pk]))
+        self.assertEqual(c.get(reverse("mesaj_durum")).json()["sayi"], 1)
+        # kişiye mesaj: yalnız o kişi (ve gönderen) görür, ofis görmez
+        c.post(reverse("mesaj_yeni"), {"tur": "mesaj", "alici": f"k{self.tablet2.pk}", "metin": "Kenarı sen mi yapıyorsun?"})
+        c.force_login(self.tablet2)
+        self.assertEqual(c.get(reverse("mesaj_durum")).json()["sayi"], 1)
+        c.force_login(self.ofis)
+        self.assertNotIn("Kenarı sen mi", c.get(reverse("mesajlar")).content.decode())
+        # bayi atölye mesajlarını göremez, kişi listesinde de yok
+        c.force_login(self.bayi)
+        self.assertNotEqual(c.get(reverse("mesajlar")).status_code, 200)
+        self.assertNotEqual(c.get(reverse("mesaj_durum")).status_code, 200)  # bayi sınırı: atölye adresleri kapalı
+        self.assertNotIn('id="mesaj-bandi"', c.get(reverse("bayi_ana")).content.decode())
+        c.force_login(self.tablet)
+        self.assertNotIn(f'value="k{self.bayi.pk}"', c.get(reverse("mesaj_yeni")).content.decode())
+        self.assertEqual(c.get("/medya/" + t.foto.name).status_code, 200)
+        c.force_login(self.bayi)
+        self.assertEqual(c.get("/medya/" + t.foto.name).status_code, 404)
+
+    def test_mesaj_ise_bagli_ve_is_sayfasinda(self):
+        lot = self.yeni_lot(siparis=self.siparis)
+        self.client.force_login(self.tablet)
+        y = self.client.post(reverse("mesaj_yeni"), {"tur": "bitti", "alici": f"i{self.zigzag.pk}", "lot_no": lot.lot_no.lower(), "metin": "Hazır"})
+        self.assertEqual(y.status_code, 302)
+        self.assertContains(self.client.get(reverse("lot_detay", args=[lot.pk])), "Bu işle ilgili mesajlar")
+        self.client.force_login(self.tablet2)
+        self.client.get(reverse("istasyon_ekrani", args=[self.zigzag.pk]))
+        self.assertContains(self.client.get(reverse("lot_detay", args=[lot.pk])), "Hazır")
+        y = self.client.post(reverse("mesaj_yeni"), {"tur": "mesaj", "alici": "ofis", "lot_no": "IS-YOK", "metin": "x"})
+        self.assertContains(y, "Bu numarada iş yok")
+
+    def test_bayi_ofis_genel_mesaj_foto_ve_istasyona_ilet(self):
+        from .models import AtolyeMesaji, SiparisMesaji
+        c = self.client
+        c.force_login(self.bayi)
+        self.assertEqual(c.get(reverse("bayi_mesajlarim")).status_code, 200)
+        c.post(reverse("bayi_genel_mesaj"), {"metin": "Yeni kartela geldi mi?", "foto": self.foto()})
+        m = SiparisMesaji.objects.get()
+        self.assertEqual((m.musteri, m.siparis, m.bayiden), (self.musteri, None, True))
+        self.assertTrue(m.foto.name.startswith("bmesaj/"))
+        self.assertEqual(c.get("/medya/" + m.foto.name).status_code, 200)  # bayi kendi fotoğrafını görür
+        c.force_login(self.ofis)
+        self.assertIn(reverse("ofis_bayi_mesajlari", args=[self.musteri.pk]), c.get(reverse("ofis_bayi_mesajlari_ozet")).content.decode())
+        sayfa = c.get(reverse("ofis_bayi_mesajlari", args=[self.musteri.pk])).content.decode()
+        self.assertIn("Yeni kartela geldi mi?", sayfa)
+        self.assertIn("➜ İstasyona ilet", sayfa)
+        m.refresh_from_db()
+        self.assertTrue(m.okundu)
+        c.post(reverse("bayi_mesaj_ilet", args=[m.pk]), {"istasyon": self.lazer.pk, "not": "bakar mısın"})
+        a = AtolyeMesaji.objects.get()
+        self.assertEqual((a.tur, a.hedef_istasyon), ("bayi", self.lazer))
+        self.assertIn("Mesaj Bayi", a.metin)
+        self.assertTrue(a.foto)
+        c.post(reverse("ofis_bayi_mesajlari", args=[self.musteri.pk]), {"metin": "Geldi, yarın gönderiyoruz"})
+        cevap = SiparisMesaji.objects.get(bayiden=False)
+        self.assertIsNone(cevap.siparis)
+        c.force_login(self.bayi)
+        self.assertContains(c.get(reverse("bayi_ana")), "1 yeni")
+        self.assertContains(c.get(reverse("bayi_mesajlarim")), "Geldi, yarın gönderiyoruz")
+        cevap.refresh_from_db()
+        self.assertTrue(cevap.okundu)
+        # başka bayinin mesaj fotoğrafı görünmez
+        from django.contrib.auth.models import User
+
+        from .models import HesapAyari
+        baska = User.objects.create_user("baskabayi", password="x")
+        HesapAyari.objects.create(kullanici=baska, musteri=Musteri.objects.create(ad="Başka"))
+        c.force_login(baska)
+        self.assertEqual(c.get("/medya/" + m.foto.name).status_code, 404)
+
+    def test_musteri_istegi_vitrinden_ve_siparise_cevirme(self):
+        from .models import KatalogModeli, MusteriIstegi, Siparis
+        kod = KatalogModeli.objects.filter(aktif=True, bayiye_acik=True).exclude(resim="").values_list("kod", flat=True).first()
+        c = self.client
+        adres = reverse("vitrin_istek", args=[self.musteri.vitrin_anahtari])
+        self.assertIn(adres, c.get(reverse("acik_vitrin", args=[self.musteri.vitrin_anahtari])).content.decode())
+        self.assertContains(c.get(adres + f"?kod={kod}"), "Bu halıyı istiyorum")
+        # telefon isteğe bağlı ama yazılırsa geçerli olmalı; tuzak alan doluysa gönderilmez
+        self.assertContains(c.post(adres, {"kod": kod, "secim": "hali", "telefon": "abc"}), "rakamlarla")
+        c.post(adres, {"kod": kod, "secim": "hali", "web": "bot"})
+        self.assertEqual(MusteriIstegi.objects.count(), 0)
+        self.assertContains(c.post(adres, {"kod": kod, "secim": "hali", "en": "160", "boy": "230", "notlar": "salon"}), "Teşekkürler")
+        self.assertContains(c.post(adres, {"secim": "foto"}), "Halının fotoğrafını ekleyin")
+        self.assertContains(c.post(adres, {"secim": "foto", "fotograflar": [self.foto()], "ad": "Ayşe", "telefon": "0532 111 22 33"}), "Teşekkürler")
+        model_istegi, foto_istegi = MusteriIstegi.objects.get(tur="model"), MusteriIstegi.objects.get(tur="foto")
+        self.assertEqual((model_istegi.model_kod, model_istegi.en, model_istegi.ad), (kod, 160, ""))
+        self.assertEqual(foto_istegi.fotograflar.count(), 1)
+        self.assertEqual(len(foto_istegi.kaynak_ozet), 16)
+        # bayi görür, WhatsApp yalnız telefon yazılmışsa
+        c.force_login(self.bayi)
+        self.assertContains(c.get(reverse("bayi_ana")), "Müşteri istekleri")
+        sayfa = c.get(reverse("musteri_istekleri")).content.decode()
+        self.assertEqual(sayfa.count("wa.me/905321112233"), 1)
+        self.assertIn(f"istek={foto_istegi.pk}", sayfa)
+        self.assertEqual(c.get("/medya/" + foto_istegi.fotograflar.get().resim.name).status_code, 200)
+        # fotoğraflı istek → fotoğrafla sipariş (yeni fotoğraf yüklemeden)
+        once = Siparis.objects.count()
+        y = c.post(reverse("bayi_foto_siparis") + f"?istek={foto_istegi.pk}", {
+            "istek": foto_istegi.pk, "hali": "suni", "sekil": "dikdortgen", "aciklama": "fotoğraftaki gibi",
+            "olcu-TOTAL_FORMS": "1", "olcu-INITIAL_FORMS": "0", "olcu-0-en_cm": "120", "olcu-0-boy_cm": "180", "olcu-0-adet": "1"})
+        self.assertRedirects(y, reverse("bayi_ana"))
+        self.assertEqual(Siparis.objects.count(), once + 1)
+        self.assertEqual(Siparis.objects.latest("pk").fotograflar.count(), 1)
+        self.assertContains(c.get(reverse("bayi_siparis") + f"?model={kod}&istek={model_istegi.pk}"), "Müşteri isteği")
+        # başka bayi bu isteği silemez; sahibi siler
+        c.post(reverse("musteri_istek_sil", args=[foto_istegi.pk]))
+        self.assertFalse(MusteriIstegi.objects.filter(pk=foto_istegi.pk).exists())
+
+    def test_musteri_istegi_gunluk_sinir_ve_30_gun(self):
+        from . import kvkk
+        from .models import MusteriIstegi
+        adres = reverse("vitrin_istek", args=[self.musteri.vitrin_anahtari])
+        for _ in range(MusteriIstegi.GUNLUK_KAYNAK):
+            self.client.post(adres, {"secim": "foto", "fotograflar": [self.foto()]})
+        self.assertContains(self.client.post(adres, {"secim": "foto", "fotograflar": [self.foto()]}), "Bugün çok istek")
+        self.assertEqual(MusteriIstegi.objects.count(), MusteriIstegi.GUNLUK_KAYNAK)
+        MusteriIstegi.objects.update(zaman=timezone.now() - timedelta(days=31))
+        kvkk.imha()
+        self.assertEqual(MusteriIstegi.objects.count(), 0)

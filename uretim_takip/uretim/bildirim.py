@@ -122,12 +122,22 @@ def gonder(abonelik, baslik, metin, adres="/", iletisim="https://uretim.biennafu
 
 def ofise_bildir(baslik, metin, adres="/"):
     """Ofis ve yönetici hesaplarının bütün telefonlarına bildirim. Gönderilen sayısını döndürür."""
+    return _bildir({"kullanici__is_staff": True}, baslik, metin, adres)
+
+
+def kullanicilara_bildir(kullanici_idleri, baslik, metin, adres="/"):
+    """Verilen hesapların telefonlarına bildirim (atölye mesajı, bayiye cevap, müşteri isteği)."""
+    idler = [i for i in set(kullanici_idleri) if i]
+    return _bildir({"kullanici_id__in": idler}, baslik, metin, adres) if idler else 0
+
+
+def _bildir(suzgec, baslik, metin, adres):
     if not kullanilabilir():
         return 0
     from .models import BildirimAboneligi
 
     gonderilen = 0
-    for abonelik in BildirimAboneligi.objects.filter(kullanici__is_staff=True, kullanici__is_active=True):
+    for abonelik in BildirimAboneligi.objects.filter(kullanici__is_active=True, **suzgec):
         try:
             sonuc = gonder(abonelik, baslik, metin, adres)
         except Exception:  # bildirim hiçbir zaman siparişi bozmasın

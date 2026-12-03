@@ -1,0 +1,6 @@
+{# Bayi ↔ ofis mesaj formu: yazı + bir fotoğraf. eylem: form adresi #}
+<form method="post" action="{{ eylem }}" enctype="multipart/form-data" class="mesaj-form">{% csrf_token %}
+  <textarea name="metin" rows="2" maxlength="1000" placeholder="{{ ipucu|default:'Mesajınız' }}"></textarea>
+  <div class="mesaj-form-alt"><label class="btn kucuk ikincil foto-sec">📷 Fotoğraf<input type="file" name="foto" accept="image/*" hidden></label>
+    <span class="soluk foto-ad"></span><button class="btn kucuk" type="submit">Gönder</button></div>
+</form>

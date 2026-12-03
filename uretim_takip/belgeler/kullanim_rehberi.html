@@ -33,20 +33,20 @@
   .buyuk-adim > li { counter-increment:a; position:relative; padding:8px 10px 8px 52px; margin:8px 0; border:1px solid var(--cizgi); border-radius:8px; break-inside:avoid; font-size:13pt; }
   .buyuk-adim > li::before { content:counter(a); position:absolute; left:10px; top:8px; width:32px; height:32px; border-radius:50%; background:var(--ana); color:#fff; font-weight:bold; text-align:center; line-height:32px; font-size:15pt; }
   .kucuk { font-size:9.5pt; color:var(--soluk); }
-  #istasyon { font-size:10pt; line-height:1.3; }
+  #istasyon { font-size:10pt; line-height:1.26; }
   #istasyon header.kapak { margin-bottom:8px; }
   #istasyon footer { margin-top:6px; }
   #istasyon .kutu ul { margin:2px 0; }
   #istasyon .kutu { padding:6px 10px; margin:6px 0; }
   #istasyon th, #istasyon td { padding:3px 6px; }
-  #istasyon h2 { margin:10px 0 4px; }
+  #istasyon h2 { margin:8px 0 3px; }
   #istasyon .buyuk-adim > li { font-size:11pt; padding:4px 8px 4px 42px; margin:4px 0; }
   #istasyon .buyuk-adim > li::before { width:26px; height:26px; line-height:26px; font-size:13pt; top:5px; left:9px; }
   #istasyon table { margin:4px 0 6px; }
   footer { margin-top:14px; font-size:9pt; color:var(--soluk); border-top:1px solid var(--cizgi); padding-top:5px; }
   #buro footer { margin-top:2px; }
-  #buro { line-height:1.37; }
-  #buro h2 { margin-top:9px; }
+  #buro { line-height:1.3; font-size:11.2pt; }
+  #buro h2 { margin-top:7px; }
 </style>
 </head>
 <body>
@@ -141,6 +141,9 @@
 <p><b class="d">🤝 Bayiler</b> → <b>+ Yeni bayi</b> (ad, telefon) → <b class="d">📲 WhatsApp'ta gönder</b>. Bayi bağlantıyı açıp kendi şifresini koyar (bağlantı 7 gün, tek kullanım). Bayi sipariş gönderince ekranda ses + yeşil bant çıkar; telefona bildirim için bu sayfada <b class="d">🔔 Bildirimleri aç</b>. <b class="d">💬 Bayi mesajı</b> cevabı sipariş sayfasından; <b class="d">👁 Bayi gözüyle</b> bayinin ekranı (sipariş bayi adına). <b>Yanlışlıkla Başla / Bitti:</b> yönetici işin sayfasında son işlemin yanındaki <b class="d">↩ Geri al</b> ile düzeltir. Düzeltme yetkili lazer tableti de geri alır, çift işi/siparişi iptal eder (<b class="d">🛠 Düzeltmeler</b>).</p>
 <p><b>Tamir:</b> <b class="d">🔧 Tamirler</b> → sipariş no → <b class="d">+ Yeni tamir</b> (kaydı olmayan halıda <b class="d">+ Sipariş numarası yok</b>); kenar istasyonları da kendi ekranından açar. Bayi görmez. <b>Öncelik:</b> siparişte <b class="d">⚡ Öne al</b>, sıra istasyonda ↑ ↓. <b>Katalog:</b> bayi yalnız seçili 9 modeli görür; <b>Pasif modeller</b> iyi fotoğraf gelince <b class="d">Aktif yap</b> / <b class="d">Bayiye aç</b>.</p>
 
+<h2>Mesajlar</h2>
+<p><b class="d">💬 Mesajlar</b>: istasyon, ofis ve personel birbirine yazar. <b class="d">📦 Malzeme talebi</b> → getirince <b class="d">✓ Getirildi</b>. Bayi yazışması <b class="d">✉️ Bayi mesajları</b>'nda (cevap bayinin telefonuna gider; <b class="d">➜ İstasyona ilet</b>).</p>
+
 <h2>Çalışan hesapları (yönetici)</h2>
 <p><b class="d">Hesaplar</b> → hesabı açın → tür <b>İstasyon tableti</b>. <b>"Bu hesap kimin?"</b> kutusundan çalışanı, <b>"Hangi istasyonda?"</b> kutusundan istasyonunu seçin. Kendi telefonunu kullanan çalışana artık <b>ad ve PIN sorulmaz</b>, iş onun adına yazılır. Kimin olduğu seçilmeyen ortak tablet ise ad ve PIN sormaya devam eder.</p>
 
@@ -165,6 +168,7 @@
   <tr><th style="width:34%">⚡ Öncelikli · 🔧 Devam eden · 📥 Bekleyen</th><td>Üstteki üç düğme. <b>Öncelikli</b> = ofisin / lazer ustasının öne aldığı ve acil işler, <b>önce bunlar, bu sırayla</b>. <b>Devam eden</b> = sizde yapılan işler (sorun varsa <b class="d">📝 Not</b>). <b>Bekleyen</b> = size gelen işler; yeni iş gelince <b>kırmızı bant</b>, ses ve <b>YENİ</b>.</td></tr>
   <tr><th>Resim</th><td>Siparişin fotoğrafı, katalog modeli ya da bayi tasarımı. <b>Dokunun, büyüsün</b>; ✕ ile kapatın.</td></tr>
   <tr><th>Sıra · 🔧 Tamir</th><td>Öncelikli işler en üstte, sonra teslimi yakın olanlar; lazer ustası <b class="d">⚡ Öne al</b>, ↑ ↓ ile sıralar. Zig-zag, Biye, Lanfel, Kenar dikişi: dönen ya da hatalı halıya <b class="d">🔧 Tamir</b> → sipariş no, sorun → tamir sizde başlar.</td></tr>
+  <tr><th>💬 Mesajlar · 📦</th><td><b class="d">📦 Malzeme lazım</b>: ofise gider, getirilince haber gelir. <b class="d">💬 Mesajlar</b>: ofise, istasyona, kişiye yazın.</td></tr>
   <tr><th>Kırmızı satır</th><td>Süre aşıldı: iş çok bekledi ya da çok uzun sürüyor. Ofise haber verin.</td></tr>
 </table>
 
@@ -183,13 +187,7 @@
   <li><b class="d">Bitir</b>. İş kendiliğinden sıradaki istasyonun ekranına düşer.</li>
 </ol>
 
-<div class="kutu uyari"><b>Unutmayın:</b>
-  <ul>
-    <li>Telefonunuzu ve PIN'inizi kimseye vermeyin. Başka birinin işini <b>bitirmeyin</b>; başlayan bitirir.</li>
-    <li>Lazerci, büyük parçanın keçe tarafına <b>sipariş numarasını</b> yazar.</li>
-    <li>Ekranda bir terslik görürseniz <b>ofise söyleyin</b>; kendiniz silmeye çalışmayın.</li>
-  </ul>
-</div>
+<div class="kutu uyari"><b>Unutmayın:</b> Telefonunuzu ve PIN'inizi kimseye vermeyin. Başka birinin işini <b>bitirmeyin</b>; başlayan bitirir. Lazerci, büyük parçanın keçe tarafına <b>sipariş numarasını</b> yazar. Ekranda bir terslik görürseniz <b>ofise söyleyin</b> (💬 Mesajlar); kendiniz silmeye çalışmayın.</div>
 <footer>Bienna Fur · Üretim Takip · İstasyon rehberi</footer>
 </section>
 
@@ -228,7 +226,8 @@
   <li>Gönderdiğiniz tasarım önce <b>"Onay bekliyor"</b> olur. Bienna Fur kontrol edip onaylayınca üretime girer ve teslim tarihi yazılır.</li>
   <li><b class="d">📦 Siparişlerim</b>'de her sipariş tek satırdır: <i>Onay bekliyor → Sipariş alındı → Üretimde · istasyon → Hazır → Sevk edildi</i>. WhatsApp'tan verdiğiniz ve Bienna Fur'un girdiği siparişler de burada görünür.</li>
   <li>Reddedilirse ya da Bienna Fur bir not yazarsa, siparişin altında <b>"Bienna Fur: …"</b> diye görünür.</li>
-  <li>Siparişin altındaki <b class="d">💬 Atölyeye yaz</b> ile atölyeye yazabilirsiniz; cevap aynı yerde görünür.</li>
+  <li>Siparişin altındaki <b class="d">💬 Atölyeye yaz</b> ile o sipariş için, ana sayfadaki <b class="d">💬 Atölyeye yaz</b> ile genel olarak yazabilirsiniz; fotoğraf da eklenir. Cevap gelince 🔔'de görünür; telefona bildirim için <b>Hesabım → 🔔 Bildirimleri aç</b>.</li>
+  <li><b class="d">📨 Müşteri istekleri</b>: müşteriniz vitrininizden ya da "Odamda gör"den beğendiği halıyı veya kendi halı fotoğrafını gönderir (ad, telefon isteğe bağlı). <b class="d">🛒 Siparişe çevir</b>, <b class="d">💬 WhatsApp'tan yaz</b> ya da Sil; istekler 30 gün sonra silinir.</li>
   <li><b class="d">👤 Hesabım</b>: mağaza vitrini QR'ı (müşteri telefonuyla okutup katalogu fiyatsız görür, <b>Bayime yaz</b> ile size WhatsApp'tan ulaşır), kampanya iletisi tercihiniz ve <b>Hesabımı sil</b>. Kişisel verileriniz hakkında: sayfanın altındaki <b>Gizlilik ve KVKK</b>.</li>
 </ul>
 <h2>5. Showroom (müşterinizle birlikte)</h2>
