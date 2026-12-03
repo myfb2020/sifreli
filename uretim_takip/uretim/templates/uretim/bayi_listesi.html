@@ -59,6 +59,17 @@
     });
   })();
 </script>
+{% if user.is_superuser %}
+<details class="kart" id="demo-hesap"><summary><b>📱 Mağaza inceleme hesabı (demo)</b> <span class="soluk">— Google / Apple incelemesi için</span></summary>
+  <p class="soluk">Kullanıcı adı <b>demo</b>. Yalnız kendi örnek siparişlerini görür, gerçek siparişlere dokunmaz. Şifreyi buraya yazın; aynı şifreyi Google Play Console'da <b>Uygulama erişimi</b> bölümüne de yazın. İnceleme bitince kapatın.</p>
+  <form method="post" action="{% url 'demo_hesap' %}" class="dikey" autocomplete="off">{% csrf_token %}
+    <label>Şifre (en az 10 karakter)<input type="password" name="sifre" minlength="10" required autocomplete="new-password"></label>
+    <label>Şifre (tekrar)<input type="password" name="tekrar" minlength="10" required autocomplete="new-password"></label>
+    <button class="btn">Demo hesabı aç / şifreyi yenile</button>
+  </form>
+  <form method="post" action="{% url 'demo_hesap' %}" style="margin-top:8px" onsubmit="return confirm('Demo hesabı kapatılsın mı?')">{% csrf_token %}<input type="hidden" name="kapat" value="1"><button class="btn kucuk ikincil">Demo hesabı kapat</button></form>
+</details>
+{% endif %}
 <style>
   .bayi-sira { display:flex; justify-content:space-between; gap:10px; align-items:center; padding:10px 0; border-top:1px solid #eee3d8; flex-wrap:wrap; }
   .bayi-dugmeler { display:flex; gap:6px; flex-wrap:wrap; } .bayi-dugmeler form { margin:0; }

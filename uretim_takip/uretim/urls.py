@@ -71,6 +71,7 @@ urlpatterns = [
     path("bayiler/<int:pk>/hesap/", bayi_views.bayi_hesap, name="bayi_hesap"),
     path("bayiler/<int:pk>/gozuyle/", bayi_views.bayi_gozu_ac, name="bayi_gozu_ac"),
     path("bayiler/gozu-kapat/", bayi_views.bayi_gozu_kapat, name="bayi_gozu_kapat"),
+    path("bayiler/demo-hesap/", bayi_views.demo_hesap, name="demo_hesap"),
     path("bayiler/<int:pk>/musteri-ornegi/", bayi_views.musteri_ornegi, name="musteri_ornegi"),
     path("bildirim/durum/", bayi_views.bildirim_durum, name="bildirim_durum"),
     path("bildirim/abone/", bayi_views.bildirim_abone, name="bildirim_abone"),

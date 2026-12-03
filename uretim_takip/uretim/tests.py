@@ -3652,6 +3652,25 @@ class UcuncuGuncellemeTesti(TasarimStudyosuTesti):
         if parcali.madalyon_en_cok(dar) < parcali.MADALYON_EN_AZ:
             self.assertIn("yer yok", engel(dar)[0]["metin"])
 
+    def test_android_parmak_izi_ve_demo_hesap(self):
+        """2026-12-03: assetlinks yükleme anahtarını yayımlar; demo hesabı yalnız yönetici, şifreyi kendisi yazar."""
+        from django.contrib.auth import get_user_model
+        j = self.client.get("/.well-known/assetlinks.json").json()
+        self.assertEqual(j[0]["target"]["package_name"], "com.biennafur.uygulama")
+        self.assertTrue(j[0]["target"]["sha256_cert_fingerprints"][0].startswith("92:3E:AA"))
+        self.client.force_login(self.ofis)
+        self.assertEqual(self.client.post(reverse("demo_hesap"), {"sifre": "Uzun.Sifre.123", "tekrar": "Uzun.Sifre.123"}).status_code, 403)
+        self.client.force_login(self.yonetici)
+        self.assertContains(self.client.get(reverse("bayi_listesi")), "Mağaza inceleme hesabı")
+        self.client.post(reverse("demo_hesap"), {"sifre": "kisa", "tekrar": "kisa"})
+        self.assertFalse(get_user_model().objects.filter(username="demo").exists())
+        self.client.post(reverse("demo_hesap"), {"sifre": "Uzun.Sifre.123", "tekrar": "Uzun.Sifre.123"})
+        demo = get_user_model().objects.get(username="demo")
+        self.assertTrue(demo.check_password("Uzun.Sifre.123") and demo.is_active and not demo.is_staff)
+        self.client.post(reverse("demo_hesap"), {"kapat": "1"})
+        demo.refresh_from_db()
+        self.assertFalse(demo.is_active)
+
     def test_katalog_seri_seri_ve_model_sayfasi(self):
         """2026-12-03: katalog seriler alt alta (her model bir kez), karta dokununca modelin sipariş sayfası, vizon zemin."""
         import re
@@ -4530,7 +4549,8 @@ class ShowroomTesti(TemelVeri):
         from django.contrib.auth.models import User
         from django.core.management import call_command
         self.client.logout()
-        self.assertEqual(self.client.get("/.well-known/assetlinks.json").json(), [])
+        with self.settings(ANDROID_SHA256=""):  # parmak izi yoksa boş liste
+            self.assertEqual(self.client.get("/.well-known/assetlinks.json").json(), [])
         with self.settings(ANDROID_PAKET="com.biennafur.uygulama", ANDROID_SHA256="aa:bb"):
             v = self.client.get("/.well-known/assetlinks.json").json()
             self.assertEqual(v[0]["target"]["package_name"], "com.biennafur.uygulama")

@@ -45,7 +45,9 @@ ALLOWED_HOSTS = os.environ.get("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1").sp
 BARINDIRMA_TURKIYE = os.environ.get("BARINDIRMA", "") == "turkiye"
 # Mağaza uygulamaları (2026-12-01): Android TWA paket adı + imza parmak izi (Play Console → Uygulama imzalama)
 ANDROID_PAKET = os.environ.get("ANDROID_PAKET", "com.biennafur.uygulama")
-ANDROID_SHA256 = os.environ.get("ANDROID_SHA256", "")
+# Google Play yükleme anahtarı (2026-12-03); Play uygulama imzalama anahtarı Play Console'dan gelince virgülle eklenir.
+# Parmak izleri gizli değil: /.well-known/assetlinks.json'da herkese açık yayımlanır.
+ANDROID_SHA256 = os.environ.get("ANDROID_SHA256", "92:3E:AA:A5:A7:2B:68:AA:17:AD:D5:29:6F:82:70:99:61:CB:A8:4F:01:41:53:2B:7D:CB:4D:80:16:11:34:61")
 
 # Canlı ortam (DJANGO_DEBUG=0): HTTPS arkasında güvenli çerezler, statik dosyalar WhiteNoise ile.
 if not DEBUG:

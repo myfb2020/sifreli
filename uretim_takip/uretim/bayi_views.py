@@ -1,6 +1,7 @@
 """Bayi tarafı (Siparişlerim, basit sipariş, davet) ve ofisin Bayiler sayfası; ofise yeni sipariş bildirimi."""
 
 import json
+import os
 import re
 import secrets
 import unicodedata
@@ -640,6 +641,30 @@ def bayi_hesap(request, pk):
     kullanici.is_active = not kullanici.is_active
     kullanici.save(update_fields=["is_active"])
     messages.success(request, f"{kullanici.username} hesabı {'açıldı' if kullanici.is_active else 'kapatıldı'}.")
+    return redirect("bayi_listesi")
+
+
+@require_POST
+@sadece_ofis
+def demo_hesap(request):
+    """Google / Apple incelemesi için 'demo' bayi hesabı (yönetici; 2026-12-03). Şifreyi yönetici yazar, kimseye gitmez."""
+    from django.core.management import call_command
+    from django.core.management.base import CommandError
+    if not request.user.is_superuser:
+        raise PermissionDenied("Demo hesabı yalnız yönetici açıp kapatabilir.")
+    if request.POST.get("kapat"):
+        call_command("demo_bayi", kapat=True, stdout=open(os.devnull, "w"))
+        messages.success(request, "Demo hesabı kapatıldı.")
+        return redirect("bayi_listesi")
+    sifre, tekrar = request.POST.get("sifre") or "", request.POST.get("tekrar") or ""
+    if sifre != tekrar:
+        messages.error(request, "İki şifre aynı değil.")
+    else:
+        try:
+            call_command("demo_bayi", sifre=sifre, stdout=open(os.devnull, "w"))
+            messages.success(request, "Demo hesabı hazır: kullanıcı adı 'demo'. Aynı şifreyi Google Play'deki 'Uygulama erişimi' bölümüne yazın.")
+        except CommandError as e:
+            messages.error(request, str(e).replace("--sifre", "Şifre"))
     return redirect("bayi_listesi")
 
 
