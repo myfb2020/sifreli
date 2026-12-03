@@ -36,6 +36,7 @@
     <section class="kart sade" id="sade">
       <div class="kucuk-baslik">Stüdyo{% if v.katalog %} · {{ v.katalog }}{% endif %}</div>
       <h2 style="margin:4px 0 8px">{{ model_adi|default:"Size özel halı" }}</h2>
+      <div id="sade-icerik">
       <div class="sade-grup"><div class="sade-bolum"><b>Zemin</b><span class="soluk" data-ad></span></div><div class="sade-cip" data-ayna="zemin"></div></div>
       <div class="sade-grup"><div class="sade-bolum"><b id="sade-bordur-ad">Bordür</b><span class="soluk" data-ad></span></div><div class="sade-cip" data-ayna="h1_malzeme"></div></div>
       <div class="sade-grup"><div class="sade-bolum"><b>Bordür zemini</b><span class="soluk" data-ad></span></div><div class="sade-cip" data-ayna="desen_alti"></div></div>
@@ -43,6 +44,7 @@
       <div class="sade-grup"><div class="sade-bolum"><b>Ölçü</b><span class="soluk" id="sade-olcu-ad"></span></div>
         <div class="secim-cipler" id="sade-olcu">{% for en, boy in showroom_olculer %}<button type="button" data-en="{{ en }}" data-boy="{{ boy }}">{{ en }} × {{ boy }}</button>{% endfor %}<button type="button" data-ozel="1">Özel ölçü</button></div></div>
       <div id="sade-fikir"></div>
+      </div>
       <button type="button" class="btn ikincil" id="daha-fazla" style="width:100%;margin-top:12px">＋ Daha fazla seçenek <small>(bordür sayısı, ara bant, madalyon, kenar)</small></button>
     </section>
     {% endif %}
@@ -320,7 +322,7 @@
   body.showroom #ozet, body.showroom .buyut-not { display:none; }
   .studyo-onizleme > * { min-width:0; }
   .studyo-ayar, .studyo-onizleme, .sade { min-width:0; }
-  .sade-grup[hidden] { display:none; }
+  .sade-grup[hidden], #sade-icerik[hidden] { display:none; }
   .sade-bolum { display:flex; justify-content:space-between; align-items:baseline; gap:8px; margin:12px 0 6px; }
   .sade-bolum b { font-size:14px; }
   .sade-cip { display:flex; flex-wrap:wrap; gap:8px; }
@@ -907,11 +909,14 @@
       form.querySelector('[name="en"]').value = c.dataset.en; form.querySelector('[name="boy"]').value = c.dataset.boy;
       form.querySelector('[name="en"]').dispatchEvent(new Event("input", { bubbles: true }));
     }));
+    // ayrıntı açılınca kısa seçimler gizlenir (iki yerde aynı seçim karışıklık yapıyordu; 2026-12-03, kullanıcı)
     document.getElementById("daha-fazla").addEventListener("click", (e) => {
-      const a = document.getElementById("ayrinti");
+      const a = document.getElementById("ayrinti"), d = e.currentTarget;
       a.hidden = !a.hidden;
-      e.currentTarget.firstChild.textContent = a.hidden ? "＋ Daha fazla seçenek " : "− Seçenekleri kapat ";
+      document.getElementById("sade-icerik").hidden = !a.hidden;
+      d.innerHTML = a.hidden ? "＋ Daha fazla seçenek <small>(bordür sayısı, ara bant, madalyon, kenar)</small>" : "← Kısa seçimlere dön";
       if (!a.hidden) { adimaGit(adim); setTimeout(desenYukle, 50); }
+      else { if (aynaKur) aynaKur(); window.scrollTo({ top: 0, behavior: "smooth" }); }
     });
     // Fikir ver sade bölümde
     const fk = document.querySelector(".fikir-kap"), fl = document.getElementById("fikirler");

@@ -13,7 +13,7 @@ body.bayili {
   --altin: #B8924A; --altin-yazi: #8A6A2D; --altin-acik: #F4EEDF; --koyu: #121212; --ana: #8A6A2D; --ana-koyu: #6F5423;
   --sahne: #F1ECE4;
 }
-body.showroom {
+body.showroom, body.bayili.vizon {
   --zemin: #E8DFD5; --kart: #F3ECE4; --cizgi: #D5C7B8; --yazi: #1E1B18; --soluk: #6B5F53;
   --altin: #B8924A; --altin-yazi: #7E6129; --altin-acik: #EFE5D6; --koyu: #1E1B18; --ana: #7E6129; --ana-koyu: #5F481D;
   --sahne: #DDD2C5;

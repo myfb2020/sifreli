@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% block baslik %}Katalog · Sipariş ver{% endblock %}
+{% block icerik %}
+{# Bayi katalogu (2026-12-03, kullanıcı): Showroom vitrini gibi seri seri alt alta; karta dokununca modelin sipariş sayfası #}
+<div class="kucuk-baslik">Katalog</div>
+<h1 style="margin:4px 0 6px">{% if tur == "suni" %}Suni deri halı{% elif tur == "deri" %}Deri / kürk halı{% else %}Bütün modeller{% endif %}</h1>
+<p style="margin:0 0 12px"><a href="{% url 'bayi_siparis' %}">← Halı türünü değiştir</a> · <a href="{% url 'bayi_secimim' %}">♡ Seçimim / favoriler</a></p>
+
+<div class="arama" style="margin:6px 0 10px">
+  <span aria-hidden="true">⌕</span><input type="search" id="katalog-ara" value="{{ ara }}" placeholder="Model kodu, seri ya da desen ara" aria-label="Katalogda ara">
+</div>
+<nav class="seri-atla" aria-label="Serilere git">
+  {% if tasarlanabilir %}<a href="#seri-tasarla" class="tasarla">🎨 Tasarlanabilir</a>{% endif %}
+  {% for g in seriler %}<a href="#seri-{{ g.seri.pk }}">{{ g.seri.ad }} <small>{{ g.modeller|length }}</small></a>{% endfor %}
+</nav>
+{% csrf_token %}
+
+{% if tasarlanabilir %}
+<div class="bolum-bas" id="seri-tasarla"><div><div class="kucuk-baslik">Renklerini siz seçin</div><h2>Tasarlanabilir</h2></div><span class="soluk" style="font-size:13px">{{ tasarlanabilir|length }} model</span></div>
+<div class="hali-izgara" data-grup>
+  {% for m in tasarlanabilir %}{% url 'bayi_siparis' as kat %}{% if m.kod in favoriler %}{% include "uretim/_hali_kart.html" with adres=kat|add:"?model="|add:m.kod tasarla=True kalp=True favori=True %}{% else %}{% include "uretim/_hali_kart.html" with adres=kat|add:"?model="|add:m.kod tasarla=True kalp=True %}{% endif %}{% endfor %}
+</div>
+{% endif %}
+
+{% for g in seriler %}
+<div class="bolum-bas" id="seri-{{ g.seri.pk }}"><div><div class="kucuk-baslik">Fotoğraftaki gibi</div><h2>{{ g.seri.ad }}</h2></div><span class="soluk" style="font-size:13px">{{ g.modeller|length }} model</span></div>
+<div class="hali-izgara" data-grup>
+  {% for m in g.modeller %}{% url 'bayi_siparis' as kat %}{% if m.kod in favoriler %}{% include "uretim/_hali_kart.html" with adres=kat|add:"?model="|add:m.kod kalp=True favori=True %}{% else %}{% include "uretim/_hali_kart.html" with adres=kat|add:"?model="|add:m.kod kalp=True %}{% endif %}{% endfor %}
+</div>
+{% endfor %}
+<div class="bos-durum" id="ara-bos" hidden><b>Bu aramada halı yok</b>Başka bir kelime deneyin ya da aramayı silin.</div>
+
+<style>
+  .seri-atla { display:flex; gap:8px; overflow-x:auto; padding:2px 0 6px; scrollbar-width:none; position:sticky; top:var(--ust, 0); z-index:5;
+               background:var(--zemin); margin:0 -16px; padding-left:16px; padding-right:16px; }
+  .seri-atla::-webkit-scrollbar { display:none; }
+  .seri-atla a { flex:none; border:1px solid var(--cizgi); background:var(--kart); border-radius:999px; padding:7px 13px; font-size:14px;
+                 color:var(--yazi); text-decoration:none; white-space:nowrap; }
+  .seri-atla a small { color:var(--soluk); }
+  .seri-atla a.tasarla { border-color:var(--altin); font-weight:700; }
+  .bolum-bas { scroll-margin-top:120px; }
+</style>
+<script>
+(function () {
+  const kutu = document.getElementById("katalog-ara");
+  const kucuk = (t) => t.toLocaleLowerCase("tr");
+  function uygula() {
+    const q = kucuk(kutu.value.trim());
+    let gorunen = 0;
+    document.querySelectorAll(".hali-kart[data-ara]").forEach((k) => {
+      const ac = !q || kucuk(k.dataset.ara).includes(q);
+      k.hidden = !ac; if (ac) gorunen++;
+    });
+    document.querySelectorAll("[data-grup]").forEach((g) => {
+      const bas = g.previousElementSibling;
+      const bos = ![...g.children].some((c) => !c.hidden);
+      g.hidden = bos; if (bas && bas.classList.contains("bolum-bas")) bas.hidden = bos;
+    });
+    document.querySelector(".seri-atla").hidden = !!q;
+    document.getElementById("ara-bos").hidden = gorunen > 0;
+  }
+  kutu.addEventListener("input", uygula);
+  if (kutu.value) uygula();
+  // ♡ favori (Seçimim'e girer); karta gitmez
+  const csrf = document.querySelector('[name="csrfmiddlewaretoken"]').value;
+  document.querySelectorAll("[data-favori]").forEach((h) => h.addEventListener("click", async (e) => {
+    e.preventDefault(); e.stopPropagation();
+    try {
+      const j = await (await fetch("{% url 'favori' %}", { method: "POST", headers: { "X-CSRFToken": csrf }, body: new URLSearchParams({ kod: h.dataset.favori }) })).json();
+      document.querySelectorAll(`[data-favori="${h.dataset.favori}"]`).forEach((x) => { x.classList.toggle("dolu", j.favori); x.textContent = j.favori ? "♥" : "♡"; });
+    } catch (h_) { /* bağlantı yoksa değişmez */ }
+  }));
+})();
+</script>
+{% endblock %}

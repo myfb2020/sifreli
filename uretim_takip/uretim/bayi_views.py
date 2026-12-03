@@ -263,8 +263,16 @@ def bayi_siparis(request):
         ornek = {t: KatalogModeli.objects.filter(kod=k).first() for t, k in (("suni", "RNO-010"), ("deri", "TOS-034"))}
         if ornek["deri"] is None:
             ornek["deri"] = KatalogModeli.objects.filter(seri__ad="Toskana").exclude(resim="").first()
-        return render(request, "uretim/bayi_siparis_tur.html", {"ornek": ornek})
-    ilk = {"model": request.GET.get("model", "")}
+        return render(request, "uretim/bayi_siparis_tur.html", {"ornek": ornek, "vizon": True})
+    from . import parcali
+    tasarlanir = set(parcali.SECILI_MODELLER) & set(parcali.BAYI_VITRINI)
+    if not secilen:  # katalog: seriler alt alta, Showroom kartları (2026-12-03, kullanıcı)
+        return _katalog(request, bayi, tur, ara, tasarlanir)
+    secili_model = KatalogModeli.objects.filter(kod=secilen, aktif=True, bayiye_acik=True).select_related("seri").first()
+    if secili_model is None or not secili_model.resim:
+        messages.info(request, "Bu model şu an sipariş verilemiyor; katalogdan başka bir model seçin.")
+        return redirect(f"{reverse('bayi_siparis')}?tur={tur if tur in ('suni', 'deri') else 'suni'}")
+    ilk = {"model": secili_model.kod}
     if request.GET.get("renk"):  # Seçimim → Siparişe çevir: renk ve not dolu gelir
         ilk["renk"] = request.GET["renk"][:10]
     elif request.GET.get("model") and request.GET.get("en"):
@@ -305,29 +313,35 @@ def bayi_siparis(request):
             bildirim.yeni_bayi_siparisi(siparis)
             messages.success(request, f"Siparişiniz gönderildi ({siparis.siparis_no}). Onaylanınca üretime alınacak.")
             return redirect("bayi_ana")
+    kartelalar = {g: list(Renk.objects.filter(grup=g, aktif=True)) for g, _ in Renk.GRUPLAR}
+    return render(request, "uretim/bayi_siparis.html", {
+        "form": form, "olculer": olculer, "kartelalar": kartelalar, "tur": tur, "vizon": True,
+        "m": secili_model, "seri": secili_model.seri,
+        # fotoğraf boyama kapalı (kullanıcı 2026-11-06); seçili modeller parçalı stüdyoda
+        "foto_modeller": {}, "duzenlenir": set(),
+        "olculu": {secili_model.kod} if olcuye_gore_mu(secili_model.kod) else set(),
+        "tasarlanir": tasarlanir & {secili_model.kod}, "favoriler": _favoriler(bayi)})
+
+
+def _katalog(request, bayi, tur, ara, tasarlanir):
+    """Sipariş ver → katalog: tasarlanabilir modeller başta, sonra seri seri (her model bir kez)."""
     from . import parcali
-    tasarlanir = set(parcali.SECILI_MODELLER) & set(parcali.BAYI_VITRINI)
-    seriler, tasarla = [], []
-    for seri in sorted(KatalogSerisi.objects.all(), key=lambda x: (_kucuk(x.ad) not in ("rono", "bienca"), x.sira, x.ad)):
+    seriler = []
+    for seri in sorted(KatalogSerisi.objects.all(), key=lambda x: (seri_turu(x) == "deri", _kucuk(x.ad) not in ("rono", "bienca"),
+                                                                      x.sira, x.ad)):
         if tur != "hepsi" and seri_turu(seri) not in (tur, "ikisi"):
             continue
-        modeller = [m for m in seri.modeller.filter(aktif=True, bayiye_acik=True).order_by("kod") if m.resim]
-        # tasarlanabilen modeller her seride başta (2026-11-26, kullanıcı)
-        modeller.sort(key=lambda m: m.kod not in tasarlanir)
+        modeller = [m for m in seri.modeller.filter(aktif=True, bayiye_acik=True).order_by("kod")
+                    if m.resim and m.kod not in tasarlanir]
         if modeller:
-            seriler.append({"seri": seri, "modeller": modeller,
-                            "tasarla_sayi": sum(m.kod in tasarlanir for m in modeller)})
-            tasarla += [(m, seri) for m in modeller if m.kod in tasarlanir]
-    tasarla.sort(key=lambda x: parcali.BAYI_VITRINI.index(x[0].kod) if x[0].kod in parcali.BAYI_VITRINI else 99)
-    kartelalar = {g: list(Renk.objects.filter(grup=g, aktif=True)) for g, _ in Renk.GRUPLAR}
-    resimler = {r.kod: r.resim_adresi for liste in kartelalar.values() for r in liste}
-    return render(request, "uretim/bayi_siparis.html", {"form": form, "olculer": olculer, "seriler": seriler,
-                                                        "kartelalar": kartelalar, "tur": tur, "duzenlenir": set(),
-                                                        # fotoğraf boyama kapalı (kullanıcı 2026-11-06); seçili modeller parçalı stüdyoda
-                                                        "foto_modeller": {},
-                                                        "olculu": {m.kod for x in seriler for m in x["modeller"] if olcuye_gore_mu(m.kod)},
-                                                        "tasarlanir": tasarlanir, "tasarla": tasarla, "ara": ara,
-                                                        "favoriler": _favoriler(bayi)})
+            seriler.append({"seri": seri, "modeller": modeller})
+    tasarla = []
+    if tur in ("suni", "hepsi"):
+        bulunan = {m.kod: m for m in KatalogModeli.objects.filter(kod__in=tasarlanir, aktif=True, bayiye_acik=True)
+                   .select_related("seri") if m.resim}
+        tasarla = [bulunan[k] for k in parcali.BAYI_VITRINI if k in bulunan]
+    return render(request, "uretim/bayi_katalog.html", {"tur": tur, "ara": ara, "seriler": seriler, "tasarlanabilir": tasarla,
+                                                       "favoriler": _favoriler(bayi), "vizon": True})
 
 
 def _favoriler(bayi):

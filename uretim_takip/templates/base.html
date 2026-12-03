@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block baslik %}Üretim Takip{% endblock %}</title>
   <link rel="manifest" href="{% url 'manifest' %}">
-  <meta name="theme-color" content="{% if showroom %}#E8DFD5{% else %}#fcfbf9{% endif %}">
+  <meta name="theme-color" content="{% if showroom or vizon %}#E8DFD5{% else %}#fcfbf9{% endif %}">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Üretim">
@@ -199,7 +199,7 @@
     }
   </style>
 {% if bayi or showroom or giris_sayfasi %}<link rel="stylesheet" href="{% static 'uretim/yazi/yazi.css' %}">
-<link rel="stylesheet" href="{% static 'uretim/tema.css' %}?v=3">{% endif %}
+<link rel="stylesheet" href="{% static 'uretim/tema.css' %}?v=4">{% endif %}
 <script>
   // Android "Paylaş" ile gelen fotoğraflar (service worker "paylasilan" önbelleğine koyar)
   async function paylasilanFotograflar() {
@@ -238,7 +238,7 @@
   .goz-bant button { border:0; border-radius:999px; padding:6px 12px; background:#3a2a05; color:#fff; font:inherit; font-weight:600; cursor:pointer; }
 </style>
 </head>
-<body class="{% if giris_sayfasi %}giris{% elif showroom %}showroom{% elif user.is_authenticated %}{% if bayi %}bayili{% elif user.is_staff %}yanli{% else %}tabletli{% endif %}{% endif %}">
+<body class="{% if giris_sayfasi %}giris{% elif showroom %}showroom{% elif user.is_authenticated %}{% if bayi %}bayili{% if vizon %} vizon{% endif %}{% elif user.is_staff %}yanli{% else %}tabletli{% endif %}{% endif %}">
 {% if showroom %}
 {# Showroom (Tasarla modülü): bayi menüsü, sipariş numaraları, öteki müşteriler görünmez; kilit bayi paneline döndürür #}
 <header class="sr-ust">

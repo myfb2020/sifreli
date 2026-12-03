@@ -35,11 +35,10 @@ const ADRES = 'http://127.0.0.1:8765';
   for (const [no, kod] of kodlar.entries()) {
     const kayit = { kod, adimlar: [], sorunlar: [] }; sorunlar.length = 0;
     try {
+      // 2026-12-03: katalog seri seri alt alta; karta dokununca modelin sipariş sayfası açılır
       await p.goto(ADRES + '/bayi/siparis/?tur=suni', { waitUntil: 'domcontentloaded' });
-      const seri = await p.evaluate((kod) => document.querySelector(`.model-kart[data-kod="${kod}"]`).closest('[data-seri-izgara]').dataset.seriIzgara, kod);
-      await p.click(`.seri-sekme button[data-seri="${seri}"]`);  // model başka seri sekmesindeyse önce o sekme
-      await p.click(`.model-kart[data-kod="${kod}"]`);
-      const link = p.locator('#secilen-model a.btn');
+      await p.click(`.hali-kart[href$="model=${kod}"] >> nth=0`); await p.waitForLoadState('domcontentloaded');
+      const link = p.locator('#secilen-model a.btn[href*="/tasarim/parcali/"]');
       if (!(await link.count())) { kayit.sorunlar.push('🎨 Tasarla bağlantısı yok'); fs.appendFileSync(`${cikti}/sonuc.jsonl`, JSON.stringify(kayit) + '\n'); continue; }
       await link.click(); await p.waitForLoadState('domcontentloaded'); await p.waitForTimeout(800);
       kayit.adimlar.push(await kaydet(kod, 0, 'açılış'));
