@@ -14,7 +14,12 @@
     <span class="yazi"><b>Deri / kürk halı</b><small>Toskana · tilki · dana · tavşan — katalogdan model seçin</small></span>
   </a>
 </div>
+<a class="foto-serit" href="{% url 'bayi_foto_siparis' %}"><span aria-hidden="true">📷</span><span><b>Kendi fotoğrafımla sipariş</b><small>Katalogda istediğiniz model yoksa halının fotoğrafını ekleyin</small></span><i aria-hidden="true">›</i></a>
 <style>
+  .foto-serit { display:flex; align-items:center; gap:12px; margin:14px 0 0; padding:14px 16px; border:1.5px dashed var(--altin); border-radius:18px;
+                background:var(--kart); color:var(--yazi); text-decoration:none; }
+  .foto-serit > span:first-child { font-size:26px; } .foto-serit b { display:block; font:600 20px/1.15 var(--serif); }
+  .foto-serit small { color:var(--soluk); font-size:14px; } .foto-serit i { margin-left:auto; font-style:normal; font-size:24px; color:var(--altin); }
   .tur-secim { display:grid; grid-template-columns:repeat(auto-fit, minmax(240px, 1fr)); gap:14px; }
   .tur-kart { display:flex; flex-direction:column; background:var(--kart); border:1px solid var(--cizgi); border-radius:20px; overflow:hidden;
               padding:12px; text-decoration:none; color:inherit; }

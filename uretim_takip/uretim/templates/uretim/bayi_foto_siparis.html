@@ -1,0 +1,112 @@
+{% extends "base.html" %}
+{% block baslik %}Kendi fotoğrafımla sipariş{% endblock %}
+{% block icerik %}
+<p style="margin:0 0 8px"><a href="{% url 'bayi_siparis' %}{% if tur %}?tur={{ tur }}{% endif %}">← Kataloğa dön</a></p>
+<div class="kucuk-baslik">Sipariş ver</div>
+<h1 style="margin:4px 0 6px">📷 Kendi fotoğrafımla sipariş</h1>
+<p class="soluk" style="margin:0 0 14px">Katalogda istediğiniz modeli bulamadıysanız halının fotoğrafını ekleyin. Fotoğrafa bakıp siparişinizi onaylarız.</p>
+<form method="post" class="dikey bayi-siparis" enctype="multipart/form-data" id="foto-siparis">
+  {% csrf_token %}
+  {% if form.non_field_errors %}<div class="mesaj error">{% for e in form.non_field_errors %}{{ e }}<br>{% endfor %}</div>{% endif %}
+  <div class="kart">
+    <h2>1. Fotoğraf</h2>
+    {% include "uretim/_alan.html" with alan=form.fotograflar %}
+    <div id="foto-onizle" class="foto-onizle"></div>
+  </div>
+  <div class="kart">
+    <h2>2. Halı</h2>
+    <p class="secim-baslik">{{ form.hali.label }}</p>
+    <div class="cip-secim">{% for r in form.hali %}<label>{{ r.tag }}<span>{{ r.choice_label }}</span></label>{% endfor %}</div>
+    <p class="secim-baslik">{{ form.sekil.label }}</p>
+    <div class="cip-secim">{% for r in form.sekil %}<label>{{ r.tag }}<span>{{ r.choice_label }}</span></label>{% endfor %}</div>
+    {% include "uretim/_alan.html" with alan=form.aciklama %}
+  </div>
+  <div class="kart">
+    <h2>3. Ölçüler (cm)</h2>
+    {{ olculer.management_form }}
+    <div class="olcu-baslik soluk"><span id="en-yazi">En</span><span id="boy-yazi">Boy</span><span>Adet</span><span></span></div>
+    <div id="olcu-satirlari">{% for f in olculer %}<div class="olcu-satir">{{ f.kalem }}{{ f.en_cm }}{{ f.boy_cm }}{{ f.adet }}<button type="button" class="btn kucuk ikincil olcu-sil" aria-label="Satırı sil">✕</button>{% for e in f.non_field_errors %}<div class="errorlist" style="grid-column:1/-1">{{ e }}</div>{% endfor %}</div>{% endfor %}</div>
+    <button type="button" class="btn kucuk ikincil" id="olcu-ekle">+ Ölçü ekle</button>
+    <div id="olcu-toplam" class="soluk"></div>
+  </div>
+  <div class="kart">
+    <h2>4. Teslim ve not</h2>
+    {% include "uretim/_alan.html" with alan=form.teslim %}
+    {% include "uretim/_alan.html" with alan=form.notlar %}
+    <button class="btn buyuk" type="submit" style="width:100%">📤 Siparişi gönder</button>
+    <p class="soluk">Siparişiniz Bienna Fur'a "Onay bekliyor" olarak gider; fotoğrafa bakıp onaylarız, teslim tarihi yazılır.</p>
+  </div>
+</form>
+<script>
+(function () {
+  // seçilen fotoğrafların küçük resmi
+  const giris = document.querySelector('#foto-siparis input[type=file]'), onizle = document.getElementById("foto-onizle");
+  if (giris) giris.addEventListener("change", () => {
+    onizle.innerHTML = "";
+    [...giris.files].slice(0, 3).forEach((d) => { const r = document.createElement("img"); r.src = URL.createObjectURL(d); r.alt = ""; onizle.appendChild(r); });
+    if (giris.files.length > 3) onizle.insertAdjacentHTML("beforeend", '<p class="errorlist">En çok 3 fotoğraf ekleyebilirsiniz.</p>');
+  });
+  // yuvarlakta tek ölçü: çap (boy = en)
+  const kap = document.getElementById("olcu-satirlari"), toplamForm = document.getElementById("id_olcu-TOTAL_FORMS");
+  const yuvarlak = () => (document.querySelector('input[name=sekil]:checked') || {}).value === "yuvarlak";
+  function sekilUygula() {
+    const y = yuvarlak();
+    document.getElementById("en-yazi").textContent = y ? "Çap" : "En";
+    document.getElementById("boy-yazi").style.visibility = y ? "hidden" : "";
+    kap.querySelectorAll(".olcu-satir").forEach((s) => {
+      const en = s.querySelector('[name$="-en_cm"]'), boy = s.querySelector('[name$="-boy_cm"]');
+      boy.style.visibility = y ? "hidden" : "";
+      if (y) boy.value = en.value;
+    });
+    toplamYaz();
+  }
+  document.querySelectorAll("input[name=sekil]").forEach((r) => r.addEventListener("change", sekilUygula));
+  const sayi = (g) => parseFloat(((g && g.value) || "").replace(",", ".")) || 0;
+  function toplamYaz() {
+    let t = 0, adet = 0;
+    kap.querySelectorAll(".olcu-satir").forEach((s) => {
+      if (s.hidden) return;
+      const [en, boy, ad] = ["en_cm", "boy_cm", "adet"].map((a) => s.querySelector(`[name$="-${a}"]`));
+      const n = sayi(ad) || 1;
+      if (sayi(en) && sayi(boy)) { t += sayi(en) * sayi(boy) * n / 10000; adet += n; }
+    });
+    document.getElementById("olcu-toplam").innerHTML = t ? `Toplam: <b>${adet} halı · ${t.toLocaleString("tr-TR", { maximumFractionDigits: 2 })} m²</b>` : "";
+  }
+  document.getElementById("olcu-ekle").addEventListener("click", () => {
+    const i = Number(toplamForm.value), yeni = kap.querySelector(".olcu-satir").cloneNode(true);
+    yeni.hidden = false;
+    yeni.querySelectorAll("input").forEach((g) => { g.name = g.name.replace(/olcu-\d+-/, `olcu-${i}-`); g.id = g.id.replace(/olcu-\d+-/, `olcu-${i}-`); g.value = ""; });
+    yeni.querySelectorAll(".errorlist").forEach((e) => e.remove());
+    kap.appendChild(yeni); toplamForm.value = i + 1;
+    sekilUygula();
+  });
+  kap.addEventListener("click", (e) => {
+    if (!e.target.classList.contains("olcu-sil")) return;
+    const satir = e.target.closest(".olcu-satir");
+    satir.querySelectorAll("input:not([type=hidden])").forEach((g) => g.value = "");
+    if (kap.querySelectorAll(".olcu-satir:not([hidden])").length > 1) satir.hidden = true;
+    toplamYaz();
+  });
+  kap.addEventListener("input", (e) => {
+    if (yuvarlak() && e.target.name.endsWith("-en_cm")) e.target.closest(".olcu-satir").querySelector('[name$="-boy_cm"]').value = e.target.value;
+    toplamYaz();
+  });
+  sekilUygula();
+})();
+</script>
+<style>
+  #foto-siparis .kart { background:var(--kart); border:1px solid var(--cizgi); border-radius:18px; padding:14px 16px; }
+  #foto-siparis h2 { margin:0 0 8px; }
+  .foto-onizle { display:flex; gap:8px; flex-wrap:wrap; }
+  .foto-onizle img { width:96px; height:96px; object-fit:cover; border-radius:10px; border:1px solid var(--cizgi); }
+  .secim-baslik { margin:8px 0 6px; font-weight:600; }
+  .cip-secim { display:flex; gap:8px; flex-wrap:wrap; }
+  .cip-secim label { position:relative; cursor:pointer; }
+  .cip-secim input { position:absolute; opacity:0; pointer-events:none; }
+  .cip-secim span { display:inline-block; border:1.5px solid var(--cizgi); background:#fff; border-radius:22px; padding:8px 14px; font-size:15px; }
+  .cip-secim input:checked + span { border-color:var(--altin); box-shadow:0 0 0 2px var(--altin); font-weight:600; }
+  .cip-secim input:focus-visible + span { outline:2px solid var(--altin); outline-offset:2px; }
+  .olcu-baslik, .olcu-satir { display:grid; grid-template-columns:1fr 1fr 70px 40px; gap:6px; align-items:center; }
+  .olcu-satir { margin-bottom:6px; } .olcu-satir input { width:100%; min-width:0; }
+</style>
+{% endblock %}

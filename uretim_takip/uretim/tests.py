@@ -3693,6 +3693,48 @@ class UcuncuGuncellemeTesti(TasarimStudyosuTesti):
         # öteki bayi ekranları vizon değil
         self.assertNotIn("vizon", self.client.get(reverse("bayi_ana")).content.decode().split("<body", 1)[1][:80])
 
+    def test_bayi_kendi_fotografiyla_siparis(self):
+        """2026-12-03: katalogda model bulamayan bayi kendi fotoğrafını yükleyip sipariş verir; ofis onayda halı türünü seçer."""
+        import io
+
+        from django.core.files.uploadedfile import SimpleUploadedFile
+        from PIL import Image
+
+        from .models import Siparis, hesap_bayisi
+
+        def foto():
+            t = io.BytesIO()
+            Image.new("RGB", (1200, 900), (200, 180, 150)).save(t, "JPEG")
+            return SimpleUploadedFile("hali.jpg", t.getvalue(), content_type="image/jpeg")
+
+        self.client.force_login(self.bayi_hesap)
+        self.assertIn(reverse("bayi_foto_siparis"), self.client.get(reverse("bayi_siparis")).content.decode())
+        self.assertIn(reverse("bayi_foto_siparis"), self.client.get(reverse("bayi_siparis") + "?tur=deri").content.decode())
+        adres = reverse("bayi_foto_siparis")
+        self.assertContains(self.client.get(adres), "Kendi fotoğrafımla sipariş")
+        olcu = {"olcu-TOTAL_FORMS": "1", "olcu-INITIAL_FORMS": "0", "olcu-0-en_cm": "160", "olcu-0-boy_cm": "230", "olcu-0-adet": "2"}
+        temel = {"hali": "suni", "sekil": "oval", "aciklama": "zemin krem, bordür altın", **olcu}
+        once = Siparis.objects.count()
+        # fotoğrafsız gönderilmez
+        self.assertContains(self.client.post(adres, temel), "Halının fotoğrafını ekleyin.")
+        # ölçüsüz gönderilmez
+        self.assertContains(self.client.post(adres, {**temel, "olcu-0-en_cm": "", "olcu-0-boy_cm": "", "fotograflar": [foto()]}),
+                            "En az bir ölçü")
+        # 3'ten çok fotoğraf olmaz
+        self.assertContains(self.client.post(adres, {**temel, "fotograflar": [foto() for _ in range(4)]}), "En çok 3")
+        self.assertEqual(Siparis.objects.count(), once)
+        yanit = self.client.post(adres, {**temel, "fotograflar": [foto(), foto()]})
+        self.assertRedirects(yanit, reverse("bayi_ana"))
+        s = Siparis.objects.latest("pk")
+        self.assertEqual((s.durum, s.musteri, s.hali_turu, s.katalog_modeli), ("onay", hesap_bayisi(self.bayi_hesap), None, None))
+        self.assertEqual(s.fotograflar.count(), 2)
+        self.assertEqual(s.kalemler.get().adet, 2)
+        self.assertIn("Bayi fotoğrafı", s.urun)
+        self.assertIn("oval", s.urun)
+        self.assertEqual(s.renk_notu, "zemin krem, bordür altın")
+        self.assertIn("kendi fotoğrafıyla", s.notlar)
+        self.assertIn(s.siparis_no, self.client.get(reverse("bayi_ana")).content.decode())
+
     def test_bayi_vitrini_dokuz_model_pasifler_gizli(self):
         from .models import KatalogModeli
         from . import parcali

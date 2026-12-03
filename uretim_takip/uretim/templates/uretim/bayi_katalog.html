@@ -4,7 +4,7 @@
 {# Bayi katalogu (2026-12-03, kullanıcı): Showroom vitrini gibi seri seri alt alta; karta dokununca modelin sipariş sayfası #}
 <div class="kucuk-baslik">Katalog</div>
 <h1 style="margin:4px 0 6px">{% if tur == "suni" %}Suni deri halı{% elif tur == "deri" %}Deri / kürk halı{% else %}Bütün modeller{% endif %}</h1>
-<p style="margin:0 0 12px"><a href="{% url 'bayi_siparis' %}">← Halı türünü değiştir</a> · <a href="{% url 'bayi_secimim' %}">♡ Seçimim / favoriler</a></p>
+<p style="margin:0 0 12px"><a href="{% url 'bayi_siparis' %}">← Halı türünü değiştir</a> · <a href="{% url 'bayi_secimim' %}">♡ Seçimim / favoriler</a> · <a href="{% url 'bayi_foto_siparis' %}?tur={{ tur }}">📷 Kendi fotoğrafımla sipariş</a></p>
 
 <div class="arama" style="margin:6px 0 10px">
   <span aria-hidden="true">⌕</span><input type="search" id="katalog-ara" value="{{ ara }}" placeholder="Model kodu, seri ya da desen ara" aria-label="Katalogda ara">
@@ -28,7 +28,8 @@
   {% for m in g.modeller %}{% url 'bayi_siparis' as kat %}{% if m.kod in favoriler %}{% include "uretim/_hali_kart.html" with adres=kat|add:"?model="|add:m.kod kalp=True favori=True %}{% else %}{% include "uretim/_hali_kart.html" with adres=kat|add:"?model="|add:m.kod kalp=True %}{% endif %}{% endfor %}
 </div>
 {% endfor %}
-<div class="bos-durum" id="ara-bos" hidden><b>Bu aramada halı yok</b>Başka bir kelime deneyin ya da aramayı silin.</div>
+<div class="bos-durum" id="ara-bos" hidden><b>Bu aramada halı yok</b>Başka bir kelime deneyin ya da aramayı silin.<br><a class="btn kucuk altin" style="margin-top:10px" href="{% url 'bayi_foto_siparis' %}?tur={{ tur }}">📷 Kendi fotoğrafımla sipariş</a></div>
+<a class="foto-serit" href="{% url 'bayi_foto_siparis' %}?tur={{ tur }}"><span aria-hidden="true">📷</span><span><b>Aradığınız model yok mu?</b><small>Halının fotoğrafını ekleyin, kendi fotoğrafınızla sipariş verin</small></span><i aria-hidden="true">›</i></a>
 
 <style>
   .seri-atla { display:flex; gap:8px; overflow-x:auto; padding:2px 0 6px; scrollbar-width:none; position:sticky; top:var(--ust, 0); z-index:5;
@@ -39,6 +40,10 @@
   .seri-atla a small { color:var(--soluk); }
   .seri-atla a.tasarla { border-color:var(--altin); font-weight:700; }
   .bolum-bas { scroll-margin-top:120px; }
+  .foto-serit { display:flex; align-items:center; gap:12px; margin:22px 0 6px; padding:14px 16px; border:1.5px dashed var(--altin); border-radius:18px;
+                background:var(--kart); color:var(--yazi); text-decoration:none; }
+  .foto-serit > span:first-child { font-size:26px; } .foto-serit b { display:block; font:600 19px/1.15 var(--serif); }
+  .foto-serit small { color:var(--soluk); font-size:13.5px; } .foto-serit i { margin-left:auto; font-style:normal; font-size:24px; color:var(--altin); }
 </style>
 <script>
 (function () {

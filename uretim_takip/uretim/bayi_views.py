@@ -324,6 +324,75 @@ def bayi_siparis(request):
         "tasarlanir": tasarlanir & {secili_model.kod}, "favoriler": _favoriler(bayi)})
 
 
+# --- Bayi: kendi fotoğrafıyla sipariş (2026-12-03, kullanıcı) ----------------------------
+# Katalogda model bulamayan bayi kendi fotoğrafını yükler; halı türünü / rotayı ofis onaylarken seçer.
+
+FOTO_SIPARIS_URUN = "Bayi fotoğrafı"
+
+
+class BayiFotoSiparisForm(forms.Form):
+    TURLER = [("suni", "Suni deri"), ("deri", "Deri / kürk"), ("bilmiyorum", "Bilmiyorum")]
+    SEKILLER = [("dikdortgen", "Dikdörtgen"), ("oval", "Oval"), ("yuvarlak", "Yuvarlak")]
+    fotograflar = CokluResimAlani(label="📷 Halının fotoğrafı (en az 1, en çok 3)", required=False)
+    hali = forms.ChoiceField(label="Halı türü", choices=TURLER, widget=forms.RadioSelect, initial="bilmiyorum")
+    sekil = forms.ChoiceField(label="Şekil", choices=SEKILLER, widget=forms.RadioSelect, initial="dikdortgen")
+    aciklama = forms.CharField(label="Renk ve açıklama", max_length=600,
+                               widget=forms.Textarea(attrs={"rows": 3, "placeholder": "Ör. zemin krem, bordür altın; fotoğraftaki gibi"}))
+    teslim = forms.DateField(label="İstediğiniz teslim tarihi (isteğe bağlı)", required=False,
+                             widget=forms.DateInput(attrs={"type": "date"}))
+    notlar = forms.CharField(label="Notunuz (isteğe bağlı)", required=False, max_length=1000,
+                             widget=forms.Textarea(attrs={"rows": 2}))
+
+    def clean(self):
+        veri = super().clean()
+        dosyalar = veri.get("fotograflar") or []
+        if not dosyalar:
+            self.add_error("fotograflar", "Halının fotoğrafını ekleyin.")
+        elif len(dosyalar) > BAYI_FOTO:
+            self.add_error("fotograflar", f"En çok {BAYI_FOTO} fotoğraf ekleyebilirsiniz.")
+        else:
+            try:
+                veri["foto_icerik"] = [fotograf.kucult(d) for d in dosyalar]
+            except fotograf.FotografHatasi as hata:
+                self.add_error("fotograflar", str(hata))
+        return veri
+
+
+@login_required
+def bayi_foto_siparis(request):
+    bayi = _bayi(request)
+    form = BayiFotoSiparisForm(request.POST or None, request.FILES or None)
+    olculer = olcu_formseti(request.POST or None)
+    if request.method == "POST" and form.is_valid() and olculer.is_valid():
+        satirlar = olculer.satirlar()
+        if not satirlar:
+            form.add_error(None, "En az bir ölçü (en × boy) yazın.")
+        else:
+            v = form.cleaned_data
+            hali, sekil = dict(form.TURLER)[v["hali"]], dict(form.SEKILLER)[v["sekil"]]
+            aciklama = v["aciklama"].strip()
+            with transaction.atomic():
+                siparis = Siparis.objects.create(
+                    musteri=bayi, durum="onay",
+                    urun=f"{FOTO_SIPARIS_URUN} · {sekil.lower()}" + ("" if v["hali"] == "bilmiyorum" else f" · {hali.lower()}"),
+                    renk_notu=aciklama[:100],
+                    teslim_tarihi=v["teslim"] or timezone.localdate() + timedelta(days=21),
+                    notlar=(f"📷 Bayi kendi fotoğrafıyla sipariş verdi (katalogda model yok).\nHalı türü: {hali} · Şekil: {sekil}"
+                            f"\nRenk ve açıklama: {aciklama}"
+                            + (f"\n{v['notlar'].strip()}" if v["notlar"].strip() else "")
+                            + ("" if v["teslim"] else "\n(Bayi teslim tarihi istemedi; tarih ofisçe belirlenecek.)")
+                            + bayi_adina_notu(request)),
+                )
+                servisler.kalemleri_kaydet(siparis, satirlar)
+                for icerik in v["foto_icerik"]:
+                    fotograf.kaydet(siparis, icerik)
+            bildirim.yeni_bayi_siparisi(siparis)
+            messages.success(request, f"Siparişiniz gönderildi ({siparis.siparis_no}). Fotoğrafınıza bakıp onaylayacağız.")
+            return redirect("bayi_ana")
+    return render(request, "uretim/bayi_foto_siparis.html", {"form": form, "olculer": olculer, "vizon": True,
+                                                            "tur": request.GET.get("tur") or ""})
+
+
 def _katalog(request, bayi, tur, ara, tasarlanir):
     """Sipariş ver → katalog: tasarlanabilir modeller başta, sonra seri seri (her model bir kez)."""
     from . import parcali
