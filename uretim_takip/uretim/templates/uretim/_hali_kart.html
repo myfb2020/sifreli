@@ -1,5 +1,5 @@
 {# Halı kartı (Showroom / bayi): m = KatalogModeli; adres = gidilecek sayfa; tasarla = 🎨; favori = ♡ dolu mu #}
-<a class="hali-kart" href="{{ adres }}" data-ara="{{ m.kod }} {{ m.gorunen_ad }} {{ m.seri.ad }}">
+<a class="hali-kart" href="{{ adres }}" data-kod="{{ m.kod }}"{% if tasarla %} data-tasarla="1"{% endif %} data-ara="{{ m.kod }} {{ m.gorunen_ad }} {{ m.seri.ad }}">
   <span class="sahne"><img src="{{ m.kesik_kucuk }}" alt="{{ m.gorunen_ad }}" loading="lazy"></span>
   {% if tasarla %}<span class="serit-etiket">Tasarlanabilir</span>{% if not kalp %}<span class="tasarla-isaret" title="Renklerini değiştirebilirsiniz">✎</span>{% endif %}{% endif %}
   {% if kalp %}<button type="button" class="kalp{% if favori %} dolu{% endif %}" data-favori="{{ m.kod }}" aria-label="Favorilere ekle">{% if favori %}♥{% else %}♡{% endif %}</button>{% endif %}

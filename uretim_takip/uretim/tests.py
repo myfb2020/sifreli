@@ -2520,7 +2520,7 @@ class IkinciGuncellemeTesti(TasarimStudyosuTesti):
         self.assertNotContains(self.client.get(reverse("bayi_siparis") + "?tur=deri"), 'data-kod="TOS-040"')
         # adresle zorlansa da sipariş açılmaz
         yanit = self.client.post(reverse("bayi_siparis"), self._olcu(("100", "100", "1"), model="IPS-482", renk_notu="Krem"))
-        self.assertContains(yanit, "Katalogdan bir model seçin")
+        self.assertEqual(yanit.status_code, 302)  # 2026-12-03: kataloğa döner, sipariş açılmaz
         self.assertFalse(Siparis.objects.filter(katalog_modeli__kod="IPS-482").exists())
         self.client.force_login(self.yonetici)
         self.assertContains(self.client.get(reverse("katalog") + "?ara=TOS-052"), "bayide gizli")
@@ -2534,7 +2534,7 @@ class IkinciGuncellemeTesti(TasarimStudyosuTesti):
         self.assertRedirects(self.client.get(reverse("parcali_studyo")), reverse("bayi_siparis"))
         sayfa = self.client.get(reverse("bayi_siparis") + "?tur=suni")
         self.assertContains(sayfa, 'data-kod="RNO-004"')
-        self.assertContains(sayfa, "RN06")
+        self.assertContains(self.client.get(reverse("bayi_siparis") + "?model=RNO-004"), "RN06")  # model sayfası
         self.assertNotContains(self.client.get(reverse("bayi_ana")), reverse("parcali_studyo"))
         # Rono: fotoğraflı model, renkler bölge bölge (kartela)
         yanit = self.client.post(reverse("bayi_siparis"), self._olcu(("160", "230", "2"), ("80", "150", ""),
@@ -2726,7 +2726,7 @@ class FotoModelTesti(TasarimStudyosuTesti):
         with self.settings(STUDYO_BAYIYE_ACIK=False):
             self.client.force_login(self.bayi_hesap)
             self.assertContains(self.client.get(reverse("parcali_studyo") + f"?hazir={kod}"), 'id="ucb-ac"')
-            self.assertContains(self.client.get(reverse("bayi_siparis") + "?tur=suni"), 'id="ucb-ac"')
+            self.assertContains(self.client.get(reverse("bayi_siparis") + f"?model={kod}"), 'id="ucb-ac"')
             q = urlencode({k: ("" if x is None else x) for k, x in parcali.hazir_degerler(kod).items()})
             yuzey = self.client.get(reverse("parcali_3b", args=["yuzey"]) + "?" + q)
             self.assertEqual((yuzey.status_code, yuzey["Content-Type"]), (200, "image/jpeg"))
@@ -2793,9 +2793,9 @@ class FotoModelTesti(TasarimStudyosuTesti):
             sayfa = self.client.get(reverse("bayi_siparis") + "?tur=suni")
             self.assertContains(sayfa, 'data-tasarla="1"')
             self.assertNotContains(sayfa, "foto-model/RNO")
-            # tasarlanabilenler ilk sekmede bir arada, sayfa o sekmeyle açılır
-            self.assertContains(sayfa, 'data-seri="tasarla" class="etkin tasarla-sekme"')
-            self.assertContains(sayfa, 'data-seri-izgara="tasarla"')
+            # tasarlanabilenler en üstte kendi bölümünde (2026-12-03: seriler alt alta)
+            self.assertContains(sayfa, 'id="seri-tasarla"')
+            self.assertLess(sayfa.content.decode().index('id="seri-tasarla"'), sayfa.content.decode().index('Fotoğraftaki gibi'))
             kod = parcali.BAYI_VITRINI[0]
             studyo = self.client.get(reverse("parcali_studyo") + f"?hazir={kod}")
             self.assertEqual(studyo.status_code, 200)
@@ -3012,7 +3012,7 @@ class FotoModelTesti(TasarimStudyosuTesti):
         self.client.force_login(self.bayi_hesap)
         sayfa = self.client.get(reverse("bayi_siparis") + "?tur=suni")
         self.assertContains(sayfa, 'data-kod="RNO-010"')
-        self.assertContains(sayfa, "foto-modeller")
+        self.assertContains(self.client.get(reverse("bayi_siparis") + "?model=RNO-010"), "foto-modeller")
         resim = self.client.get(reverse("foto_model_resmi", args=["RNO-010"]) + "?bant=BN01&w=k")
         self.assertEqual((resim.status_code, resim["Content-Type"]), (200, "image/jpeg"))
         self.assertEqual(self.client.get(reverse("foto_model_resmi", args=["XYZ"])).status_code, 404)
@@ -3652,6 +3652,28 @@ class UcuncuGuncellemeTesti(TasarimStudyosuTesti):
         if parcali.madalyon_en_cok(dar) < parcali.MADALYON_EN_AZ:
             self.assertIn("yer yok", engel(dar)[0]["metin"])
 
+    def test_katalog_seri_seri_ve_model_sayfasi(self):
+        """2026-12-03: katalog seriler alt alta (her model bir kez), karta dokununca modelin sipariş sayfası, vizon zemin."""
+        import re
+        from . import parcali
+        self.client.force_login(self.bayi_hesap)
+        with self.settings(STUDYO_BAYIYE_ACIK=False):
+            sayfa = self.client.get(reverse("bayi_siparis") + "?tur=suni").content.decode()
+            self.assertIn('class="bayili vizon"', sayfa)
+            kodlar = re.findall(r'class="hali-kart" href="[^"]*\?model=([A-Z]+-\d+)"', sayfa)
+            self.assertEqual(len(kodlar), len(set(kodlar)))  # tasarlanabilenler seri bölümünde yinelenmez
+            self.assertEqual(kodlar[:len(parcali.BAYI_VITRINI)], list(parcali.BAYI_VITRINI))
+            self.assertNotIn("seri-sekme", sayfa)
+            model = self.client.get(reverse("bayi_siparis") + f"?model={parcali.BAYI_VITRINI[0]}").content.decode()
+            self.assertIn("← Kataloğa dön", model)
+            self.assertIn('data-tasarla="1"', model)
+            self.assertIn("📤 Siparişi gönder", model)
+            self.assertNotIn('class="hali-kart"', model)
+        # bayide gizli model sayfası açılmaz, kataloğa döner
+        self.assertRedirects(self.client.get(reverse("bayi_siparis") + "?model=TOS-034"), reverse("bayi_siparis") + "?tur=deri")
+        # öteki bayi ekranları vizon değil
+        self.assertNotIn("vizon", self.client.get(reverse("bayi_ana")).content.decode().split("<body", 1)[1][:80])
+
     def test_bayi_vitrini_dokuz_model_pasifler_gizli(self):
         from .models import KatalogModeli
         from . import parcali
@@ -4017,7 +4039,7 @@ class UcuncuGuncellemeTesti(TasarimStudyosuTesti):
         self.assertEqual(self.client.get(reverse("model_olcu_resmi", args=["IPS-453"]), {"en": 160, "boy": 230}).status_code, 404)
         sayfa = self.client.get(reverse("bayi_siparis") + "?tur=suni")
         self.assertContains(sayfa, 'data-kod="RNO-001"')
-        self.assertContains(sayfa, "Fotoğraftaki renklerle")
+        self.assertContains(self.client.get(reverse("bayi_siparis") + "?model=RNO-001"), "Fotoğraftaki renklerle")
         # Rono kartelalı model: kartela rengi seçmeden 'Fotoğraftaki renklerle' gider, ölçüdeki resim eklenir
         yanit = self.client.post(reverse("bayi_siparis"), olcu(("80", "150", "1"), ("200", "300", "2"), model="IPS-440", foto_renk="1"))
         self.assertEqual(yanit.status_code, 302)
@@ -4146,7 +4168,7 @@ class UcuncuGuncellemeTesti(TasarimStudyosuTesti):
         js, _ = ar.glb_oku(ar.glb(musteri.get(r["Location"] + "hali.jpg").content, 120, 180, "oval"))
         self.assertEqual(len(js["meshes"][0]["primitives"]), 2)
         # düğmeler iki ekranda da
-        self.assertContains(self.client.get(reverse("bayi_siparis") + "?tur=deri"), "data-odamda-gor")
+        self.assertContains(self.client.get(reverse("bayi_siparis") + "?model=TOS-035"), "data-odamda-gor")
         self.assertContains(self.client.get(reverse("parcali_studyo") + "?hazir=IPS-442"), "data-musteriye-gonder")
 
 
