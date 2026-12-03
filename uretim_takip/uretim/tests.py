@@ -4881,3 +4881,62 @@ class MesajlasmaTesti(TemelVeri):
         MusteriIstegi.objects.update(zaman=timezone.now() - timedelta(days=31))
         kvkk.imha()
         self.assertEqual(MusteriIstegi.objects.count(), 0)
+
+    def test_kaldir_sil_eski_ve_yonetici_hazir_mesajlari(self):
+        from django.contrib.auth.models import User
+
+        from .models import AtolyeMesaji
+        yonetici = User.objects.create_superuser("mesajyon", password="Deneme.1234")
+        c = self.client
+        c.force_login(self.tablet)
+        c.get(reverse("istasyon_ekrani", args=[self.lazer.pk]))
+        # kişiden kişiye hazır mesaj (sorun) + serbest mesaj
+        c.post(reverse("mesaj_yeni"), {"tur": "sorun", "alici": f"k{self.tablet2.pk}", "metin": "Kenarda kıvrım var"})
+        c.post(reverse("mesaj_yeni"), {"tur": "mesaj", "alici": f"k{self.tablet2.pk}", "metin": "Çay içelim mi"})
+        sorun, serbest = AtolyeMesaji.objects.get(tur="sorun"), AtolyeMesaji.objects.get(tur="mesaj")
+        # yönetici hazır mesajı görür, serbesti görmez; ofis ikisini de görmez
+        c.force_login(yonetici)
+        sayfa = c.get(reverse("mesajlar")).content.decode()
+        self.assertIn("Kenarda kıvrım var", sayfa)
+        self.assertNotIn("Çay içelim mi", sayfa)
+        self.assertIn("Bütün türler", sayfa)  # türe göre süzgeç yalnız yöneticide
+        c.force_login(self.ofis)
+        sayfa = c.get(reverse("mesajlar")).content.decode()
+        self.assertNotIn("Kenarda kıvrım var", sayfa)
+        self.assertNotIn("Bütün türler", sayfa)
+        # alıcı kaldırır → yalnız onun listesinden kalkar, yönetici görmeye devam eder
+        c.force_login(self.tablet2)
+        c.post(reverse("mesaj_kaldir", args=[sorun.pk]))
+        self.assertNotIn("Kenarda kıvrım var", c.get(reverse("mesajlar")).content.decode())
+        c.force_login(yonetici)
+        self.assertIn("Kenarda kıvrım var", c.get(reverse("mesajlar")).content.decode())
+        # yazan: serbest mesajı herkesten siler, sorun bildirimini silemez
+        c.force_login(self.tablet)
+        self.assertEqual(c.post(reverse("mesaj_sil", args=[sorun.pk])).status_code, 403)
+        c.post(reverse("mesaj_sil", args=[serbest.pk]))
+        self.assertFalse(AtolyeMesaji.objects.filter(pk=serbest.pk).exists())
+        self.assertEqual(c.post(reverse("mesaj_sil", args=[sorun.pk + 999])).status_code, 404)
+        # başkasının mesajını silemez
+        c.post(reverse("mesaj_yeni"), {"tur": "bitti", "alici": "ofis", "metin": "Hazır"})
+        bitti = AtolyeMesaji.objects.get(tur="bitti")
+        c.force_login(self.ofis)
+        self.assertEqual(c.post(reverse("mesaj_sil", args=[bitti.pk])).status_code, 404)
+        # malzeme talebi açıkken kaldırılamaz; okunanları kaldır açık talebi bırakır
+        c.force_login(self.tablet)
+        c.post(reverse("mesaj_yeni"), {"tur": "malzeme", "alici": "ofis", "metin": "Keçe"})
+        talep = AtolyeMesaji.objects.get(tur="malzeme")
+        c.force_login(self.ofis)
+        c.get(reverse("mesajlar"))
+        c.post(reverse("mesajlari_kaldir"))
+        sayfa = c.get(reverse("mesajlar")).content.decode()
+        self.assertIn("Keçe", sayfa)
+        self.assertNotIn(">Hazır<", sayfa)
+        # 7 günden eski: listeden düşer, Eski mesajlar'da görünür; açık talep eski olsa da listede
+        c.force_login(yonetici)
+        AtolyeMesaji.objects.update(zaman=timezone.now() - timedelta(days=8))
+        sayfa = c.get(reverse("mesajlar")).content.decode()
+        self.assertNotIn("Kenarda kıvrım var", sayfa)
+        self.assertIn("Keçe", sayfa)
+        self.assertIn("?eski=1", sayfa)
+        self.assertIn("Kenarda kıvrım var", c.get(reverse("mesajlar") + "?eski=1").content.decode())
+        self.assertTrue(talep.talep == "acik")

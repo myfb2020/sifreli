@@ -1751,6 +1751,11 @@ class AtolyeMesaji(models.Model):
     talep = models.CharField("malzeme talebi", max_length=10, choices=TALEPLER, blank=True, default="")
     kapatan = models.ForeignKey("auth.User", on_delete=models.SET_NULL, null=True, blank=True, related_name="+")
     kapanma = models.DateTimeField(null=True, blank=True)
+    # ✕ Kaldır: mesaj yalnız bu hesapların listesinden kalkar (başkalarında ve yöneticide durur) — 2026-12-03
+    kaldiranlar = models.ManyToManyField("auth.User", blank=True, related_name="+")
+
+    HAZIR = ("malzeme", "ariza", "sorun", "bitti")  # yönetici bunları kim kime yazarsa yazsın görür
+    SILINEBILIR = ("mesaj", "bitti", "bayi")  # yazan herkesten silebilir; malzeme / arıza / sorun kayıt olarak kalır
 
     class Meta:
         ordering = ["-zaman", "-pk"]

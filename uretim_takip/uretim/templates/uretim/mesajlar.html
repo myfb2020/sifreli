@@ -21,6 +21,14 @@
   <a href="?gor=giden" {% if gor == 'giden' %}class="etkin"{% endif %}>Gönderdiklerim</a>
   <a href="?gor=talep" {% if gor == 'talep' %}class="etkin"{% endif %}>📦 Açık talepler{% if acik_talep %} <span class="rozet bekliyor">{{ acik_talep }}</span>{% endif %}</a>
 </nav>
+{% if tur_suzgeci %}<nav class="msj-suzgec" aria-label="Türe göre (yönetici)">
+  <a href="?{% if gor %}gor={{ gor }}{% endif %}" {% if not tur %}class="etkin"{% endif %}>Bütün türler</a>
+  {% for t, ad in tur_suzgeci %}<a href="?tur={{ t }}{% if gor %}&gor={{ gor }}{% endif %}" {% if tur == t %}class="etkin"{% endif %}>{{ ad }}</a>{% endfor %}
+</nav>{% endif %}
+<div class="msj-ust-satir">
+  <span class="soluk">{% if eski %}{{ liste_gun }} günden eski mesajlar{% else %}Son {{ liste_gun }} gün · açık talepler her zaman{% endif %}</span>
+  {% if satirlar and not eski %}<form method="post" action="{% url 'mesajlari_kaldir' %}">{% csrf_token %}<input type="hidden" name="geri" value="{{ request.get_full_path }}"><button class="btn kucuk ikincil" type="submit">🧹 Okunanları kaldır</button></form>{% endif %}
+</div>
 {% for m in satirlar %}
 <article class="msj tur-{{ m.tur }}{% if m.yeni %} yeni{% endif %}{% if m.talep == 'acik' %} acik-talep{% endif %}" id="m{{ m.pk }}">
   <div class="msj-ust">
@@ -37,11 +45,17 @@
     {% elif m.talep == 'getirildi' %}<span class="rozet tamamlandi">✓ Getirildi · {{ m.kapanma|date:"j M H:i" }}</span>{% endif %}
     {% if m.gonderen_id == user.pk and m.hedef != 'herkes' %}<span class="soluk">{% if m.okuyan_adi %}✓✓ Okudu: {{ m.okuyan_adi }} · {{ m.okunma|date:"H:i" }}{% else %}✓ Gönderildi{% endif %}</span>{% endif %}
     {% if m.cevap %}<a class="btn kucuk ikincil" href="{% url 'mesaj_yeni' %}?alici={{ m.cevap }}{% if m.lot %}&lot={{ m.lot.pk }}{% endif %}">↩ Cevap yaz</a>{% endif %}
+    <span class="msj-sag">
+      {% if m.kaldirilir %}<form method="post" action="{% url 'mesaj_kaldir' m.pk %}">{% csrf_token %}<input type="hidden" name="geri" value="{{ request.get_full_path }}"><button class="btn kucuk ikincil" type="submit" title="Yalnız sizin listenizden kalkar">✕ Kaldır</button></form>{% endif %}
+      {% if m.silinir %}<form method="post" action="{% url 'mesaj_sil' m.pk %}" onsubmit="return confirm('Mesaj herkesten silinsin mi?')">{% csrf_token %}<input type="hidden" name="geri" value="{{ request.get_full_path }}"><button class="btn kucuk ikincil" type="submit">🗑 Sil</button></form>{% endif %}
+    </span>
   </div>
 </article>
 {% empty %}
-<div class="bos-durum"><b>Mesaj yok</b>{% if gor == 'talep' %}Açık malzeme talebi yok.{% else %}Yukarıdaki düğmelerle yazabilirsiniz.{% endif %}</div>
+<div class="kart soluk"><b>Mesaj yok.</b> {% if gor == 'talep' %}Açık malzeme talebi yok.{% else %}Yukarıdaki düğmelerle yazabilirsiniz.{% endif %}</div>
 {% endfor %}
+{% if eski %}<p style="text-align:center"><a href="?">← Son {{ liste_gun }} güne dön</a></p>
+{% elif eski_sayi %}<p style="text-align:center"><a href="?eski=1">🗂 Eski mesajlar ({{ eski_sayi }})</a></p>{% endif %}
 <style>
   .msj-bas { display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:12px; }
   .msj-ayar { display:flex; gap:6px; flex-wrap:wrap; }
@@ -62,6 +76,9 @@
   .msj-foto img { max-width:180px; max-height:180px; border-radius:10px; display:block; margin:6px 0; object-fit:cover; }
   .msj-is { margin:4px 0; font-size:14px; }
   .msj-alt { display:flex; gap:8px; flex-wrap:wrap; align-items:center; font-size:13.5px; margin-top:4px; }
+  .msj-ust-satir { display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin:0 0 10px; font-size:13.5px; }
+  .msj-ust-satir form, .msj-sag form { margin:0; }
+  .msj-sag { margin-left:auto; display:flex; gap:6px; }
   .satir-form { display:flex; gap:6px; flex-wrap:wrap; } .satir-form input { min-width:0; width:170px; padding:6px 8px; }
 </style>
 <script>

@@ -6,6 +6,8 @@ Malzeme talebi ofiste açık durur, ofis / yönetici "Getirildi" deyince kapanı
 Okunmamış sayısı hesaba göre (`MesajOkuma.son_pk`); kişiye / istasyona / ofise giden mesajda ilk okuyan yazılır.
 """
 
+from datetime import timedelta
+
 from django import forms
 from django.contrib import messages
 from django.contrib.auth import get_user_model
@@ -64,12 +66,17 @@ def gorunen(request):
     q = Q(hedef="herkes") | Q(hedef_kisi=k) | Q(gonderen=k) | Q(hedef="istasyon", hedef_istasyon__in=istasyonlarim(request))
     if k.is_staff:
         q |= Q(hedef__in=("ofis", "istasyon"))
+    if k.is_superuser:  # yönetici hazır mesajları kim kime yazarsa yazsın görür (kullanıcı 2026-12-03)
+        q |= Q(tur__in=AtolyeMesaji.HAZIR)
     return AtolyeMesaji.objects.filter(q)
+
+
+LISTE_GUN = 7  # listede son 7 gün; eskiler "Eski mesajlar"da, açık talepler kapanana kadar her zaman
 
 
 def okunmamis(request):
     son = MesajOkuma.objects.filter(kullanici=request.user).values_list("son_pk", flat=True).first() or 0
-    return gorunen(request).filter(pk__gt=son).exclude(gonderen=request.user)
+    return gorunen(request).filter(pk__gt=son).exclude(gonderen=request.user).exclude(kaldiranlar=request.user)
 
 
 def _bana_gelen(request):
@@ -187,8 +194,15 @@ def gonderen_istasyonu(request):
 def mesajlar(request):
     _calisan(request)
     gor = request.GET.get("gor", "")
-    qs = gorunen(request).select_related("gonderen", "gonderen_istasyon", "hedef_istasyon", "hedef_kisi", "okuyan",
-                                         "kapatan", "lot", "siparis")
+    eski = request.GET.get("eski") == "1"
+    tur = request.GET.get("tur", "") if request.user.is_superuser else ""
+    qs = gorunen(request).exclude(kaldiranlar=request.user).select_related(
+        "gonderen", "gonderen_istasyon", "hedef_istasyon", "hedef_kisi", "okuyan", "kapatan", "lot", "siparis")
+    sinir = timezone.now() - timedelta(days=LISTE_GUN)
+    eski_sayi = qs.filter(zaman__lt=sinir).exclude(talep="acik").count()
+    qs = qs.filter(zaman__lt=sinir).exclude(talep="acik") if eski else qs.filter(Q(zaman__gte=sinir) | Q(talep="acik"))
+    if tur in AtolyeMesaji.HAZIR:
+        qs = qs.filter(tur=tur)
     if gor == "talep":
         qs = qs.filter(talep="acik")
     elif gor == "gelen":
@@ -205,11 +219,51 @@ def mesajlar(request):
                   kisi_adi(m.hedef_kisi) if m.hedef == "kisi" else m.get_hedef_display())
         m.okuyan_adi = kisi_adi(m.okuyan) if m.okuyan_id else ""
         m.cevap = (f"k{m.gonderen_id}" if m.gonderen_id and m.gonderen_id != request.user.pk else "")
+        m.silinir = m.gonderen_id == request.user.pk and m.tur in AtolyeMesaji.SILINEBILIR
+        m.kaldirilir = m.talep != "acik"
     _okundu_yap(request, en_son)
     acik_talep = gorunen(request).filter(talep="acik").count()
     return render(request, "uretim/mesajlar.html", {
         "satirlar": satirlar, "gor": gor, "acik_talep": acik_talep, "turler": MesajFormu.TURLER,
-        "talep_kapatir": request.user.is_staff})
+        "talep_kapatir": request.user.is_staff, "eski": eski, "eski_sayi": eski_sayi, "liste_gun": LISTE_GUN, "tur": tur,
+        "tur_suzgeci": [(t, ad) for t, ad in AtolyeMesaji.TURLER if t in AtolyeMesaji.HAZIR] if request.user.is_superuser else []})
+
+
+def _geri(request):
+    geri = request.POST.get("geri") or ""
+    return redirect(geri if geri.startswith("/") and not geri.startswith("//") else "mesajlar")
+
+
+@require_POST
+@login_required
+def mesaj_kaldir(request, pk=None):
+    """✕ Kaldır: mesaj yalnız bu hesabın listesinden kalkar. pk yoksa okunmuş bütün mesajlar (açık talepler hariç)."""
+    _calisan(request)
+    qs = gorunen(request).exclude(talep="acik").exclude(kaldiranlar=request.user)
+    if pk is None:
+        son = MesajOkuma.objects.filter(kullanici=request.user).values_list("son_pk", flat=True).first() or 0
+        secilen = list(qs.filter(Q(pk__lte=son) | Q(gonderen=request.user)))
+        messages.success(request, f"{len(secilen)} mesaj listenizden kaldırıldı." if secilen else "Kaldırılacak mesaj yok.")
+    else:
+        secilen = list(qs.filter(pk=pk))
+    for m in secilen:
+        m.kaldiranlar.add(request.user)
+    return _geri(request)
+
+
+@require_POST
+@login_required
+def mesaj_sil(request, pk):
+    """Yazan kendi mesajını herkesten siler (yanlış yazdıysa). Malzeme talebi, arıza ve sorun silinemez: kayıt kalır."""
+    _calisan(request)
+    m = get_object_or_404(AtolyeMesaji, pk=pk, gonderen=request.user)
+    if m.tur not in AtolyeMesaji.SILINEBILIR:
+        raise PermissionDenied("Malzeme talebi, arıza ve sorun bildirimi silinemez; listenizden kaldırabilirsiniz.")
+    if m.foto:
+        m.foto.delete(save=False)
+    m.delete()
+    messages.success(request, "Mesaj silindi.")
+    return _geri(request)
 
 
 @login_required

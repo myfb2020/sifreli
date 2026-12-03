@@ -16,6 +16,7 @@
   {% include "uretim/_alan.html" with alan=form.lot_no %}
   <datalist id="isler">{% for no in isler %}<option value="{{ no }}">{% endfor %}</datalist>
   {% include "uretim/_alan.html" with alan=form.foto %}
+  <p class="soluk" style="font-size:13px;margin:0">Hazır mesajları (malzeme, arıza, sorun, iş bitti) yönetici de görür. Malzeme talebi, arıza ve sorun bildirimi sonradan silinemez.</p>
   <button class="btn buyuk" type="submit">📤 Gönder</button>
 </form>
 <style>
