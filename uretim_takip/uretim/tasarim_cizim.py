@@ -21,6 +21,7 @@ BANTLAR = [
 ZEMINLER = [
     ("siyah_kurk", "Siyah kürk"), ("antrasit_kurk", "Antrasit kürk"), ("gri_kurk", "Gri kürk"),
     ("kahve_kurk", "Kahve kürk"), ("vizon_kurk", "Vizon kürk"), ("tilki_kurk", "Tilki (benekli)"),
+    ("taba_kurk", "Taba kürk"), ("bej_kurk", "Bej kürk"),  # 2026-12-04 profesyonel çekim (Düzenlendi 2247 / 2291)
     ("lacivert_kurk", "Lacivert kürk"), ("beyaz_kurk", "Beyaz kürk"), ("krem_patchwork", "Krem patchwork"),
     ("lacivert_patchwork", "Lacivert patchwork"),
 ]
