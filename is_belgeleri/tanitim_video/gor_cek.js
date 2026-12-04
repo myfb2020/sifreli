@@ -1,0 +1,17 @@
+const { chromium, devices } = require('playwright'); const fs=require('fs');
+const A='http://127.0.0.1:8765', S=process.argv[2];
+(async()=>{ const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--hide-scrollbars']});
+ const c=await b.newContext({...devices['iPhone 13'], deviceScaleFactor:3}); const p=await c.newPage();
+ await p.goto(A+'/giris/'); await p.fill('input[name=username]','bayitest'); await p.fill('input[name=password]','Deneme.1234');
+ await p.click('form.dikey button[type=submit]'); await p.waitForLoadState('networkidle');
+ await p.goto(A+'/bayi/siparis/?model=TOS-035'); await p.waitForLoadState('networkidle');
+ const tok=await p.evaluate(()=>document.querySelector('[name=csrfmiddlewaretoken]').value);
+ const r=await p.request.post(A+'/bayi/odamda-gor/',{form:{csrfmiddlewaretoken:tok,tur:'model',kod:'TOS-035',en:'200',boy:'300'},headers:{'X-CSRFToken':tok}});
+ const j=await r.json(); await p.goto(j.adres); await p.waitForLoadState('networkidle'); await p.waitForTimeout(6000);
+ await p.addStyleTag({content:'#ar-yok{display:none!important} .ar-sahte{position:static!important;display:flex!important;margin:14px auto 6px!important;width:max-content}'});
+ await p.evaluate(()=>{ const mv=document.querySelector('model-viewer'); const d=document.createElement('button'); d.className='ar-dugme ar-sahte'; d.innerHTML='🏠 <b>Odamda gör</b>'; mv.after(d); });
+ await p.waitForTimeout(500);
+ const cdp=await c.newCDPSession(p);
+ const cek=async(ad)=>{ const d=await cdp.send('Page.captureScreenshot',{format:'jpeg',quality:93,clip:{x:0,y:0,width:390,height:664,scale:3}}); fs.writeFileSync(ad,Buffer.from(d.data,'base64')); };
+ await cek(S+'/gor_1.jpg'); const k=await p.locator('.ar-sahte').boundingBox(); await cek(S+'/gor_2.jpg');
+ fs.writeFileSync(S+'/gor.json', JSON.stringify({x:k.x+k.width/2, y:k.y+k.height/2})); console.log(JSON.stringify(k)); await b.close(); })();
