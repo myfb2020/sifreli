@@ -1,10 +1,11 @@
 # Bayiye reklam (dikey 1080x1920, 30 fps): müziğin vuruşuna göre kesme, büyük hareketli yazılar, koyu + altın.
 # Kullanım: python3 reklam.py SCRATCH_VIDEO_KLASORU FONT_KLASORU CIKTI.mp4 [SURE_SN]
 # Müzik ve ses ayrı eklenir (ffmpeg). 120 BPM: vuruş 0,5 sn, ölçü 2 sn.
-import json, subprocess, sys
+import json, subprocess, sys, os
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__)))); import ar_sahne
 from PIL import Image, ImageDraw, ImageFilter, ImageFont, ImageOps
 S, F, OUT = sys.argv[1], sys.argv[2], sys.argv[3]
-SURE = float(sys.argv[4]) if len(sys.argv) > 4 else 26.0
+SURE = float(sys.argv[4]) if len(sys.argv) > 4 else 115.0
 W, H, FPS = 1080, 1920, 30
 VURUS = 0.5
 LOGO = '/home/user/sifreli/uretim_takip/uretim/static/uretim/marka/logo.png'
@@ -91,7 +92,11 @@ _kare = {}
 def kare(yol):
     if yol not in _kare:
         if len(_kare) > 60: _kare.clear()
-        _kare[yol] = Image.open(yol).convert('RGB').resize((EG, EY), Image.LANCZOS)
+        im = Image.open(yol).convert('RGB')
+        if yol.endswith('adim3/0461.jpg'):  # deneme sunucusunun adresi yerine gerçek adres
+            d = ImageDraw.Draw(im); d.rectangle((112, 902, 1058, 988), fill=(255, 255, 255))
+            d.text((126, 945), 'https://uretim.biennafur.com/gor/f7RDUpGBtu', font=ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf', 40), fill=(20, 20, 20), anchor='lm')
+        _kare[yol] = im.resize((EG, EY), Image.LANCZOS)
     return _kare[yol]
 
 # telefon çerçevesi
@@ -236,19 +241,201 @@ def uygulama1(t):
 def kart2(t):
     tv = ZEMIN.copy(); numara_karti(tv, t, '02', 'Müşterinize', '3B’de gösterin'); return tv
 
-# 21–26: 3B hızlı (çevir → üstten → yandan → dön), her vuruşta kesme hissi
+# 21–28: 3B hızlı (çevir → üstten → yandan → dön)
 B3 = bolum('3b'); UST = bolum('3b_ust'); YAN = bolum('3b_yan'); DON = bolum('3b_don')
-@sahne(21, 26)
+def sira(liste, u, bas=0):
+    return kare(liste[min(len(liste) - 1, bas + int(max(0, u) * (len(liste) - bas)))])
+def iki(a, b): return [(a, SANS(76), BEYAZ, 0.0), (b, SERIF_I(120), ALTIN, 0.2)]
+@sahne(21, 28)
 def uc_b(t):
-    if t < 2.0: e = kare(B3[min(len(B3) - 1, 25 + int(t / 2.0 * (len(B3) - 25)))]); cap = [('Parmağınızla', SANS(76), BEYAZ, 0), ('çevirin', SERIF_I(120), ALTIN, 0.2)]; ct = t
-    elif t < 3.0: e = kare(UST[min(len(UST) - 1, int((t - 2) * len(UST)))]); cap = [('Üstten', SANS(76), BEYAZ, 0), ('bakın', SERIF_I(120), ALTIN, 0.2)]; ct = t - 2
-    elif t < 4.0: e = kare(YAN[min(len(YAN) - 1, int((t - 3) * len(YAN)))]); cap = [('Kalınlığı', SANS(76), BEYAZ, 0), ('görün', SERIF_I(120), ALTIN, 0.2)]; ct = t - 3
-    else: e = kare(DON[min(len(DON) - 1, int((t - 4) / 1.0 * len(DON) * 0.5))]); cap = [('Her yönden', SANS(76), BEYAZ, 0), ('gösterin', SERIF_I(120), ALTIN, 0.2)]; ct = t - 4
-    tv = telefon(e, darbe=darbe(t)); ust_yazi(tv, cap, ct)
-    if SURE - 21 - t < 0.6: tv = Image.blend(tv, Image.new('RGBA', (W, H), (0, 0, 0, 255)), yumusak((0.6 - (SURE - 21 - t)) / 0.6))
+    if t < 3.0: e = sira(B3, t / 3.0, 25); cap = iki('Parmağınızla', 'çevirin'); ct = t
+    elif t < 4.5: e = sira(UST, (t - 3) / 1.5); cap = iki('Üstten', 'bakın'); ct = t - 3
+    elif t < 5.8: e = sira(YAN, (t - 4.5) / 1.3); cap = iki('Kalınlığı', 'görün'); ct = t - 4.5
+    else: e = sira(DON, (t - 5.8) / 1.2 * 0.6); cap = iki('Her yönden', 'gösterin'); ct = t - 5.8
+    tv = telefon(e, darbe=darbe(t)); ust_yazi(tv, cap, ct); return tv
+
+# 28–30: kart 03
+@sahne(28, 30)
+def kart3(t):
+    tv = ZEMIN.copy(); numara_karti(tv, t, '03', 'Müşterinizin', 'odasında'); return tv
+
+# 30–32.5: Odamda gör'e dokun → sayfa açılır
+ODA = [k for k in film if k['bolum'] == 'odamda']
+@sahne(30, 32.5)
+def odamda(t):
+    if t < 1.2:
+        k = ODA[1]; isaret = None
+        if ODA[0].get('dokun'): x, y = ODA[0]['dokun']; isaret = (x * EG / 390, y * EG / 390, yumusak(t / 1.0))
+        tv = telefon(kare(ODA[0]['ad']), giris=min(1, t / 0.4), isaret=isaret)
+    else: tv = telefon(kare(ODA[2]['ad']), darbe=darbe(t) * 0.5)
+    ust_yazi(tv, iki('“Odamda Gör”e', 'dokunun'), t); return tv
+
+# Odamda gör: tam ekran oda sahnesi
+oda = Image.open(f'{S}/ref/oda_tasarim.png').convert('RGB'); OW, OH = oda.size; ORAN = W / H
+kose = ar_sahne.kose_hesap(); merkez = (sum(p[0] for p in kose) / 4, sum(p[1] for p in kose) / 4)
+def kirp(img, cx, cy, z):
+    w = OW / z; h = w / ORAN
+    if h > OH: h = OH; w = h * ORAN
+    x0 = min(max(cx - w / 2, 0), OW - w); y0 = min(max(cy - h / 2, 0), OH - h)
+    return img.resize((W, H), Image.BICUBIC, box=(x0, y0, x0 + w, y0 + h)), (x0, y0, w / W)
+_ar = {}
+def ar_kare(dosya, altin, t, sure, ust, alt, etiket):
+    if dosya not in _ar:
+        hali = ar_sahne.kenar_temizle(Image.open(dosya).convert('RGBA'), altin)
+        _ar[dosya] = (hali, ar_sahne.yerlestir(oda, hali, kose))
+    hali, tam = _ar[dosya]
+    yol = [(0.0, (OW / 2, OH * 0.55, 1.0)), (2.4, (OW / 2 + 40, OH * 0.58, 1.04)), (3.6, (OW / 2 + 40, OH * 0.58, 1.04)),
+           (sure - 1.0, (merkez[0] + 40, merkez[1] - 200, 1.16)), (sure, (merkez[0] + 40, merkez[1] - 200, 1.16))]
+    for (t0, a), (t1, b) in zip(yol, yol[1:]):
+        if t <= t1: u = yumusak((t - t0) / max(t1 - t0, 1e-6)); cx, cy, z = (a[i] + (b[i] - a[i]) * u for i in range(3)); break
+    if t < 2.4: kaynak = oda
+    elif t < 3.4:
+        u = cikis((t - 2.4) / 1.0); s = 1 + 0.10 * (1 - u)
+        k2 = [(merkez[0] + (x - merkez[0]) * s, merkez[1] + (y - merkez[1]) * s) for x, y in kose]
+        kaynak = Image.blend(oda, ar_sahne.yerlestir(oda, hali, k2), min(1, u * 1.3))
+    else: kaynak = tam
+    ekran, (x0, y0, ol) = kirp(kaynak, cx, cy, z); tv = ekran.convert('RGBA')
+    if t < 2.6:  # tarama halkası
+        mx, my = (merkez[0] - x0) / ol, (merkez[1] - y0) / ol
+        kat = Image.new('RGBA', tv.size, (0, 0, 0, 0)); dd = ImageDraw.Draw(kat)
+        for i in range(2):
+            ph = (t * 1.1 + i * 0.5) % 1; r = 50 + 230 * ph; a = round(230 * (1 - ph))
+            dd.ellipse((mx - r, my - r * 0.42, mx + r, my + r * 0.42), outline=(255, 255, 255, a), width=6)
+        tv.alpha_composite(kat)
+        pop(tv, yazi('Telefonu yere doğru tutun', SANS(54)), W / 2, 240, t - 0.2, bitis=2.3)
+    else:
+        # üstte koyu degrade + yazılar
+        serit = Image.new('RGBA', (W, 560), (0, 0, 0, 0)); ds = ImageDraw.Draw(serit)
+        for yy in range(560): ds.line((0, yy, W, yy), fill=(10, 8, 6, round(190 * (1 - yy / 560))))
+        tv.alpha_composite(serit)
+        pop(tv, yazi(ust, SANS(80)), W / 2, 170, t - 2.9)
+        pop(tv, yazi(alt, SERIF_I(130), ALTIN), W / 2, 300, t - 3.2)
+        koy(tv, yazi(etiket, SANS6(40)), W / 2, H - 230, 1, yumusak((t - 4.0) / 0.4))
+        if t < 2.75: flas(tv, 0.6 * (1 - (t - 2.4) / 0.35))
+    koy(tv, yazi('Temsilî görüntü', SANS6(30), (235, 230, 222)), W - 190, H - 70, 1, 0.8)
+    return tv
+@sahne(32.5, 46)
+def ar1(t): return ar_kare(f'{S}/kesik/DPT-539.webp', False, t, 13.5, 'Gerçek ölçüsünde,', 'gerçek odasında', 'Dana Patchwork · DPT-539 · 200 × 300 cm')
+
+# 46–47.5: kart 04
+@sahne(46, 47.5)
+def kart4(t):
+    tv = ZEMIN.copy(); numara_karti(tv, t, '04', 'WhatsApp’tan', 'gönderin'); return tv
+GON = [k for k in film if k['bolum'] == 'gonder']
+@sahne(47.5, 50)
+def gonder(t):
+    k = GON[-1]; e = kare(k['ad'])
+    # 'WhatsApp'ta gönder' düğmesine dokunma (ekran koordinatı: kayıttan)
+    isaret = (EG * 0.33, EY * 0.57, yumusak((t - 0.8) / 1.2)) if t > 0.8 else None
+    tv = telefon(e, giris=min(1, t / 0.4), isaret=isaret); ust_yazi(tv, iki('Bağlantıyı', 'gönderin'), t); return tv
+
+# 50–52.5: sohbet balonu (genel mesajlaşma görünümü, marka yok)
+kesik_dpt = Image.open(f'{S}/kesik/DPT-539.webp').convert('RGBA')
+@sahne(50, 52.5)
+def balon(t):
+    tv = ZEMIN.copy()
+    pop(tv, yazi('Müşteriniz', SANS(76)), W / 2, 200, t)
+    pop(tv, yazi('kendi evinde açar', SERIF_I(120), ALTIN), W / 2, 330, t - 0.2)
+    u = zipla((t - 0.3) / 0.35)
+    if t > 0.3:
+        b = Image.new('RGBA', (760, 760), (0, 0, 0, 0)); d = ImageDraw.Draw(b)
+        d.rounded_rectangle((0, 0, 759, 759), 46, fill=(248, 244, 238, 255))
+        h = kesik_dpt.copy(); h.thumbnail((700, 470)); bg = Image.new('RGBA', (712, 490), (232, 224, 214, 255)); bg.alpha_composite(h, ((712 - h.width) // 2, (490 - h.height) // 2))
+        m = Image.new('L', bg.size, 0); ImageDraw.Draw(m).rounded_rectangle((0, 0, bg.width - 1, bg.height - 1), 30, fill=255)
+        b.paste(bg, (24, 24), m)
+        d.text((40, 540), 'Halınızı odanızda görün', font=SANS(40), fill=(30, 27, 24))
+        d.text((40, 598), 'DPT-539 · 200 × 300 cm', font=SANS6(32), fill=(110, 100, 90))
+        d.text((40, 660), 'uretim.biennafur.com', font=SANS6(30), fill=KOYU_ALTIN)
+        koy(tv, b, W / 2, 1050, 0.6 + 0.4 * u, yumusak((t - 0.3) / 0.15))
+    if t > 1.2:
+        pop(tv, yazi('Giriş gerekmez · Uygulama gerekmez', SANS6(42), BEYAZ), W / 2, 1560, t - 1.2)
+    return tv
+@sahne(52.5, 55)
+def musteri_tel(t):
+    tv = telefon(kare(ODA[-1]['ad']), giris=min(1, t / 0.4), darbe=darbe(t) * 0.5)
+    ust_yazi(tv, iki('O da kendi', 'odasında görür'), t); return tv
+
+# 55–56.5: kart 05
+@sahne(55, 56.5)
+def kart5(t):
+    tv = ZEMIN.copy(); numara_karti(tv, t, '05', 'Birlikte', 'tasarlayın'); return tv
+def film_bolum(ad): return [k for k in film if k['bolum'] == ad]
+def oynat(liste, t, sure, ilk=0):
+    """kayıttaki süreleri sure'ye sıkıştırarak oynatır; dokunma halkası dahil"""
+    top = sum(k['sure'] for k in liste[ilk:]); hedef = t / sure * top; acc = 0
+    for k in liste[ilk:]:
+        if acc + k['sure'] >= hedef:
+            isaret = None
+            if k.get('dokun'): isaret = (k['dokun'][0] * EG / 390, k['dokun'][1] * EG / 390, yumusak((hedef - acc) / k['sure']))
+            return kare(k['ad']), isaret
+        acc += k['sure']
+    return kare(liste[-1]['ad']), None
+TAS = film_bolum('tasarla'); ZEM = film_bolum('zemin'); BOR = film_bolum('bordur'); OL2 = film_bolum('olcu2'); B32 = film_bolum('3b2'); SEC = film_bolum('secim')
+def tel_sahne(liste, sure, ust, alt, ilk=0, giris=False):
+    def fn(t):
+        e, isaret = oynat(liste, t, sure, ilk)
+        tv = telefon(e, giris=min(1, t / 0.4) if giris else 1, darbe=darbe(t) * 0.5, isaret=isaret); ust_yazi(tv, iki(ust, alt), t); return tv
+    return fn
+sahne(56.5, 58)(tel_sahne(TAS, 1.5, 'Bir model', 'seçin', giris=True))
+sahne(58, 61)(tel_sahne(ZEM, 3.0, 'Zemini', 'seçin'))
+sahne(61, 63.5)(tel_sahne(BOR, 2.5, 'Bordürü', 'seçin'))
+sahne(63.5, 65.5)(tel_sahne(OL2, 2.0, 'Ölçüyü', 'seçin'))
+sahne(65.5, 69)(tel_sahne(B32, 3.5, 'Tasarımınız', '3B’de', ilk=30))
+@sahne(69, 75)
+def ar2(t): return ar_kare(f'{S}/ref/tasarim_1400.webp', True, t, 6.0, 'Hem de', 'odanızda', 'BNA-019 · 200 × 290 cm')
+sahne(75, 77.5)(tel_sahne(SEC, 2.5, 'Tek dokunuşla', 'sipariş', giris=True))
+
+# 77.5–79: kart 06
+@sahne(77.5, 79)
+def kart6(t):
+    tv = ZEMIN.copy(); numara_karti(tv, t, '06', 'Siparişiniz', 'nerede?'); return tv
+film4 = json.load(open(f'{S}/film4.json'))
+SIP = [k for k in film4 if k['bolum'] == 'siparis']; MES = [k for k in film4 if k['bolum'] == 'mesaj']
+sahne(79, 85)(tel_sahne(SIP, 6.0, 'Her adım', 'telefonunuzda', giris=True))
+sahne(85, 91)(tel_sahne(MES, 6.0, 'Atölyeye', 'yazın', giris=False))
+
+# 91–97: özet — vuruşta değişen resimler + büyük sözcük
+OZET = [('Katalog', kare(KAT[40])), ('3B', kare(B3[120])), ('Odamda gör', None), ('WhatsApp', kare(GON[-1]['ad'])),
+        ('Tasarım', kare(BOR[-1]['ad'])), ('Takip', kare(SIP[-1]['ad']))]
+@sahne(91, 97)
+def ozet(t):
+    i = min(int(t), 5); y = t - i; sozcuk, e = OZET[i]
+    if e is None: tv = ar_kare(f'{S}/kesik/DPT-539.webp', False, 9.0, 13.5, '', '', '')
+    else:
+        tv = ZEMIN.copy(); s = 1.0 + 0.08 * (1 - cikis(y / 0.3))
+        st = telefon(e).resize((round(W * s), round(H * s)), Image.BICUBIC)
+        tv = st.crop(((st.width - W) // 2, (st.height - H) // 2, (st.width - W) // 2 + W, (st.height - H) // 2 + H))
+    tv = karart(tv.convert('RGB'), 0.5).convert('RGBA')
+    pop(tv, yazi(sozcuk, SERIF_I(220), ALTIN), W / 2, H / 2, y - 0.02)
+    flas(tv, 0.5 * (1 - y / 0.1) if y < 0.1 else 0)
+    return tv
+@sahne(97, 101)
+def slogan(t):
+    tv = ZEMIN.copy()
+    pop(tv, yazi('Daha az anlatın,', SANS(96)), W / 2, 820, t - 0.1)
+    pop(tv, yazi('daha çok satın.', SERIF_I(170), ALTIN), W / 2, 1000, t - 0.9)
+    return tv
+@sahne(101, 115)
+def kapanis(t):
+    tv = ZEMIN.copy()
+    s = 1.0 + 0.5 * (1 - zipla(t / 0.4)) if t < 0.4 else 1
+    koy(tv, logo.resize((400, 400), Image.LANCZOS), W / 2, 560, s, yumusak(t / 0.1))
+    if t < 7:
+        pop(tv, yazi('Bienna Fur', SERIF(150)), W / 2, 900, t - 0.4)
+        pop(tv, yazi('bayisi olun', SERIF_I(150), ALTIN), W / 2, 1060, t - 0.8)
+        kaydir_gel(tv, yazi('Satışınızı büyütün.', SANS6(56)), W / 2, 1260, t - 1.4)
+        kaydir_gel(tv, yazi('www.biennafur.com', SANS(60), ALTIN), W / 2, 1480, t - 2.0, yon=-1)
+    else:
+        u = t - 7
+        pop(tv, yazi('Halını tasarla,', SERIF_I(140)), W / 2, 920, u)
+        pop(tv, yazi('odanda gör.', SERIF_I(140), ALTIN), W / 2, 1070, u - 0.5)
+        kaydir_gel(tv, yazi('www.biennafur.com', SANS(56), ALTIN), W / 2, 1400, u - 1.2)
+    if t < 0.12: flas(tv, 0.8 * (1 - t / 0.12))
+    if 14 - t < 1.2: tv = Image.blend(tv, Image.new('RGBA', (W, H), (0, 0, 0, 255)), yumusak((1.2 - (14 - t)) / 1.2))
     return tv
 
-for f in range(int(SURE * FPS)):
+BASLA = float(os.environ.get('BASLA', 0)); BITIS = float(os.environ.get('BITIS', SURE))
+for f in range(int(BASLA * FPS), int(min(SURE, BITIS) * FPS)):
     t = f / FPS
     for bas, son, fn in SAHNELER:
         if bas <= t < son: A.ekle(fn(t - bas)); break
