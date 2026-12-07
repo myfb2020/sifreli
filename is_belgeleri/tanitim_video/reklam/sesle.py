@@ -14,12 +14,20 @@ def oku(f):
 m = oku(MUZIK)[:N]; m = np.pad(m, ((0, N - len(m)), (0, 0)))
 ses = np.zeros(N)
 if SATIR:
+    son = 0.0
     for i, (t, metin) in enumerate(json.load(open(SATIR))):
-        f = f'r_{i:02d}.wav'
-        subprocess.run(['pv/bin/piper', '-m', 'sesler/tr_TR-dfki-medium.onnx', '--length-scale', '0.86', '--noise-scale', '0.75', '--noise-w', '0.9',
-                        '--sentence-silence', '0.05', '-f', f], input=metin.encode(), capture_output=True, check=True)
-        x = oku(f)[:, 0]; a = int(t * SR)
-        print(f'{t:5.1f}–{t + len(x) / SR:5.1f}  {metin}')
+        if metin.endswith('.wav'):  # hazır ses dosyası (ör. kadın yapay zekâ sesi)
+            f = metin
+        else:
+            f = f'r_{i:02d}.wav'
+            subprocess.run(['pv/bin/piper', '-m', 'sesler/tr_TR-dfki-medium.onnx', '--length-scale', '0.86', '--noise-scale', '0.75', '--noise-w', '0.9',
+                            '--sentence-silence', '0.05', '-f', f], input=metin.encode(), capture_output=True, check=True)
+        x = oku(f)[:, 0]
+        e = np.nonzero(np.abs(x) > 0.01)[0]  # baştaki / sondaki sessizliği kırp
+        if len(e): x = x[max(0, e[0] - int(0.03 * SR)):e[-1] + int(0.08 * SR)]
+        t = max(t, son + 0.15); son = t + len(x) / SR  # üst üste binmesin
+        a = int(t * SR)
+        print(f'{t:5.1f}–{son:5.1f}  {metin}')
         ses[a:a + len(x)] += x[:N - a]
     ses *= 0.9 / np.max(np.abs(ses))
     # sese parlaklık: hafif yüksek geçiren + sıkıştırma
