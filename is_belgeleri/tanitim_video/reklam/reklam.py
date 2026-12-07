@@ -5,7 +5,7 @@ import json, subprocess, sys, os
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__)))); import ar_sahne
 from PIL import Image, ImageDraw, ImageFilter, ImageFont, ImageOps
 S, F, OUT = sys.argv[1], sys.argv[2], sys.argv[3]
-SURE = float(sys.argv[4]) if len(sys.argv) > 4 else 115.0
+SURE = float(sys.argv[4]) if len(sys.argv) > 4 else 122.5
 W, H, FPS = 1080, 1920, 30
 VURUS = 0.5
 LOGO = '/home/user/sifreli/uretim_takip/uretim/static/uretim/marka/logo.png'
@@ -164,7 +164,16 @@ class Akis:
 A = Akis()
 
 SAHNELER = []
+def zaman(bas, son):
+    """kadın sesi kaydına göre zaman çizelgesi (2026-12-07): ilk tasarımdaki saniyeler → sesli sürüm"""
+    if bas < 4: return bas, son
+    if bas == 4: return 4, 7.5          # logo: 'Bienna Fur. Her halı bir zanaat.'
+    if bas == 6: return 7.5, 15.5       # modeller: 'Deri ve kürk halılarımız …' + 'Her biri kendine özgü …'
+    if bas < 21: return bas + 2.5, son + 2.5
+    if bas == 21: return 23.5, 35.5     # 3B: iki uzun cümle
+    return bas + 7.5, son + 7.5
 def sahne(bas, son):
+    bas, son = zaman(bas, son)
     def kaydet(fn): SAHNELER.append((bas, son, fn)); return fn
     return kaydet
 
@@ -206,7 +215,7 @@ def logo_sahne(t):
 KELIME = ['Deri', 'Kürk', 'Rono', 'Patchwork', 'Her desende', 'Her renkte', 'Her ölçüde']
 @sahne(6, 13)
 def modeller(t):
-    i = min(int(t), 6); y = t - i
+    adim = 8.0 / 7; i = min(int(t / adim), 6); y = (t - i * adim) / adim
     s = 1.0 + 0.10 * (1 - cikis(y / 0.25)) + 0.03 * y
     tv = tam_ekran(MODELLER[i], s).convert('RGBA')
     # alt koyu şerit + kelime
@@ -248,10 +257,10 @@ def sira(liste, u, bas=0):
 def iki(a, b): return [(a, SANS(76), BEYAZ, 0.0), (b, SERIF_I(120), ALTIN, 0.2)]
 @sahne(21, 28)
 def uc_b(t):
-    if t < 3.0: e = sira(B3, t / 3.0, 25); cap = iki('Parmağınızla', 'çevirin'); ct = t
-    elif t < 4.5: e = sira(UST, (t - 3) / 1.5); cap = iki('Üstten', 'bakın'); ct = t - 3
-    elif t < 5.8: e = sira(YAN, (t - 4.5) / 1.3); cap = iki('Kalınlığı', 'görün'); ct = t - 4.5
-    else: e = sira(DON, (t - 5.8) / 1.2 * 0.6); cap = iki('Her yönden', 'gösterin'); ct = t - 5.8
+    if t < 5.0: e = sira(B3, t / 5.0, 25); cap = iki('Parmağınızla', 'çevirin'); ct = t
+    elif t < 6.0: e = sira(UST, (t - 5) / 1.0); cap = iki('Üstten', 'bakın'); ct = t - 5
+    elif t < 8.0: e = sira(YAN, (t - 6) / 2.0); cap = iki('Kalınlığı', 'görün'); ct = t - 6
+    else: e = sira(DON, (t - 8) / 4.0); cap = iki('Her yönden', 'gösterin'); ct = t - 8
     tv = telefon(e, darbe=darbe(t)); ust_yazi(tv, cap, ct); return tv
 
 # 28–30: kart 03

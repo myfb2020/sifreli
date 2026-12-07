@@ -31,7 +31,8 @@ if SATIR:
         ses[a:a + len(x)] += x[:N - a]
     ses *= 0.9 / np.max(np.abs(ses))
     # sese parlaklık: hafif yüksek geçiren + sıkıştırma
-    ses = np.tanh(ses * 1.6) / np.tanh(1.6)
+    if not all(m.endswith('.wav') for _, m in json.load(open(SATIR))):  # yalnız robot sesi doyurulur; gerçek ses zaten işlendi
+        ses = np.tanh(ses * 1.6) / np.tanh(1.6)
     env = np.convolve(np.abs(ses), np.ones(int(SR * 0.15)) / (SR * 0.15), 'same')
     kis = np.convolve(np.where(env > 0.01, 0.42, 1.0), np.ones(int(SR * 0.25)) / (SR * 0.25), 'same')
     m *= kis[:, None]
