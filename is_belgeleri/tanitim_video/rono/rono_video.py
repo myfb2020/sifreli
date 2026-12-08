@@ -54,7 +54,7 @@ class Akis:
 A = Akis()
 
 # ---------- 1) atölye: 4 çekim × 1 sn ----------
-def kareler(yol, bas, sure, hiz=0.6):  # yavaş çekim (hareket ara karelerle akıcı), her dikiş görünsün (kullanıcı 2026-12-08)
+def kareler(yol, bas, sure, hiz=0.4):  # yavaş çekim (hareket ara karelerle akıcı), her dikiş görünsün (kullanıcı 2026-12-08)
     """çekimden bas'tan itibaren sure*hiz sn'lik bölüm, ekranı dolduracak biçimde (telefon dönüşü ffmpeg'de)"""
     n = round(sure * FPS)
     cmd = ['ffmpeg', '-loglevel', 'error', '-ss', str(bas), '-t', str(sure * hiz + 0.2), '-i', yol,
@@ -64,17 +64,31 @@ def kareler(yol, bas, sure, hiz=0.6):  # yavaş çekim (hareket ara karelerle ak
     k = [Image.frombytes('RGB', (W, H), ham[i * W * H * 3:(i + 1) * W * H * 3]) for i in range(min(n, len(ham) // (W * H * 3)))]
     while len(k) < n: k.append(k[-1])
     return k
-CEKIM = [('IMG_3845.mov', 1.0), ('IMG_3846.mov', 4.6), ('IMG_3848.mov', 7.2)]  # yalnız dikiş anları; her biri 2 sn ekranda
+CEKIM = [('IMG_3845.mov', 1.0), ('IMG_3846.mov', 4.6), ('IMG_3848.mov', 8.5), ('IMG_3847.mov', 2.85)]  # dikiş anları + zımba; her biri 2 sn ekranda
+HIZ = 0.4  # bütün giriş ağır çekim (kullanıcı 2026-12-08)
 GIRIS = 2.0
 # çekimlerin kendi makine sesi (gerçek hız), her parça ayrı ayrı aynı güce getirilir
 SR = 48000; ses_parca = []
+# çekimin kendi sesi görüntüyle aynı oranda yavaşlatılır (rubberband: ses tonu korunur, iğne/zımba vuruşu keskin kalır)
 for ad, bas in CEKIM:
-    ham = subprocess.run(['ffmpeg', '-loglevel', 'error', '-ss', str(max(0, bas - 0.4)), '-t', str(GIRIS), '-i', f'{AT}/{ad}', '-vn', '-ac', '1', '-ar', str(SR),
-                          '-af', 'highpass=f=60,loudnorm=I=-15:TP=-2', '-f', 's16le', '-'], capture_output=True, check=True).stdout
+    ham = subprocess.run(['ffmpeg', '-loglevel', 'error', '-ss', str(bas), '-t', str(GIRIS * HIZ + 0.1), '-i', f'{AT}/{ad}', '-vn', '-ac', '1', '-ar', str(SR),
+                          '-af', f'highpass=f=90,rubberband=tempo={HIZ}:transients=crisp:detector=percussive,equalizer=f=2500:t=q:w=1.2:g=4',
+                          '-f', 's16le', '-'], capture_output=True, check=True).stdout
     x = np.frombuffer(ham, np.int16).astype(np.float32) / 32768
-    n_ = int(GIRIS * SR); x = np.pad(x, (0, max(0, n_ - len(x))))[:n_]; k = int(0.03 * SR)
-    x[:k] *= np.linspace(0, 1, k); x[-k:] *= np.linspace(1, 0, k); ses_parca.append(x)
-np.save(OUT.replace('.mp4', '_atolye.npy'), np.concatenate(ses_parca))
+    # vuruş belirginleştirici: her iğne / zımba vuruşu öne çıksın, aradaki motor uğultusu kısılsın
+    def zarf(sig, ms):
+        n = max(1, int(ms / 1000 * SR)); return np.convolve(np.abs(sig), np.ones(n) / n, 'same') + 1e-6
+    hizli, yavas = zarf(x, 4), zarf(x, 80)
+    g = np.clip((hizli / yavas) ** 1.8, 0.2, 5.0); g = np.convolve(g, np.ones(int(0.002 * SR)) / int(0.002 * SR), 'same')
+    x = x * g
+    x = x / (np.max(np.abs(x)) + 1e-9) * (0.95 if 'IMG_3847' in ad else 0.8)  # zımba vuruşu en güçlü
+    n_ = int(GIRIS * SR); x = np.pad(x, (0, max(0, n_ - len(x))))[:n_]; k = int(0.12 * SR)
+    x[:k] *= np.linspace(0, 1, k) ** 0.5; x[-k:] *= np.linspace(1, 0, k) ** 0.5; ses_parca.append(x)
+ses = np.concatenate(ses_parca)
+# aynı odada geçiyormuş gibi: hafif yankı, parçalar birbirine karışsın
+for gec, g in ((0.043, 0.28), (0.071, 0.2), (0.113, 0.14), (0.19, 0.08)):
+    d = int(gec * SR); ses[d:] += g * ses[:-d].copy()
+np.save(OUT.replace('.mp4', '_atolye.npy'), ses)
 onceki = None
 for j, (ad, bas) in enumerate(CEKIM):
     for f, im in enumerate(kareler(f'{AT}/{ad}', bas, GIRIS)):
