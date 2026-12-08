@@ -64,13 +64,13 @@ def kareler(yol, bas, sure, hiz=0.4):  # yavaş çekim (hareket ara karelerle ak
     k = [Image.frombytes('RGB', (W, H), ham[i * W * H * 3:(i + 1) * W * H * 3]) for i in range(min(n, len(ham) // (W * H * 3)))]
     while len(k) < n: k.append(k[-1])
     return k
-CEKIM = [('IMG_3845.mov', 1.0), ('IMG_3846.mov', 4.6), ('IMG_3848.mov', 8.5), ('IMG_3847.mov', 2.85)]  # dikiş anları + zımba; her biri 2 sn ekranda
+# (çekim, başlangıç sn, ekranda sn): dikiş anları + zımbanın iki vuruşu (3,02 ve 4,46 sn'deki)
+CEKIM = [('IMG_3845.mov', 1.0, 2.0), ('IMG_3846.mov', 4.6, 2.0), ('IMG_3848.mov', 8.5, 2.0), ('IMG_3847.mov', 2.85, 1.0), ('IMG_3847.mov', 4.29, 1.0)]
 HIZ = 0.4  # bütün giriş ağır çekim (kullanıcı 2026-12-08)
-GIRIS = 2.0
 # çekimlerin kendi makine sesi (gerçek hız), her parça ayrı ayrı aynı güce getirilir
 SR = 48000; ses_parca = []
 # çekimin kendi sesi görüntüyle aynı oranda yavaşlatılır (rubberband: ses tonu korunur, iğne/zımba vuruşu keskin kalır)
-for ad, bas in CEKIM:
+for ad, bas, GIRIS in CEKIM:
     ham = subprocess.run(['ffmpeg', '-loglevel', 'error', '-ss', str(bas), '-t', str(GIRIS * HIZ + 0.1), '-i', f'{AT}/{ad}', '-vn', '-ac', '1', '-ar', str(SR),
                           '-af', f'highpass=f=90,rubberband=tempo={HIZ}:transients=crisp:detector=percussive,equalizer=f=2500:t=q:w=1.2:g=4',
                           '-f', 's16le', '-'], capture_output=True, check=True).stdout
@@ -82,17 +82,17 @@ for ad, bas in CEKIM:
     g = np.clip((hizli / yavas) ** 1.8, 0.2, 5.0); g = np.convolve(g, np.ones(int(0.002 * SR)) / int(0.002 * SR), 'same')
     x = x * g
     x = x / (np.max(np.abs(x)) + 1e-9) * (0.95 if 'IMG_3847' in ad else 0.8)  # zımba vuruşu en güçlü
-    n_ = int(GIRIS * SR); x = np.pad(x, (0, max(0, n_ - len(x))))[:n_]; k = int(0.12 * SR)
+    n_ = int(GIRIS * SR); x = np.pad(x, (0, max(0, n_ - len(x))))[:n_]; k = int(0.06 * SR)
     x[:k] *= np.linspace(0, 1, k) ** 0.5; x[-k:] *= np.linspace(1, 0, k) ** 0.5; ses_parca.append(x)
 ses = np.concatenate(ses_parca)
 # aynı odada geçiyormuş gibi: hafif yankı, parçalar birbirine karışsın
 for gec, g in ((0.043, 0.28), (0.071, 0.2), (0.113, 0.14), (0.19, 0.08)):
     d = int(gec * SR); ses[d:] += g * ses[:-d].copy()
 np.save(OUT.replace('.mp4', '_atolye.npy'), ses)
-onceki = None
-for j, (ad, bas) in enumerate(CEKIM):
+onceki = None; t_bas = 0.0
+for j, (ad, bas, GIRIS) in enumerate(CEKIM):
     for f, im in enumerate(kareler(f'{AT}/{ad}', bas, GIRIS)):
-        t = j * GIRIS + f / FPS; y = f / FPS
+        t = t_bas + f / FPS; y = f / FPS
         s = 1.05 - 0.05 * y / GIRIS  # hafif yaklaşma hissi
         im = im.resize((round(W * s), round(H * s)), Image.BICUBIC).crop(((round(W * s) - W) // 2, (round(H * s) - H) // 2, (round(W * s) - W) // 2 + W, (round(H * s) - H) // 2 + H))
         tv = im.convert('RGBA')
@@ -101,9 +101,11 @@ for j, (ad, bas) in enumerate(CEKIM):
         tv.alpha_composite(alt, (0, H - 700))
         pop(tv, yazi('Atölyemizde,', SANS(80)), W / 2, H - 420, t - 0.15)
         pop(tv, yazi('el emeğiyle', SERIF_I(150), ALTIN), W / 2, H - 280, t - 0.5)
-        if j and y < 0.25: tv = Image.blend(onceki, tv, y / 0.25)  # yumuşak geçiş
+        gk = 0.25 if GIRIS > 1.5 else 0.08
+        if j and y < gk: tv = Image.blend(onceki, tv, y / gk)  # yumuşak geçiş
         if f == round(GIRIS * FPS) - 1: onceki = tv
         A.ekle(tv)
+    t_bas += GIRIS
 
 # ---------- 2) Rono: katalog → zemin → bordür ----------
 oda = Image.open(ODA).convert('RGB')
