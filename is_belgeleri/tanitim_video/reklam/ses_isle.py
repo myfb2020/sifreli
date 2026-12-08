@@ -1,5 +1,5 @@
 """Gerçek kadın sesi kaydını temizler, doyurur ve cümle cümle keser.
-Kullanım: python3 ses_isle.py KAYIT_KLASORU CIKTI_KLASORU   (KAYIT_KLASORU'nda k3.wav, k6.wav: mono 48 kHz)
+Kullanım: python3 ses_isle.py KAYIT_KLASORU CIKTI_KLASORU   (KAYIT_KLASORU'nda k3.wav, k6.wav, k2.wav: mono 48 kHz; k2 = 2026-12-08 eksik satırlar)
 Zincir: 75 Hz altı kesme → gürültü azaltma → dolgunluk (+bas) → çamur kesme → parlaklık/varlık → ıslık yumuşatma
 → sıkıştırma → sınırlayıcı; her cümle sessizlikten kırpılır, hafif hızlandırılır (heyecan, ses tonu değişmez)."""
 import json, subprocess, sys, os, numpy as np, soundfile as sf
@@ -8,7 +8,7 @@ ZINCIR = ('highpass=f=75,afftdn=nr=12:nf=-46,'
           'equalizer=f=170:t=q:w=0.9:g=3.5,equalizer=f=380:t=q:w=1.2:g=-2.5,'
           'equalizer=f=3300:t=q:w=1.3:g=4,treble=g=3:f=9000,deesser=i=0.35,'
           'acompressor=threshold=-24dB:ratio=3.5:attack=4:release=90:makeup=7,alimiter=limit=0.9')
-for f in ('k3', 'k6'):
+for f in ('k3', 'k6', 'k2'):
     subprocess.run(['ffmpeg', '-loglevel', 'error', '-y', '-i', f'{K}/{f}.wav', '-af', ZINCIR, '-ar', '48000', f'{O}/{f}_isle.wav'], check=True)
 # (no, kaynak, baş, son, metin) — baş/son: yazıya dökümdeki sözcük zamanları (sn)
 CUMLE = [
@@ -29,9 +29,16 @@ CUMLE = [
     (15, 'k6', 3.46, 6.46, 've sipariş vermeden önce odanızda görün.'),
     (16, 'k6', 6.46, 10.14, 'Seçiminize ekleyin, tek dokunuşla sipariş verin.'),
     (17, 'k6', 10.14, 99.0, 'Bienna Fur. Halını tasarla, odanda gör.'),
+    (18, 'k2', 0.00, 3.92, 'Müşteriniz soruyor: Evimde nasıl durur?'),
+    (19, 'k2', 3.92, 6.10, 'Artık cevabı cebinizde.'),
+    (20, 'k2', 6.10, 9.80, 'Siparişiniz nerede? Her an bilirsiniz.'),
+    (21, 'k2', 9.80, 13.68, 'Onaydan sevkiyata, her adım telefonunuzda.'),
+    (22, 'k2', 13.68, 17.54, 'Atölyeye mesaj yazın, fotoğraf gönderin.'),
+    (23, 'k2', 17.54, 21.08, 'Daha az anlatın, daha çok satın.'),
+    (24, 'k2', 21.08, 99.0, 'Bienna Fur bayisi olun.'),
 ]
 HIZ = float(os.environ.get('HIZ', 1.05))
-ses = {f: sf.read(f'{O}/{f}_isle.wav') for f in ('k3', 'k6')}
+ses = {f: sf.read(f'{O}/{f}_isle.wav') for f in ('k3', 'k6', 'k2')}
 def enerji(x, sr):
     n = int(0.02 * sr); return np.array([np.sqrt(np.mean(x[i:i + n] ** 2)) for i in range(0, len(x) - n, n)]), n
 def kes_noktasi(x, sr, t, once=0.35, sonra=0.08):

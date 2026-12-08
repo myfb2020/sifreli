@@ -5,7 +5,7 @@ import json, subprocess, sys, os
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__)))); import ar_sahne
 from PIL import Image, ImageDraw, ImageFilter, ImageFont, ImageOps
 S, F, OUT = sys.argv[1], sys.argv[2], sys.argv[3]
-SURE = float(sys.argv[4]) if len(sys.argv) > 4 else 122.5
+SURE = float(sys.argv[4]) if len(sys.argv) > 4 else 125.5
 W, H, FPS = 1080, 1920, 30
 VURUS = 0.5
 LOGO = '/home/user/sifreli/uretim_takip/uretim/static/uretim/marka/logo.png'
@@ -45,6 +45,7 @@ def yazi(metin, f, renk=BEYAZ, golge=True):
 
 def koy(tv, im, cx, cy, olcek=1.0, a=1.0):
     if a <= 0 or olcek <= 0.01: return
+    olcek = min(olcek, (W - 70) / im.width)  # yazı/resim ekran dışına taşmasın
     if abs(olcek - 1) > 0.005: im = im.resize((max(1, round(im.width * olcek)), max(1, round(im.height * olcek))), Image.BICUBIC)
     if a < 1: im = im.copy(); im.putalpha(im.split()[3].point(lambda v: round(v * a)))
     tv.alpha_composite(im, (round(cx - im.width / 2), round(cy - im.height / 2)))
@@ -84,6 +85,7 @@ def flas(tv, a):
 # ---------- kaynaklar ----------
 MODEL_AD = ('1_yuvarlak.jpg', '2_nehir.jpg', '2b_nehir_rono.jpg', '3_dalga.jpg', '4_balliksirti.jpg', '5_renkli.jpg', '6_beyaz_kurk.jpg')
 MODELLER = [ImageOps.exif_transpose(Image.open(f'{S}/modeller/{a}')).convert('RGB') for a in MODEL_AD]
+MODELLER = [m.rotate(-90, expand=True) if m.width > m.height else m for m in MODELLER]  # yatay resim dik çevrilir
 MODEL_TAM = [tam_ekran(m) for m in MODELLER]
 logo = Image.open(LOGO).convert('RGBA')
 film = json.load(open(f'{S}/film3.json'))
@@ -100,8 +102,8 @@ def kare(yol):
     return _kare[yol]
 
 # telefon çerçevesi
-EG = 900; EY = round(1992 * EG / 1170)
-PX, PY = (W - EG) // 2, 372
+EG = 860; EY = round(1992 * EG / 1170)
+PX, PY = (W - EG) // 2, 382
 cer = Image.new('RGBA', (EG + 36, EY + 36), (0, 0, 0, 0))
 dc = ImageDraw.Draw(cer); dc.rounded_rectangle((0, 0, EG + 35, EY + 35), 70, fill=(10, 9, 8, 255))
 dc.rounded_rectangle((1, 1, EG + 34, EY + 34), 69, outline=KOYU_ALTIN + (255,), width=3)
@@ -165,13 +167,9 @@ A = Akis()
 
 SAHNELER = []
 def zaman(bas, son):
-    """kadın sesi kaydına göre zaman çizelgesi (2026-12-07): ilk tasarımdaki saniyeler → sesli sürüm"""
-    if bas < 4: return bas, son
-    if bas == 4: return 4, 7.5          # logo: 'Bienna Fur. Her halı bir zanaat.'
-    if bas == 6: return 7.5, 15.5       # modeller: 'Deri ve kürk halılarımız …' + 'Her biri kendine özgü …'
-    if bas < 21: return bas + 2.5, son + 2.5
-    if bas == 21: return 23.5, 35.5     # 3B: iki uzun cümle
-    return bas + 7.5, son + 7.5
+    """kadın sesine göre zaman çizelgesi (2026-12-08): ilk tasarımdaki saniyeler → sesli sürüm"""
+    YENI = {0: (0, 5.5), 4: (5.5, 9), 6: (9, 18), 13: (18, 19.5), 14: (19.5, 25.5), 20: (25.5, 26.5), 21: (26.5, 38.5)}
+    return YENI.get(bas, (bas + 10.5, son + 10.5))
 def sahne(bas, son):
     bas, son = zaman(bas, son)
     def kaydet(fn): SAHNELER.append((bas, son, fn)); return fn
@@ -179,18 +177,19 @@ def sahne(bas, son):
 
 # 0–4: KANCA — halılar vuruşta değişir, soru belirir
 KANCA = MODELLER + [MODELLER[0]]
+KANCA_TAM = [tam_ekran(m) for m in KANCA]
 @sahne(0, 4)
 def kanca(t):
     i = int(t / VURUS) % len(KANCA); y = (t % VURUS) / VURUS
-    tv = karart(kapla(KANCA[i], 1.12 - 0.06 * y), 0.62 if t < 3 else 0.82).convert('RGBA')
-    if t < 3:
-        pop(tv, yazi('Müşteriniz soruyor:', SANS(70), ALTIN), W / 2, 620, t - 0.15, bitis=2.75)
-        pop(tv, yazi('“Evimde', SERIF_I(190)), W / 2, 860, t - 0.9, bitis=2.75)
-        pop(tv, yazi('nasıl', SERIF_I(190)), W / 2, 1040, t - 1.4, bitis=2.75)
-        pop(tv, yazi('durur?”', SERIF_I(190)), W / 2, 1220, t - 1.9, bitis=2.75)
+    tv = karart(KANCA_TAM[i], 0.62 if t < 3.3 else 0.82).convert('RGBA')
+    if t < 3.3:
+        pop(tv, yazi('Müşteriniz soruyor:', SANS(70), ALTIN), W / 2, 620, t - 0.15, bitis=3.05)
+        pop(tv, yazi('“Evimde', SERIF_I(190)), W / 2, 860, t - 1.0, bitis=3.05)
+        pop(tv, yazi('nasıl', SERIF_I(190)), W / 2, 1040, t - 1.55, bitis=3.05)
+        pop(tv, yazi('durur?”', SERIF_I(190)), W / 2, 1220, t - 2.0, bitis=3.05)
     else:
-        pop(tv, yazi('Artık cevabı', SANS(96)), W / 2, 860, t - 3.0)
-        pop(tv, yazi('cebinizde.', SERIF_I(200), ALTIN), W / 2, 1040, t - 3.45)
+        pop(tv, yazi('Artık cevabı', SANS(96)), W / 2, 860, t - 3.4)
+        pop(tv, yazi('cebinizde.', SERIF_I(200), ALTIN), W / 2, 1040, t - 3.9)
     return tv
 
 # 4–6: LOGO düşer
@@ -215,8 +214,8 @@ def logo_sahne(t):
 KELIME = ['Deri', 'Kürk', 'Rono', 'Patchwork', 'Her desende', 'Her renkte', 'Her ölçüde']
 @sahne(6, 13)
 def modeller(t):
-    adim = 8.0 / 7; i = min(int(t / adim), 6); y = (t - i * adim) / adim
-    s = 1.0 + 0.10 * (1 - cikis(y / 0.25)) + 0.03 * y
+    adim = 9.0 / 7; i = min(int(t / adim), 6); y = (t - i * adim) / adim
+    s = 0.92 + 0.08 * cikis(y / 0.35)  # küçükten tam boya; kenarlar kesilmez
     tv = tam_ekran(MODELLER[i], s).convert('RGBA')
     # alt koyu şerit + kelime
     serit = Image.new('RGBA', (W, 520), (0, 0, 0, 0)); ds = ImageDraw.Draw(serit)
@@ -281,7 +280,7 @@ def odamda(t):
 
 # Odamda gör: tam ekran oda sahnesi
 oda = Image.open(f'{S}/ref/oda_tasarim.png').convert('RGB'); OW, OH = oda.size; ORAN = W / H
-kose = ar_sahne.kose_hesap(); merkez = (sum(p[0] for p in kose) / 4, sum(p[1] for p in kose) / 4)
+kose = [(x * 3, y * 3) for x, y in [(178, 505), (392, 520), (446, 785), (98, 765)]]; merkez = (sum(p[0] for p in kose) / 4, sum(p[1] for p in kose) / 4)
 def kirp(img, cx, cy, z):
     w = OW / z; h = w / ORAN
     if h > OH: h = OH; w = h * ORAN
@@ -293,8 +292,8 @@ def ar_kare(dosya, altin, t, sure, ust, alt, etiket):
         hali = ar_sahne.kenar_temizle(Image.open(dosya).convert('RGBA'), altin)
         _ar[dosya] = (hali, ar_sahne.yerlestir(oda, hali, kose))
     hali, tam = _ar[dosya]
-    yol = [(0.0, (OW / 2, OH * 0.55, 1.0)), (2.4, (OW / 2 + 40, OH * 0.58, 1.04)), (3.6, (OW / 2 + 40, OH * 0.58, 1.04)),
-           (sure - 1.0, (merkez[0] + 40, merkez[1] - 200, 1.16)), (sure, (merkez[0] + 40, merkez[1] - 200, 1.16))]
+    yol = [(0.0, (816, OH * 0.63, 1.20)), (2.4, (816, OH * 0.64, 1.21)), (3.6, (816, OH * 0.64, 1.21)),
+           (sure, (816, OH * 0.66, 1.26))]  # halının tamamı görünür, sağ üstteki cam kapı hep kadraj dışında
     for (t0, a), (t1, b) in zip(yol, yol[1:]):
         if t <= t1: u = yumusak((t - t0) / max(t1 - t0, 1e-6)); cx, cy, z = (a[i] + (b[i] - a[i]) * u for i in range(3)); break
     if t < 2.4: kaynak = oda
@@ -311,7 +310,7 @@ def ar_kare(dosya, altin, t, sure, ust, alt, etiket):
             ph = (t * 1.1 + i * 0.5) % 1; r = 50 + 230 * ph; a = round(230 * (1 - ph))
             dd.ellipse((mx - r, my - r * 0.42, mx + r, my + r * 0.42), outline=(255, 255, 255, a), width=6)
         tv.alpha_composite(kat)
-        pop(tv, yazi('Telefonu yere doğru tutun', SANS(54)), W / 2, 240, t - 0.2, bitis=2.3)
+        pop(tv, yazi('Telefonu yere doğru tutun', SANS(46)), W / 2, 240, t - 0.2, bitis=2.3)
     else:
         # üstte koyu degrade + yazılar
         serit = Image.new('RGBA', (W, 560), (0, 0, 0, 0)); ds = ImageDraw.Draw(serit)
@@ -411,9 +410,9 @@ def ozet(t):
     i = min(int(t), 5); y = t - i; sozcuk, e = OZET[i]
     if e is None: tv = ar_kare(f'{S}/kesik/DPT-539.webp', False, 9.0, 13.5, '', '', '')
     else:
-        tv = ZEMIN.copy(); s = 1.0 + 0.08 * (1 - cikis(y / 0.3))
+        tv = ZEMIN.copy(); s = 0.93 + 0.07 * cikis(y / 0.3)
         st = telefon(e).resize((round(W * s), round(H * s)), Image.BICUBIC)
-        tv = st.crop(((st.width - W) // 2, (st.height - H) // 2, (st.width - W) // 2 + W, (st.height - H) // 2 + H))
+        tv.alpha_composite(st, ((W - st.width) // 2, (H - st.height) // 2))
     tv = karart(tv.convert('RGB'), 0.5).convert('RGBA')
     pop(tv, yazi(sozcuk, SERIF_I(220), ALTIN), W / 2, H / 2, y - 0.02)
     flas(tv, 0.5 * (1 - y / 0.1) if y < 0.1 else 0)
