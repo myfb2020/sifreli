@@ -162,6 +162,21 @@ t0 = A.n
 for i, d in enumerate(durum):
     for f in range(round(d['sure'] * FPS)): A.ekle(rono_kare(i, f / FPS, d['sure']))
 
+# ---------- 2b) Canva yapay zekâ klibi: halı döşenmiş salonda (isteğe bağlı, ortam değişkeni ODA_KLIP) ----------
+import os
+klip = os.environ.get('ODA_KLIP')
+if klip:
+    son_rono = rono_kare(len(durum) - 1, durum[-1]['sure'], durum[-1]['sure'])
+    ham = subprocess.run(['ffmpeg', '-loglevel', 'error', '-i', klip, '-vf', f'fps={FPS},scale={W}:{H}:force_original_aspect_ratio=increase,crop={W}:{H}',
+                          '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'], capture_output=True, check=True).stdout
+    nk = len(ham) // (W * H * 3)
+    temsili = yazi('Temsilî görüntü', SANS6(30), (240, 236, 228))
+    for f in range(nk):
+        im = Image.frombytes('RGB', (W, H), ham[f * W * H * 3:(f + 1) * W * H * 3]).convert('RGBA')
+        koy(im, temsili, W - 160, H - 60, 1, 0.75)
+        if f < 9: im = Image.blend(son_rono, im, f / 9)
+        A.ekle(im)
+
 # ---------- 3) kapanış ----------
 logo = Image.open(LOGO).convert('RGBA').resize((420, 420), Image.LANCZOS)
 son = HALI[-1]
