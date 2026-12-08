@@ -1,6 +1,6 @@
 # Rono renk uyumu videosu (20 sn, dikey 1080x1920): atölye çekimleri → katalog modeli → ZEMİN / BORDÜR değişimi → logo.
 # Kullanım: python3 rono_video.py DURUM_KLASORU ATOLYE_KLASORU FONT_KLASORU ODA_RESMI CIKTI.mp4
-import json, subprocess, sys
+import json, os, subprocess, sys
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 D, AT, F, ODA, OUT = sys.argv[1:6]
@@ -124,13 +124,6 @@ UZAK = np.maximum(np.abs(xx_ - HW / 2) / (HW / 2), np.abs(yy_ - HH / 2) / (HH / 
 def fark_maskesi(a, b):
     x = np.abs(np.asarray(a, np.int16)[..., :3] - np.asarray(b, np.int16)[..., :3]).sum(2) > 45
     m = Image.fromarray((x * 255).astype(np.uint8)).filter(ImageFilter.MaxFilter(9)).filter(ImageFilter.MinFilter(9))
-    # desenli/dokulu malzemede fark leke leke çıkar: bölgeyi tek parça yap (kapat + delikleri doldur + kırıntıyı at),
-    # yoksa altın çizgi bütün ortaya leke olarak yayılır
-    m = m.filter(ImageFilter.MaxFilter(25)).filter(ImageFilter.MinFilter(25))
-    m = m.filter(ImageFilter.MinFilter(15)).filter(ImageFilter.MaxFilter(15))
-    d = Image.new('L', (m.width + 2, m.height + 2), 0); d.paste(m, (1, 1))
-    ImageDraw.floodfill(d, (0, 0), 128)
-    m = d.crop((1, 1, m.width + 1, m.height + 1)).point(lambda q: 0 if q == 128 else 255)
     return m
 def kenar_cizgisi(m):
     k = Image.fromarray(np.clip(np.asarray(m.filter(ImageFilter.MaxFilter(7)), np.int16) - np.asarray(m.filter(ImageFilter.MinFilter(7)), np.int16), 0, 255).astype(np.uint8))
@@ -138,7 +131,9 @@ def kenar_cizgisi(m):
 GECIS = {}
 for i in range(1, len(durum)):
     if durum[i]['tip'] in ('zemin', 'bordur', 'ikisi'):
-        m = fark_maskesi(HALI[i - 1], HALI[i]); GECIS[i] = (m, kenar_cizgisi(m))
+        m = fark_maskesi(HALI[i - 1], HALI[i])
+        hazir = f'{D}/parilti_{i:02d}.png'  # parilti_hazirla.py: düz dikdörtgen altın çizgi (doku lekesi yok)
+        GECIS[i] = (m, Image.open(hazir).convert('L') if os.path.exists(hazir) else kenar_cizgisi(m))
 BAS = yazi('RONO SERİSİ', SANS(46), ALTIN, aralik=10)
 BAS2 = yazi('Halını sen tasarla', SERIF_I(118), ALTIN)
 def rono_kare(i, y, sure):
