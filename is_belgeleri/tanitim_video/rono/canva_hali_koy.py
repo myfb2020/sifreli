@@ -12,13 +12,20 @@ while G[u, l:r].mean() > 110: u += 1
 while G[a_ - 1, l:r].mean() > 110: a_ -= 1
 while G[u:a_, l].mean() > 110: l += 1
 while G[u:a_, r - 1].mean() > 110: r -= 1
-F = F[u + 1:a_ - 1, l + 1:r - 1]; h, w = F.shape[:2]
+F = F[u + 1:a_ - 1, l + 1:r - 1].copy()
+fz = cv2.cvtColor(F, cv2.COLOR_BGR2HSV)  # yuvarlak köşedeki açık zemin: halının kenar rengi (yapay zekâ halısı köşede görünmesin)
+F[(fz[..., 1] < 25) & (fz[..., 2] > 200)] = (28, 32, 40)
+if os.environ.get('DONDUR') == '1': F = cv2.rotate(F, cv2.ROTATE_90_CLOCKWISE)  # halı yatay (uzun kenar kanepeye paralel)
+h, w = F.shape[:2]
 KAYNAK = np.float32([[0, 0], [w, 0], [w, h], [0, h]])
 kose = {}
 for j in (j1, j2):
     d = json.load(open(j))
     for i, q in enumerate(d['koseler']): kose[d['bas'] + i] = np.float32(q)
 kareler = sorted(glob.glob(kl + '/*.png'))
+MASA = {}  # isteğe bağlı: masa_takip.py çıktıları (MASA=a.json,b.json)
+for mj in filter(None, os.environ.get('MASA', '').split(',')):
+    MASA.update({int(k): v for k, v in json.load(open(mj)).items()})
 KESME = json.load(open(j2))['bas']  # 2. çekim (üstten) başlangıcı
 def engel(im, mk, q, ustten):
     """halının önündeki şeyler: ceviz masa/koltuk ayağı, krem kumaş, vazo"""
@@ -33,17 +40,27 @@ def engel(im, mk, q, ustten):
     t = np.zeros_like(m)
     sinir = q[:, 1].min() + 0.35 * (q[:, 1].max() - q[:, 1].min())
     for k in range(1, n):
+        if os.environ.get('KENAR') == '1':  # yalnız halının kenarından taşan şeyler (koltuk); halı içindeki renk lekeleri değil
+            if ist[k, cv2.CC_STAT_AREA] > 600 and ((et == k) & (mk == 0)).sum() > 300: t[et == k] = 255
+            continue
         if ist[k, cv2.CC_STAT_AREA] > 600 and ist[k, cv2.CC_STAT_TOP] < sinir:  # masa/koltuk halının arka yarısında
-            if ustten and ist[k, cv2.CC_STAT_AREA] > 15000:  # üstten çekimde masa: dışbükey zarf (üstündeki gölgeler dahil)
+            if ustten and os.environ.get('ZARF', '1') == '1' and ist[k, cv2.CC_STAT_AREA] > 15000:  # üstten çekimde masa: dışbükey zarf (üstündeki gölgeler dahil)
                 ys, xs = np.nonzero(et == k)
                 cv2.fillConvexPoly(t, cv2.convexHull(np.stack([xs, ys], 1).astype(np.int32)), 255)
             else: t[et == k] = 255
     # içi dolu (masa üstündeki kitap/vazo)
     kont, _ = cv2.findContours(t, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
     cv2.drawContours(t, kont, -1, 255, -1)
+    for c in MASA.get(NO, []):
+        c = np.float32(c); gen, yuk = np.ptp(c[:, 0]), np.ptp(c[:, 1])
+        p = np.zeros_like(t); cv2.fillPoly(p, [np.round(c).astype(np.int32)], 255, cv2.LINE_AA)
+        if yuk > 3 * gen:  # masa ayağı: izleme kayabilir, çokgen içinde yalnız koyu ahşap pikseller
+            p = cv2.dilate(cv2.dilate(p, np.ones((9, 9), np.uint8)) & (((v < 125) & (s > 70)) * 255).astype(np.uint8), np.ones((3, 3), np.uint8))
+        t = np.maximum(t, p)
     return cv2.GaussianBlur(t, (5, 5), 1.2).astype(np.float32) / 255
 onceki = None
 for n, yol in enumerate(kareler, 1):
+    NO = n
     im = cv2.imread(yol)
     if n not in kose:  # kesmedeki karışık kare: bir önceki
         cv2.imwrite(f'{cik}/{n:03d}.png', onceki); continue
