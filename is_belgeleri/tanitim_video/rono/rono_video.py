@@ -54,7 +54,7 @@ class Akis:
 A = Akis()
 
 # ---------- 1) atölye: 4 çekim × 1 sn ----------
-def kareler(yol, bas, sure, hiz=1.25):
+def kareler(yol, bas, sure, hiz=1.0):  # gerçek hız: her dikiş görünsün (kullanıcı 2026-12-08)
     """çekimden bas'tan itibaren sure*hiz sn'lik bölüm, ekranı dolduracak biçimde (telefon dönüşü ffmpeg'de)"""
     n = round(sure * FPS)
     cmd = ['ffmpeg', '-loglevel', 'error', '-ss', str(bas), '-t', str(sure * hiz + 0.2), '-i', yol,
@@ -65,6 +65,15 @@ def kareler(yol, bas, sure, hiz=1.25):
     while len(k) < n: k.append(k[-1])
     return k
 CEKIM = [('IMG_3845.mov', 1.0), ('IMG_3848.mov', 4.0), ('IMG_3846.mov', 2.5), ('IMG_3847.mov', 3.0)]
+# çekimlerin kendi makine sesi (gerçek hız), her parça ayrı ayrı aynı güce getirilir
+SR = 48000; ses_parca = []
+for ad, bas in CEKIM:
+    ham = subprocess.run(['ffmpeg', '-loglevel', 'error', '-ss', str(bas), '-t', '1.0', '-i', f'{AT}/{ad}', '-vn', '-ac', '1', '-ar', str(SR),
+                          '-af', 'highpass=f=60,loudnorm=I=-15:TP=-2', '-f', 's16le', '-'], capture_output=True, check=True).stdout
+    x = np.frombuffer(ham, np.int16).astype(np.float32) / 32768
+    x = np.pad(x, (0, max(0, SR - len(x))))[:SR]; k = int(0.015 * SR)
+    x[:k] *= np.linspace(0, 1, k); x[-k:] *= np.linspace(1, 0, k); ses_parca.append(x)
+np.save(OUT.replace('.mp4', '_atolye.npy'), np.concatenate(ses_parca))
 for j, (ad, bas) in enumerate(CEKIM):
     for f, im in enumerate(kareler(f'{AT}/{ad}', bas, 1.0)):
         t = j + f / FPS; y = f / FPS
