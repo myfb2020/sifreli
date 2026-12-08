@@ -150,12 +150,6 @@ def rono_kare(i, y, sure):
     s = 1.0 if d['tip'] != 'katalog' else 0.965 + 0.035 * cikis(y / 0.3)
     if s != 1: h2 = h.resize((round(HW * s), round(HH * s)), Image.BICUBIC); tv.alpha_composite(h2, (HX + (HW - h2.width) // 2, HY + (HH - h2.height) // 2))
     else: tv.alpha_composite(h, (HX, HY))
-    if i in GECIS and d['tip'] != 'ikisi':  # değişen bölgenin altın çizgisi
-        a = max(0.0, 1 - max(0, y - gs) / 0.45) if y > gs * 0.5 else y / (gs * 0.5)
-        if a > 0:
-            c = GECIS[i][1].point(lambda v: round(min(255, v * 2.2) * a))
-            parl = Image.new('RGBA', (HW, HH), ALTIN + (255,)); parl.putalpha(c); tv.alpha_composite(parl, (HX, HY))
-            parl.putalpha(c.filter(ImageFilter.GaussianBlur(10))); tv.alpha_composite(parl, (HX, HY))
     koy(tv, BAS, W / 2, 120); koy(tv, BAS2, W / 2, 250)
     return tv
 t0 = A.n
@@ -170,10 +164,8 @@ if klip:
     ham = subprocess.run(['ffmpeg', '-loglevel', 'error', '-i', klip, '-vf', f'fps={FPS},scale={W}:{H}:force_original_aspect_ratio=increase,crop={W}:{H}',
                           '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'], capture_output=True, check=True).stdout
     nk = len(ham) // (W * H * 3)
-    temsili = yazi('Temsilî görüntü', SANS6(30), (240, 236, 228))
     for f in range(nk):
         im = Image.frombytes('RGB', (W, H), ham[f * W * H * 3:(f + 1) * W * H * 3]).convert('RGBA')
-        koy(im, temsili, W - 160, H - 60, 1, 0.75)
         if f < 9: im = Image.blend(son_rono, im, f / 9)
         A.ekle(im)
 
