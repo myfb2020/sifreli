@@ -124,6 +124,13 @@ UZAK = np.maximum(np.abs(xx_ - HW / 2) / (HW / 2), np.abs(yy_ - HH / 2) / (HH / 
 def fark_maskesi(a, b):
     x = np.abs(np.asarray(a, np.int16)[..., :3] - np.asarray(b, np.int16)[..., :3]).sum(2) > 45
     m = Image.fromarray((x * 255).astype(np.uint8)).filter(ImageFilter.MaxFilter(9)).filter(ImageFilter.MinFilter(9))
+    # desenli/dokulu malzemede fark leke leke çıkar: bölgeyi tek parça yap (kapat + delikleri doldur + kırıntıyı at),
+    # yoksa altın çizgi bütün ortaya leke olarak yayılır
+    m = m.filter(ImageFilter.MaxFilter(25)).filter(ImageFilter.MinFilter(25))
+    m = m.filter(ImageFilter.MinFilter(15)).filter(ImageFilter.MaxFilter(15))
+    d = Image.new('L', (m.width + 2, m.height + 2), 0); d.paste(m, (1, 1))
+    ImageDraw.floodfill(d, (0, 0), 128)
+    m = d.crop((1, 1, m.width + 1, m.height + 1)).point(lambda q: 0 if q == 128 else 255)
     return m
 def kenar_cizgisi(m):
     k = Image.fromarray(np.clip(np.asarray(m.filter(ImageFilter.MaxFilter(7)), np.int16) - np.asarray(m.filter(ImageFilter.MinFilter(7)), np.int16), 0, 255).astype(np.uint8))
@@ -150,6 +157,12 @@ def rono_kare(i, y, sure):
     s = 1.0 if d['tip'] != 'katalog' else 0.965 + 0.035 * cikis(y / 0.3)
     if s != 1: h2 = h.resize((round(HW * s), round(HH * s)), Image.BICUBIC); tv.alpha_composite(h2, (HX + (HW - h2.width) // 2, HY + (HH - h2.height) // 2))
     else: tv.alpha_composite(h, (HX, HY))
+    if i in GECIS and d['tip'] != 'ikisi':  # değişen bölgenin altın çizgisi
+        a = max(0.0, 1 - max(0, y - gs) / 0.45) if y > gs * 0.5 else y / (gs * 0.5)
+        if a > 0:
+            c = GECIS[i][1].point(lambda v: round(min(255, v * 2.2) * a))
+            parl = Image.new('RGBA', (HW, HH), ALTIN + (255,)); parl.putalpha(c); tv.alpha_composite(parl, (HX, HY))
+            parl.putalpha(c.filter(ImageFilter.GaussianBlur(10))); tv.alpha_composite(parl, (HX, HY))
     koy(tv, BAS, W / 2, 120); koy(tv, BAS2, W / 2, 250)
     return tv
 t0 = A.n

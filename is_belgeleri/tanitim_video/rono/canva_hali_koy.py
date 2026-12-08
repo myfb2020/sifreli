@@ -24,7 +24,7 @@ def engel(im, mk, q, ustten):
     """halının önündeki şeyler: ceviz masa/koltuk ayağı, krem kumaş, vazo"""
     hsv = cv2.cvtColor(im, cv2.COLOR_BGR2HSV)
     hh, s, v = hsv[..., 0].astype(int), hsv[..., 1].astype(int), hsv[..., 2].astype(int)
-    ceviz = (s > 100) & (hh < 25) & (v > 85)
+    ceviz = (s > 122) & (hh < 25) & (v > 85)
     krem = (s < 60) & (v > 205)
     m = ((ceviz | krem) & (mk > 0)).astype(np.uint8) * 255
     m = cv2.morphologyEx(m, cv2.MORPH_OPEN, np.ones((5, 5), np.uint8))
@@ -47,7 +47,7 @@ for n, yol in enumerate(kareler, 1):
     im = cv2.imread(yol)
     if n not in kose:  # kesmedeki karışık kare: bir önceki
         cv2.imwrite(f'{cik}/{n:03d}.png', onceki); continue
-    q = kose[n]; q = q.mean(0) + (q - q.mean(0)) * 1.012   # yapay zekâ halısının kenarı görünmesin
+    q = kose[n]; q = q.mean(0) + (q - q.mean(0)) * 1.02   # yapay zekâ halısının kenarı görünmesin
     kose[n] = q
     Hm = cv2.getPerspectiveTransform(KAYNAK, q)
     H_, W_ = im.shape[:2]
@@ -61,10 +61,10 @@ for n, yol in enumerate(kareler, 1):
     if ic.sum() > 500:
         Ls = cv2.GaussianBlur(np.where(ic, L, 0), (0, 0), 45); Ws = cv2.GaussianBlur(ic.astype(np.float32), (0, 0), 45)
         golge = Ls / np.maximum(Ws, 1e-3); golge /= np.median(golge[ic])
-        golge = np.clip(golge, 0.55, 1.25) ** 0.7
+        golge = np.clip(golge, 0.6, 1.2) ** 0.5
         # renk sıcaklığı: oda ışığına yarı yarıya uydur
         oy = im[ic].mean(0); fy = yeni[ic].mean(0)
-        kazanc = 1 + 0.3 * (oy / oy.mean() / (fy / fy.mean()) - 1)
+        kazanc = 1 + 0.0 * (oy / oy.mean() / (fy / fy.mean()) - 1)
         yeni = np.clip(yeni.astype(np.float32) * kazanc * golge[..., None], 0, 255)
     a = a * (1 - e)
     son = (im * (1 - a[..., None]) + yeni * a[..., None]).astype(np.uint8)
