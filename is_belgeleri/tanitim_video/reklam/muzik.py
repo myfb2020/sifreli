@@ -17,6 +17,9 @@ def tur(bar):
 NOTA = lambda m: 440 * 2 ** ((m - 69) / 12)
 AKOR = [[57, 60, 64], [53, 57, 60], [48, 52, 55], [55, 59, 62]]  # Am F C G
 KOK = [33, 29, 36, 31]
+import os
+if os.environ.get('MUZIK_AKOR'):  # başka akor dizisi: [[notalar], ...] ve kök notalar (ör. Do majör C-G-Am-F)
+    AKOR = json.loads(os.environ['MUZIK_AKOR']); KOK = json.loads(os.environ['MUZIK_KOK'])
 def kick():
     t = np.arange(int(0.35 * SR)) / SR; f = 48 + 110 * np.exp(-t * 32)
     return np.sin(2 * np.pi * np.cumsum(f) / SR) * np.exp(-t * 8) + 0.3 * np.exp(-t * 300) * rng.standard_normal(len(t)) * 0.2

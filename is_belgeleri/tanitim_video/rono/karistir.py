@@ -1,4 +1,4 @@
-"""Rono videosu sesi: 0–4 sn atölyenin kendi makine sesi önde, müzik altta; 4. sn'de müzik tam güce çıkar.
+"""Rono videosu sesi: 0–6 sn atölyenin kendi makine sesi önde, müzik altta; 6. sn'de müzik tam güce çıkar.
 Kullanım: python3 karistir.py SESSIZ.mp4 MUZIK.wav CIKTI.mp4"""
 import subprocess, sys, wave, numpy as np
 V, M, O = sys.argv[1:4]; SR = 48000
@@ -7,7 +7,8 @@ ham = subprocess.run(['ffmpeg', '-loglevel', 'error', '-i', M, '-ac', '1', '-ar'
 mz = np.frombuffer(ham, np.int16).astype(np.float32) / 32768
 N = 20 * SR; mz = np.pad(mz, (0, max(0, N - len(mz))))[:N]
 t = np.arange(N) / SR
-kazanc = np.where(t < 3.9, 0.22, np.minimum(1, 0.22 + (t - 3.9) / 0.15 * 0.78))  # atölye bölümünde müzik kısık
+GIR = 6.0
+kazanc = np.where(t < GIR - 0.1, 0.2, np.minimum(1, 0.2 + (t - GIR + 0.1) / 0.15 * 0.8))  # atölye bölümünde müzik kısık
 k = mz * kazanc; n = min(len(at), N); k[:n] += at[:n] * 0.9
 k[-int(1.5 * SR):] *= np.linspace(1, 0, int(1.5 * SR))
 k = np.tanh(k * 1.1) / np.tanh(1.1)

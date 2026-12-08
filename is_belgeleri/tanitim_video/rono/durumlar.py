@@ -18,8 +18,8 @@ def ekle(v, kod, tip, sure):
     et = {'katalog': 'Katalog modeli', 'zemin': 'ZEMİN · ' + kisa(v['zemin']), 'bordur': 'BORDÜR · ' + kisa(v['h1_malzeme']),
           'ikisi': 'ZEMİN + BORDÜR'}[tip]
     durum.append({'n': n, 'kod': kod, 'tip': tip, 'sure': sure, 'etiket': et}); print(n, kod, tip, et, flush=True)
-PLAN = [('RNO-012', [1, 8, 0], 1.0, 'ayri'), ('RNO-004', [5, 4, 7], 0.5, 'birlikte'),
-        ('RNO-011', [2, 10], 0.5, 'birlikte'), ('RNO-010', [6, 3], 0.5, 'birlikte')]
+PLAN = [('RNO-012', [1, 8, 0], 0.5, 'ayri'), ('RNO-004', [5, 4, 7], 0.5, 'birlikte'),
+        ('RNO-011', [10, 8, 3], 0.5, 'birlikte'), ('RNO-010', [3, 8, 9], 0.5, 'birlikte')]  # 2026-12-08: sade iki kombinasyon çıkarıldı, hepsi hızlı
 for kod, secim, sure, yol in PLAN:
     v = dict(parcali.hazir_degerler(kod)); ekle(v, kod, 'katalog', sure)
     fik = parcali.SECILI_FIKIRLER.get(kod, [])

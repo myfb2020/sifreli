@@ -54,30 +54,32 @@ class Akis:
 A = Akis()
 
 # ---------- 1) atölye: 4 çekim × 1 sn ----------
-def kareler(yol, bas, sure, hiz=1.0):  # gerçek hız: her dikiş görünsün (kullanıcı 2026-12-08)
+def kareler(yol, bas, sure, hiz=0.6):  # yavaş çekim (hareket ara karelerle akıcı), her dikiş görünsün (kullanıcı 2026-12-08)
     """çekimden bas'tan itibaren sure*hiz sn'lik bölüm, ekranı dolduracak biçimde (telefon dönüşü ffmpeg'de)"""
     n = round(sure * FPS)
     cmd = ['ffmpeg', '-loglevel', 'error', '-ss', str(bas), '-t', str(sure * hiz + 0.2), '-i', yol,
-           '-vf', f'setpts=PTS/{hiz},fps={FPS},scale={W}:{H}:force_original_aspect_ratio=increase,crop={W}:{H}',
+           '-vf', f'scale={W}:{H}:force_original_aspect_ratio=increase,crop={W}:{H},minterpolate=fps=60:mi_mode=mci:mc_mode=aobmc:vsbmc=1,setpts=PTS/{hiz},fps={FPS}',
            '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-']
     ham = subprocess.run(cmd, capture_output=True, check=True).stdout
     k = [Image.frombytes('RGB', (W, H), ham[i * W * H * 3:(i + 1) * W * H * 3]) for i in range(min(n, len(ham) // (W * H * 3)))]
     while len(k) < n: k.append(k[-1])
     return k
-CEKIM = [('IMG_3845.mov', 1.0), ('IMG_3848.mov', 4.0), ('IMG_3846.mov', 2.5), ('IMG_3847.mov', 3.0)]
+CEKIM = [('IMG_3845.mov', 1.0), ('IMG_3846.mov', 4.6), ('IMG_3848.mov', 7.2)]  # yalnız dikiş anları; her biri 2 sn ekranda
+GIRIS = 2.0
 # çekimlerin kendi makine sesi (gerçek hız), her parça ayrı ayrı aynı güce getirilir
 SR = 48000; ses_parca = []
 for ad, bas in CEKIM:
-    ham = subprocess.run(['ffmpeg', '-loglevel', 'error', '-ss', str(bas), '-t', '1.0', '-i', f'{AT}/{ad}', '-vn', '-ac', '1', '-ar', str(SR),
+    ham = subprocess.run(['ffmpeg', '-loglevel', 'error', '-ss', str(max(0, bas - 0.4)), '-t', str(GIRIS), '-i', f'{AT}/{ad}', '-vn', '-ac', '1', '-ar', str(SR),
                           '-af', 'highpass=f=60,loudnorm=I=-15:TP=-2', '-f', 's16le', '-'], capture_output=True, check=True).stdout
     x = np.frombuffer(ham, np.int16).astype(np.float32) / 32768
-    x = np.pad(x, (0, max(0, SR - len(x))))[:SR]; k = int(0.015 * SR)
+    n_ = int(GIRIS * SR); x = np.pad(x, (0, max(0, n_ - len(x))))[:n_]; k = int(0.03 * SR)
     x[:k] *= np.linspace(0, 1, k); x[-k:] *= np.linspace(1, 0, k); ses_parca.append(x)
 np.save(OUT.replace('.mp4', '_atolye.npy'), np.concatenate(ses_parca))
+onceki = None
 for j, (ad, bas) in enumerate(CEKIM):
-    for f, im in enumerate(kareler(f'{AT}/{ad}', bas, 1.0)):
-        t = j + f / FPS; y = f / FPS
-        s = 1.06 - 0.06 * y  # hafif yaklaşma hissi
+    for f, im in enumerate(kareler(f'{AT}/{ad}', bas, GIRIS)):
+        t = j * GIRIS + f / FPS; y = f / FPS
+        s = 1.05 - 0.05 * y / GIRIS  # hafif yaklaşma hissi
         im = im.resize((round(W * s), round(H * s)), Image.BICUBIC).crop(((round(W * s) - W) // 2, (round(H * s) - H) // 2, (round(W * s) - W) // 2 + W, (round(H * s) - H) // 2 + H))
         tv = im.convert('RGBA')
         alt = Image.new('RGBA', (W, 700), (0, 0, 0, 0)); da = ImageDraw.Draw(alt)
@@ -85,7 +87,8 @@ for j, (ad, bas) in enumerate(CEKIM):
         tv.alpha_composite(alt, (0, H - 700))
         pop(tv, yazi('Atölyemizde,', SANS(80)), W / 2, H - 420, t - 0.15)
         pop(tv, yazi('el emeğiyle', SERIF_I(150), ALTIN), W / 2, H - 280, t - 0.5)
-        if y < 0.08: tv.alpha_composite(Image.new('RGBA', (W, H), (255, 248, 235, round(160 * (1 - y / 0.08)))))
+        if j and y < 0.25: tv = Image.blend(onceki, tv, y / 0.25)  # yumuşak geçiş
+        if f == round(GIRIS * FPS) - 1: onceki = tv
         A.ekle(tv)
 
 # ---------- 2) Rono: katalog → zemin → bordür ----------
@@ -114,7 +117,7 @@ for i in range(1, len(durum)):
     if durum[i]['tip'] in ('zemin', 'bordur', 'ikisi'):
         m = fark_maskesi(HALI[i - 1], HALI[i]); GECIS[i] = (m, kenar_cizgisi(m))
 BAS = yazi('RONO SERİSİ', SANS(46), ALTIN, aralik=10)
-BAS2 = yazi('Zemini de, bordürü de siz seçin', SERIF_I(92))
+BAS2 = yazi('Halını sen tasarla', SERIF_I(118), ALTIN)
 def rono_kare(i, y, sure):
     """i: durum, y: durum başından beri geçen sn"""
     d = durum[i]; tv = ZEMIN.copy(); yeni = HALI[i]
@@ -137,15 +140,7 @@ def rono_kare(i, y, sure):
             c = GECIS[i][1].point(lambda v: round(min(255, v * 2.2) * a))
             parl = Image.new('RGBA', (HW, HH), ALTIN + (255,)); parl.putalpha(c); tv.alpha_composite(parl, (HX, HY))
             parl.putalpha(c.filter(ImageFilter.GaussianBlur(10))); tv.alpha_composite(parl, (HX, HY))
-    koy(tv, BAS, W / 2, 130); koy(tv, BAS2, W / 2, 240)
-    et = hap(d['etiket'], SANS(54)) if d['tip'] != 'katalog' else hap(d['etiket'], SANS6(50), BEYAZ, (40, 34, 28))
-    pop(tv, et, W / 2, HY + HH + 100, y - 0.05)
-    if d['tip'] in ('zemin', 'bordur', 'ikisi') and y < 0.75:  # değişen yeri büyük sözcükle vurgula
-        soz = {'zemin': 'ZEMİN', 'bordur': 'BORDÜR', 'ikisi': 'ZEMİN + BORDÜR'}[d['tip']]
-        b = yazi(soz, SANS(110 if d['tip'] != 'ikisi' else 84), BEYAZ, aralik=6)
-        cy = HY + HH / 2 if d['tip'] != 'bordur' else HY + 70
-        a = yumusak(y / 0.1) * (1 - yumusak((y - 0.55) / 0.2))
-        koy(tv, b, W / 2, cy, 0.85 + 0.15 * cikis(y / 0.25), a)
+    koy(tv, BAS, W / 2, 120); koy(tv, BAS2, W / 2, 250)
     return tv
 t0 = A.n
 for i, d in enumerate(durum):
@@ -154,7 +149,7 @@ for i, d in enumerate(durum):
 # ---------- 3) kapanış ----------
 logo = Image.open(LOGO).convert('RGBA').resize((420, 420), Image.LANCZOS)
 son = HALI[-1]
-for f in range(round(4.0 * FPS)):
+for f in range(round(4.5 * FPS)):
     t = f / FPS; tv = Image.new('RGBA', (W, H), KOYU + (255,))
     isik = Image.new('L', (W, H), 0); ImageDraw.Draw(isik).ellipse((-300, 200, W + 300, H - 300), fill=70)
     tv.paste((70, 54, 34), (0, 0), isik.filter(ImageFilter.GaussianBlur(240)))
@@ -164,6 +159,6 @@ for f in range(round(4.0 * FPS)):
     pop(tv, yazi('odanda gör.', SERIF_I(140), ALTIN), W / 2, 1150, t - 0.8)
     pop(tv, yazi('www.biennafur.com', SANS(54), ALTIN), W / 2, 1420, t - 1.3)
     if t < 0.1: tv.alpha_composite(Image.new('RGBA', (W, H), (255, 248, 235, round(200 * (1 - t / 0.1)))))
-    if t > 3.4: tv = Image.blend(tv, Image.new('RGBA', (W, H), (0, 0, 0, 255)), yumusak((t - 3.4) / 0.6))
+    if t > 3.9: tv = Image.blend(tv, Image.new("RGBA", (W, H), (0, 0, 0, 255)), yumusak((t - 3.9) / 0.6))
     A.ekle(tv)
 A.bitir(); print('kare', A.n, 'sn', A.n / FPS)
