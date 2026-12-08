@@ -23,7 +23,7 @@ def kare(i):
 font=lambda b,ad='plus-jakarta-sans-tam-700-normal': ImageFont.truetype(F+ad+'.ttf',b)
 def yaz(tv,kod):
     d=ImageDraw.Draw(tv)
-    for txt,f,y,c in [('RONO SERİSİ',font(54),540,(250,246,240)),('Renkleri siz seçin',font(124,'cormorant-garamond-tam-600-italic'),690,(226,194,126)),('kartelamızla, uyum içinde',font(56,'plus-jakarta-sans-tam-600-normal'),860,(250,246,240)),(kod,font(44,'plus-jakarta-sans-tam-600-normal'),960,(235,228,218))]:
+    for txt,f,y,c in [('RONO SERİSİ',font(54),540,(250,246,240)),('Renkleri siz seçin',font(124,'cormorant-garamond-tam-600-italic'),690,(226,194,126)),('kartelamızla, uyum içinde',font(56,'plus-jakarta-sans-tam-600-normal'),860,(250,246,240))]:  # model kodu yazılmaz (kullanıcı 2026-12-08)
         w=d.textlength(txt,font=f); d.text(((W-w)/2+3,y+4),txt,font=f,fill=(0,0,0)); d.text(((W-w)/2,y),txt,font=f,fill=c)
 p=subprocess.Popen(['ffmpeg','-y','-loglevel','error','-f','rawvideo','-pix_fmt','rgb24','-s',f'{W}x{H}','-r',str(FPS),'-i','-','-c:v','libx264','-crf','20','-pix_fmt','yuv420p','demo.mp4'],stdin=subprocess.PIPE)
 K=[kare(i) for i in range(len(sec))]
