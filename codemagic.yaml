@@ -39,7 +39,7 @@ workflows:
 
   magaza-sayfasi:
     name: App Store sayfası (metin + ekran görüntüleri)
-    instance_type: linux_x2
+    instance_type: mac_mini_m2                   # ücretsiz hesapta yalnız Mac makinesi açık
     max_build_duration: 20
     integrations:
       app_store_connect: Bienna Fur ASC          # Apple anahtarı ortam değişkenlerine buradan gelir
