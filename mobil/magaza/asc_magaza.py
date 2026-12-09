@@ -62,13 +62,35 @@ EKRANLAR = {  # Apple ekran türü → klasör
 }
 
 
+def _ozel_anahtar(deger):
+    """Codemagic anahtarı farklı biçimlerde verebilir: düz PEM, satır sonları '\\n' ya da boşluk,
+    '@file:yol', '@env:AD', dosya yolu ya da başlıksız base64. Hepsini düzgün PEM'e çevirir.
+    Anahtarın kendisi ekrana yazılmaz, yalnız biçimi."""
+    import re
+    d = deger.strip().strip('"').strip("'")
+    kaynak = 'metin'
+    if d.startswith('@file:'):
+        d, kaynak = open(os.path.expanduser(d[6:])).read(), 'dosya'
+    elif d.startswith('@env:'):
+        d, kaynak = os.environ.get(d[5:], ''), 'başka değişken'
+    elif len(d) < 300 and os.path.isfile(os.path.expanduser(d)):
+        d, kaynak = open(os.path.expanduser(d)).read(), 'dosya yolu'
+    d = d.replace('\\n', '\n').replace('\\r', '')
+    m = re.search(r'-----BEGIN ([A-Z ]+)-----(.*?)-----END \1-----', d, re.S)
+    tur, govde = (m.group(1), m.group(2)) if m else ('PRIVATE KEY', d)
+    govde = re.sub(r'[^A-Za-z0-9+/=]', '', govde)
+    print(f'Anahtar biçimi: {kaynak}, {"başlıklı" if m else "başlıksız"}, {tur}, gövde {len(govde)} harf')
+    satirlar = '\n'.join(govde[i:i + 64] for i in range(0, len(govde), 64))
+    return f'-----BEGIN {tur}-----\n{satirlar}\n-----END {tur}-----\n'
+
+
 def _anahtar():
     eksik = [a for a in ('APP_STORE_CONNECT_PRIVATE_KEY', 'APP_STORE_CONNECT_KEY_IDENTIFIER',
                          'APP_STORE_CONNECT_ISSUER_ID') if not os.environ.get(a)]
     if eksik:
         sys.exit('HATA: Apple anahtarı ortamda yok (' + ', '.join(eksik) + '). '
                  'codemagic.yaml iş akışında integrations: app_store_connect satırı olmalı.')
-    ozel = os.environ['APP_STORE_CONNECT_PRIVATE_KEY'].replace('\\n', '\n')
+    ozel = _ozel_anahtar(os.environ['APP_STORE_CONNECT_PRIVATE_KEY'])
     simdi = int(time.time())
     return jwt.encode({'iss': os.environ['APP_STORE_CONNECT_ISSUER_ID'], 'iat': simdi,
                        'exp': simdi + 1100, 'aud': 'appstoreconnect-v1'}, ozel, algorithm='ES256',
