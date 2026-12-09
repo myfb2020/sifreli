@@ -13,7 +13,7 @@ workflows:
       ios_signing:
         distribution_type: app_store
         bundle_identifier: com.biennafur.uygulama
-      node: 20
+      node: 22                 # Capacitor 8 CLI Node 22 ister
       xcode: latest
       cocoapods: default
     scripts:
