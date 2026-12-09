@@ -1,6 +1,6 @@
 # Bienna Fur mağaza uygulamaları — Codemagic derleme tarifleri (2026-12-01).
-# GÖNDERİM KAPALI: kullanıcı kararı "Google ve Apple'a göndermeden". Derleme yalnız dosya (ipa / aab) üretir.
-# Göndermek için aşağıdaki "publishing" bölümlerindeki yorum işaretleri kaldırılır.
+# 2026-12-09: iPhone derlemesi TestFlight'a yüklenir (yalnız test; mağazaya gönderim App Store Connect'ten elle).
+# Android gönderimi kapalı (Play'e elle yükleniyor).
 # Gizli bilgiler (App Store Connect API anahtarı, Android imza anahtarı) depoda DEĞİL, Codemagic'in kendi kasasında.
 workflows:
   ios-uygulama:
@@ -24,16 +24,18 @@ workflows:
       - name: İmza profilleri
         script: xcode-project use-profiles
       - name: Yapı numarası
-        script: cd mobil/capacitor/ios/App && agvtool new-version -all $BUILD_NUMBER
+        script: |
+          # agvtool VERSIONING_SYSTEM ister; projede yok → yapı numarası doğrudan proje dosyasına yazılır
+          sed -i '' "s/CURRENT_PROJECT_VERSION = [0-9]*;/CURRENT_PROJECT_VERSION = $BUILD_NUMBER;/g" mobil/capacitor/ios/App/App.xcodeproj/project.pbxproj
       - name: Derle (.ipa)
         script: xcode-project build-ipa --workspace "mobil/capacitor/ios/App/App.xcworkspace" --scheme "App"
     artifacts:
       - build/ios/ipa/*.ipa
       - /tmp/xcodebuild_logs/*.log
-    # publishing:
-    #   app_store_connect:
-    #     auth: integration
-    #     submit_to_testflight: true
+    publishing:
+      app_store_connect:
+        auth: integration
+        submit_to_testflight: false   # yükler; dış test grubuna gönderim elle
 
   android-uygulama:
     name: Android (Bienna Fur, TWA)
