@@ -29,6 +29,13 @@ workflows:
           sed -i '' "s/CURRENT_PROJECT_VERSION = [0-9]*;/CURRENT_PROJECT_VERSION = $BUILD_NUMBER;/g" mobil/capacitor/ios/App/App.xcodeproj/project.pbxproj
       - name: Derle (.ipa)
         script: xcode-project build-ipa --workspace "mobil/capacitor/ios/App/App.xcworkspace" --scheme "App"
+      - name: App Store sayfası (metin + ekran görüntüleri)
+        script: |
+          # Uygulamayı etkilemez: hata verirse derleme yine de devam eder.
+          if [ "${MAGAZA_SAYFASI:-1}" = "1" ]; then
+            python3 -m venv /tmp/asc && /tmp/asc/bin/pip install --quiet pyjwt cryptography \
+              && /tmp/asc/bin/python mobil/magaza/asc_magaza.py || echo "Mağaza sayfası doldurulamadı (yukarıdaki satırlara bakın)"
+          fi
     artifacts:
       - build/ios/ipa/*.ipa
       - /tmp/xcodebuild_logs/*.log
