@@ -37,6 +37,20 @@ workflows:
         auth: integration
         submit_to_testflight: false   # yükler; dış test grubuna gönderim elle
 
+  magaza-sayfasi:
+    name: App Store sayfası (metin + ekran görüntüleri)
+    instance_type: linux_x2
+    max_build_duration: 20
+    integrations:
+      app_store_connect: Bienna Fur ASC          # Apple anahtarı ortam değişkenlerine buradan gelir
+    scripts:
+      - name: Anahtar var mı
+        script: env | grep -o '^APP_STORE_CONNECT_[A-Z_]*' | sort || echo "Apple anahtarı ortamda yok"
+      - name: Mağaza sayfasını doldur
+        script: |
+          python3 -m venv /tmp/asc && /tmp/asc/bin/pip install --quiet pyjwt cryptography
+          /tmp/asc/bin/python mobil/magaza/asc_magaza.py
+
   android-uygulama:
     name: Android (Bienna Fur, TWA)
     instance_type: linux_x2
