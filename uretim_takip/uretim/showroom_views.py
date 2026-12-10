@@ -177,7 +177,7 @@ def _secim_satiri(s):
     model = KatalogModeli.objects.filter(kod=s.kod).select_related("seri").first() if s.kod else None
     if s.tur == "tasarim":
         q = urlencode({k: d for k, d in v.items() if k not in SIPARIS_ALANLARI})
-        resim = f"{reverse('parcali_onizleme_resmi')}?s=13&b=360&sz=1&{q}"
+        resim = f"{reverse('parcali_onizleme_resmi')}?s=14&b=360&sz=1&{q}"
         baslik = f"Size özel · {s.kod}" if s.kod else "Size özel tasarım"
         en, boy = v.get("en"), v.get("boy")
         gor = {"tur": "tasarim", "sorgu": q}

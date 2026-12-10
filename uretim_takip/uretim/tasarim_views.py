@@ -66,7 +66,7 @@ def _tasarim_erisim(request, pk):
 
 
 ONIZLEME_SINIR = 4000  # diskte en çok bu kadar hazır önizleme tutulur (Fikir ver resimleri önceden hazırlanır)
-ONIZLEME_SURUM = 13  # çizim değişince artır: eski hazır resimler kullanılmaz
+ONIZLEME_SURUM = 14  # çizim değişince artır: eski hazır resimler kullanılmaz
 
 
 def _hazir_onizleme(veri, boyut, ciz):
