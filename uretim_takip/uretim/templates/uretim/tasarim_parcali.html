@@ -2,10 +2,10 @@
 {% load static %}
 {% block baslik %}Suni Deri Halı{% endblock %}
 {% block icerik %}
-{% if not showroom %}<h1 style="margin-top:0">🧩 Suni deri halı tasarla</h1>
-<p class="soluk">Katalogdan bir model seçin: olduğu gibi sipariş edin ya da o modelden başlayıp renk, bant, desen ve ölçüyü değiştirin.</p>
-{% endif %}
-<form method="post" class="studyo dikey" id="studyo">
+{% if not showroom %}<h1 class="gizli-baslik">🧩 Suni deri halı tasarla</h1>{% endif %}
+{% comment %}2026-12-10 yeni görünüş (kullanıcı onaylı taslak is_belgeleri/studyo_taslak_2026-12-10): halı üstte büyük, seçimler parça
+   sekmelerinde tek ekranda; model değiştir ve sipariş özeti alttan açılan pencerede. Seçimlerin kendisi (form alanları) aynı.{% endcomment %}
+<form method="post" class="studyo dikey yeni-studyo" id="studyo">
   {% csrf_token %}
   <input type="hidden" name="duzen" value="halkali">
   <input type="hidden" name="hazir" value="{{ v.hazir }}">
@@ -15,19 +15,33 @@
   <input type="hidden" name="halka_sayisi" id="halka_sayisi" value="{{ v.halka_sayisi }}">
   {# desen altı: peluş modelde (IPS/PCH) desenli bordür varken ekranda "Bordür zemini" seçilir; ötekilerde modelin kendi değeri korunur (yoksa sunucu varsayılanı koyar ve desenli bordür değişmiş sayılır) #}
   <input type="hidden" name="desen_alti" id="desen-alti-gizli" value="{{ v.desen_alti }}">
-  <div class="studyo-onizleme kart">
+  <div class="studyo-sol">
+  <div class="tb-ust">
+    {% if not showroom %}<button type="button" class="tb-ikon" id="tb-geri" aria-label="Geri" data-geri="{% if bayi %}{% url 'bayi_siparis' %}{% else %}{% url 'katalog' %}{% endif %}">‹</button>{% endif %}
+    <button type="button" class="tb-model" id="model-degistir" aria-haspopup="dialog">
+      <b id="tb-model-kod">{{ v.katalog|default:"Yeni tasarım" }}</b>
+      <small><span id="tb-model-ad">Suni deri</span> · <em>Model değiştir ⌄</em></small></button>
+    <button type="button" class="tb-ikon" id="tb-buyut" aria-label="Büyük görünüm" title="Büyük görünüm">⤢</button>
+  </div>
+  <div class="studyo-onizleme" id="sahne">
     {# açılışta varsayılan şablon çizilmez (2026-11-30, kullanıcı: önce şablon geliyordu): resim betikten yüklenir, o sırada modelin katalog fotoğrafı arka planda görünür #}
-    <div class="isik-kap onizleme-kap"><img id="onizleme" alt="Halı önizlemesi" data-isik-hedef{% if showroom %} data-golge{% endif %} src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"><div class="isik-perde"></div>
+    <div class="isik-kap onizleme-kap"><span class="hali-kap" id="hali-kap"><img id="onizleme" alt="Halı önizlemesi" data-isik-hedef data-golge src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"><span class="vurgu" id="vurgu1" hidden></span><span class="vurgu" id="vurgu2" hidden></span></span><div class="isik-perde"></div>
       <span class="onizleme-bekle bekle-buyuk bekle-orta" id="onizleme-bekle" hidden>{% if marka_logo %}<img src="{{ marka_logo }}" alt="">{% endif %}<i></i></span></div>
-    <div id="aynen-not" class="aynen-not" hidden>📷 Katalog modeli <b id="aynen-kod"></b> olduğu gibi sipariş edilecek. <button type="button" class="btn kucuk ikincil" id="aynen-birak">Değiştirmek istiyorum</button></div>
-    <div class="buyut-not soluk" style="font-size:12px;text-align:center">🔍 Büyük görmek için resme dokunun</div>
-    {% include "uretim/_isik_ayar.html" %}
-    <div class="onizleme-dugmeler" style="text-align:center;margin:6px 0"><button type="button" id="ucb-ac" class="btn kucuk altin" hidden>🧊 3B görünüm</button>
-      {% if not showroom %}<button type="button" class="btn kucuk altin" data-odamda-gor>🏠 Odamda gör</button>{% endif %}
-      <button type="button" class="btn kucuk ikincil" data-musteriye-gonder>📤 Müşteriye gönder</button></div>
-    <div id="ozet" class="soluk">{{ h.ozet }}</div>
+    <div class="sahne-yan">
+      <button type="button" id="ucb-ac" class="sahne-dug" hidden title="3B görünüm">🧊<i>3B</i></button>
+      {% if not showroom %}<button type="button" class="sahne-dug" data-odamda-gor title="Odamda gör">🏠<i>Odamda</i></button>
+      <button type="button" class="sahne-dug" data-musteriye-gonder title="Müşteriye gönder">📤<i>Gönder</i></button>{% endif %}
+      <button type="button" class="sahne-dug" id="isik-dugme" title="Işık" aria-expanded="false">☀︎<i>Işık</i></button>
+    </div>
+    <div class="isik-kutu" id="isik-kutu" hidden>{% include "uretim/_isik_ayar.html" %}</div>
+    <button type="button" class="sahne-olcu" id="sahne-olcu" title="Şekil ve ölçü"><span id="sahne-olcu-yazi">{{ v.en|stringformat:"g" }} × {{ v.boy|stringformat:"g" }} cm</span> <em>✎</em></button>
     <button type="button" id="rozet" class="rozet{% if h.uyarilar %} sorun{% endif %}" aria-expanded="false">{% if h.uyarilar %}⚠ {{ h.uyarilar|length }} uyarı{% else %}✓ Üretilebilir{% endif %}</button>
-    <div id="uyari-listesi" class="uyari-listesi" hidden></div>
+  </div>
+  <div id="uyari-listesi" class="uyari-listesi" hidden></div>
+  <div id="aynen-not" class="aynen-not" hidden>📷 Katalog modeli <b id="aynen-kod"></b> olduğu gibi sipariş edilecek. <button type="button" class="btn kucuk ikincil" id="aynen-birak">Değiştirmek istiyorum</button></div>
+  <div id="ozet" class="soluk ozet-yazi">{{ h.ozet }}</div>
+  {# parça sekmeleri halıyla birlikte üstte sabit: aşağı kaydırınca da parça değiştirilebilsin #}
+  <nav class="parca-sekme" id="parca-sekme" aria-label="Halının parçaları"{% if showroom %} hidden{% endif %}></nav>
   </div>
 
   <div class="studyo-ayar">
@@ -49,57 +63,20 @@
     </section>
     {% endif %}
     <div id="ayrinti"{% if showroom %} hidden{% endif %}>
-    <nav class="adimlar" aria-label="Adımlar">
-      <button type="button" data-git="1">1 Şekil</button>
-      <button type="button" data-git="2">2 Bordürler</button>
-      <button type="button" data-git="3">3 Orta</button>
-      <button type="button" data-git="4">4 Kenar</button>
-      {% if not showroom %}<button type="button" data-git="5">5 Gönder</button>{% endif %}
-    </nav>
-
-    <section class="kart adim" data-adim="1">
-      <h2>1. Şekil ve ölçü</h2>
-      {# yuvarlak = eni boyuna eşit oval (sunucuda sekil 'oval'); ekranda ayrı seçenek, tek ölçü: çap #}
-      <div class="secim-izgara">{% for k, ad in sekiller %}<label class="secim buyuk-secim"><input type="radio" name="sekil" value="{{ k }}"{% if v.sekil == k %}{% if k != "oval" or v.en != v.boy %} checked{% endif %}{% endif %}><span>{% if k == "oval" %}⬭{% else %}▭{% endif %} {{ ad }}</span></label>{% endfor %}<label class="secim buyuk-secim"><input type="radio" name="sekil" value="yuvarlak"{% if v.sekil == "oval" and v.en == v.boy %} checked{% endif %}><span>◯ Yuvarlak</span></label></div>
-      <div class="iki-sutun">
-        <p><label for="en" id="en-etiket">En (cm)</label><input id="en" name="en" type="number" min="60" max="400" step="5" value="{{ v.en|stringformat:"g" }}"></p>
-        <p id="boy-kutu"><label for="boy">Boy (cm)</label><input id="boy" name="boy" type="number" min="60" max="600" step="5" value="{{ v.boy|stringformat:"g" }}"></p>
+    <div class="parca-panel">
+      <div data-parca="zemin">
+      <div class="panel-bas"><b>Zemin rengi</b><span class="soluk" data-secili-ad="zemin"></span></div>
+      {% include "uretim/_malzeme_secimi.html" with alan="zemin" secili=v.zemin %}
       </div>
-      <label class="alt-baslik">Katalogdan model seçin</label>
-      <div class="seri-sekme" role="tablist">{% for sr in seriler %}<button type="button" data-seri="{{ sr.on }}"{% if forloop.first %} class="etkin"{% endif %}>{{ sr.ad }} <small>({{ sr.modeller|length }})</small></button>{% endfor %}</div>
-      {% for sr in seriler %}<div class="hazir-izgara katalog-izgara" data-seri-izgara="{{ sr.on }}"{% if not forloop.first %} hidden{% endif %}>
-        {% for m in sr.modeller %}<button type="button" class="hazir katalog-model{% if v.katalog == m.kod %} secili{% endif %}" data-kod="{{ m.kod }}" data-resim="{{ m.resim }}"{% if m.duzenlenir %} data-duzenlenir="1"{% endif %}>
-          <img src="{{ m.kucuk }}" alt="" loading="lazy"><span>{{ m.kod }}</span></button>{% endfor %}
-      </div>{% endfor %}
-      <div class="model-secim" id="model-secim" hidden>
-        <b id="model-secim-kod"></b>
-        {% if showroom %}<a class="btn" id="foto-incele" href="#">Fotoğraftaki gibi incele</a>{% else %}<button type="button" class="btn" id="aynen-sec">🛒 Bu modeli olduğu gibi sipariş et</button>{% endif %}
-        <button type="button" class="btn ikincil" id="basla-sec">✏️ Bu modelden başla, değiştir</button>
-        <span class="soluk" id="basla-yok" hidden>Bu modelde çapraz / kavisli çizgi ya da köşe parçası var; değişiklik yapılamaz, <b>fotoğraftaki gibi üretilir</b>.</span>
-      </div>
-      <div class="fikir-kap">
-        <button type="button" class="btn" id="fikir-dugme">💡 Bana fikir ver</button>
-        <span class="soluk">Bu ölçüde 6 yeni öneri; beğendiğinize dokunun.</span>
-      </div>
-      <div class="hazir-izgara" id="fikirler"></div>
-    </section>
-
-    <section class="kart adim" data-adim="2">
-      <h2>2. Bordürler <small class="soluk">(dışarıdan içeriye)</small></h2>
-      <div class="sayac">
-        <button type="button" class="btn ikincil" id="halka-eksi" aria-label="Bordür çıkar">−</button>
-        <b id="halka-yazi">{{ v.halka_sayisi }} bordür</b>
-        <button type="button" class="btn ikincil" id="halka-arti" aria-label="Bordür ekle">+</button>
-        <span class="soluk" id="halka-not">en çok {{ en_cok_halka }}</span>
-      </div>
+      <div data-parca="halka">
       {% for r in halkalar %}
       <div class="halka" data-halka="{{ r.no }}">
-        <h3>{{ r.no }}. bordür{% if r.no == 1 %} <small class="soluk">(en dıştaki)</small>{% endif %}</h3>
+        <div class="panel-bas"><b>{{ r.no }}. bordür{% if r.no == 1 %} <small class="soluk">(en dıştaki)</small>{% endif %}</b><span class="soluk" data-secili-ad="h{{ r.no }}_malzeme"></span></div>
         <div class="yerinde-uyari" data-uyari-halka="{{ r.no }}" hidden></div>
         <p class="soluk nakis-kural" hidden style="margin:2px 0">Lazer desenli çerçeve olduğu için nakışlı bordür seçilemez.</p>
-        <div class="secim-izgara">{% for k, ad in halka_turleri %}<label class="secim"><input type="radio" name="h{{ r.no }}_tur" value="{{ k }}"{% if r.tur == k %} checked{% endif %}><span>{{ ad }}</span></label>{% endfor %}</div>
-        <p><label for="h{{ r.no }}_gen">Genişlik (cm)</label><input id="h{{ r.no }}_gen" name="h{{ r.no }}_gen" type="number" min="0" max="50" step="0.5" value="{{ r.gen|stringformat:"g" }}"></p>
-        <label class="alt-baslik mal-baslik">Malzeme</label>
+        <div class="secim-izgara bolumlu">{% for k, ad in halka_turleri %}<label class="secim"><input type="radio" name="h{{ r.no }}_tur" value="{{ k }}"{% if r.tur == k %} checked{% endif %}><span>{{ ad }}</span></label>{% endfor %}</div>
+        <div class="sayi-satir"><label for="h{{ r.no }}_gen">Genişlik</label><span class="sayi-dug"><button type="button" data-sayi="-1" aria-label="Daralt">−</button><input id="h{{ r.no }}_gen" name="h{{ r.no }}_gen" type="number" min="0" max="50" step="0.5" value="{{ r.gen|stringformat:"g" }}"><i>cm</i><button type="button" data-sayi="1" aria-label="Genişlet">+</button></span></div>
+        <label class="alt-baslik mal-baslik">Renk</label>
         {% include "uretim/_malzeme_secimi.html" with alan=r.ad_malzeme secili=r.malzeme %}
         <div data-kosul="h{{ r.no }}_tur=desenli">
           <label class="alt-baslik">Lazer deseni</label>
@@ -123,13 +100,10 @@
         <div class="mal-izgara acik" data-alan="desen_alti">{% for k, ad in pelus_altlar %}<label class="mal" title="{{ ad }}"><input type="radio" name="desen_alti" value="{{ k }}"{% if v.desen_alti == k %} checked{% endif %} disabled><span style="background-image:url('{% url 'parcali_malzeme' k %}')"></span>{{ ad }}</label>{% endfor %}</div>
       </div>
       <p class="soluk" id="halka-yok">Bordür yok: halı yalnız orta parçadan oluşur.</p>
-    </section>
-
-    <section class="kart adim" data-adim="3">
-      <h2>3. Orta</h2>
+      </div>
+      <div data-parca="orta">
+      <div class="panel-bas"><b>Orta</b><span class="soluk">madalyon, nakış paneli ya da şerit</span></div>
       <div class="yerinde-uyari" data-uyari-adim="3" hidden></div>
-      <label class="alt-baslik">Orta zemin malzemesi</label>
-      {% include "uretim/_malzeme_secimi.html" with alan="zemin" secili=v.zemin %}
       <label class="alt-baslik">Ortaya ne konsun?</label>
       <p class="soluk nakis-kural" hidden>Lazer desenli çerçevesi olan halıya nakış yapılmaz; nakış paneli ve nakışlı şerit yalnız çerçevesiz halıda.</p>
       <div class="secim-izgara">{% for k, ad in orta_turleri %}<label class="secim"><input type="radio" name="orta" value="{{ k }}"{% if v.orta == k %} checked{% endif %}><span>{{ ad }}</span></label>{% endfor %}</div>
@@ -173,24 +147,74 @@
         <label class="alt-baslik">Nakış motifi</label>
         {% include "uretim/_motif_secimi.html" with alan="nakis" secili=v.nakis %}
       </div>
-    </section>
-
-    <section class="kart adim" data-adim="4">
-      <h2>4. Kenar</h2>
+      </div>
+      <div data-parca="kenar">
+      <div class="panel-bas"><b>Kenar</b><span class="soluk" data-secili-ad="kenar_renk"></span></div>
       <div class="secim-izgara">{% for k, ad in kenarlar %}<label class="secim buyuk-secim"><input type="radio" name="kenar" value="{{ k }}"{% if v.kenar == k %} checked{% endif %}><span>{{ ad }}</span></label>{% endfor %}</div>
       <label class="alt-baslik">Kenar rengi</label>
       <div class="secim-izgara">{% for k, ad, grup in kenar_renkleri %}<label class="secim kenar-renk" data-grup="{{ grup }}"><input type="radio" name="kenar_renk" value="{{ k }}"{% if v.kenar_renk == k %} checked{% endif %}><span>{{ ad }}</span></label>{% endfor %}</div>
       <label class="alt-baslik">Nakış ipliği rengi <small class="soluk">(nakışlı parça varsa)</small></label>
       <div class="secim-izgara">{% for k, ad, hex in iplikler %}<label class="secim"><input type="radio" name="iplik" value="{{ k }}"{% if v.iplik == k %} checked{% endif %}><span><i class="iplik-renk" style="background:{{ hex }}"></i>{{ ad }}</span></label>{% endfor %}</div>
-    </section>
+      </div>
+      <div data-parca="olcu">
+      <div class="panel-bas"><b>Şekil ve ölçü</b></div>
+      {# yuvarlak = eni boyuna eşit oval (sunucuda sekil 'oval'); ekranda ayrı seçenek, tek ölçü: çap #}
+      <div class="secim-izgara">{% for k, ad in sekiller %}<label class="secim buyuk-secim"><input type="radio" name="sekil" value="{{ k }}"{% if v.sekil == k %}{% if k != "oval" or v.en != v.boy %} checked{% endif %}{% endif %}><span>{% if k == "oval" %}⬭{% else %}▭{% endif %} {{ ad }}</span></label>{% endfor %}<label class="secim buyuk-secim"><input type="radio" name="sekil" value="yuvarlak"{% if v.sekil == "oval" and v.en == v.boy %} checked{% endif %}><span>◯ Yuvarlak</span></label></div>
+      <div class="iki-sutun">
+        <p><label for="en" id="en-etiket">En (cm)</label><input id="en" name="en" type="number" min="60" max="400" step="5" value="{{ v.en|stringformat:"g" }}"></p>
+        <p id="boy-kutu"><label for="boy">Boy (cm)</label><input id="boy" name="boy" type="number" min="60" max="600" step="5" value="{{ v.boy|stringformat:"g" }}"></p>
+      </div>
+      <label class="alt-baslik">Bordür sayısı</label>
+      <div class="sayac">
+        <button type="button" class="btn ikincil" id="halka-eksi" aria-label="Bordür çıkar">−</button>
+        <b id="halka-yazi">{{ v.halka_sayisi }} bordür</b>
+        <button type="button" class="btn ikincil" id="halka-arti" aria-label="Bordür ekle">+</button>
+        <span class="soluk" id="halka-not">en çok {{ en_cok_halka }}</span>
+      </div>
+      </div>
+    </div>
+    <div class="fikir-serit">
+      <div class="fikir-kap">
+        <button type="button" class="btn" id="fikir-dugme">💡 Bana fikir ver</button>
+        <span class="soluk">Bu ölçüde 6 yeni öneri; beğendiğinize dokunun.</span>
+      </div>
+      <div class="hazir-izgara" id="fikirler"></div>
+    </div>
+    </div>{# ayrinti #}
+    {% if not showroom %}
+    <div class="tb-alt" id="tb-alt">
+      <div class="tb-alt-oz"><b id="tb-alt-baslik">{{ v.katalog|default:"Tasarım" }} · {{ v.en|stringformat:"g" }}×{{ v.boy|stringformat:"g" }}</b><span id="tb-alt-durum">Renkleri ve ölçüyü seçin</span></div>
+      <button type="button" class="btn altin" id="siparise-gec">Siparişe geç →</button>
+    </div>
+    {% endif %}
+  </div>
 
-    <section class="kart adim" data-adim="5">
-      <h2>5. Siparişi gönder</h2>
+  <div class="alt-sayfa" id="model-sayfa" hidden role="dialog" aria-label="Model seçin"><div class="alt-sayfa-ic">
+    <div class="as-tut"></div>
+    <div class="as-bas"><h2>Model seçin</h2><button type="button" class="as-kapat" aria-label="Kapat">✕</button></div>
+    <p class="soluk as-alt">Ölçünüz korunur; renkleri sonra değiştirirsiniz.</p>
+      <div class="seri-sekme" role="tablist">{% for sr in seriler %}<button type="button" data-seri="{{ sr.on }}"{% if forloop.first %} class="etkin"{% endif %}>{{ sr.ad }} <small>({{ sr.modeller|length }})</small></button>{% endfor %}</div>
+      {% for sr in seriler %}<div class="hazir-izgara katalog-izgara" data-seri-izgara="{{ sr.on }}"{% if not forloop.first %} hidden{% endif %}>
+        {% for m in sr.modeller %}<button type="button" class="hazir katalog-model{% if v.katalog == m.kod %} secili{% endif %}" data-kod="{{ m.kod }}" data-resim="{{ m.resim }}"{% if m.duzenlenir %} data-duzenlenir="1"{% endif %}>
+          <img src="{{ m.kucuk }}" alt="" loading="lazy"><span>{{ m.kod }}</span></button>{% endfor %}
+      </div>{% endfor %}
+      <div class="model-secim" id="model-secim" hidden>
+        <b id="model-secim-kod"></b>
+        {% if showroom %}<a class="btn" id="foto-incele" href="#">Fotoğraftaki gibi incele</a>{% else %}<button type="button" class="btn" id="aynen-sec">🛒 Bu modeli olduğu gibi sipariş et</button>{% endif %}
+        <button type="button" class="btn ikincil" id="basla-sec">✏️ Bu modelden başla, değiştir</button>
+        <span class="soluk" id="basla-yok" hidden>Bu modelde çapraz / kavisli çizgi ya da köşe parçası var; değişiklik yapılamaz, <b>fotoğraftaki gibi üretilir</b>.</span>
+      </div>
+  </div></div>
+  {# Showroom'da açılmaz ama alanları (ölçü satırları vb.) betik için sayfada durur #}
+  <div class="alt-sayfa" id="siparis-sayfa" hidden role="dialog" aria-label="Sipariş özeti"><div class="alt-sayfa-ic">
+    <div class="as-tut"></div>
+    <div class="as-bas"><h2>Sipariş özeti</h2><button type="button" class="as-kapat" aria-label="Kapat">✕</button></div>
+    <div class="siparis-ozet"><img id="siparis-resim" alt=""><ul id="siparis-liste"></ul></div>
       <div class="yerinde-uyari" data-uyari-adim="5" hidden></div>
       {% if form.non_field_errors %}<div class="mesaj error">{{ form.non_field_errors|join:" " }}</div>{% endif %}
       <label class="alt-baslik">Ölçüler ve adet</label>
       <div class="olcu-listesi" id="olcu-listesi">
-        <div class="olcu-sat ana"><span><b id="ana-olcu">{{ v.en|stringformat:"g" }} × {{ v.boy|stringformat:"g" }} cm</b> <small class="soluk">(1. adımdaki ölçü)</small></span>
+        <div class="olcu-sat ana"><span><b id="ana-olcu">{{ v.en|stringformat:"g" }} × {{ v.boy|stringformat:"g" }} cm</b> <small class="soluk">(ana ölçü)</small></span>
           <label>Adet {{ form.adet }}</label>{% for e in form.adet.errors %}<span class="errorlist">{{ e }}</span>{% endfor %}</div>
         {% for en, boy, adet in ek_satirlar %}<div class="olcu-sat"><input name="ek_en" type="number" min="60" max="400" step="1" value="{{ en }}" aria-label="En (cm)"> × <input name="ek_boy" type="number" min="60" max="600" step="1" value="{{ boy }}" aria-label="Boy (cm)"> cm <label>Adet <input name="ek_adet" type="number" min="1" max="999" value="{{ adet }}"></label><button type="button" class="btn kucuk ikincil olcu-sil" aria-label="Ölçüyü sil">✕</button></div>{% endfor %}
       </div>
@@ -201,14 +225,8 @@
       {% endif %}{% endfor %}
       <button class="btn buyuk" id="gonder-dugme" type="submit" style="width:100%">📤 Siparişi gönder</button>
       <p class="soluk">Siparişiniz onaylanınca üretime alınır; kesim ve nakış listesini atölye hazırlar.</p>
-    </section>
-
-    <div class="adim-gecis">
-      <button type="button" class="btn ikincil" id="geri">← Geri</button>
-      <button type="button" class="btn" id="ileri">İleri →</button>
-    </div>
-    </div>{# ayrinti #}
-  </div>
+    {% if not showroom %}<div class="as-ikincil"><button type="button" class="btn ikincil" data-musteriye-gonder>📤 Müşteriye gönder</button></div>{% endif %}
+  </div></div>
   {% if showroom %}
   <div class="sr-sabit"><button type="button" class="btn ikincil" data-odamda-gor>⌂ Odamda gör</button>
     <button type="button" class="btn" id="secime-ekle">♡ Seçimime ekle</button></div>
@@ -227,85 +245,168 @@
 {{ kaldirilan_malzemeler|json_script:"kaldirilan-malzemeler" }}
 
 <style>
-  .studyo { display:grid; grid-template-columns:minmax(0,1.1fr) minmax(0,1fr); gap:16px; align-items:start; }
-  .studyo-onizleme { position:sticky; top:calc(var(--ust, 60px) + 8px); background:#fcfbf9; color:var(--yazi); }
-  .studyo-onizleme .soluk { color:var(--soluk); }
-  #onizleme { width:100%; max-height:62vh; object-fit:contain; display:block; margin:0 auto 6px; transition:opacity .15s; cursor:zoom-in; }
+  /* 2026-12-10 yeni görünüş: vizon zemin, halı üstte büyük, parça sekmeleri, alttan açılan pencereler */
+  body.tasarla-ekrani { background:#E8DFD5; }
+  .yeni-studyo { --vz:#E8DFD5; --vz-kart:#F3ECE4; --vz-cizgi:#D5C7B8; --vz-yazi:#1E1B18; --vz-soluk:#7a6e63; --vz-altin:#B8924A;
+                 display:grid; grid-template-columns:minmax(0,1.05fr) minmax(0,1fr); gap:18px; align-items:start; color:var(--vz-yazi); }
+  .gizli-baslik { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
+  .studyo-sol { position:sticky; top:calc(var(--ust, 60px) + 6px); z-index:6; min-width:0; }
+  .studyo-ayar { min-width:0; }
+  .tb-ust { display:flex; align-items:center; gap:10px; padding:2px 2px 8px; }
+  .tb-ikon { width:40px; height:40px; flex:none; border-radius:50%; border:0; background:var(--vz-kart); font-size:22px; line-height:1; cursor:pointer; color:var(--vz-yazi); }
+  .tb-model { flex:1; min-width:0; border:0; background:none; text-align:center; cursor:pointer; font:inherit; color:inherit; }
+  .tb-model b { display:block; font-family:"Cormorant Garamond", Georgia, serif; font-size:26px; letter-spacing:.02em; line-height:1.05; }
+  .tb-model small { display:block; font-size:12px; color:var(--vz-soluk); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .tb-model em { font-style:normal; color:var(--vz-altin); font-weight:600; }
+  .studyo-onizleme { position:relative; border-radius:22px; padding:18px 60px 46px 14px; min-height:260px;
+                     background:radial-gradient(120% 80% at 50% 30%, #f7f1e9 0%, #e8ded1 70%, #ddd1c2 100%); display:grid; place-items:center; }
+  .onizleme-kap { position:relative; display:grid; place-items:center; width:100%; }
+  .hali-kap { position:relative; display:inline-block; line-height:0; }
+  #onizleme { display:block; max-width:100%; max-height:58vh; width:auto; height:auto; object-fit:contain; cursor:zoom-in; transition:opacity .15s;
+              filter:drop-shadow(0 14px 16px rgba(60,40,20,.3)); }
   #onizleme.bekle { opacity:.6; }
-  .rozet { display:block; margin:6px auto 0; border:0; border-radius:16px; padding:5px 14px; font:inherit; font-size:14px; background:#e3f1e0; color:#2e6b34; cursor:default; }
+  .vurgu { position:absolute; border:2.5px dashed var(--vz-altin); border-radius:4px; pointer-events:none; box-shadow:0 0 0 1px rgba(255,255,255,.5);
+           transition:all .25s; }
+  .vurgu.yuvarlak { border-radius:50%; }
+  .vurgu[hidden] { display:none; }
+  .sahne-yan { position:absolute; right:10px; top:12px; display:flex; flex-direction:column; gap:8px; }
+  .sahne-dug { width:46px; height:46px; border-radius:14px; border:0; background:rgba(255,255,255,.88); box-shadow:0 2px 6px rgba(0,0,0,.08);
+               font-size:18px; line-height:1; cursor:pointer; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1px; color:var(--vz-yazi); }
+  .sahne-dug i { font-style:normal; font-size:9.5px; color:var(--vz-soluk); }
+  .sahne-dug[hidden] { display:none; }
+  .isik-kutu { position:absolute; right:64px; top:12px; width:min(260px, 64%); background:rgba(255,255,255,.95); border-radius:14px; padding:8px 10px; box-shadow:0 4px 14px rgba(0,0,0,.12); z-index:3; }
+  .isik-kutu[hidden] { display:none; }
+  .isik-kutu .isik-ayar { margin:0; }
+  .sahne-olcu { position:absolute; left:12px; bottom:10px; border:0; background:rgba(255,255,255,.92); border-radius:999px; padding:7px 12px; font:inherit; font-size:13px; font-weight:600; cursor:pointer; color:var(--vz-yazi); }
+  .sahne-olcu em { font-style:normal; color:var(--vz-altin); }
+  .rozet { position:absolute; right:12px; bottom:10px; border:0; border-radius:999px; padding:6px 11px; font:inherit; font-size:12px; font-weight:600; background:#e3efdc; color:#3d6b33; cursor:default; }
   .rozet.sorun { background:#fbe9d2; color:#8a4b0a; cursor:pointer; }
-  .uyari-listesi { margin-top:6px; font-size:13px; color:#ffd9a8; }
+  .uyari-listesi { margin:8px 2px 0; font-size:13px; color:#7a4a10; background:#fff4e5; border-radius:10px; padding:6px 10px; }
+  .uyari-listesi[hidden] { display:none; }
   .uyari-listesi div { padding:2px 0; }
+  .ozet-yazi { font-size:12.5px; margin:8px 4px 0; color:var(--vz-soluk); }
   .yerinde-uyari { background:#fff4e5; border-left:4px solid #e0902a; color:#7a4a10; padding:6px 10px; border-radius:6px; font-size:14px; margin:4px 0 8px; }
   .yerinde-uyari[hidden] { display:none; }
-  #halka-arti:disabled { opacity:.35; cursor:not-allowed; }
-  .adimlar { display:flex; gap:4px; margin-bottom:10px; overflow-x:auto; }
-  .adimlar button { flex:1; white-space:nowrap; border:1px solid #d9cfc4; background:#fff; border-radius:20px; padding:8px 10px; font:inherit; cursor:pointer; }
-  .adimlar button.etkin { background:var(--ana); color:#fff; border-color:var(--ana); }
-  .adim[hidden], [data-kosul][hidden], .halka[hidden] { display:none !important; }
-  .adim-gecis { display:flex; justify-content:space-between; gap:8px; margin:4px 0 12px; }
-  .adim-gecis .btn { flex:1; }
-  .studyo h2 { margin-top:0; }
-  .halka { border-top:1px solid #eee4da; padding-top:8px; margin-top:8px; }
-  .halka h3 { margin:4px 0 8px; font-size:16px; }
-  .sayac { display:flex; align-items:center; gap:10px; margin-bottom:6px; }
-  .sayac .btn { width:44px; font-size:20px; padding:4px 0; }
-  .alt-baslik { display:block; font-weight:600; margin:12px 0 6px; }
-  .olcu-listesi { display:flex; flex-direction:column; gap:6px; margin-bottom:8px; }
-  .olcu-sat { display:flex; flex-wrap:wrap; align-items:center; gap:6px; padding:6px 8px; border:1px solid #e6ddd2; border-radius:8px; background:#fff; }
-  .olcu-sat.ana { justify-content:space-between; }
-  .olcu-sat input { width:84px !important; }
-  .olcu-sat label { display:flex; align-items:center; gap:6px; margin:0; font-weight:normal; }
+  .aynen-not { background:#e3f1e0; color:#2a5a2f; border-radius:10px; padding:8px; margin:8px 2px 0; font-size:14px; }
+  .aynen-not[hidden] { display:none; }
+  /* parça sekmeleri */
+  .parca-sekme { display:flex; gap:6px; overflow-x:auto; padding:10px 2px 4px; scrollbar-width:none; }
+  .parca-sekme[hidden] { display:none; }
+  .parca-sekme::-webkit-scrollbar { display:none; }
+  .parca-sekme button { flex:none; display:flex; align-items:center; gap:6px; border:0; border-radius:999px; padding:9px 14px; font:inherit; font-size:13.5px; font-weight:600;
+                        background:var(--vz-kart); color:#5b5047; cursor:pointer; white-space:nowrap; }
+  .parca-sekme button.etkin { background:var(--vz-yazi); color:#fff; }
+  .parca-sekme button i { width:15px; height:15px; border-radius:50%; background-size:cover; background-position:center; border:1px solid rgba(0,0,0,.15); flex:none; }
+  .parca-sekme button .uy { width:8px; height:8px; border:0; background:#e0902a; }
+  .parca-panel { background:var(--vz-kart); border-radius:20px; padding:12px 14px 10px; }
+  [data-parca][hidden], .halka[hidden], .ara-bant[hidden], [data-kosul][hidden] { display:none !important; }
+  .panel-bas { display:flex; justify-content:space-between; align-items:baseline; gap:8px; margin:0 0 8px; }
+  .panel-bas b { font-size:15px; }
+  .panel-bas span { font-size:12px; text-align:right; }
+  .alt-baslik { display:block; font-weight:600; font-size:13.5px; margin:12px 0 6px; }
+  .ara-bant { margin:12px 0 4px; padding:8px 10px; border-left:3px solid var(--vz-cizgi); background:#fbf7f1; border-radius:0 10px 10px 0; }
+  .ara-bant .alt-baslik { margin-top:0; }
+  /* seçim düğmeleri */
   .secim-izgara { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:8px; }
   .secim, .mal, .desen { position:relative; }
   .secim input, .mal input, .desen input { position:absolute; opacity:0; pointer-events:none; width:auto !important; }
-  .secim span { display:inline-block; padding:8px 14px; border:1px solid #d9cfc4; border-radius:20px; cursor:pointer; background:#fff; font-weight:normal; }
-  .buyuk-secim span { padding:12px 20px; font-size:16px; }
-  .secim input:checked + span { background:var(--ana); color:#fff; border-color:var(--ana); }
-  input:focus-visible + span { outline:2px solid var(--ana); outline-offset:2px; }
+  .secim span { display:inline-block; padding:8px 14px; border:1px solid var(--vz-cizgi); border-radius:20px; cursor:pointer; background:#fff; font-weight:normal; font-size:14px; }
+  .buyuk-secim span { padding:11px 18px; font-size:15px; }
+  .secim input:checked + span { background:var(--vz-yazi); color:#fff; border-color:var(--vz-yazi); }
+  input:focus-visible + span { outline:2px solid var(--vz-altin); outline-offset:2px; }
+  .secim-izgara.bolumlu { flex-wrap:nowrap; gap:0; background:#e9dfd3; border-radius:12px; padding:3px; }
+  .secim-izgara.bolumlu .secim { flex:1; }
+  .secim-izgara.bolumlu .secim span { display:block; text-align:center; border:0; background:none; border-radius:9px; padding:8px 4px; font-weight:600; font-size:13px; color:#5b5047; }
+  .secim-izgara.bolumlu input:checked + span { background:#fff; color:var(--vz-yazi); box-shadow:0 1px 3px rgba(0,0,0,.1); }
+  label.secim.kapali { opacity:.35; pointer-events:none; }
+  .sayi-satir { display:flex; align-items:center; justify-content:space-between; gap:10px; margin:12px 0 4px; font-weight:600; font-size:13.5px; }
+  .sayi-satir label { margin:0; }
+  .sayi-dug { display:flex; align-items:center; background:#fff; border:1px solid var(--vz-cizgi); border-radius:12px; }
+  .sayi-dug button { width:40px; height:38px; border:0; background:none; font-size:20px; cursor:pointer; color:var(--vz-yazi); }
+  .sayi-dug input { width:64px !important; border:0 !important; text-align:center; font:inherit; font-weight:700; padding:4px 0 !important; background:none; -moz-appearance:textfield; }
+  .sayi-dug input::-webkit-inner-spin-button { -webkit-appearance:none; }
+  .sayi-dug i { font-style:normal; font-size:12px; color:var(--vz-soluk); margin-right:4px; }
   .iki-sutun { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
-  .motif-izgara { display:grid; grid-template-columns:repeat(auto-fill,minmax(88px,1fr)); gap:6px; margin-bottom:4px; }
-  .motif { position:relative; border:2px solid #e6ddd3; border-radius:8px; padding:3px; text-align:center; cursor:pointer; background:#fff; font-size:11px; font-weight:normal !important; line-height:1.15; }
+  .sayac { display:flex; align-items:center; gap:10px; margin-bottom:6px; }
+  .sayac .btn { width:44px; font-size:20px; padding:4px 0; }
+  #halka-arti:disabled { opacity:.35; cursor:not-allowed; }
+  /* malzeme numuneleri: yuvarlak, tek sırada yana kayar */
+  .aile-cip { display:flex; gap:6px; margin:0 0 8px; flex-wrap:wrap; }
+  .aile-cip button { border:1px solid var(--vz-cizgi); background:none; border-radius:999px; padding:4px 11px; font:inherit; font-size:12px; color:#5b5047; cursor:pointer; }
+  .aile-cip button.etkin { border-color:var(--vz-altin); background:#fff; color:var(--vz-yazi); font-weight:600; }
+  .mal-izgara, .desen-izgara, .motif-izgara { display:flex; gap:10px; overflow-x:auto; padding:4px 2px 8px; margin-bottom:2px; scroll-snap-type:x proximity; scrollbar-width:thin; }
+  .mal { flex:none; width:62px; display:flex; flex-direction:column; align-items:center; gap:4px; cursor:pointer; font-weight:normal !important; font-size:10.5px;
+         text-align:center; line-height:1.15; color:#5b5047; scroll-snap-align:start; }
+  .mal[hidden] { display:none; }
+  .mal { max-height:86px; overflow:hidden; }
+  .mal span { width:54px; height:54px; border-radius:50%; display:block; background-size:cover; background-position:center; box-shadow:inset 0 0 0 1px rgba(0,0,0,.12), 0 1px 3px rgba(60,40,20,.2); }
+  .mal input:checked + span { box-shadow:0 0 0 2.5px var(--vz-kart), 0 0 0 4.5px var(--vz-altin); }
+  .mal:has(input:checked) { color:var(--vz-yazi); font-weight:700 !important; }
+  .desen { flex:none; width:70px; border:0; padding:0; text-align:center; cursor:pointer; background:none; font-size:10.5px; font-weight:normal !important; color:#5b5047; scroll-snap-align:start; }
+  .desen img { width:66px; height:66px; object-fit:cover; display:block; border-radius:12px; margin:0 auto 3px; }
+  .desen .desen-yok { display:grid; place-items:center; width:66px; height:66px; border-radius:12px; border:1px dashed var(--vz-cizgi); margin:0 auto 3px; background:#fff; }
+  .desen:has(input:checked) img, .desen:has(input:checked) .desen-yok { outline:2.5px solid var(--vz-altin); outline-offset:2px; }
+  .desen:has(input:checked) { color:var(--vz-yazi); font-weight:700 !important; }
+  .motif { flex:none; width:92px; position:relative; border:2px solid #e6ddd3; border-radius:10px; padding:3px; text-align:center; cursor:pointer; background:#fff; font-size:11px; font-weight:normal !important; line-height:1.15; }
   .motif input { position:absolute; opacity:0; pointer-events:none; width:auto !important; }
   .motif img { width:100%; aspect-ratio:1; object-fit:contain; display:block; border-radius:6px; }
   .motif small { display:block; color:#7a6f66; }
-  .motif:has(input:checked) { border-color:var(--ana); background:#fbf6f1; }
+  .motif:has(input:checked) { border-color:var(--vz-altin); background:#fbf6f1; }
   .iplik-renk { display:inline-block; width:12px; height:12px; border-radius:50%; margin-right:5px; vertical-align:-1px; border:1px solid #0003; }
-  .hazir { position:relative; }
-  .seri-sekme { display:flex; gap:6px; flex-wrap:wrap; margin-bottom:8px; }
-  .seri-sekme button { border:1px solid #d9cfc4; background:#fff; border-radius:18px; padding:6px 12px; font:inherit; cursor:pointer; }
-  .seri-sekme button.etkin { background:var(--ana); color:#fff; border-color:var(--ana); }
-  .katalog-izgara { max-height:420px; overflow-y:auto; padding-right:2px; }
-  .katalog-izgara[hidden] { display:none; }
-  .katalog-model img { aspect-ratio:3/4; object-fit:cover; }
-  .model-secim { position:sticky; bottom:0; background:#fbf6f1; border:2px solid var(--ana); border-radius:10px; padding:10px; margin-top:8px; display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
-  .model-secim[hidden] { display:none; }
-  .aynen-not { background:#e3f1e0; color:#2a5a2f; border-radius:8px; padding:8px; margin:6px 0; font-size:14px; }
-  .aynen-not[hidden] { display:none; }
-  .gercek { position:absolute; top:6px; left:6px; background:#000a; color:#fff; font-style:normal; font-size:10px; padding:1px 5px; border-radius:6px; }
-  .hazir-izgara { display:grid; grid-template-columns:repeat(auto-fill,minmax(100px,1fr)); gap:8px; }
-  .hazir { border:2px solid #e6ddd3; border-radius:10px; background:#fff; padding:4px; cursor:pointer; text-align:center; font:inherit; font-size:12px; display:flex; flex-direction:column; gap:2px; }
-  .hazir img { width:100%; aspect-ratio:3/4; object-fit:contain; border-radius:6px; background:#fcfbf9; }
-  .hazir span { color:#7a6f66; line-height:1.2; }
-  .hazir.secili { border-color:var(--ana); background:#fbf6f1; }
-  .fikir-kap { display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin:12px 0 8px; }
+  .tumu { display:none; }
+  .pelus-not { font-size:12px; color:#8a6d33; background:#f6ecd8; border-radius:8px; padding:5px 8px; margin:4px 0 6px; }
+  .pelus-not[hidden] { display:none; }
+  /* fikir şeridi */
+  .fikir-serit { margin:12px 0 0; }
+  .fikir-kap { display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin:0 0 8px; }
+  .fikir-kap .btn { background:var(--vz-yazi); }
+  .fikir-kap .soluk { font-size:12.5px; }
+  #fikirler { display:flex; gap:8px; overflow-x:auto; padding-bottom:6px; }
   #fikirler:empty { display:none; }
-  label.secim.kapali { opacity:.35; pointer-events:none; }
-  .ara-bant { margin:2px 0 14px; padding:8px 10px; border-left:3px solid var(--cizgi); background:#faf7f2; border-radius:0 8px 8px 0; }
-  .mal-izgara, .desen-izgara { display:grid; gap:6px; margin-bottom:4px; }
-  .mal-izgara { grid-template-columns:repeat(auto-fill,minmax(86px,1fr)); gap:10px 6px; }
-  .mal { display:flex; flex-direction:column; align-items:center; gap:2px; cursor:pointer; font-weight:normal !important; font-size:11px; text-align:center; line-height:1.15; }
-  .mal span { width:76px; height:76px; border-radius:6px; border:3px solid #e6ddd3; display:block; background-size:cover; box-shadow:0 1px 4px rgba(60,40,20,.25); }
-  .mal input:checked + span { border-color:var(--ana); box-shadow:0 0 0 2px var(--ana), 0 2px 6px rgba(60,40,20,.35); }
-  .desen-izgara { grid-template-columns:repeat(auto-fill,minmax(84px,1fr)); }
-  .desen { border:2px solid #e6ddd3; border-radius:8px; padding:3px; text-align:center; cursor:pointer; background:#fff; font-size:11px; font-weight:normal !important; }
-  .desen img { width:100%; aspect-ratio:1; object-fit:cover; display:block; border-radius:6px; }
-  .desen:has(input:checked) { border-color:var(--ana); background:#fbf6f1; }
-  /* ilk seçenekler görünür, gerisi "Tümünü göster" ile açılır (seçili olan hep görünür) */
-  .kisa:not(.acik) > .mal:nth-child(n+9):not(:has(input:checked)),
-  .kisa:not(.acik) > .desen:nth-child(n+7):not(:has(input:checked)),
-  .kisa:not(.acik) > .motif:nth-child(n+9):not(:has(input:checked)) { display:none; }
-  .tumu { background:none; border:0; color:var(--ana); font:inherit; cursor:pointer; padding:2px 0 8px; text-decoration:underline; }
+  #fikirler .hazir { flex:none; width:110px; }
+  /* model ve fikir kartları */
+  .hazir { position:relative; border:2px solid transparent; border-radius:16px; background:#fff; padding:6px; cursor:pointer; text-align:center; font:inherit; font-size:11.5px; display:flex; flex-direction:column; gap:3px; }
+  .hazir img { width:100%; aspect-ratio:3/4; object-fit:contain; border-radius:8px; background:#fcfbf9; }
+  .hazir span { color:#5b5047; line-height:1.2; font-weight:600; }
+  .hazir.secili { border-color:var(--vz-altin); }
+  .hazir-izgara { display:grid; grid-template-columns:repeat(auto-fill,minmax(104px,1fr)); gap:10px; }
+  .seri-sekme { display:flex; gap:6px; flex-wrap:wrap; margin-bottom:10px; }
+  .seri-sekme button { border:1px solid var(--vz-cizgi); background:none; border-radius:999px; padding:5px 12px; font:inherit; font-size:13px; cursor:pointer; color:#5b5047; }
+  .seri-sekme button.etkin { border-color:var(--vz-altin); background:#fff; color:var(--vz-yazi); font-weight:600; }
+  .katalog-izgara[hidden] { display:none; }
+  .model-secim { position:sticky; bottom:-14px; background:#fbf6f1; border:2px solid var(--vz-altin); border-radius:14px; padding:10px; margin-top:10px; display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+  .model-secim[hidden] { display:none; }
+  /* alttan açılan pencereler */
+  .alt-sayfa { position:fixed; inset:0; z-index:90; background:rgba(30,27,24,.45); display:flex; align-items:flex-end; justify-content:center; }
+  .alt-sayfa[hidden] { display:none; }
+  .alt-sayfa-ic { width:100%; max-width:640px; max-height:88vh; overflow-y:auto; background:var(--vz-kart); border-radius:26px 26px 0 0; padding:10px 16px calc(22px + env(safe-area-inset-bottom)); color:var(--vz-yazi); }
+  .as-tut { width:40px; height:5px; border-radius:9px; background:var(--vz-cizgi); margin:0 auto 10px; }
+  .as-bas { display:flex; justify-content:space-between; align-items:center; }
+  .as-bas h2 { margin:0; font-family:"Cormorant Garamond", Georgia, serif; font-size:28px; }
+  .as-kapat { width:38px; height:38px; border-radius:50%; border:0; background:#fff; font-size:18px; cursor:pointer; }
+  .as-alt { margin:2px 0 12px; font-size:12.5px; }
+  .siparis-ozet { display:flex; gap:12px; margin:10px 0 12px; align-items:flex-start; }
+  .siparis-ozet img { width:96px; flex:none; filter:drop-shadow(0 6px 8px rgba(0,0,0,.22)); }
+  .siparis-ozet ul { list-style:none; margin:0; padding:0; flex:1; font-size:13px; }
+  .siparis-ozet li { display:flex; align-items:center; gap:7px; padding:5px 0; border-bottom:1px solid #e6dccf; }
+  .siparis-ozet li i { width:16px; height:16px; border-radius:50%; background-size:cover; flex:none; box-shadow:inset 0 0 0 1px rgba(0,0,0,.15); }
+  .siparis-ozet li span { color:var(--vz-soluk); width:78px; flex:none; }
+  .olcu-listesi { display:flex; flex-direction:column; gap:6px; margin-bottom:8px; }
+  .olcu-sat { display:flex; flex-wrap:wrap; align-items:center; gap:6px; padding:8px 10px; border:1px solid var(--vz-cizgi); border-radius:12px; background:#fff; }
+  .olcu-sat.ana { justify-content:space-between; }
+  .olcu-sat input { width:84px !important; }
+  .olcu-sat label { display:flex; align-items:center; gap:6px; margin:0; font-weight:normal; }
+  #gonder-dugme { background:linear-gradient(135deg,#c9a45c,#a57f39); color:#1e1b18; border:0; border-radius:16px; font-weight:700; }
+  .as-ikincil { display:flex; gap:8px; margin-top:8px; }
+  .as-ikincil .btn { flex:1; }
+  /* alt sabit çubuk */
+  .tb-alt { position:sticky; bottom:0; z-index:20; display:flex; align-items:center; gap:10px; margin-top:12px; padding:10px 12px;
+            background:rgba(243,236,228,.97); border:1px solid var(--vz-cizgi); border-radius:16px; backdrop-filter:blur(8px); }
+  .tb-alt-oz { flex:1; min-width:0; font-size:12px; color:var(--vz-soluk); line-height:1.3; }
+  .tb-alt-oz b { display:block; color:var(--vz-yazi); font-size:14px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .tb-alt .btn.altin { background:linear-gradient(135deg,#c9a45c,#a57f39); color:#1e1b18; font-weight:700; padding:13px 16px; border-radius:14px; white-space:nowrap; }
+  .tb-alt .btn.altin:disabled { opacity:.5; }
+  /* büyük görünüm */
   .buyuk-gorunum { position:fixed; inset:0; z-index:100; background:rgba(20,18,16,.96); display:flex; flex-direction:column; }
   .buyuk-gorunum[hidden] { display:none; }
   .buyuk-ic { flex:1; overflow:auto; display:flex; align-items:center; justify-content:center; touch-action:pinch-zoom pan-x pan-y; }
@@ -314,15 +415,11 @@
   .buyuk-ic.yakin img { max-width:none; max-height:none; width:220%; cursor:zoom-out; }
   .kapat { position:absolute; top:12px; right:12px; z-index:2; width:52px; height:52px; border-radius:50%; border:0; background:#fff; color:#222; font-size:26px; cursor:pointer; box-shadow:0 2px 10px rgba(0,0,0,.4); }
   .buyuk-not { color:#cfc6bb; text-align:center; font-size:13px; padding:8px; }
-  .onizleme-kap { position:relative; border-radius:12px; }
   .onizleme-bekle[hidden] { display:none; }
-  body.showroom .studyo-onizleme { background:var(--sahne); border-color:var(--cizgi); }
-  body.showroom #onizleme { filter:drop-shadow(0 14px 14px rgba(0,0,0,.3)); max-height:58vh; }
+  /* Showroom: sade seçimler (2026-12-01) */
   body.showroom .studyo { padding-bottom:70px; }
-  body.showroom #ozet, body.showroom .buyut-not { display:none; }
-  .studyo-onizleme > * { min-width:0; }
-  .studyo-ayar, .studyo-onizleme, .sade { min-width:0; }
   .sade-grup[hidden], #sade-icerik[hidden] { display:none; }
+  .sade { background:var(--vz-kart); border-radius:20px; padding:14px; margin-bottom:12px; }
   .sade-bolum { display:flex; justify-content:space-between; align-items:baseline; gap:8px; margin:12px 0 6px; }
   .sade-bolum b { font-size:14px; }
   .sade-cip { display:flex; flex-wrap:wrap; gap:8px; }
@@ -337,25 +434,20 @@
               background:rgba(243,236,228,.96); border-top:1px solid var(--cizgi); backdrop-filter:blur(8px); }
   .sr-sabit .btn { flex:1; text-align:center; }
   @media (min-width: 900px) { .sr-sabit { left:auto; right:24px; bottom:86px; border:1px solid var(--cizgi); border-radius:16px; width:380px; } }
-  @media (max-width: 760px) {
-    .studyo { grid-template-columns:minmax(0,1fr); }
-    .studyo-onizleme { top:var(--ust, 60px); z-index:5; padding:8px; }
-    /* telefonda üstte sabit duran resim küçük: altındaki renk / desen kutuları kapanmasın, dokununca seçilsin */
-    .studyo-onizleme { display:grid; grid-template-columns:auto 1fr; align-items:center; column-gap:10px; padding:6px 8px; }
-    #onizleme { max-height:19vh; max-width:42vw; margin:0; }
-    .onizleme-kap { grid-row:span 3; }
-    .studyo-onizleme { grid-template-columns:auto minmax(0,1fr); }
-    .studyo-onizleme .onizleme-dugmeler .btn { padding:6px 10px; font-size:13px; margin:2px 0; }
-    body.showroom .studyo-onizleme [data-musteriye-gonder] { display:none; }
-    .studyo-onizleme .isik-ayar { grid-column:2; margin:2px 0; }
-    .studyo-onizleme .isik-ayar small { display:none; }
-    .studyo-onizleme .buyut-not { display:none; }
-    .studyo-onizleme .onizleme-dugmeler { margin:0 !important; text-align:left !important; }
-    .studyo-onizleme .rozet { margin:4px 0 0; font-size:13px; }
-    .studyo-onizleme .aynen-not, .studyo-onizleme .uyari-listesi { grid-column:1 / -1; }
-    #ozet { display:none; }
-    .halka, .adim, label.mal { scroll-margin-top:calc(var(--ust, 60px) + 24vh); }
-    .adimlar button { padding:6px 8px; font-size:13px; }
+  @media (min-width: 700px) { .alt-sayfa { align-items:center; } .alt-sayfa-ic { border-radius:24px; } }
+  @media (max-width: 820px) {
+    .yeni-studyo { grid-template-columns:minmax(0,1fr); gap:8px; }
+    .studyo-sol { top:0; margin:0 -12px; padding:0 10px 6px; background:#E8DFD5; }
+    .studyo-onizleme { min-height:0; padding:12px 58px 42px 10px; }
+    #onizleme { max-height:min(31vh, 300px); }
+    .tb-ust { padding-bottom:4px; } .tb-ikon { width:36px; height:36px; } .tb-model b { font-size:23px; }
+    .sahne-dug { width:42px; height:42px; } .sahne-yan { gap:6px; top:8px; right:8px; }
+    body.tasarla-ekrani.bayili > header { display:none; }
+    body.tasarla-ekrani.bayili main { padding-top:6px; padding-bottom:90px; }
+    .tb-alt { position:fixed; left:0; right:0; bottom:0; margin:0; border-radius:0; border-width:1px 0 0; padding:10px 14px calc(12px + env(safe-area-inset-bottom)); }
+    body.tasarla-ekrani:not(.bayili) .tb-alt { bottom:var(--alt-menu, 0px); }
+    .ozet-yazi { display:none; }
+    .halka, label.mal { scroll-margin-top:calc(36vh + 120px); }
   }
 </style>
 <script>
@@ -370,10 +462,12 @@
   const enCok = {{ en_cok_halka }};
   const kac = (t) => String(t).replace(/[&<>"']/g, (c) => "&#" + c.charCodeAt(0) + ";");
   const deger = (ad) => (form.querySelector(`[name="${ad}"]:checked`) || form.querySelector(`[name="${ad}"]:not([type=radio])`) || {}).value;
-  const SHOWROOM = {{ showroom|yesno:"true,false" }}, SON_ADIM = SHOWROOM ? 4 : 5, SZ = SHOWROOM ? "sz=1&" : "";
+  const SHOWROOM = {{ showroom|yesno:"true,false" }}, SON_ADIM = SHOWROOM ? 4 : 5, SZ = "sz=1&";  // vizon sahnede beyaz kutu görünmesin: zemini saydam çizim
   const SECIM_PK = "{{ secim_pk|escapejs }}";
-  let aynaKur = null;  // Showroom: sade seçimleri asıl seçimlerden yeniden kurar
-  let zamanlayici = null, sira = 0, adim = {% if form.errors or siparis_adimi %}5{% else %}1{% endif %};
+  let aynaKur = null;
+  const sekmeNav = document.getElementById("parca-sekme"), uyariSekmeleri = new Set();  // Showroom: sade seçimleri asıl seçimlerden yeniden kurar
+  let zamanlayici = null, sira = 0, adim = {% if form.errors or siparis_adimi %}5{% else %}1{% endif %}, parca = "zemin";
+  if (!SHOWROOM) document.body.classList.add("tasarla-ekrani");
   const ustAyarla = () => {  // yan menülü (sabit) düzende üstte şerit yok
     const h = document.querySelector("header");
     document.documentElement.style.setProperty("--ust", (h && getComputedStyle(h).position !== "fixed" ? h.offsetHeight : 0) + "px");
@@ -396,17 +490,6 @@
   olcuListesi.addEventListener("click", (e) => { if (e.target.classList.contains("olcu-sil")) e.target.closest(".olcu-sat").remove(); });
   ["en", "boy"].forEach((ad) => form.querySelector(`[name="${ad}"]`).addEventListener("input", anaOlcu));
 
-  // seçim listelerinde "Tümünü göster"
-  form.querySelectorAll(".mal-izgara, .desen-izgara, .motif-izgara").forEach((iz) => {
-    const sinir = iz.classList.contains("desen-izgara") ? 6 : 8;
-    if (iz.children.length <= sinir) return;
-    iz.classList.add("kisa");
-    const d = document.createElement("button");
-    d.type = "button"; d.className = "tumu"; d.textContent = "Tümünü göster ▾";
-    d.addEventListener("click", () => { const a = iz.classList.toggle("acik"); d.textContent = a ? "Daha az ▴" : "Tümünü göster ▾"; });
-    iz.after(d);
-  });
-
   function kosulTut(k) {
     const [ad, liste] = k.split("=");
     return liste.split(",").includes(deger(ad));
@@ -414,20 +497,17 @@
   function goster() {
     anaOlcu();
     const n = parseInt(document.getElementById("halka_sayisi").value, 10) || 0;
-    form.querySelectorAll(".halka").forEach((h) => { h.hidden = parseInt(h.dataset.halka, 10) > n; });
-    document.getElementById("halka-yok").hidden = n > 0;
+    form.querySelectorAll(".halka").forEach((h) => { h.hidden = parseInt(h.dataset.halka, 10) > n || parca !== "h" + h.dataset.halka; });
+    document.getElementById("halka-yok").hidden = true;
     document.getElementById("halka-yazi").textContent = n + " bordür";
-    form.querySelectorAll(".ara-bant").forEach((a) => { a.hidden = parseInt(a.dataset.ara, 10) >= n; });
+    form.querySelectorAll(".ara-bant").forEach((a) => { a.hidden = parseInt(a.dataset.ara, 10) >= n || parca !== "h" + a.dataset.ara; });
     form.querySelectorAll("[data-kosul]").forEach((e) => {
       let ac = kosulTut(e.dataset.kosul);
       if (ac && e.dataset.kosul2 && deger("orta") === "serit") ac = kosulTut(e.dataset.kosul2);
       e.hidden = !ac;
     });
     nakisKurali();
-    form.querySelectorAll(".adim").forEach((a) => { a.hidden = String(adim) !== a.dataset.adim; });
-    document.querySelectorAll(".adimlar button").forEach((b) => b.classList.toggle("etkin", String(adim) === b.dataset.git));
-    document.getElementById("geri").style.visibility = adim > 1 ? "visible" : "hidden";
-    document.getElementById("ileri").style.visibility = adim < SON_ADIM ? "visible" : "hidden";
+    parcaGoster(parca, true);
   }
   // Atölye kuralı: lazer desenli çerçevesi olan halıya nakış yapılmaz (nakışlı halka, nakış paneli, nakışlı şerit kapanır)
   function nakisKurali() {
@@ -444,10 +524,12 @@
     kapat('input[name="serit_tur"][value="nakisli"]', "desenli");
     document.querySelectorAll(".nakis-kural").forEach((e) => { e.hidden = !desenli; });
   }
-  function adimaGit(n) { adim = Math.min(SON_ADIM, Math.max(1, n)); goster(); form.scrollIntoView({ behavior: "smooth", block: "start" }); }
-  document.querySelectorAll(".adimlar button").forEach((b) => b.addEventListener("click", () => adimaGit(parseInt(b.dataset.git, 10))));
-  document.getElementById("geri").addEventListener("click", () => adimaGit(adim - 1));
-  document.getElementById("ileri").addEventListener("click", () => adimaGit(adim + 1));
+  // eski adımlar (1 şekil, 2 bordür, 3 orta, 4 kenar, 5 gönder) → yeni parça sekmeleri / sipariş penceresi
+  function adimaGit(n) {
+    adim = n;
+    if (n >= 5) { sayfaAc("siparis-sayfa"); return; }
+    parcaGoster({ 1: "olcu", 2: "h1", 3: "zemin", 4: "kenar" }[n] || "zemin");
+  }
 
   function halkaSayisi(fark) {
     const a = document.getElementById("halka_sayisi");
@@ -556,6 +638,7 @@
       if (tumu && tumu.classList.contains("tumu")) tumu.hidden = !!aile;
     });
     secimSuz(document.querySelectorAll("label.kenar-renk"), "kenar_renk", aile, model.kenar_renk);
+    aileCipleri();
     if (aynaKur) aynaKur();
   }
   // keskin ekranda (iPad, telefon) çizim daha büyük istenir; yoksa bulanık görünür
@@ -680,6 +763,9 @@
     madalyonSiniri();
     liste.innerHTML = uyarilar.map((u) => `<div>• ${kac(u.metin)}</div>`).join("");
     if (!uyarilar.length) liste.hidden = true;
+    uyariSekmeleri.clear();
+    uyarilar.forEach((u) => { if (u.halka) uyariSekmeleri.add("h" + u.halka); else if (String(u.adim) === "3") uyariSekmeleri.add("orta"); });
+    setTimeout(() => { sekmeleriKur(); altCubuk(); }, 0);  // ilk çağrıda aşağıdaki yardımcılar henüz tanımlı değil
     form.querySelectorAll("[data-uyari-halka]").forEach((e) => {
       const m = uyarilar.filter((u) => String(u.halka) === e.dataset.uyariHalka).map((u) => kac(u.metin));
       e.innerHTML = m.join("<br>"); e.hidden = !m.length;
@@ -779,19 +865,19 @@
     if (hazirlar[secilen.dataset.kod]) uygula(hazirlar[secilen.dataset.kod], secilen.dataset.kod);
     form.querySelector('[name="katalog"]').value = secilen.dataset.kod;
     form.querySelector('[name="aynen"]').value = "on";
-    secimKutusu.hidden = true; guncelle(); adimaGit(5);
+    secimKutusu.hidden = true; sayfaKapat("model-sayfa"); guncelle(); adimaGit(5);
   });
   document.getElementById("basla-sec").addEventListener("click", () => {
     uygula(hazirlar[secilen.dataset.kod], secilen.dataset.kod);
     form.querySelector('[name="katalog"]').value = secilen.dataset.kod;
     form.querySelector('[name="aynen"]').value = "";
     fotoKalsin = true;
-    secimKutusu.hidden = true; secimiIsaretle(secilen);
+    secimKutusu.hidden = true; sayfaKapat("model-sayfa"); parcaGoster("zemin"); secimiIsaretle(secilen); modelBasligi();
   });
   document.getElementById("aynen-birak").addEventListener("click", () => {
     form.querySelector('[name="aynen"]').value = "";
     if (!hazirlar[form.querySelector('[name="katalog"]').value]) form.querySelector('[name="katalog"]').value = "";
-    guncelle(); adimaGit(1);
+    sayfaKapat("siparis-sayfa"); guncelle(); parcaGoster("zemin");
   });
   document.getElementById("fikir-dugme").addEventListener("click", async () => {
     const kap = document.getElementById("fikirler");
@@ -807,7 +893,7 @@
       const d = document.createElement("button");
       d.type = "button"; d.className = "hazir";
       d.innerHTML = `<img src="${resimAdresi}?s=12&b=240&${new URLSearchParams(f.v)}" alt="" loading="lazy"><span>${kac(f.baslik)}</span>`;
-      d.addEventListener("click", () => { fotoKalsin = false; uygula(f.v, ""); secimiIsaretle(d); });
+      d.addEventListener("click", () => { fotoKalsin = false; uygula(f.v, ""); secimiIsaretle(d); modelBasligi(); });
       kap.appendChild(d);
     });
   });
@@ -848,11 +934,11 @@
     if (/^(h\d_malzeme|zemin|kenar_renk)$/.test(e.target.name || "")) { clearTimeout(desenZaman); desenZaman = setTimeout(desenKutulari, 900); }
   });
   // adım değişince ya da "Tümünü göster" açılınca yeni görünen kutular yüklensin
-  document.addEventListener("click", (e) => { if (e.target.closest(".adimlar button, .adim-gecis button, button.tumu, .halka-ekle, [data-git]")) setTimeout(desenYukle, 50); });
+  document.addEventListener("click", (e) => { if (e.target.closest(".parca-sekme button, .halka-ekle, [data-git]")) setTimeout(desenYukle, 50); });
   desenKutulari();
   // ilk çizim gelene kadar seçilen modelin kendi fotoğrafı (load olayı karışmasın diye arka plan olarak)
   if (katalogResmi() && !form.querySelector('[name="aynen"]').value) {
-    resim.style.background = `#fff url("${katalogResmi()}") center / contain no-repeat`;
+    resim.style.background = `url("${katalogResmi()}") center / contain no-repeat`;
     resim.addEventListener("load", function ilk() {
       if (resim.src.startsWith("data:")) return;
       resim.style.background = ""; resim.removeEventListener("load", ilk);
@@ -923,8 +1009,9 @@
       const a = document.getElementById("ayrinti"), d = e.currentTarget;
       a.hidden = !a.hidden;
       document.getElementById("sade-icerik").hidden = !a.hidden;
+      sekmeNav.hidden = a.hidden;
       d.innerHTML = a.hidden ? "＋ Daha fazla seçenek <small>(bordür sayısı, ara bant, madalyon, kenar)</small>" : "← Kısa seçimlere dön";
-      if (!a.hidden) { adimaGit(adim); setTimeout(desenYukle, 50); }
+      if (!a.hidden) { parcaGoster(parca); setTimeout(desenYukle, 50); }
       else { if (aynaKur) aynaKur(); window.scrollTo({ top: 0, behavior: "smooth" }); }
     });
     // Fikir ver sade bölümde
@@ -949,6 +1036,189 @@
       finally { d.disabled = false; }
     });
   }
+  // ---- 2026-12-10 yeni görünüş: parça sekmeleri, halıda parça işareti, alttan açılan pencereler ----
+  const vurgu1 = document.getElementById("vurgu1"), vurgu2 = document.getElementById("vurgu2");
+  const seciliEtiket = (ad) => { const g = form.querySelector(`[name="${ad}"]:checked`); return g ? g.closest("label") : null; };
+  const etiketAdi = (l) => l ? ((l.getAttribute("title") || l.textContent || "").trim()) : "";
+  const numune = (ad) => { const g = form.querySelector(`[name="${ad}"]:checked`); const sp = g && g.nextElementSibling; return sp && sp.style ? sp.style.backgroundImage : ""; };
+  function parcaListesi() {
+    const n = parseInt(document.getElementById("halka_sayisi").value, 10) || 0;
+    const l = [["zemin", "Zemin", numune("zemin")]];
+    for (let i = 1; i <= n; i++) l.push([`h${i}`, n === 1 ? "Bordür" : `${i}. bordür`, numune(`h${i}_malzeme`)]);
+    const madalyon = deger("orta") === "duz" && deger("madalyon") && deger("madalyon") !== "yok";
+    l.push(["orta", madalyon ? "Madalyon" : "Orta", madalyon ? numune("madalyon_malzeme") : ""]);
+    l.push(["kenar", "Kenar", ""]);
+    l.push(["olcu", "Şekil · ölçü", ""]);
+    return l;
+  }
+  function sekmeleriKur() {
+    const l = parcaListesi();
+    if (!l.some((x) => x[0] === parca)) parca = "zemin";
+    sekmeNav.innerHTML = l.map(([k, ad, res]) => `<button type="button" data-parca-sekme="${k}"${k === parca ? ' class="etkin" aria-current="true"' : ""}>`
+      + (res ? `<i style="background-image:${kac(res).replace(/&#34;/g, "'")}"></i>` : "") + kac(ad) + (uyariSekmeleri.has(k) ? '<i class="uy"></i>' : "") + "</button>").join("");
+  }
+  sekmeNav.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-parca-sekme]");
+    if (!b) return;
+    parcaGoster(b.dataset.parcaSekme);
+    const yeni = sekmeNav.querySelector(`[data-parca-sekme="${b.dataset.parcaSekme}"]`);
+    if (yeni) sekmeNav.scrollTo({ left: yeni.offsetLeft - sekmeNav.clientWidth / 2 + yeni.offsetWidth / 2, behavior: "smooth" });
+    if (window.scrollY > 0) window.scrollTo({ top: 0, behavior: "smooth" });  // panelin başı sabit halının altında kalmasın
+  });
+  function parcaGoster(p, sadece) {
+    parca = p || "zemin";
+    if (!sadece) { goster(); return; }
+    const tur = parca.startsWith("h") ? "halka" : parca;
+    form.querySelectorAll("[data-parca]").forEach((d) => { d.hidden = d.dataset.parca !== tur; });
+    sekmeleriKur(); vurguCiz(); seciliAdlar(); altCubuk();
+    // açılan paneldeki numune / desen sıraları seçili olana kaysın (seçili renk görünür olsun)
+    if (parca !== sonParca) {
+      sonParca = parca;
+      requestAnimationFrame(() => form.querySelectorAll(`[data-parca="${tur}"] .mal-izgara, [data-parca="${tur}"] .desen-izgara`).forEach((iz) => {
+        const l = iz.querySelector("input:checked"), lb = l && l.closest("label");
+        if (lb && iz.offsetParent) iz.scrollLeft = Math.max(0, lb.offsetLeft - iz.offsetLeft - 24);
+      }));
+    }
+  }
+  let sonParca = "";
+  // seçili parça halının üstünde altın kesik çizgiyle (resim = halının kendisi; konum cm → %)
+  function vurguCiz() {
+    vurgu1.hidden = vurgu2.hidden = true;
+    if (form.querySelector('[name="aynen"]').value || !resim.src.includes(resimAdresi)) return;
+    const en = parseFloat(deger("en")) || 0, boy = deger("sekil") === "yuvarlak" ? en : (parseFloat(deger("boy")) || 0);
+    if (en < 40 || boy < 40) return;
+    const oval = deger("sekil") !== "dikdortgen";
+    const n = parseInt(document.getElementById("halka_sayisi").value, 10) || 0;
+    const bant = []; let ic = 0;
+    for (let i = 1; i <= n; i++) {
+      const g = parseFloat(deger(`h${i}_gen`)) || 0; bant.push([ic, ic + g]); ic += g;
+      if (i < n) ic += parseFloat(deger(`a${i}_gen`)) || 0;
+    }
+    const kutu = (el, o) => {
+      if (o * 2 >= Math.min(en, boy) - 2) return;
+      Object.assign(el.style, { left: (o / en * 100) + "%", top: (o / boy * 100) + "%", width: ((en - 2 * o) / en * 100) + "%", height: ((boy - 2 * o) / boy * 100) + "%" });
+      el.classList.toggle("yuvarlak", oval); el.hidden = false;
+    };
+    if (parca === "zemin") kutu(vurgu1, ic);
+    else if (parca === "kenar") kutu(vurgu1, 0);
+    else if (parca.startsWith("h")) { const b = bant[parseInt(parca.slice(1), 10) - 1]; if (b) { kutu(vurgu1, b[0]); kutu(vurgu2, b[1]); } }
+    else if (parca === "orta") {
+      const d = parseFloat(deger("madalyon_cap")) || 0;
+      if (deger("orta") === "duz" && deger("madalyon") !== "yok" && d > 0) {
+        Object.assign(vurgu1.style, { left: ((en - d) / 2 / en * 100) + "%", top: ((boy - d) / 2 / boy * 100) + "%", width: (d / en * 100) + "%", height: (d / boy * 100) + "%" });
+        vurgu1.classList.add("yuvarlak"); vurgu1.hidden = false;
+      } else kutu(vurgu1, ic);
+    }
+  }
+  resim.addEventListener("load", vurguCiz);
+  function seciliAdlar() {
+    form.querySelectorAll("[data-secili-ad]").forEach((e) => { e.textContent = etiketAdi(seciliEtiket(e.dataset.seciliAd)); });
+  }
+  // numune satırında aile atlama düğmeleri (Bienca · Rono · Peluş · Metal): dokununca o ailenin ilk rengine kayar
+  const aileAdi = (l) => { const k = l.querySelector("input").value, g = l.dataset.grup;
+    return g === "BNA" ? "Bienca" : g === "RNO" ? "Rono" : g === "metal" ? "Altın · gümüş" : k.startsWith("pelus_") ? "Peluş" : "Diğer"; };
+  function aileCipleri() {
+    form.querySelectorAll(".mal-izgara").forEach((iz) => {
+      let cip = iz.previousElementSibling;
+      if (!cip || !cip.classList.contains("aile-cip")) { cip = document.createElement("div"); cip.className = "aile-cip"; iz.before(cip); }
+      const gorunen = [...iz.querySelectorAll("label.mal")].filter((l) => !l.hidden);
+      const aileler = [...new Set(gorunen.map(aileAdi))];
+      cip.hidden = aileler.length < 2;
+      if (cip.hidden) { cip.innerHTML = ""; return; }
+      const sec = gorunen.find((l) => l.querySelector("input").checked);
+      cip.innerHTML = aileler.map((a) => `<button type="button"${sec && aileAdi(sec) === a ? ' class="etkin"' : ""}>${kac(a)}</button>`).join("");
+      cip.querySelectorAll("button").forEach((b) => b.addEventListener("click", () => {
+        cip.querySelectorAll("button").forEach((x) => x.classList.toggle("etkin", x === b));
+        const ilk = gorunen.find((l) => aileAdi(l) === b.textContent);
+        if (ilk) iz.scrollTo({ left: ilk.offsetLeft - iz.offsetLeft - 2, behavior: "smooth" });
+      }));
+    });
+  }
+  function altCubuk() {
+    const b = document.getElementById("tb-alt-baslik"); if (!b) return;
+    const en = deger("en"), boy = deger("sekil") === "yuvarlak" ? deger("en") : deger("boy");
+    const kat = form.querySelector('[name="katalog"]').value;
+    b.textContent = `${kat || "Tasarım"} · ${deger("sekil") === "yuvarlak" ? "Ø" + en : en + "×" + boy} cm`;
+    document.getElementById("tb-alt-durum").textContent = form.querySelector('[name="aynen"]').value ? "Fotoğraftaki gibi" : rozet.textContent;
+    document.getElementById("sahne-olcu-yazi").textContent = deger("sekil") === "yuvarlak" ? `Ø ${en} cm` : `${en} × ${boy} cm`;
+  }
+  function modelBasligi() {
+    const kat = form.querySelector('[name="katalog"]').value;
+    document.getElementById("tb-model-kod").textContent = kat || "Yeni tasarım";
+    const d = kat && document.querySelector(`.katalog-model[data-kod="${kat}"]`);
+    const iz = d && d.closest("[data-seri-izgara]");
+    const sek = iz && document.querySelector(`.seri-sekme button[data-seri="${iz.dataset.seriIzgara}"]`);
+    document.getElementById("tb-model-ad").textContent = sek ? sek.firstChild.textContent.trim() : "Suni deri";
+  }
+  // alttan açılan pencereler
+  function sayfaAc(id) {
+    const s = document.getElementById(id); if (!s) return;
+    if (id === "siparis-sayfa") siparisOzeti();
+    if (id === "model-sayfa") {
+      const kat = form.querySelector('[name="katalog"]').value, d = kat && document.querySelector(`.katalog-model[data-kod="${kat}"]`);
+      const iz = d && d.closest("[data-seri-izgara]");
+      if (iz) document.querySelector(`.seri-sekme button[data-seri="${iz.dataset.seriIzgara}"]`)?.click();
+    }
+    s.hidden = false; document.body.style.overflow = "hidden";
+  }
+  function sayfaKapat(id) {
+    const s = document.getElementById(id); if (!s || s.hidden) return;
+    s.hidden = true; if (document.querySelectorAll(".alt-sayfa:not([hidden])").length === 0) document.body.style.overflow = "";
+    if (id === "model-sayfa" && !secimKutusu.hidden) {  // model seçilip onaylanmadan kapandı: tasarım resmine dön
+      secimKutusu.hidden = true; secilen = null; guncelle();
+    }
+  }
+  document.querySelectorAll(".alt-sayfa").forEach((s) => {
+    s.addEventListener("click", (e) => { if (e.target === s || e.target.closest(".as-kapat")) sayfaKapat(s.id); });
+  });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") document.querySelectorAll(".alt-sayfa:not([hidden])").forEach((s) => sayfaKapat(s.id)); });
+  document.getElementById("model-degistir").addEventListener("click", () => sayfaAc("model-sayfa"));
+  document.getElementById("siparise-gec")?.addEventListener("click", () => adimaGit(5));
+  function siparisOzeti() {
+    const liste = document.getElementById("siparis-liste"); if (!liste) return;
+    document.getElementById("siparis-resim").src = resim.src.startsWith("data:") ? katalogResmi() : resim.src;
+    const sat = (bas, deg, res) => `<li><span>${kac(bas)}</span>${res ? `<i style="background-image:${kac(res).replace(/&#34;/g, "'")}"></i>` : ""}${kac(deg)}</li>`;
+    const kat = form.querySelector('[name="katalog"]').value;
+    const sekil = deger("sekil"), en = deger("en"), boy = deger("boy");
+    let h = sat("Model", kat || "Size özel tasarım") + sat("Ölçü", sekil === "yuvarlak" ? `Yuvarlak Ø${en} cm` : `${etiketAdi(seciliEtiket("sekil"))} ${en} × ${boy} cm`);
+    if (form.querySelector('[name="aynen"]').value) h += sat("Renkler", "Fotoğraftaki gibi");
+    else {
+      h += sat("Zemin", etiketAdi(seciliEtiket("zemin")), numune("zemin"));
+      const n = parseInt(document.getElementById("halka_sayisi").value, 10) || 0;
+      for (let i = 1; i <= n; i++) {
+        const tur = deger(`h${i}_tur`);
+        const ek = tur === "desenli" ? ` · ${deger(`h${i}_desen`) || "desensiz"}` : tur === "nakisli" ? ` · nakış ${deger(`h${i}_nakis`)}` : "";
+        h += sat(n === 1 ? "Bordür" : `${i}. bordür`, `${etiketAdi(seciliEtiket(`h${i}_malzeme`))}${ek} · ${deger(`h${i}_gen`)} cm`, numune(`h${i}_malzeme`));
+      }
+      if (deger("orta") === "duz" && deger("madalyon") !== "yok") h += sat("Madalyon", `${etiketAdi(seciliEtiket("madalyon_malzeme"))} · Ø${deger("madalyon_cap")} cm`, numune("madalyon_malzeme"));
+      else if (deger("orta") !== "duz") h += sat("Orta", etiketAdi(seciliEtiket("orta")));
+      h += sat("Kenar", `${etiketAdi(seciliEtiket("kenar"))} · ${etiketAdi(seciliEtiket("kenar_renk"))}`);
+    }
+    liste.innerHTML = h;
+  }
+  // sahne düğmeleri
+  document.getElementById("isik-dugme").addEventListener("click", (e) => {
+    const k = document.getElementById("isik-kutu"); k.hidden = !k.hidden; e.currentTarget.setAttribute("aria-expanded", String(!k.hidden));
+  });
+  document.getElementById("sahne-olcu").addEventListener("click", () => {
+    if (SHOWROOM && document.getElementById("ayrinti").hidden) document.getElementById("daha-fazla")?.click();
+    parcaGoster("olcu"); window.scrollTo({ top: 0, behavior: "smooth" });
+  });
+  document.getElementById("tb-buyut").addEventListener("click", ac);
+  document.getElementById("tb-geri")?.addEventListener("click", (e) => {
+    let ayni = false; try { ayni = !!document.referrer && new URL(document.referrer).origin === location.origin; } catch (h) { /* geçersiz */ }
+    if (ayni && history.length > 1) history.back(); else location.href = e.currentTarget.dataset.geri;
+  });
+  // − / + ile genişlik (1 cm)
+  form.querySelectorAll("[data-sayi]").forEach((d) => d.addEventListener("click", () => {
+    const g = d.parentElement.querySelector("input");
+    const yeni = Math.min(parseFloat(g.max || "999"), Math.max(parseFloat(g.min || "0"), (parseFloat(g.value) || 0) + Number(d.dataset.sayi)));
+    g.value = String(yeni); fotoKalsin = false;
+    g.dispatchEvent(new Event("input", { bubbles: true }));
+  }));
+  if (!form.querySelector('[name="katalog"]').value && !SHOWROOM && adim !== 5) setTimeout(() => sayfaAc("model-sayfa"), 300);
+  if (adim === 5 && !SHOWROOM) setTimeout(() => sayfaAc("siparis-sayfa"), 300);
+  modelBasligi();
   goster(); guncelle();
 })();
 </script>

@@ -1736,7 +1736,8 @@ class ParcaliYeniDuzenTesti(TasarimStudyosuTesti):
             self.assertEqual((f["v"]["en"], f["v"]["boy"]), (160.0, 230.0))
         sayfa = self.client.get(reverse("parcali_studyo"), {"hazir": "P-7"})
         self.assertContains(sayfa, "Bana fikir ver")
-        self.assertContains(sayfa, "2. Bordürler")
+        self.assertContains(sayfa, 'id="parca-sekme"')  # 2026-12-10: adımlar yerine parça sekmeleri
+        self.assertContains(sayfa, 'data-parca="halka"')
         self.assertNotContains(sayfa, "Elmas (45°)")
 
 

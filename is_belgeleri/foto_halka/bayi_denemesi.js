@@ -25,20 +25,20 @@ const sorgu = () => { const f = document.getElementById('studyo'); const v = new
     const n = parseInt(await p.inputValue('#halka_sayisi'), 10) || 0;
     const madalyon = await p.evaluate(() => (document.querySelector('[name=madalyon]:checked') || {}).value);
     for (let i = 1; i <= n; i++) {
-      await ac(kod); await p.click('.adimlar button[data-git="2"]');
+      await ac(kod); await p.click(`[data-parca-sekme="h${i}"]`);
       let s = await tikla(`.halka[data-halka="${i}"] .mal-izgara`, 'label.mal'); if (s) await yaz(kod, `h${i}_malzeme`, s);
       const tur = await p.evaluate((i) => (document.querySelector(`[name=h${i}_tur]:checked`) || {}).value, i);
-      if (tur === 'desenli') { await ac(kod); await p.click('.adimlar button[data-git="2"]');
+      if (tur === 'desenli') { await ac(kod); await p.click(`[data-parca-sekme="h${i}"]`);
         s = await tikla(`.halka[data-halka="${i}"] .desen-izgara`, 'label.desen:not(:has(input[value=""]))'); if (s) await yaz(kod, `h${i}_desen`, s); }
-      if (i < n) { await ac(kod); await p.click('.adimlar button[data-git="2"]');
+      if (i < n) { await ac(kod); await p.click(`[data-parca-sekme="h${i}"]`);
         s = await tikla(`.ara-bant[data-ara="${i}"]`, 'label.secim:not(:has(input[value="0"]))'); if (s) await yaz(kod, `a${i}_gen`, s); }
     }
-    await ac(kod); await p.click('.adimlar button[data-git="3"]');
+    await ac(kod); await p.click('[data-parca-sekme="zemin"]');
     let s = await tikla('.mal-izgara[data-alan="zemin"]', 'label.mal'); if (s) await yaz(kod, 'zemin', s);
-    if (madalyon && madalyon !== 'yok') { await ac(kod); await p.click('.adimlar button[data-git="3"]');
+    if (madalyon && madalyon !== 'yok') { await ac(kod); await p.click('[data-parca-sekme="orta"]');
       s = await tikla('.mal-izgara[data-alan="madalyon_malzeme"]', 'label.mal'); if (s) await yaz(kod, 'madalyon_malzeme', s); }
-    await ac(kod); await p.click('.adimlar button[data-git="4"]');
-    s = await tikla('.adim[data-adim="4"]', 'label.kenar-renk'); if (s) await yaz(kod, 'kenar_renk', s);
+    await ac(kod); await p.click('[data-parca-sekme="kenar"]');
+    s = await tikla('[data-parca="kenar"]', 'label.kenar-renk'); if (s) await yaz(kod, 'kenar_renk', s);
   }
   await b.close();
 })();

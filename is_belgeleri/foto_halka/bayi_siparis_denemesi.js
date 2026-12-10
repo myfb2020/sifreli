@@ -31,7 +31,8 @@ const ADRES = 'http://127.0.0.1:8765';
     const e = p.locator(`${kap} ${secici}:visible:not(:has(input:checked)):not(:has(input:disabled))`);
     const say = await e.count(); if (!say) return null;
     const h = e.nth(n % say); const v = await h.locator('input').getAttribute('value'); await h.click(); return v; };
-  const adim = async (n) => { await p.click(`.adimlar button[data-git="${n}"]`); await p.waitForTimeout(200); };
+  // 2026-12-10 yeni görünüş: parça sekmeleri (zemin, h1…, orta, kenar, olcu); sipariş = "Siparişe geç" penceresi
+  const sekme = async (k) => { await p.click(`[data-parca-sekme="${k}"]`); await p.waitForTimeout(250); };
   for (const [no, kod] of kodlar.entries()) {
     const kayit = { kod, adimlar: [], sorunlar: [] }; sorunlar.length = 0;
     try {
@@ -44,34 +45,34 @@ const ADRES = 'http://127.0.0.1:8765';
       kayit.adimlar.push(await kaydet(kod, 0, 'açılış'));
       const n = parseInt(await p.inputValue('#halka_sayisi'), 10) || 0;
       let s = 1;
-      await adim(2);
       if (n) {  // 1) bir bordürün enini değiştir (+4 cm)
-        const i = (no % n) + 1; const a = p.locator(`#h${i}_gen`); const eski = parseFloat(await a.inputValue());
+        const i = (no % n) + 1; await sekme('h' + i); const a = p.locator(`#h${i}_gen`); const eski = parseFloat(await a.inputValue());
         await a.fill(String(eski + 4)); await a.dispatchEvent('change');
         kayit.adimlar.push(await kaydet(kod, s++, `${i}. bordür eni ${eski}→${eski + 4}`));
         // 2) başka bir bordürün rengi
-        const j = ((no + 1) % n) + 1; const r = await sec(`.halka[data-halka="${j}"] .mal-izgara`, 'label.mal', no);
+        const j = ((no + 1) % n) + 1; await sekme('h' + j); const r = await sec(`.halka[data-halka="${j}"] .mal-izgara`, 'label.mal', no);
         if (r) kayit.adimlar.push(await kaydet(kod, s++, `${j}. bordür rengi → ${r}`));
         // 3) desenli bordür varsa her üç modelde bir desen değişsin
         for (let k = 1; k <= n; k++) {
           if (no % 3 === 0 && (await p.evaluate((k) => (document.querySelector(`[name=h${k}_tur]:checked`) || {}).value, k)) === 'desenli') {
-            const d = await sec(`.halka[data-halka="${k}"] .desen-izgara`, 'label.desen:not(:has(input[value=""]))', no);
+            await sekme('h' + k); const d = await sec(`.halka[data-halka="${k}"] .desen-izgara`, 'label.desen:not(:has(input[value=""]))', no);
             if (d) kayit.adimlar.push(await kaydet(kod, s++, `${k}. bordür deseni → ${d}`)); break; }
         }
         // 4) ara bant (iki bordür varsa)
-        if (n > 1) { const aa = await sec(`.ara-bant[data-ara="1"]`, 'label.secim:not(:has(input[value="0"]))', no);
+        if (n > 1) { await sekme('h1'); const aa = await sec(`.ara-bant[data-ara="1"]`, 'label.secim:not(:has(input[value="0"]))', no);
           if (aa) kayit.adimlar.push(await kaydet(kod, s++, `1-2 ara bant → ${aa} cm`)); }
       }
-      await adim(3);
+      await sekme('zemin');
       if (no % 2 === 0) { const z = await sec('.mal-izgara[data-alan="zemin"]', 'label.mal', no);
         if (z) kayit.adimlar.push(await kaydet(kod, s++, `zemin → ${z}`)); }
+      await sekme('orta');
       if ((await p.evaluate(() => (document.querySelector('[name=madalyon]:checked') || {}).value)) !== 'yok' && await p.locator('.mal-izgara[data-alan="madalyon_malzeme"]').isVisible()) {
         const m = await sec('.mal-izgara[data-alan="madalyon_malzeme"]', 'label.mal', no);
         if (m) kayit.adimlar.push(await kaydet(kod, s++, `madalyon → ${m}`)); }
-      await adim(4);
-      const k = await sec('.adim[data-adim="4"]', 'label.kenar-renk', no);
+      await sekme('kenar');
+      const k = await sec('[data-parca="kenar"]', 'label.kenar-renk', no);
       if (k) kayit.adimlar.push(await kaydet(kod, s++, `kenar → ${k}`));
-      await adim(5);
+      await p.click('#siparise-gec'); await p.waitForTimeout(400);
       await p.fill('[name=adet]', '1'); await p.fill('[name=notlar]', `deneme ${kod}`);
       await Promise.all([p.waitForNavigation({ timeout: 60000 }), p.click('#studyo button[type=submit]')]);
       kayit.gonderim = p.url().endsWith('/bayi/') ? 'gönderildi' : 'GÖNDERİLEMEDİ ' + p.url();
