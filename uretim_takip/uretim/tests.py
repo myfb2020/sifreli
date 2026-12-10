@@ -3044,8 +3044,13 @@ class KartelaStudyoTesti(TasarimStudyosuTesti):
             izinli = set(parcali.kartela_secenekleri(on)) | {m for l in parcali.KARTELA_MALZEMELERI.values() for m in l}
             for alan in parcali.MALZEME_ALANLARI:
                 # zemin serinin kartelasında; yalnız katalog fotoğrafında ortası başka malzeme olan model kendi ortasını korur
+                # (2026-12-10: kullanıcı peluş / öteki kartelayı seçebilir, hazır model yine kendi kartelasıyla açılır)
                 kendi = [parcali.FOTO_RENK[kod]["zemin"]] if kod in parcali.FOTO_RENK else []
-                self.assertIn(v[alan], parcali.KARTELA_MALZEMELERI[on] + kendi if alan == "zemin" else izinli, f"{kod} {alan}")
+                bordur = izinli | (set(parcali.AILE_MALZEMELERI[on]["bordur"])
+                                   if alan in parcali.kullanilan_malzeme_alanlari(v) else set())
+                self.assertIn(v[alan], parcali.KARTELA_MALZEMELERI[on] + kendi if alan == "zemin" else bordur, f"{kod} {alan}")
+            v2 = parcali.temizle({**v, "zemin": "pelus_krem", "katalog": kod})
+            self.assertEqual(v2["zemin"], "pelus_krem", kod)
             self.assertIn(v["kenar_renk"], sorted(izinli) + parcali.METALIK, kod)
         # kartelalı modelde dışarıdan gelen yanlış malzeme düzeltilir; serbest tasarımda dokunulmaz
         v = parcali.temizle({"duzen": "halkali", "katalog": "BNA-005", "zemin": "pelus_taba", "halka_sayisi": 1,
@@ -3217,7 +3222,7 @@ class BayiSecimDenetimi(FotoModelTesti):
 
                 def baska(alan):  # bu modelde seçilebilen, şimdikinden farklı bir değer (kartelalı seride kartela)
                     for x in ["pelus_pembe", "pelus_lacivert"] + adaylar:
-                        if not parcali.izinli_mi(kod, alan, x):  # bayi yalnız modelin ailesinden seçer
+                        if not parcali.izinli_mi(kod, alan, x, form):  # bayi yalnız modelin ailesinden seçer
                             continue
                         if _temizle(QueryDict(urlencode({**form, alan: x})))[alan] != ref[alan]:
                             return x
@@ -3773,12 +3778,46 @@ class UcuncuGuncellemeTesti(TasarimStudyosuTesti):
         from . import parcali
 
         self.assertTrue(parcali.izinli_mi("RNO-004", "zemin", "kahve_keten"))
-        self.assertFalse(parcali.izinli_mi("RNO-004", "zemin", "pelus_krem"))
+        # 2026-12-10: zemin, düz bordür, madalyon her modelde Rono / Bienca / peluş
+        for kod in ("RNO-004", "IPS-442", "BNA-018"):
+            for m in ("kahve_keten", "bienca_bn02", "pelus_krem"):
+                self.assertTrue(parcali.izinli_mi(kod, "zemin", m), (kod, m))
+                self.assertTrue(parcali.izinli_mi(kod, "madalyon_malzeme", m), (kod, m))
         self.assertTrue(parcali.izinli_mi("IPS-442", "h1_malzeme", "bienca_bn01"))
-        self.assertFalse(parcali.izinli_mi("IPS-442", "zemin", "kahve_keten"))
+        # lazer desenli bordür yalnız Bienca, altın, gümüş (modelin kendi rengi hariç)
+        v = {**parcali.hazir_degerler("RNO-004"), "h1_tur": "desenli"}
+        self.assertFalse(parcali.izinli_mi("RNO-004", "h1_malzeme", "kahve_keten", v))
+        self.assertFalse(parcali.izinli_mi("RNO-004", "h1_malzeme", "pelus_krem", v))
+        self.assertTrue(parcali.izinli_mi("RNO-004", "h1_malzeme", "bienca_bn03", v))
+        self.assertTrue(parcali.izinli_mi("RNO-004", "h1_malzeme", "altin", v))
+        v["h1_tur"] = "duz"
+        self.assertTrue(parcali.izinli_mi("RNO-004", "h1_malzeme", "pelus_krem", v))
+        # sunucu da reddeder
+        self.client.force_login(self.bayi_hesap)
+        veri = {**parcali.hazir_degerler("RNO-004"), "katalog": "RNO-004", "h2_malzeme": "kahve_keten",
+                "teslim_tarihi": "", "adet": 1}
+        yanit = self.client.post(reverse("parcali_studyo"), {k: x for k, x in veri.items() if x is not None})
+        self.assertContains(yanit, "lazer desenli bordür yalnız Bienca")
         # modelin kendi rengi her zaman seçilebilir
         kendi = parcali.hazir_degerler("BNA-018")["zemin"]
         self.assertTrue(parcali.izinli_mi("BNA-018", "zemin", kendi))
+
+    def test_siparis_girildigi_gun_suzgeci(self):
+        import datetime
+
+        eski = Siparis.objects.create(musteri=self.siparis.musteri, urun="Eski kayıt", teslim_tarihi=timezone.localdate())
+        Siparis.objects.filter(pk=eski.pk).update(olusturma=timezone.now() - datetime.timedelta(days=3))
+        yeni = Siparis.objects.create(musteri=self.siparis.musteri, urun="Bugün girilen",
+                                      tarih=timezone.localdate() - datetime.timedelta(days=10),
+                                      teslim_tarihi=timezone.localdate())
+        self.client.force_login(self.yonetici)
+        yanit = self.client.get(reverse("siparis_listesi"), {"durum": "hepsi", "girildi": timezone.localdate().isoformat()})
+        self.assertContains(yanit, yeni.siparis_no)
+        self.assertNotContains(yanit, eski.siparis_no)
+        self.assertContains(yanit, "programa girilen siparişler")
+        # bozuk tarih süzgeçsiz
+        yanit = self.client.get(reverse("siparis_listesi"), {"durum": "hepsi", "girildi": "x"})
+        self.assertContains(yanit, eski.siparis_no)
 
     def test_oncelik_sirasi(self):
         from .models import HesapAyari
@@ -3931,7 +3970,7 @@ class UcuncuGuncellemeTesti(TasarimStudyosuTesti):
                     alanlar = ["zemin", "kenar_renk"] + [f"h{i}_malzeme" for i in range(1, f["halka_sayisi"] + 1)]
                     alanlar += ["madalyon_malzeme"] if f["madalyon"] != "yok" else []
                     for a in alanlar:
-                        self.assertTrue(parcali.izinli_mi(k, a, f[a]), (k, a, f[a]))
+                        self.assertTrue(parcali.izinli_mi(k, a, f[a], f), (k, a, f[a]))
         # bayi kendisi ortaya şerit koyabilir (öneride yok, seçim serbest)
         v = parcali.temizle({**parcali.hazir_degerler("RNO-011"), "orta": "serit"})
         self.assertEqual(v["orta"], "serit")
@@ -3951,9 +3990,14 @@ class UcuncuGuncellemeTesti(TasarimStudyosuTesti):
 
         self.assertEqual(set(parcali.SECILI_FIKIRLER), set(parcali.BAYI_VITRINI))
         for kod in parcali.BAYI_VITRINI:
-            takimlar = [{a: r[a] for a in ("zemin", "kenar_renk")} for r in parcali.SECILI_FIKIRLER[kod]]
+            # 2026-12-10: kurala uymayan takım (Rono'dan lazer desenli bordür) gösterilmez, eksik aileden tamamlanır
+            uyanlar = [r for r in parcali.SECILI_FIKIRLER[kod] if parcali.kurala_uyar(parcali.temizle(
+                {**parcali.hazir_degerler(kod), "en": 160, "boy": 230, **r, "katalog": kod}))]
+            takimlar = [{a: r[a] for a in ("zemin", "kenar_renk")} for r in uyanlar]
             for f in parcali.fikirler(6, None, olcu=(160, 230), katalog=kod):
-                self.assertIn({"zemin": f["zemin"], "kenar_renk": f["kenar_renk"]}, takimlar)
+                self.assertTrue(parcali.kurala_uyar(f), kod)
+                if len(uyanlar) >= 6:
+                    self.assertIn({"zemin": f["zemin"], "kenar_renk": f["kenar_renk"]}, takimlar)
                 for a in parcali.MALZEME_ALANLARI:
                     self.assertNotIn(f.get(a), parcali.KALDIRILAN_MALZEMELER)
         self.assertEqual(len(parcali.fikirler(6, 1, olcu=(160, 230), katalog="BNA-018")), 6)

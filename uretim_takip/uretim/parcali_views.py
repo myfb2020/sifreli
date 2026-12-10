@@ -74,13 +74,12 @@ def studyo(request):
                 if u["engel"]:
                     form.add_error(None, u["metin"])
             # model ailesinin dışında malzeme (ekranda zaten gizli) gönderilemez
-            kullanilan = ["zemin", "kenar_renk"] + [f"h{i}_malzeme" for i in range(1, veri["halka_sayisi"] + 1)]
-            kullanilan += {"serit": ["serit_malzeme"], "panel": ["panel_malzeme"]}.get(veri["orta"], [])
-            kullanilan += ["madalyon_malzeme"] if veri["orta"] == "duz" and veri["madalyon"] != "yok" else []
-            for alan in kullanilan:
-                if alan in veri and not parcali.izinli_mi(veri.get("katalog"), alan, veri[alan]):
-                    form.add_error(None, f"{parcali.MALZEME_AD.get(veri[alan], parcali.KENAR_AD.get(veri[alan], veri[alan]))}"
-                                         " bu modelde kullanılamaz; kartelasından bir renk seçin.")
+            for alan in parcali.kullanilan_malzeme_alanlari(veri):
+                if alan in veri and not parcali.izinli_mi(veri.get("katalog"), alan, veri[alan], veri):
+                    ad = parcali.MALZEME_AD.get(veri[alan], parcali.KENAR_AD.get(veri[alan], veri[alan]))
+                    form.add_error(None, f"{ad}: lazer desenli bordür yalnız Bienca, altın ya da gümüş olabilir."
+                                   if parcali.alan_turu(alan, veri) == "desenli"
+                                   else f"{ad} bu modelde kullanılamaz; kartelasından bir renk seçin.")
                     break
         if form.is_valid():
             from .bayi_views import bayi_adina_notu

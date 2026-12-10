@@ -1,5 +1,6 @@
 {% extends "base.html" %}
-{% block baslik %}Siparişler<style>.sp-kucuk { height:110px; border-radius:6px; display:block; margin-bottom:8px; }</style>
+{% block baslik %}Siparişler<style>.sp-kucuk { height:110px; border-radius:6px; display:block; margin-bottom:8px; }
+.girildi-kutu { display:flex; flex-direction:column; font-size:13px; color:var(--soluk, #777); }</style>
 {% endblock %}
 {% block icerik %}
 <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-bottom:12px">
@@ -13,8 +14,13 @@
 <form class="filtre" method="get">
   <input type="hidden" name="durum" value="{{ sekme }}">
   <input name="ara" value="{{ ara }}" placeholder="Sipariş no, müşteri veya ürün">
+  <label class="girildi-kutu">Girildiği gün
+    <input type="date" name="girildi" value="{{ girildi|date:'Y-m-d' }}" max="{{ bugun|date:'Y-m-d' }}" onchange="this.form.submit()"></label>
+  <a class="btn kucuk{% if girildi != bugun %} ikincil{% endif %}" href="?durum={{ sekme }}&amp;girildi={{ bugun|date:'Y-m-d' }}{% if ara %}&amp;ara={{ ara|urlencode }}{% endif %}">Bugün</a>
+  <a class="btn kucuk{% if girildi != dun %} ikincil{% endif %}" href="?durum={{ sekme }}&amp;girildi={{ dun|date:'Y-m-d' }}{% if ara %}&amp;ara={{ ara|urlencode }}{% endif %}">Dün</a>
   <button class="btn kucuk" type="submit">Ara</button>
 </form>
+{% if girildi %}<div class="mesaj info">📅 {{ girildi|date:"d.m.Y" }} günü programa girilen siparişler ({{ satirlar|length }}){% if sekme != "hepsi" %} · yalnız "{% for kod, ad in sekmeler %}{% if kod == sekme %}{{ ad }}{% endif %}{% endfor %}" sekmesi, hepsi için <a href="?durum=hepsi&amp;girildi={{ girildi|date:'Y-m-d' }}">Hepsi</a>{% endif %} · <a href="?durum={{ sekme }}">✕ Süzgeci kaldır</a></div>{% endif %}
 
 {% if onay_sayisi and sekme != "onay" %}<div class="mesaj info">🎨 {{ onay_sayisi }} bayi tasarımı onay bekliyor. <a href="?durum=onay">Göster →</a></div>{% endif %}
 {% if geciken %}<div class="mesaj error">⚠️ {{ geciken }} sipariş teslim tarihini geçti.</div>{% endif %}
@@ -24,7 +30,7 @@
   <a class="kart siparis-kart{% if siparis.gecikti_mi %} gecikmis{% endif %}" href="{% url 'siparis_detay' siparis.pk %}">
     <div class="siparis-ust">
       <div>
-        <div class="siparis-no">{{ siparis.siparis_no }}</div>
+        <div class="siparis-no">{{ siparis.siparis_no }}{% if girildi %} <span class="soluk" style="font-weight:400">· girildi {{ siparis.olusturma|date:"H:i" }}</span>{% endif %}</div>
         <div><b>{{ siparis.musteri }}</b></div>
       </div>
       <div class="teslim">
@@ -46,5 +52,6 @@
   <div class="kart soluk">Bu listede sipariş yok.</div>
   {% endfor %}
 </div>
-<style>.sp-kucuk { height:110px; border-radius:6px; display:block; margin-bottom:8px; }</style>
+<style>.sp-kucuk { height:110px; border-radius:6px; display:block; margin-bottom:8px; }
+.girildi-kutu { display:flex; flex-direction:column; font-size:13px; color:var(--soluk, #777); }</style>
 {% endblock %}

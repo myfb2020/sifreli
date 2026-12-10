@@ -122,10 +122,14 @@ def kartela_secenekleri(on):
 def kartelaya_uydur(v, on):
     """Zemin serinin kartelasında; bantlar Rono ya da Bienca + altın/gümüş; biye Rono / Bienca rengi ya da altın/gümüş."""
     izinli, esle = kartela_secenekleri(on), KARTELA_ESLEME[on]
-    bant_izinli = set(izinli) | {m for liste in KARTELA_MALZEMELERI.values() for m in liste}
+    # 2026-12-10: kullanılan zemin / bordür / madalyon Rono, Bienca ya da peluş olabilir; kullanılmayan (ör. kapalı
+    # madalyon) alanın varsayılanı yine kartelaya çekilir (açılınca kartela rengiyle gelsin)
+    aile, kullanilan = AILE_MALZEMELERI[on], set(kullanilan_malzeme_alanlari(v))
+    kartela = set(izinli) | {m for liste in KARTELA_MALZEMELERI.values() for m in liste}
     ilk = KARTELA_MALZEMELERI[on][0]
     for alan in MALZEME_ALANLARI:
-        uygun = [m for m in KARTELA_MALZEMELERI[on]] if alan == "zemin" else bant_izinli
+        bant_izinli = kartela | set(aile["bordur"]) if alan in kullanilan else kartela
+        uygun = list(aile["zemin"]) if alan == "zemin" else bant_izinli
         if alan == "zemin":  # katalog fotoğrafında ortası öteki kartelada olan model (ör. BNA-011 siyah Rono orta)
             kendi = FOTO_RENK.get(v.get("katalog") or v.get("hazir") or "", {}).get("zemin")
             uygun = uygun + ([kendi] if kendi else [])
@@ -208,31 +212,46 @@ KENAR_KARTELA = [(k, MALZEME_AD[k]) for liste in KARTELA_MALZEMELERI.values() fo
 KALDIRILAN_MALZEMELER = {"pelus_pembe", "pelus_taba", "pelus_lacivert"}
 PELUS = [k for k, _, _ in MALZEMELER if k.startswith("pelus_") and k not in KALDIRILAN_MALZEMELER]
 _RONO, _BIENCA = KARTELA_MALZEMELERI["RNO"], KARTELA_MALZEMELERI["BNA"]
-_PELUS_AILE = {"zemin": PELUS, "bordur": PELUS + _BIENCA, "madalyon": PELUS, "kenar": METALIK}
+# 2026-12-10 (kullanıcı): zemin, düz bordür ve madalyon her modelde Rono, Bienca ya da peluş olabilir (modelin kendi
+# ailesi listede başta); LAZER DESENLİ bordür / şerit yalnız Bienca ya da altın / gümüş; nakışlı parça
+# Rono ya da Bienca (peluşa lazer ve nakış yapılamaz: pelus_yasakli_alanlar). "kendi" = ailenin kendi kartelası (Fikir ver).
+def _aile(kendi, oteki1, oteki2, kenar, metal=False):
+    hepsi = kendi + oteki1 + oteki2
+    return {"kendi": kendi, "zemin": hepsi, "bordur": hepsi + (METALIK if metal else []),
+            "desenli": _BIENCA + METALIK, "madalyon": hepsi, "kenar": kenar}
+
+
+_PELUS_AILE = _aile(PELUS, _BIENCA, _RONO, METALIK)
 AILE_MALZEMELERI = {
     "IPS": _PELUS_AILE, "PCH": _PELUS_AILE,
-    "RNO": {"zemin": _RONO, "bordur": _RONO + _BIENCA, "madalyon": _RONO + _BIENCA, "kenar": _RONO + METALIK},
-    "BNA": {"zemin": _BIENCA, "bordur": _BIENCA + _RONO + METALIK, "madalyon": _BIENCA + _RONO,
-            "kenar": _BIENCA + METALIK},
+    "RNO": _aile(_RONO, _BIENCA, PELUS, _RONO + METALIK),
+    "BNA": _aile(_BIENCA, _RONO, PELUS, _BIENCA + METALIK, metal=True),
 }
 
 
-def alan_turu(alan):
-    """Form alanı → malzeme parça türü (zemin / bordur / madalyon / kenar)."""
+def alan_turu(alan, v=None):
+    """Form alanı → malzeme parça türü (zemin / bordur / desenli / madalyon / kenar). v verilirse lazer desenli
+    bordür ve şerit 'desenli' sayılır."""
     if alan in ("zemin", "madalyon_malzeme", "kenar_renk"):
         return {"zemin": "zemin", "madalyon_malzeme": "madalyon", "kenar_renk": "kenar"}[alan]
+    if v:
+        if alan.startswith("h") and alan.endswith("_malzeme") and v.get(alan[:-8] + "_tur") == "desenli":
+            return "desenli"
+        if alan == "serit_malzeme" and v.get("orta") == "serit" and v.get("serit_tur") == "desenli":
+            return "desenli"
     return "bordur"  # h1..h4_malzeme, serit_malzeme, panel_malzeme
 
 
-def izinli_mi(katalog, alan, deger):
-    """Bu model ailesinde bu parçaya bu malzeme seçilebilir mi (ailesiz / serbest tasarımda hep evet)."""
+def izinli_mi(katalog, alan, deger, v=None):
+    """Bu model ailesinde bu parçaya bu malzeme seçilebilir mi (ailesiz / serbest tasarımda hep evet). v (tasarım
+    değerleri) verilirse lazer desenli parçada yalnız desenli listesi."""
     kendi = hazir_degerler(katalog).get(alan) if katalog and (katalog in HAZIR or katalog in FOTO_RENK) else None
     if deger in KALDIRILAN_MALZEMELER and deger != kendi:
         return False
     aile = AILE_MALZEMELERI.get((katalog or "")[:3])
     if not aile or not katalog:
         return True
-    return deger in aile[alan_turu(alan)] or deger == kendi
+    return deger in aile[alan_turu(alan, v)] or deger == kendi
 
 
 def kenar_secenekleri():
@@ -1724,16 +1743,21 @@ def fikirler(adet=6, tohum=None, desen_kodlari=(), olcu=None, katalog="", seri="
         return temizle(v, desen_kodlari)
 
     havuz = [(kod, renk) for kod in modeller for renk in SECILI_FIKIRLER.get(kod, [])]
-    if havuz:
-        random.Random(tohum).shuffle(havuz)
-        return [hazirla(kod, renk) for kod, renk in havuz[:adet]]
-    sonuc, gorulen = [], set()
+    random.Random(tohum).shuffle(havuz)
+    # 2026-12-10: kurala uymayan seçili takım (ör. Rono'dan lazer desenli bordür) gösterilmez; eksik kalanı ailenin
+    # renklerinden tamamlanır
+    sonuc = [v for v in (hazirla(kod, renk) for kod, renk in havuz) if kurala_uyar(v)][:adet]
+    if len(sonuc) == adet:
+        return sonuc
+    gorulen = set()
     for i, rast in _rastlar(adet * 6, tohum):
         if len(sonuc) == adet:
             break
         kod = modeller[i % len(modeller)]
         v = hazirla(kod, {})
         v = temizle(_aile_renklendir(v, kod, rast), desen_kodlari)
+        if not kurala_uyar(v):
+            continue
         anahtar = (kod,) + tuple(v.get(a) for a in MALZEME_ALANLARI + ["kenar_renk"])
         if anahtar in gorulen:
             continue
@@ -1742,16 +1766,34 @@ def fikirler(adet=6, tohum=None, desen_kodlari=(), olcu=None, katalog="", seri="
     return sonuc
 
 
+def kullanilan_malzeme_alanlari(v):
+    """Tasarımda gerçekten kullanılan malzeme alanları (sunucu denetimi ve Fikir ver)."""
+    alanlar = ["zemin", "kenar_renk"] + [f"h{i}_malzeme" for i in range(1, int(v.get("halka_sayisi") or 0) + 1)]
+    alanlar += {"serit": ["serit_malzeme"], "panel": ["panel_malzeme"]}.get(v.get("orta"), [])
+    alanlar += ["madalyon_malzeme"] if v.get("orta") == "duz" and v.get("madalyon", "yok") != "yok" else []
+    return alanlar
+
+
+def kurala_uyar(v):
+    kod = v.get("katalog")
+    return all(izinli_mi(kod, a, v[a], v) for a in kullanilan_malzeme_alanlari(v) if a in v) and not pelus_yasaklari(v)
+
+
 def _aile_renklendir(v, kod, rast):
     """Yapıya dokunmadan renkleri modelin ailesinde değiştirir: zemin ailenin zemin renklerinden, bordürler zeminden
     belirgin ayrı (açık zemine koyu, koyu zemine açık), metal bordür / çerçeve metal kalır (hepsi aynı metal),
     madalyon ve kenar da ailenin listesinden."""
     aile = AILE_MALZEMELERI[kod[:3]]
     v = dict(v)
-    zemin = rast.choice(aile["zemin"])
+    zemin = rast.choice(aile["kendi"])
     zp = _parlaklik(zemin)
-    bordur = [m for m in aile["bordur"] if m not in METALIK and m != zemin]
-    vurgu = rast.choice([m for m in bordur if abs(_parlaklik(m) - zp) > 45] or bordur)
+
+    def vurgusu(liste):
+        liste = [m for m in liste if m not in METALIK and m != zemin]
+        return rast.choice([m for m in liste if abs(_parlaklik(m) - zp) > 45] or liste)
+    yakin = aile["kendi"] + (_RONO if kod[:3] == "BNA" else _BIENCA)  # fikirde eskisi gibi aile + bir komşu kartela
+    vurgu = vurgusu(yakin)
+    desen_vurgu = vurgusu(aile["desenli"])
     # metal parçalar: hepsi aynı metal; ailede o parçaya izinli değilse (ör. peluşta modelin kendi altını) aynen kalır
     metal_alanlar = [f"h{i}_malzeme" for i in range(1, int(v.get("halka_sayisi") or 0) + 1) if v.get(f"h{i}_malzeme") in METALIK]
     if v.get("madalyon", "yok") != "yok" and v.get("madalyon_malzeme") in METALIK:
@@ -1764,12 +1806,12 @@ def _aile_renklendir(v, kod, rast):
         if v.get(alan) in METALIK:
             v[alan] = metal or v[alan]
         else:
-            v[alan] = vurgu
+            v[alan] = desen_vurgu if alan_turu(alan, v) == "desenli" else vurgu
     if v.get("madalyon", "yok") != "yok":
         if v.get("madalyon_malzeme") in METALIK:
             v["madalyon_malzeme"] = metal or v["madalyon_malzeme"]
         else:
-            secenek = [m for m in aile["madalyon"] if m != zemin]
+            secenek = [m for m in (yakin if kod[:3] in ("RNO", "BNA") else aile["kendi"]) if m != zemin]
             v["madalyon_malzeme"] = rast.choice([m for m in secenek if abs(_parlaklik(m) - zp) > 45] or secenek)
     metal = metal or rast.choice(METALIK)  # çerçeve ve kenar biyesi her ailede altın / gümüş olabilir
     if v.get("madalyon_cerceve") in METALIK:

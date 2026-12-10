@@ -79,7 +79,7 @@ class Command(BaseCommand):
                 z = v.get("zemin")
                 # 2026-12-02 (hız): yalnız açılış rengi değil, bu bordüre seçilebilen BÜTÜN renklerle (peluşa desen kesilmez)
                 renkler = [v.get(f"h{i}_malzeme")] + [m for m in parcali.MALZEME_AD if not m.startswith("pelus_")
-                                                      and parcali.izinli_mi(kod, f"h{i}_malzeme", m)]
+                                                      and parcali.izinli_mi(kod, f"h{i}_malzeme", m, v)]
                 for m in dict.fromkeys(renkler):
                     if m not in parcali.MALZEME_AD or z not in parcali.MALZEME_AD:
                         continue

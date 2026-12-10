@@ -472,7 +472,14 @@
   const aileMalzemeleri = JSON.parse(document.getElementById("aile-malzemeleri").textContent);
   // atölyede olmayan renkler (pembe, taba, lacivert peluş): eski kayıtta seçili değilse hiç görünmez
   const kaldirilan = JSON.parse(document.getElementById("kaldirilan-malzemeler").textContent);
-  const alanTuru = (alan) => ({zemin: "zemin", madalyon_malzeme: "madalyon", kenar_renk: "kenar"})[alan] || "bordur";
+  // 2026-12-10: lazer desenli bordür / şerit yalnız Bienca, altın, gümüş (aile "desenli" listesi)
+  function desenliMi(alan) {
+    const h = /^h(\d)_malzeme$/.exec(alan);
+    if (h) return deger(`h${h[1]}_tur`) === "desenli";
+    return alan === "serit_malzeme" && deger("orta") === "serit" && deger("serit_tur") === "desenli";
+  }
+  const alanTuru = (alan) => ({zemin: "zemin", madalyon_malzeme: "madalyon", kenar_renk: "kenar"})[alan]
+    || (desenliMi(alan) ? "desenli" : "bordur");
   // Peluşa lazer deseni ve nakış yapılamaz (2026-11-24, kullanıcı): desenli / nakışlı parçada peluş renkleri gizli
   function pelusYasakliAlanlar() {
     const a = [], n = parseInt(document.getElementById("halka_sayisi").value, 10) || 0;
@@ -523,7 +530,7 @@
     desenAltiGuncelle(katalog);
     const aile = aileMalzemeleri[katalog.slice(0, 3)] || null;
     const model = hazirlar[katalog] || {};
-    // peluş ailesinde madalyon yalnız peluş: nakışlı madalyon seçilemez
+    // madalyon listesinde peluştan başka malzeme yoksa nakışlı madalyon seçilemez
     const nakisliMad = form.querySelector('[name="madalyon"][value="nakisli"]');
     if (nakisliMad) {
       const olur = !aile || aile.madalyon.some((m) => !m.startsWith("pelus_"));
@@ -537,10 +544,12 @@
       let not = izgara.parentElement.querySelector(`.pelus-not[data-alan="${alan}"]`);
       if (!not) {
         not = document.createElement("p"); not.className = "soluk pelus-not"; not.dataset.alan = alan;
-        not.textContent = "Peluşa lazer deseni ve nakış yapılamaz; bu parça için peluş renkleri gösterilmiyor.";
         izgara.insertAdjacentElement("beforebegin", not);  // önüne: arkasındaki "Tümünü göster" düğmesi bulunabilsin
       }
-      not.hidden = !(yasak && (!aile || aile[alanTuru(alan)].some((m) => m.startsWith("pelus_"))));
+      const desenli = !!aile && alanTuru(alan) === "desenli";
+      not.textContent = desenli ? "Lazer desenli bordür yalnız Bienca, altın ya da gümüş ile yapılır."
+        : "Peluşa lazer deseni ve nakış yapılamaz; bu parça için peluş renkleri gösterilmiyor.";
+      not.hidden = !(desenli || (yasak && (!aile || aile[alanTuru(alan)].some((m) => m.startsWith("pelus_")))));
       // süzülmüş liste kısa: "Tümünü göster" gerekmez
       izgara.classList.toggle("acik", !!aile);
       const tumu = izgara.nextElementSibling;

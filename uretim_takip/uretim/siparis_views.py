@@ -1,3 +1,5 @@
+import datetime
+
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required, permission_required
 from django.core.exceptions import ValidationError
@@ -47,9 +49,19 @@ def siparis_listesi(request):
         siparisler = siparisler.filter(
             Q(siparis_no__icontains=ara) | Q(musteri__ad__icontains=ara) | Q(urun__icontains=ara)
         )
+    # 2026-12-10 (kullanıcı): "girildiği gün" süzgeci: programa o gün kaydedilen siparişler, son girilen üstte
+    bugun = timezone.localdate()
+    girildi = None
+    try:
+        girildi = datetime.date.fromisoformat(request.GET.get("girildi", "").strip())
+    except ValueError:
+        pass
+    if girildi:
+        siparisler = siparisler.filter(olusturma__date=girildi).order_by("-olusturma")
     satirlar = [(s, s.ilerleme()) for s in siparisler[:200]]
     return render(request, "uretim/siparis_listesi.html", {
         "satirlar": satirlar, "sekme": sekme, "sekmeler": SEKMELER, "ara": ara,
+        "girildi": girildi, "bugun": bugun, "dun": bugun - datetime.timedelta(days=1),
         "geciken": sum(1 for s, _ in satirlar if s.gecikti_mi),
         "onay_sayisi": Siparis.objects.filter(durum="onay").count(),
     })

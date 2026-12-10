@@ -29,6 +29,14 @@
     .yok { background:#fff6e5; border:1px solid #ecd9ad; border-radius:10px; padding:10px 12px; font-size:15px; }
     ol { padding-left:20px; margin:10px 0; }
     li { margin:3px 0; }
+    .olcu-uyari { background:#f6efe2; border:1px solid #e3d2ae; border-radius:10px; padding:10px 12px; font-size:15px; }
+    .olcu-uyari[hidden] { display:none; }
+    .perde { position:fixed; inset:0; background:rgba(20,17,14,.55); display:flex; align-items:center; justify-content:center;
+             padding:16px; z-index:10; }
+    .perde[hidden] { display:none; }
+    .perde div { background:#fff; border-radius:14px; padding:18px; max-width:420px; }
+    .perde h2 { font-family:Georgia, serif; font-weight:normal; font-size:20px; margin:0 0 8px; }
+    .perde button { width:100%; border:0; border-radius:999px; background:var(--koyu); color:#fff; font-size:17px; padding:13px; margin-top:12px; }
     .bitti { text-align:center; padding:60px 16px; }
     .gonder-dugme { background:#1E1B18 !important; }
     .yaz-dugme { display:inline-block; background:#25D366; color:#fff; text-decoration:none; font-weight:700; border-radius:999px; padding:12px 22px; }
@@ -46,7 +54,7 @@
     <h1>Halınızı odanızda görün</h1>
     <div class="soluk">{{ k.baslik }} · {{ olcu }}</div>
     <model-viewer id="hali" src="{{ glb }}" poster="{{ resim }}" alt="{{ k.baslik }} {{ olcu }}"
-      ar ar-modes="webxr scene-viewer quick-look" ar-scale="fixed" ar-placement="floor"
+      ar ar-modes="webxr scene-viewer quick-look" ar-scale="auto" ar-placement="floor"
       camera-controls touch-action="pan-y" camera-orbit="0deg 55deg auto" shadow-intensity="1" shadow-softness="0.8"
       exposure="1.05" environment-image="neutral" interaction-prompt="none">
       <button slot="ar-button" class="ar-dugme">🏠 <b>Odamda gör</b></button>
@@ -55,8 +63,18 @@
     <ol id="ar-adim">
       <li><b>🏠 Odamda gör</b>'e dokunun, kamera açılır.</li>
       <li>Telefonu yere doğru tutup yavaşça gezdirin.</li>
-      <li>Halı yere oturunca parmağınızla kaydırıp çevirebilirsiniz. Halı gerçek ölçüsündedir.</li>
+      <li>Halı yere oturunca parmağınızla kaydırıp çevirebilirsiniz. Halı ilk açıldığında gerçek ölçüsündedir (%100).</li>
     </ol>
+    <p class="olcu-uyari" id="olcu-uyari">📏 Seçtiğiniz ölçü <b>{{ olcu }}</b>. Kamerada iki parmakla büyütüp küçültebilirsiniz; büyütür ya da
+      küçültürseniz <b>seçtiğiniz ölçüden çıkarsınız</b>. Ekranda görünen <b>%100 gerçek ölçüdür</b>.<br>
+      Odanın daha genişini görmek için telefonu <b>yan çevirin</b> ve birkaç adım geri gidin.</p>
+    <div class="perde" id="olcu-perde" hidden><div>
+      <h2>Gerçek ölçü: {{ olcu }}</h2>
+      <p>Halı odanızda <b>gerçek ölçüsünde</b> açılır. İki parmakla büyütüp küçültürseniz <b>seçtiğiniz ölçüden çıkarsınız</b>;
+        ekrandaki <b>%100</b> gerçek ölçüdür.</p>
+      <p class="soluk">Odanın daha genişini görmek için telefonu yan çevirin ve birkaç adım geri gidin.</p>
+      <button type="button" id="olcu-tamam">Anladım, kamerayı aç</button>
+    </div></div>
     {% if istek_var %}<p style="text-align:center;margin:14px 0 6px"><a class="yaz-dugme gonder-dugme" href="{% url 'gor_istek' b.anahtar %}">📨 Bu halıyı bayime gönder</a></p>{% endif %}
     {% if bayime_yaz %}<p style="text-align:center;margin:14px 0"><a class="yaz-dugme" href="{{ bayime_yaz }}" target="_blank" rel="noopener">💬 Bayime yaz{% if bayi_adi %} · {{ bayi_adi }}{% endif %}</a></p>{% endif %}
     <p class="soluk">Görünüm temsilîdir; renkler ekrana ve ışığa göre biraz farklı görünebilir.{% if k.not %} {{ k.not }}.{% endif %}
@@ -70,9 +88,22 @@
           const var_ = !!mv.canActivateAR;
           document.getElementById("ar-yok").hidden = var_;
           document.getElementById("ar-adim").hidden = !var_;
+          document.getElementById("olcu-uyari").hidden = !var_;
         }
         mv.addEventListener("load", bak);
         customElements.whenDefined("model-viewer").then(() => setTimeout(bak, 500));
+        // büyütüp küçültme açık (ar-scale auto): kamera açılmadan önce bir kez ölçü uyarısı (2026-12-10, kullanıcı)
+        let uyarildi = false;
+        const perde = document.getElementById("olcu-perde");
+        mv.querySelector('[slot="ar-button"]').addEventListener("click", (e) => {
+          if (uyarildi) return;
+          e.stopPropagation(); e.preventDefault();
+          perde.hidden = false;
+        });
+        document.getElementById("olcu-tamam").addEventListener("click", () => {
+          uyarildi = true; perde.hidden = true; mv.activateAR();
+        });
+        perde.addEventListener("click", (e) => { if (e.target === perde) perde.hidden = true; });
         mv.addEventListener("ar-status", (e) => {
           if (e.detail.status === "failed") {
             const p = document.getElementById("ar-yok");
