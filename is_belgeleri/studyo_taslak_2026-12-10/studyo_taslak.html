@@ -1,0 +1,229 @@
+<!doctype html>
+<html lang="tr"><head><meta charset="utf-8">
+<style>
+@font-face{font-family:Cor;font-weight:600;src:url(../../uretim_takip/uretim/static/uretim/yazi/cormorant-garamond-latin-600-normal.woff2);unicode-range:U+0000-00FF}
+@font-face{font-family:Cor;font-weight:600;src:url(../../uretim_takip/uretim/static/uretim/yazi/cormorant-garamond-latin-ext-600-normal.woff2);unicode-range:U+0100-02AF}
+@font-face{font-family:Cor;font-weight:600;font-style:italic;src:url(../../uretim_takip/uretim/static/uretim/yazi/cormorant-garamond-latin-600-italic.woff2);unicode-range:U+0000-00FF}
+@font-face{font-family:Cor;font-weight:600;font-style:italic;src:url(../../uretim_takip/uretim/static/uretim/yazi/cormorant-garamond-latin-ext-600-italic.woff2);unicode-range:U+0100-02AF}
+@font-face{font-family:Jak;font-weight:400;src:url(../../uretim_takip/uretim/static/uretim/yazi/plus-jakarta-sans-latin-400-normal.woff2);unicode-range:U+0000-00FF}
+@font-face{font-family:Jak;font-weight:400;src:url(../../uretim_takip/uretim/static/uretim/yazi/plus-jakarta-sans-latin-ext-400-normal.woff2);unicode-range:U+0100-02AF}
+@font-face{font-family:Jak;font-weight:600;src:url(../../uretim_takip/uretim/static/uretim/yazi/plus-jakarta-sans-latin-600-normal.woff2);unicode-range:U+0000-00FF}
+@font-face{font-family:Jak;font-weight:600;src:url(../../uretim_takip/uretim/static/uretim/yazi/plus-jakarta-sans-latin-ext-600-normal.woff2);unicode-range:U+0100-02AF}
+@font-face{font-family:Jak;font-weight:700;src:url(../../uretim_takip/uretim/static/uretim/yazi/plus-jakarta-sans-latin-700-normal.woff2);unicode-range:U+0000-00FF}
+@font-face{font-family:Jak;font-weight:700;src:url(../../uretim_takip/uretim/static/uretim/yazi/plus-jakarta-sans-latin-ext-700-normal.woff2);unicode-range:U+0100-02AF}
+:root{--zemin:#E8DFD5;--kart:#F3ECE4;--cizgi:#D5C7B8;--yazi:#1E1B18;--soluk:#7a6e63;--altin:#B8924A;--altin-a:#d9bd84}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#cfc4b8;font-family:Jak,sans-serif;color:var(--yazi);padding:28px 24px 34px}
+.ust-baslik{font-family:Cor;font-size:40px;margin:0 0 4px 6px}
+.ust-alt{font-size:15px;color:#4d443c;margin:0 0 22px 6px}
+.dizi{display:flex;gap:26px;align-items:flex-start}
+.kol{width:390px}
+.kol h3{font-family:Cor;font-size:24px;margin:0 0 4px}
+.kol p.ac{font-size:13px;color:#3e362f;line-height:1.45;margin:0 0 12px;min-height:56px}
+.tel{width:390px;height:844px;border-radius:44px;background:var(--zemin);position:relative;overflow:hidden;
+     box-shadow:0 0 0 10px #1b1815,0 20px 50px rgba(0,0,0,.35)}
+.durum{height:44px;display:flex;justify-content:space-between;align-items:center;padding:0 28px;font-size:14px;font-weight:600}
+.cubuk{display:flex;align-items:center;gap:10px;padding:4px 16px 8px}
+.geri{width:36px;height:36px;border-radius:50%;background:var(--kart);display:grid;place-items:center;font-size:18px}
+.model-sec{flex:1;text-align:center}
+.model-sec b{font-family:Cor;font-size:24px;letter-spacing:.02em}
+.model-sec small{display:block;font-size:11px;color:var(--soluk);margin-top:-2px}
+.model-sec .ok{font-size:12px;color:var(--altin)}
+.ikon{width:36px;height:36px;border-radius:50%;background:var(--kart);display:grid;place-items:center;font-size:16px}
+.sahne{position:relative;height:330px;margin:0 12px;border-radius:22px;
+       background:radial-gradient(120% 80% at 50% 30%,#f6f0e8 0%,#e6dccf 70%,#ddd1c2 100%);display:grid;place-items:center}
+.sahne img.hali{height:285px;filter:drop-shadow(0 14px 18px rgba(60,40,20,.32))}
+.sahne .yan{position:absolute;right:10px;top:12px;display:flex;flex-direction:column;gap:8px}
+.sahne .yan span{width:44px;height:44px;border-radius:14px;background:rgba(255,255,255,.85);display:grid;place-items:center;
+                 font-size:18px;box-shadow:0 2px 6px rgba(0,0,0,.08);position:relative}
+.sahne .yan span i{position:absolute;right:52px;white-space:nowrap;font-style:normal;font-size:11px;background:#1e1b18;color:#fff;padding:3px 7px;border-radius:6px;opacity:.0}
+.sahne .olcu{position:absolute;left:12px;bottom:12px;background:rgba(255,255,255,.9);border-radius:999px;padding:6px 12px;font-size:13px;font-weight:600}
+.sahne .olcu em{font-style:normal;color:var(--altin)}
+.sahne .uret{position:absolute;right:12px;bottom:12px;background:#e3efdc;color:#3d6b33;border-radius:999px;padding:6px 11px;font-size:12px;font-weight:600}
+.vurgu{position:absolute;border:2.5px dashed var(--altin);border-radius:6px;box-shadow:0 0 0 999px rgba(30,27,24,.0)}
+.sekmeler{display:flex;gap:6px;overflow:hidden;padding:12px 12px 6px}
+.sekmeler span{flex:none;padding:8px 13px;border-radius:999px;font-size:13px;font-weight:600;background:var(--kart);color:#5b5047;display:flex;align-items:center;gap:6px}
+.sekmeler span .n{width:14px;height:14px;border-radius:50%;background-size:cover;border:1px solid rgba(0,0,0,.15)}
+.sekmeler span.sec{background:var(--yazi);color:#fff}
+.panel{margin:4px 12px 0;background:var(--kart);border-radius:20px;padding:12px 12px 10px}
+.panel .bas{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px}
+.panel .bas b{font-size:14px}
+.panel .bas span{font-size:12px;color:var(--soluk)}
+.aile{display:flex;gap:6px;margin-bottom:10px}
+.aile span{font-size:12px;padding:4px 10px;border-radius:999px;border:1px solid var(--cizgi);color:#5b5047}
+.aile span.sec{border-color:var(--altin);color:var(--yazi);background:#fff;font-weight:600}
+.renkler{display:flex;gap:10px;overflow:hidden}
+.renk{flex:none;width:58px;text-align:center;font-size:10.5px;color:#5b5047}
+.renk i{display:block;width:54px;height:54px;margin:0 auto 4px;border-radius:50%;background-size:cover;background-position:center;
+        box-shadow:inset 0 0 0 1px rgba(0,0,0,.12)}
+.renk.sec i{box-shadow:0 0 0 2.5px var(--kart),0 0 0 4.5px var(--altin)}
+.renk.sec{color:var(--yazi);font-weight:700}
+.fikir{margin:10px 12px 0}
+.fikir .bas{display:flex;justify-content:space-between;font-size:13px;font-weight:700;margin-bottom:6px}
+.fikir .bas span{color:var(--altin);font-weight:600}
+.fikir .sira{display:flex;gap:8px}
+.fikir .sira div{flex:none;width:80px;height:80px;border-radius:14px;background:var(--kart);display:grid;place-items:center}
+.fikir .sira img{height:68px;filter:drop-shadow(0 3px 4px rgba(0,0,0,.2))}
+.alt{position:absolute;left:0;right:0;bottom:0;padding:10px 14px 26px;background:rgba(243,236,228,.96);border-top:1px solid var(--cizgi);
+     display:flex;align-items:center;gap:10px}
+.alt .oz{flex:1;font-size:12px;color:var(--soluk);line-height:1.3}
+.alt .oz b{display:block;color:var(--yazi);font-size:14px}
+.alt .dugme{background:var(--yazi);color:#fff;font-weight:700;font-size:15px;padding:14px 18px;border-radius:16px}
+.alt .dugme.altin{background:linear-gradient(135deg,#c9a45c,#a57f39);color:#1e1b18}
+.tur{display:flex;background:#e9dfd3;border-radius:12px;padding:3px;margin-bottom:10px}
+.tur span{flex:1;text-align:center;font-size:12.5px;padding:7px 0;border-radius:9px;color:#5b5047;font-weight:600}
+.tur span.sec{background:#fff;color:var(--yazi);box-shadow:0 1px 3px rgba(0,0,0,.1)}
+.desenler{display:flex;gap:8px;margin-bottom:10px;overflow:hidden}
+.desenler div{flex:none;width:62px;text-align:center;font-size:10px;color:#5b5047}
+.desenler img{width:56px;height:56px;border-radius:12px;object-fit:cover;display:block;margin-bottom:3px}
+.desenler div.sec img{outline:2.5px solid var(--altin);outline-offset:2px}
+.desenler div.sec{font-weight:700;color:var(--yazi)}
+.sik .renk{width:50px}.sik .renk i{width:44px;height:44px}.sik .tur{margin-bottom:8px}.sik .desenler{margin-bottom:6px}
+.kural{font-size:11px;color:#8a6d33;background:#f6ecd8;border-radius:8px;padding:5px 8px;margin:6px 0 8px}
+.gen{display:flex;align-items:center;justify-content:space-between;margin-top:8px;font-size:13px;font-weight:600}
+.gen .ad{display:flex;align-items:center;gap:0;background:#fff;border-radius:12px;border:1px solid var(--cizgi)}
+.gen .ad span{width:38px;text-align:center;font-size:18px;padding:5px 0}
+.gen .ad b{min-width:62px;text-align:center;font-size:14px}
+.perde{position:absolute;inset:0;background:rgba(30,27,24,.45)}
+.sayfa{position:absolute;left:0;right:0;bottom:0;background:var(--kart);border-radius:26px 26px 0 0;padding:10px 16px 26px}
+.sayfa .tut{width:40px;height:5px;border-radius:9px;background:var(--cizgi);margin:0 auto 12px}
+.sayfa h4{font-family:Cor;font-size:26px;margin-bottom:2px}
+.sayfa .alt-y{font-size:12px;color:var(--soluk);margin-bottom:12px}
+.izgara{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.izgara div{background:#fff;border-radius:16px;padding:8px 6px 6px;text-align:center;font-size:11.5px;font-weight:600}
+.izgara img{height:96px;display:block;margin:0 auto 4px;filter:drop-shadow(0 4px 5px rgba(0,0,0,.18))}
+.izgara div.sec{outline:2.5px solid var(--altin)}
+.izgara div small{display:block;font-weight:400;color:var(--soluk);font-size:10px}
+.ozet{display:flex;gap:12px;margin-bottom:12px}
+.ozet img{height:120px;filter:drop-shadow(0 6px 8px rgba(0,0,0,.22))}
+.ozet ul{list-style:none;font-size:12.5px;flex:1}
+.ozet li{display:flex;align-items:center;gap:7px;padding:4px 0;border-bottom:1px solid #e6dccf}
+.ozet li i{width:16px;height:16px;border-radius:50%;background-size:cover;flex:none;box-shadow:inset 0 0 0 1px rgba(0,0,0,.15)}
+.ozet li span{color:var(--soluk);width:62px;flex:none}
+.alan{display:flex;gap:10px;margin-bottom:10px}
+.alan div{flex:1;background:#fff;border:1px solid var(--cizgi);border-radius:12px;padding:7px 10px;font-size:11px;color:var(--soluk)}
+.alan div b{display:block;font-size:14px;color:var(--yazi)}
+.genis{display:block;text-align:center;background:linear-gradient(135deg,#c9a45c,#a57f39);color:#1e1b18;font-weight:700;font-size:16px;padding:15px;border-radius:16px;margin-top:6px}
+.ikincil{display:flex;gap:8px;margin-top:8px}
+.ikincil span{flex:1;text-align:center;border:1.5px solid var(--yazi);border-radius:14px;padding:10px 0;font-size:13px;font-weight:700}
+.not{font-size:11.5px;color:var(--soluk);margin-top:8px;text-align:center}
+.etiket{position:absolute;background:#1e1b18;color:#fff;font-size:11px;padding:3px 8px;border-radius:6px}
+</style></head><body>
+<div class="ust-baslik">Tasarla ekranı — yeni görünüş taslağı</div>
+<div class="ust-alt">Halı büyük ve hep görünür; seçimler altında tek satırda. Adım adım sayfa değiştirmek yok, her dokunuşta halı hemen değişir. (Resimler programın bugünkü gerçek çizimleri: BNA-019.)</div>
+<div class="dizi">
+
+<!-- 1 -->
+<div class="kol"><h3>1 · Açılış — Zemin</h3>
+<p class="ac">Halı ekranın yarısını kaplar, seçilen parça üstünde altın kesik çizgiyle gösterilir. Altta parçalar sekme sekme; renkler tek sırada, yana kayar. Alttaki şeritte "Fikir ver" önerileri.</p>
+<div class="tel">
+ <div class="durum"><span>9:41</span><span>▮▮▮ ◔</span></div>
+ <div class="cubuk"><div class="geri">‹</div>
+  <div class="model-sec"><b>BNA-019</b><small>Bienca · <span class="ok">Model değiştir ⌄</span></small></div>
+  <div class="ikon">♡</div></div>
+ <div class="sahne"><img class="hali" src="img/hali_ilk.webp">
+  <div class="vurgu" style="left:116px;top:55px;width:132px;height:219px"></div>
+  <div class="yan"><span>🧊</span><span>🏠</span><span>☀︎</span></div>
+  <div class="olcu">160 × 230 cm <em>✎</em></div><div class="uret">✓ Üretilebilir</div></div>
+ <div class="sekmeler"><span class="sec"><i class="n" style="background-image:url(img/m_bienca_bn01.jpg)"></i>Zemin</span>
+  <span><i class="n" style="background-image:url(img/m_altin.jpg)"></i>Desenli bordür</span><span><i class="n" style="background-image:url(img/m_altin.jpg)"></i>İnce bordür</span><span>Kenar</span></div>
+ <div class="panel"><div class="bas"><b>Zemin rengi</b><span>Bienca BN01 · Krem &amp; altın</span></div>
+  <div class="aile"><span class="sec">Bienca</span><span>Rono</span><span>Peluş</span></div>
+  <div class="renkler">
+   <div class="renk sec"><i style="background-image:url(img/m_bienca_bn01.jpg)"></i>BN01</div>
+   <div class="renk"><i style="background-image:url(img/m_bienca_bn02.jpg)"></i>BN02</div>
+   <div class="renk"><i style="background-image:url(img/m_bienca_bn03.jpg)"></i>BN03</div>
+   <div class="renk"><i style="background-image:url(img/m_bienca_bn04.jpg)"></i>BN04</div>
+   <div class="renk"><i style="background-image:url(img/m_bienca_bn05.jpg)"></i>BN05</div>
+  </div></div>
+ <div class="fikir"><div class="bas">💡 Size öneriler <span>Yenile ↻</span></div>
+  <div class="sira"><div><img src="img/fikir_0.webp"></div><div><img src="img/fikir_1.webp"></div><div><img src="img/fikir_2.webp"></div><div><img src="img/fikir_3.webp"></div></div></div>
+ <div class="alt"><div class="oz"><b>BNA-019 · 160×230</b>1 halı · değişiklik: yok</div><div class="dugme altin">Siparişe geç →</div></div>
+</div></div>
+
+<!-- 2 -->
+<div class="kol"><h3>2 · Bordür seçildi</h3>
+<p class="ac">"Desenli bordür"e dokununca halıda o bordür işaretlenir. Türü (düz / lazer desenli / nakışlı), deseni, rengi ve genişliği aynı kartta. Kural yazısı yalnız gerektiğinde çıkar.</p>
+<div class="tel">
+ <div class="durum"><span>9:41</span><span>▮▮▮ ◔</span></div>
+ <div class="cubuk"><div class="geri">‹</div>
+  <div class="model-sec"><b>BNA-019</b><small>Bienca · <span class="ok">Model değiştir ⌄</span></small></div>
+  <div class="ikon">♡</div></div>
+ <div class="sahne" style="height:290px"><img class="hali" src="img/hali_bordur.webp" style="height:250px">
+  <div class="vurgu" style="left:97px;top:21px;width:173px;height:248px;border-width:3px"></div>
+  <div class="vurgu" style="left:124px;top:47px;width:119px;height:196px"></div>
+  <div class="yan"><span>🧊</span><span>🏠</span><span>☀︎</span></div>
+  <div class="olcu">160 × 230 cm <em>✎</em></div><div class="uret">✓ Üretilebilir</div></div>
+ <div class="sekmeler"><span><i class="n" style="background-image:url(img/m_bienca_bn02.jpg)"></i>Zemin</span>
+  <span class="sec"><i class="n" style="background-image:url(img/m_gumus.jpg)"></i>Desenli bordür</span><span><i class="n" style="background-image:url(img/m_gumus.jpg)"></i>İnce bordür</span><span>Kenar</span></div>
+ <div class="panel sik" style="padding-bottom:8px">
+  <div class="tur"><span>Düz</span><span class="sec">Lazer desenli</span><span>Nakışlı</span></div>
+  <div class="desenler">
+   <div class="sec"><img src="img/desen_DB001.jpg">Kafes</div><div><img src="img/desen_DB004.jpg">DB004</div><div><img src="img/desen_DB005.jpg">DB005</div><div><img src="img/desen_DB006.jpg">DB006</div><div><img src="img/desen_DB009.jpg">DB009</div>
+  </div>
+  <div class="bas" style="margin-bottom:6px"><b>Renk</b><span>Gümüş</span></div>
+  <div class="renkler">
+   <div class="renk"><i style="background-image:url(img/m_altin.jpg)"></i>Altın</div>
+   <div class="renk sec"><i style="background-image:url(img/m_gumus.jpg)"></i>Gümüş</div>
+   <div class="renk"><i style="background-image:url(img/m_bienca_bn01.jpg)"></i>BN01</div>
+   <div class="renk"><i style="background-image:url(img/m_bienca_bn03.jpg)"></i>BN03</div>
+   <div class="renk"><i style="background-image:url(img/m_bienca_bn05.jpg)"></i>BN05</div>
+  </div>
+  <div class="kural">Lazer desenli bordür yalnız Bienca, altın ya da gümüş ile yapılır.</div>
+  <div class="gen">Genişlik <div class="ad"><span>−</span><b>22 cm</b><span>+</span></div></div>
+ </div>
+ <div class="alt"><div class="oz"><b>BNA-019 · 160×230</b>3 değişiklik · <u>geri al</u></div><div class="dugme altin">Siparişe geç →</div></div>
+</div></div>
+
+<!-- 3 -->
+<div class="kol"><h3>3 · Model değiştir</h3>
+<p class="ac">Üstteki model adına dokununca alttan açılan pencere: 9 tasarlanabilir model büyük resimleriyle. Seçilen modelde ölçü korunur.</p>
+<div class="tel">
+ <div class="durum"><span>9:41</span><span>▮▮▮ ◔</span></div>
+ <div class="cubuk"><div class="geri">‹</div>
+  <div class="model-sec"><b>BNA-019</b><small>Bienca · <span class="ok">Model değiştir ⌄</span></small></div>
+  <div class="ikon">♡</div></div>
+ <div class="sahne"><img class="hali" src="img/hali_ilk.webp"></div>
+ <div class="perde"></div>
+ <div class="sayfa"><div class="tut"></div><h4>Model seçin</h4><div class="alt-y">Ölçünüz (160 × 230) korunur, renkleri sonra değiştirirsiniz.</div>
+  <div class="aile" style="margin-bottom:12px"><span class="sec">Hepsi (9)</span><span>Bienca (2)</span><span>Rono (4)</span><span>Peluş (3)</span></div>
+  <div class="izgara">
+   <div><img src="img/model_BNA-018.webp">BNA-018<small>Bienca</small></div>
+   <div class="sec"><img src="img/model_BNA-019.webp">BNA-019<small>Bienca</small></div>
+   <div><img src="img/model_RNO-004.webp">RNO-004<small>Rono</small></div>
+   <div><img src="img/model_RNO-010.webp">RNO-010<small>Rono</small></div>
+   <div><img src="img/model_RNO-011.webp">RNO-011<small>Rono</small></div>
+   <div><img src="img/model_RNO-012.webp">RNO-012<small>Rono</small></div>
+   <div><img src="img/model_IPS-442.webp">IPS-442<small>Peluş</small></div>
+   <div><img src="img/model_IPS-457.webp">IPS-457<small>Peluş</small></div>
+   <div><img src="img/model_IPS-476.webp">IPS-476<small>Peluş</small></div>
+  </div></div>
+</div></div>
+
+<!-- 4 -->
+<div class="kol"><h3>4 · Siparişe geç</h3>
+<p class="ac">Tek sayfada özet: halı, seçilen renkler, ölçü/adet, teslim ve not. Ölçü satırı eklenebilir. Gönder, Müşteriye gönder ve Seçimime ekle aynı yerde.</p>
+<div class="tel">
+ <div class="durum"><span>9:41</span><span>▮▮▮ ◔</span></div>
+ <div class="cubuk"><div class="geri">‹</div>
+  <div class="model-sec"><b>BNA-019</b><small>Bienca · <span class="ok">Model değiştir ⌄</span></small></div>
+  <div class="ikon">♡</div></div>
+ <div class="sahne"><img class="hali" src="img/hali_bordur.webp"></div>
+ <div class="perde"></div>
+ <div class="sayfa"><div class="tut"></div><h4>Sipariş özeti</h4><div class="alt-y">Bayi: Deneme Bayi</div>
+  <div class="ozet"><img src="img/hali_bordur.webp"><ul>
+   <li><span>Zemin</span><i style="background-image:url(img/m_bienca_bn02.jpg)"></i>Bienca BN02</li>
+   <li><span>Bordür</span><i style="background-image:url(img/m_gumus.jpg)"></i>Gümüş · Kafes · 22 cm</li>
+   <li><span>İnce bordür</span><i style="background-image:url(img/m_gumus.jpg)"></i>Gümüş · 4 cm</li>
+   <li><span>Kenar</span><i style="background-image:url(img/m_gumus.jpg)"></i>Biye · gümüş</li>
+  </ul></div>
+  <div class="alan"><div>Ölçü<b>160 × 230 cm</b></div><div>Adet<b>− 1 +</b></div></div>
+  <div class="alan"><div style="flex:none;width:100%;color:var(--altin);font-weight:600;font-size:13px;text-align:center">＋ Başka ölçü ekle</div></div>
+  <div class="alan"><div>İstenen teslim<b>24.12.2026</b></div><div>Not<b style="font-weight:400;color:var(--soluk)">Yazın…</b></div></div>
+  <span class="genis">Siparişi gönder</span>
+  <div class="ikincil"><span>📤 Müşteriye gönder</span><span>♡ Seçimime ekle</span></div>
+  <div class="not">✓ Üretilebilir · Onaydan sonra üretime alınır</div>
+ </div>
+</div></div>
+
+</div></body></html>
