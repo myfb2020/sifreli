@@ -198,6 +198,8 @@ def _kaynak(kod, genislik):
     klasor = KATALOG if MODELLER[kod].get("kaynak") == "katalog" else KLASOR
     foto = Image.open(klasor / f"{kod}.jpg").convert("RGB")
     harita = Image.open(KLASOR / f"{kod}.png").convert("L")
+    if harita.size != foto.size:  # fotoğraf sonradan büyütüldü (2026-12-10 Gemini): harita fotoğrafa uyar
+        harita = harita.resize(foto.size, Image.NEAREST)
     if genislik and genislik < foto.width:
         boy = round(foto.height * genislik / foto.width)
         foto = foto.resize((genislik, boy), Image.LANCZOS)
