@@ -29,6 +29,9 @@
       <button type="button" class="gr-goz" id="sifre-goster" aria-label="Şifreyi göster">Göster</button></div>
     <button class="gr-giris" type="submit" id="giris-dugme">Giriş yap</button>
   </form>
+  {# 2026-12-11: bayi davet kodu ile kendi kullanıcı adını ve şifresini koyar; unutan atölyeye yazar, yeni kod alır #}
+  <a class="gr-davet" href="{% url 'davet_kodu' %}">🎟 Davet kodum var</a>
+  <p class="gr-unuttum">Şifrenizi ya da kullanıcı adınızı mı unuttunuz? <a href="{{ atolye_whatsapp }}" target="_blank" rel="noopener">Atölyeye yazın</a></p>
 </div>
 <style>
   body.giris { background:#F7F3EC; font-family:'Plus Jakarta Sans',system-ui,sans-serif; }
@@ -69,6 +72,9 @@
   .gr-giris { width:100%; margin-top:22px; padding:16px; border:0; border-radius:999px; font:inherit; font-weight:700; font-size:16px; color:#1E1B18; cursor:pointer;
               background:linear-gradient(180deg, #E8CF96, #C49A4E); box-shadow:0 10px 22px -10px rgba(160,120,40,.7), inset 0 1px 0 rgba(255,255,255,.5); }
   .gr-giris:disabled { opacity:.7; }
+  .gr-davet { display:block; text-align:center; margin-top:12px; padding:14px; border:1.5px solid #D8CBB5; border-radius:999px; color:#1E1B18; font-weight:700; text-decoration:none; background:#fff; }
+  .gr-unuttum { text-align:center; font-size:13.5px; color:#7A7064; margin:14px 0 0; }
+  .gr-unuttum a { color:#9a7430; font-weight:700; }
   .gr-hata { background:#fdf0ee; color:#9b2d22; border-radius:12px; padding:10px 12px; font-size:14px; margin:0 0 4px; }
   @media (min-width:900px) { .gr-ust { padding-top:50px; } .gr-haliler { height:200px; } .gr-haliler img { height:190px; } .gr-haliler .h1 { height:205px; } }
 </style>

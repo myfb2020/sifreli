@@ -1609,10 +1609,13 @@ class TamirKaydi(models.Model):
 
 
 class BayiDavet(models.Model):
-    """Bayiye WhatsApp'tan gönderilen tek kullanımlık giriş bağlantısı; bayi açınca kendi şifresini koyar."""
+    """Bayiye WhatsApp'tan gönderilen tek kullanımlık davet. 2026-12-11'den: 6 haneli **kod** (mesajda mağaza
+    bağlantıları + kod; bayi uygulamada "Davet kodum var" → kendi kullanıcı adı ve şifresi). Eski bağlantı (anahtar)
+    daha önce gönderilmiş mesajlar için çalışmaya devam eder."""
 
     kullanici = models.ForeignKey("auth.User", on_delete=models.CASCADE, related_name="davetler")
     anahtar = models.CharField(max_length=64, unique=True)
+    kod = models.CharField(max_length=6, blank=True, db_index=True)
     olusturma = models.DateTimeField(default=timezone.now)
     son_gecerlilik = models.DateTimeField()
     kullanildi = models.DateTimeField(null=True, blank=True)
@@ -1625,6 +1628,10 @@ class BayiDavet(models.Model):
     @property
     def gecerli(self):
         return self.kullanildi is None and self.son_gecerlilik > timezone.now()
+
+    @property
+    def kod_yazisi(self):
+        return f"{self.kod[:3]} {self.kod[3:]}" if self.kod else ""
 
 
 class GorBaglantisi(models.Model):

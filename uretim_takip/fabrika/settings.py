@@ -55,6 +55,11 @@ ANDROID_SHA256 = os.environ.get("ANDROID_SHA256", ",".join([
     "81:B6:36:90:26:FE:7B:A5:0E:03:6C:D9:1A:95:6A:87:77:EA:D1:76:4E:E9:53:80:33:27:4A:07:FD:A3:5D:B3",
 ]))
 
+# Bayi davet mesajındaki mağaza bağlantıları ve giriş ekranındaki "Atölyeye yazın" numarası (2026-12-11)
+IOS_MAGAZA = os.environ.get("IOS_MAGAZA", "https://apps.apple.com/app/bienna-fur/id6844920841")
+ANDROID_MAGAZA = os.environ.get("ANDROID_MAGAZA", "https://play.google.com/store/apps/details?id=com.biennafur.uygulama")
+ATOLYE_WHATSAPP = os.environ.get("ATOLYE_WHATSAPP", "905307169195")
+
 # Canlı ortam (DJANGO_DEBUG=0): HTTPS arkasında güvenli çerezler, statik dosyalar WhiteNoise ile.
 if not DEBUG:
     if SECRET_KEY == GELISTIRME_ANAHTARI:

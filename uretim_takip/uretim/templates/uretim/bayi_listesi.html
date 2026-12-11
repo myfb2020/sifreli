@@ -1,13 +1,14 @@
 {% extends "base.html" %}
 {% block baslik %}Bayiler{% endblock %}
 {% block icerik %}
-<h1>🤝 Bayiler</h1>
+<h1 id="ust">🤝 Bayiler</h1>
 <p class="soluk">👁 <b>Bayi gözüyle</b>: bayinin ana sayfasını, katalogunu, Showroom'unu ve siparişlerini onun gördüğü gibi açar; verdiğiniz sipariş o bayi adına girer. 📱 <b>Müşteri sayfası</b>: bayinin müşterisine gönderdiği "Odamda gör" sayfasının örneği.</p>
 {% if davet %}
 <div class="kart davet-kart">
-  <h2>🔗 {{ davet.musteri }} – davet bağlantısı</h2>
-  <p class="soluk">Bağlantı 7 gün geçerli ve tek kullanımlık. Bayi açınca kendi şifresini belirler.</p>
-  <input type="text" id="davet-adres" value="{{ davet.adres }}" readonly>
+  <h2>{{ davet.baslik }}</h2>
+  {% if davet.kod %}<p class="davet-kod-buyuk">Davet kodu: <b>{{ davet.kod }}</b></p>{% endif %}
+  <p class="soluk">{{ davet.aciklama }}</p>
+  <textarea id="davet-adres" rows="7" readonly>{{ davet.mesaj }}</textarea>
   <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
     <a class="btn" href="{{ davet.whatsapp }}" target="_blank" rel="noopener">📲 WhatsApp'ta gönder</a>
     <button type="button" class="btn ikincil" id="davet-kopyala">📋 Kopyala</button>
@@ -19,11 +20,12 @@
   {% for r in satirlar %}
   <div class="bayi-sira">
     <div style="min-width:0">
-      <b>{{ r.m.ad }}</b>{% if r.m.telefon %} <span class="soluk">· {{ r.m.telefon }}</span>{% endif %}<br>
+      <b>{{ r.m.ad }}</b>{% if r.m.telefon %} <span class="soluk">· {{ r.m.telefon }}</span>{% endif %}{% if r.k.has_usable_password %} <span class="soluk">· kullanıcı adı <b>{{ r.k.username }}</b></span>{% endif %}<br>
       <span class="soluk">
         {% if not r.k.is_active %}<span class="rozet iptal">Hesap kapalı</span>
         {% elif r.k.has_usable_password %}✓ Giriş yaptı{% if r.k.last_login %} · son giriş {{ r.k.last_login|date:"d.m.Y H:i" }}{% endif %}
-        {% elif r.davet and r.davet.gecerli %}⏳ Davet gönderildi, henüz açılmadı{% else %}Davet bağlantısı yok / süresi doldu{% endif %}
+        {% elif r.davet and r.davet.gecerli %}⏳ Davet gönderildi{% if r.davet.kod %} (kod {{ r.davet.kod_yazisi }}){% endif %}, henüz kullanılmadı{% else %}Davet kodu yok / süresi doldu{% endif %}
+        {% if r.k.has_usable_password and r.davet and r.davet.gecerli and r.davet.kod %}· 🔑 yeni kod gönderildi ({{ r.davet.kod_yazisi }}){% endif %}
         · {{ r.m.bekleyen }} onay bekleyen · {{ r.m.aktif }} devam eden
       </span>
     </div>
@@ -31,7 +33,8 @@
       <form method="post" action="{% url 'bayi_gozu_ac' r.m.pk %}">{% csrf_token %}<button class="btn kucuk altin">👁 Bayi gözüyle</button></form>
       <form method="post" action="{% url 'musteri_ornegi' r.m.pk %}" target="_blank">{% csrf_token %}<button class="btn kucuk ikincil" title="Bayinin müşterisine giden 'Odamda gör' sayfasının örneği">📱 Müşteri sayfası</button></form>
       {% if r.m.vitrin_anahtari %}<a class="btn kucuk ikincil" href="{% url 'acik_vitrin' r.m.vitrin_anahtari %}" target="_blank" rel="noopener">🏬 Vitrini</a>{% endif %}
-      {% if r.k.is_active %}<form method="post" action="{% url 'bayi_davet' r.m.pk %}">{% csrf_token %}<button class="btn kucuk">🔗 Davet bağlantısı</button></form>{% endif %}
+      {% if r.k.is_active %}{% if r.k.has_usable_password %}<a class="btn kucuk ikincil" href="?baglanti={{ r.m.pk }}#ust">📲 Uygulama bağlantıları</a>{% endif %}
+      <form method="post" action="{% url 'bayi_davet' r.m.pk %}">{% csrf_token %}<button class="btn kucuk" title="Bayi bu kodla kullanıcı adını ve yeni şifresini koyar">🔑 {% if r.k.has_usable_password %}Yeni davet kodu{% else %}Davet kodu{% endif %}</button></form>{% endif %}
       {% if user.is_superuser %}<form method="post" action="{% url 'bayi_hesap' r.m.pk %}" onsubmit="return confirm('Emin misiniz?')">{% csrf_token %}<button class="btn kucuk ikincil">{% if r.k.is_active %}Hesabı kapat{% else %}Hesabı aç{% endif %}</button></form>{% endif %}
     </div>
   </div>
@@ -41,7 +44,7 @@
   <h2>+ Yeni bayi</h2>
   <form method="post" class="dikey">
     {% include "uretim/_form.html" %}
-    <button class="btn buyuk" type="submit" style="width:100%">Hesabı aç ve davet bağlantısı oluştur</button>
+    <button class="btn buyuk" type="submit" style="width:100%">Hesabı aç ve davet kodu oluştur</button>
   </form>
 </div>
 <div class="kart" style="max-width:560px">
@@ -74,7 +77,8 @@
   .bayi-sira { display:flex; justify-content:space-between; gap:10px; align-items:center; padding:10px 0; border-top:1px solid #eee3d8; flex-wrap:wrap; }
   .bayi-dugmeler { display:flex; gap:6px; flex-wrap:wrap; } .bayi-dugmeler form { margin:0; }
   .davet-kart { border-left:5px solid #2f7a3a; }
-  #davet-adres { width:100%; }
+  #davet-adres { width:100%; font:inherit; font-size:14px; }
+  .davet-kod-buyuk { font-size:18px; margin:4px 0 6px; } .davet-kod-buyuk b { font-size:26px; letter-spacing:.12em; }
   #id_studyo_acik { width:auto; }
 </style>
 {% endblock %}

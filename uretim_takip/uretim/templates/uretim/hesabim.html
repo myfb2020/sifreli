@@ -49,6 +49,16 @@
     @media print { body * { visibility:hidden; } .vitrin-qr, .vitrin-qr * { visibility:visible; } .vitrin-qr { position:fixed; top:20mm; left:20mm; }
       .vitrin-qr svg { width:70mm; height:70mm; } }</style>
 
+  <div class="kart" id="sifre">
+    <h2 style="margin-top:0">Şifremi değiştir</h2>
+    <form method="post" action="{% url 'sifre_degistir' %}" class="dikey" autocomplete="off">{% csrf_token %}
+      <label>Şimdiki şifreniz<input type="password" name="old_password" required autocomplete="current-password"></label>
+      <label>Yeni şifre<input type="password" name="new_password1" required autocomplete="new-password"></label>
+      <label>Yeni şifre (tekrar)<input type="password" name="new_password2" required autocomplete="new-password"></label>
+      <button class="btn" type="submit">Şifremi değiştir</button>
+    </form>
+    <p class="soluk" style="margin-bottom:0">Şimdiki şifrenizi unuttuysanız atölyeden yeni davet kodu isteyin.</p>
+  </div>
   <div class="kart">
     <h2 style="margin-top:0">Hesabımı sil</h2>
     <p>Kullanıcı adınız, şifreniz, bildirim adresiniz ve ileti onayınız silinir; bir daha giriş yapamazsınız.

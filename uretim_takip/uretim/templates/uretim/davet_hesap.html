@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block baslik %}Hesabınız – Bienna Fur{% endblock %}
+{% block icerik %}
+<div class="kart" style="max-width:460px;margin:20px auto">
+  <h1>{% if yenileme %}Yeni şifreniz{% else %}Hoş geldiniz{% endif %}</h1>
+  <p>{% if musteri %}<b>{{ musteri }}</b> sipariş hesabı. {% endif %}{% if yenileme %}Kullanıcı adınız aşağıda; isterseniz değiştirin ve yeni şifrenizi yazın.{% else %}Kendinize bir kullanıcı adı ve şifre belirleyin; bu telefon sizi hatırlayacak.{% endif %}</p>
+  <p class="soluk">Kullanıcı adında harf, rakam, nokta ve tire kullanabilirsiniz; boşluk olmasın. Türkçe harfler (ç, ş, ı…) düz harfe çevrilir.</p>
+  <form method="post" class="dikey">
+    {% include "uretim/_form.html" %}
+    <button class="btn buyuk" type="submit" style="width:100%">Kaydet ve gir</button>
+  </form>
+  <p class="soluk" style="margin-top:12px">Kullanıcı adınızı ve şifrenizi bir yere not edin; başka telefondan ya da bilgisayardan girerken gerekir.</p>
+</div>
+{% endblock %}

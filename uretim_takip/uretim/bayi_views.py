@@ -729,10 +729,159 @@ def _kullanici_adi(ad):
     return aday
 
 
+def _yeni_kod():
+    """Geçerli davetler arasında tekrarlanmayan 6 haneli kod."""
+    simdi = timezone.now()
+    for _ in range(50):
+        kod = f"{secrets.randbelow(10 ** 6):06d}"
+        if not BayiDavet.objects.filter(kod=kod, kullanildi__isnull=True, son_gecerlilik__gt=simdi).exists():
+            return kod
+    raise RuntimeError("Davet kodu üretilemedi")
+
+
 def davet_olustur(kullanici, olusturan):
-    BayiDavet.objects.filter(kullanici=kullanici, kullanildi__isnull=True).delete()  # eski bağlantı geçersiz olur
-    return BayiDavet.objects.create(kullanici=kullanici, anahtar=secrets.token_urlsafe(24), olusturan=olusturan,
-                                    son_gecerlilik=timezone.now() + timedelta(days=DAVET_GUN))
+    BayiDavet.objects.filter(kullanici=kullanici, kullanildi__isnull=True).delete()  # eski kod / bağlantı geçersiz olur
+    return BayiDavet.objects.create(kullanici=kullanici, anahtar=secrets.token_urlsafe(24), kod=_yeni_kod(),
+                                    olusturan=olusturan, son_gecerlilik=timezone.now() + timedelta(days=DAVET_GUN))
+
+
+# --- Davet kodu (2026-12-11): mağaza bağlantıları + 6 haneli kod; bayi kendi kullanıcı adını ve şifresini koyar ----
+
+KOD_DENEME_SINIRI = 10  # bir adresten saatte en çok bu kadar yanlış kod
+
+
+def _wa_telefon(telefon):
+    t = re.sub(r"\D", "", telefon or "")
+    if t.startswith("0"):
+        t = "9" + t
+    elif len(t) == 10:
+        t = "90" + t
+    return t
+
+
+def _whatsapp(telefon, mesaj):
+    from urllib.parse import quote
+    t = _wa_telefon(telefon)
+    return f"https://wa.me/{t}?text={quote(mesaj)}" if t else f"https://wa.me/?text={quote(mesaj)}"
+
+
+def _magaza_satirlari():
+    from django.conf import settings
+    return f"📱 iPhone: {settings.IOS_MAGAZA}\n🤖 Android: {settings.ANDROID_MAGAZA}\n"
+
+
+def davet_mesaji(davet):
+    return ("Merhaba, Bienna Fur sipariş uygulamanız hazır.\n" + _magaza_satirlari()
+            + "Uygulamayı açın, giriş ekranında “Davet kodum var”a dokunun.\n"
+            f"Davet kodunuz: {davet.kod_yazisi} ({DAVET_GUN} gün geçerli)")
+
+
+def baglanti_mesaji(kullanici):
+    return ("Merhaba, Bienna Fur sipariş uygulaması mağazalarda:\n" + _magaza_satirlari()
+            + f"Kullanıcı adınız: {kullanici.username} (şifreniz aynı).\n"
+            "Şifrenizi unutursanız giriş ekranında “Atölyeye yazın”a dokunun.")
+
+
+def atolye_whatsapp(metin="Merhaba, Bienna Fur uygulamasında şifremi unuttum."):
+    from urllib.parse import quote
+
+    from django.conf import settings
+    return f"https://wa.me/{settings.ATOLYE_WHATSAPP}?text={quote(metin)}"
+
+
+def _istemci(request):
+    return (request.META.get("HTTP_X_FORWARDED_FOR") or request.META.get("REMOTE_ADDR") or "").split(",")[0].strip()
+
+
+def davet_kodu(request):
+    """1. adım: bayi WhatsApp'tan gelen 6 haneli kodu yazar."""
+    from django.core.cache import cache
+
+    sayac = "davet-kodu:" + _istemci(request)
+    hata = ""
+    if request.method == "POST":
+        kod = re.sub(r"\D", "", request.POST.get("kod", ""))
+        if (cache.get(sayac) or 0) >= KOD_DENEME_SINIRI:
+            hata = "Çok fazla deneme yapıldı. Bir saat sonra yeniden deneyin ya da atölyeye yazın."
+        else:
+            davet = (BayiDavet.objects.filter(kod=kod, kullanildi__isnull=True, son_gecerlilik__gt=timezone.now(),
+                                              kullanici__is_active=True).first() if len(kod) == 6 else None)
+            if davet is not None:
+                request.session["davet_kodu_pk"] = davet.pk
+                return redirect("davet_hesap")
+            cache.set(sayac, (cache.get(sayac) or 0) + 1, 3600)
+            hata = "Bu kod geçersiz ya da süresi dolmuş. Kodu kontrol edin; olmazsa atölyeden yeni kod isteyin."
+    return render(request, "uretim/davet_kodu.html", {"hata": hata, "atolye": atolye_whatsapp(
+        "Merhaba, Bienna Fur uygulaması için davet kodu istiyorum."), "kod": request.POST.get("kod", "")})
+
+
+TR_HARF = str.maketrans({"ç": "c", "Ç": "c", "ğ": "g", "Ğ": "g", "ı": "i", "I": "i", "İ": "i", "ö": "o", "Ö": "o",
+                         "ş": "s", "Ş": "s", "ü": "u", "Ü": "u"})
+
+
+def kullanici_adi_duzelt(ad):
+    """Bayinin yazdığı kullanıcı adı: Türkçe harfsiz, küçük harf (girişte de aynısı denenir)."""
+    return (ad or "").strip().translate(TR_HARF).lower()
+
+
+class DavetHesapForm(forms.Form):
+    kullanici_adi = forms.CharField(label="Kullanıcı adınız", min_length=3, max_length=40,
+                                    help_text="Giriş yaparken yazacağınız ad.",
+                                    widget=forms.TextInput(attrs={"autocapitalize": "none", "autocorrect": "off",
+                                                                  "spellcheck": "false", "autocomplete": "username"}))
+    sifre1 = forms.CharField(label="Şifreniz", strip=False, widget=forms.PasswordInput(attrs={"autocomplete": "new-password"}))
+    sifre2 = forms.CharField(label="Şifreniz (tekrar)", strip=False,
+                             widget=forms.PasswordInput(attrs={"autocomplete": "new-password"}))
+
+    def __init__(self, kullanici, *args, **kwargs):
+        self.kullanici = kullanici
+        super().__init__(*args, **kwargs)
+
+    def clean_kullanici_adi(self):
+        ad = kullanici_adi_duzelt(self.cleaned_data["kullanici_adi"])
+        if not re.fullmatch(r"[a-z0-9._-]+", ad):
+            raise ValidationError("Yalnız harf, rakam, nokta, tire ve alt çizgi kullanın (boşluk olmasın).")
+        if get_user_model().objects.filter(username__iexact=ad).exclude(pk=self.kullanici.pk).exists():
+            raise ValidationError("Bu kullanıcı adı alınmış; başka bir ad yazın.")
+        return ad
+
+    def clean(self):
+        from django.contrib.auth import password_validation
+        veri = super().clean()
+        s1, s2 = veri.get("sifre1"), veri.get("sifre2")
+        if s1 and s2 and s1 != s2:
+            self.add_error("sifre2", "İki şifre aynı değil.")
+        elif s1:
+            try:
+                password_validation.validate_password(s1, self.kullanici)
+            except ValidationError as e:
+                self.add_error("sifre1", e)
+        return veri
+
+
+def davet_hesap(request):
+    """2. adım: kullanıcı adı (dolu gelir, değiştirilebilir) + şifre → hesap hazır, içeri girer."""
+    davet = BayiDavet.objects.filter(pk=request.session.get("davet_kodu_pk"), kullanildi__isnull=True,
+                                     son_gecerlilik__gt=timezone.now()).select_related("kullanici").first()
+    if davet is None or not davet.kullanici.is_active:
+        request.session.pop("davet_kodu_pk", None)
+        return redirect("davet_kodu")
+    kullanici = davet.kullanici
+    form = DavetHesapForm(kullanici, request.POST or None, initial={"kullanici_adi": kullanici.username})
+    if request.method == "POST" and form.is_valid():
+        with transaction.atomic():
+            kullanici.username = form.cleaned_data["kullanici_adi"]
+            kullanici.set_password(form.cleaned_data["sifre1"])
+            kullanici.save()
+            davet.kullanildi = timezone.now()
+            davet.save(update_fields=["kullanildi"])
+        request.session.pop("davet_kodu_pk", None)
+        login(request, kullanici, backend="django.contrib.auth.backends.ModelBackend")
+        messages.success(request, f"Hoş geldiniz! Kullanıcı adınız: {kullanici.username}. Bu telefon sizi hatırlayacak.")
+        return redirect("bayi_ana")
+    return render(request, "uretim/davet_hesap.html", {
+        "form": form, "musteri": getattr(getattr(kullanici, "hesap_ayari", None), "musteri", None),
+        "yenileme": kullanici.has_usable_password()})
 
 
 # --- Ofis: Bayiler ------------------------------------------------------------------------
@@ -778,7 +927,7 @@ def bayi_listesi(request):
             kullanici.save()
             HesapAyari.objects.create(kullanici=kullanici, musteri=musteri)
             davet = davet_olustur(kullanici, request.user)
-        messages.success(request, f"{musteri} için bayi hesabı açıldı. Davet bağlantısını WhatsApp'tan gönderin.")
+        messages.success(request, f"{musteri} için bayi hesabı açıldı. Davet mesajını WhatsApp'tan gönderin.")
         return redirect(f"{reverse('bayi_listesi')}?davet={davet.pk}")
     musteriler = (Musteri.objects.filter(bayi_hesaplari__isnull=False).distinct()
                   .annotate(bekleyen=Count("siparis", filter=Q(siparis__durum="onay"), distinct=True),
@@ -787,24 +936,25 @@ def bayi_listesi(request):
     for m in musteriler:
         k = _bayi_hesabi(m)
         satirlar.append({"m": m, "k": k, "davet": BayiDavet.objects.filter(kullanici=k).order_by("-olusturma").first()})
-    davet = None
-    if request.GET.get("davet"):
-        davet = BayiDavet.objects.filter(pk=request.GET["davet"]).select_related("kullanici").first()
     baglam = {"form": form, "satirlar": satirlar}
-    if davet is not None and davet.gecerli:
-        adres = request.build_absolute_uri(reverse("davet_ac", args=[davet.anahtar]))
+    davet = None
+    if request.GET.get("davet", "").isdigit():
+        davet = BayiDavet.objects.filter(pk=request.GET["davet"]).select_related("kullanici").first()
+    if davet is not None and davet.gecerli and davet.kod:
         musteri = davet.kullanici.hesap_ayari.musteri
-        mesaj = (f"Merhaba, Bienna Fur sipariş ekranınız hazır: {adres}\n"
-                 f"Bağlantıyı açıp kendi şifrenizi belirleyin. Bağlantı {DAVET_GUN} gün geçerlidir, bir kez kullanılır.")
-        telefon = re.sub(r"\D", "", musteri.telefon or "")
-        if telefon.startswith("0"):
-            telefon = "9" + telefon
-        elif len(telefon) == 10:
-            telefon = "90" + telefon
-        from urllib.parse import quote
-        baglam["davet"] = {"musteri": musteri, "adres": adres, "mesaj": mesaj,
-                           "whatsapp": f"https://wa.me/{telefon}?text={quote(mesaj)}" if telefon
-                           else f"https://wa.me/?text={quote(mesaj)}"}
+        mesaj = davet_mesaji(davet)
+        baglam["davet"] = {"baslik": f"📲 {musteri} – davet mesajı", "musteri": musteri, "kod": davet.kod_yazisi,
+                           "aciklama": f"Kod {DAVET_GUN} gün geçerli ve tek kullanımlık. Bayi uygulamayı indirip "
+                                       "“Davet kodum var” ile kendi kullanıcı adını ve şifresini koyar.",
+                           "mesaj": mesaj, "whatsapp": _whatsapp(musteri.telefon, mesaj)}
+    elif request.GET.get("baglanti", "").isdigit():
+        m = Musteri.objects.filter(pk=request.GET["baglanti"], bayi_hesaplari__isnull=False).first()
+        k = _bayi_hesabi(m) if m else None
+        if k is not None:
+            mesaj = baglanti_mesaji(k)
+            baglam["davet"] = {"baslik": f"📲 {m} – uygulama bağlantıları", "musteri": m, "kod": "",
+                               "aciklama": "Mağaza bağlantıları ve kullanıcı adı gider; şifre değişmez.",
+                               "mesaj": mesaj, "whatsapp": _whatsapp(m.telefon, mesaj)}
     return render(request, "uretim/bayi_listesi.html", baglam)
 
 

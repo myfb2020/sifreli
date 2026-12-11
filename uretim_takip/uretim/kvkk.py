@@ -182,6 +182,27 @@ def hesabim(request):
 
 @login_required
 @require_POST
+def sifre_degistir(request):
+    """Bayi kendi şifresini değiştirir (2026-12-11; davet koduyla koyduğu şifreyi sonra değiştirebilsin)."""
+    from django.contrib.auth import update_session_auth_hash
+    from django.contrib.auth.forms import PasswordChangeForm
+
+    from .models import hesap_bayisi
+    if hesap_bayisi(request.user) is None:
+        messages.error(request, "Çalışan şifreleri yönetici tarafından değiştirilir.")
+        return redirect("hesabim")
+    form = PasswordChangeForm(request.user, request.POST)
+    if form.is_valid():
+        update_session_auth_hash(request, form.save())  # bu telefon girişte kalır, öteki cihazlar çıkar
+        messages.success(request, "Şifreniz değiştirildi.")
+    else:
+        hatalar = " ".join(e for liste in form.errors.values() for e in liste)
+        messages.error(request, f"Şifre değiştirilmedi: {hatalar}")
+    return redirect("hesabim")
+
+
+@login_required
+@require_POST
 def hesabimi_sil(request):
     from . import bildirim
     from .models import hesap_bayisi

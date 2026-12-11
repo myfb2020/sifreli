@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block baslik %}Davet kodu – Bienna Fur{% endblock %}
+{% block icerik %}
+{# 2026-12-11: bayi WhatsApp'tan gelen 6 haneli kodu yazar → kendi kullanıcı adını ve şifresini koyar #}
+<div class="kart davet-kart">
+  <h1>🎟 Davet kodu</h1>
+  <p>Bienna Fur'dan WhatsApp'la gelen <b>6 haneli kodu</b> yazın. Sonra kendi kullanıcı adınızı ve şifrenizi belirleyeceksiniz.</p>
+  {% if hata %}<p class="davet-hata" role="alert">{{ hata }}</p>{% endif %}
+  <form method="post" class="dikey">{% csrf_token %}
+    <input class="davet-kod" type="text" name="kod" inputmode="numeric" autocomplete="one-time-code" maxlength="7" placeholder="000 000" value="{{ kod }}" required autofocus aria-label="Davet kodu">
+    <button class="btn buyuk" type="submit" style="width:100%">Devam</button>
+  </form>
+  <p class="soluk" style="margin-top:14px">Kodunuz yok ya da süresi dolduysa <a href="{{ atolye }}" target="_blank" rel="noopener">atölyeye yazın</a>, yeni kod gönderelim.</p>
+  <p style="margin-top:10px"><a href="{% url 'login' %}">← Giriş ekranına dön</a></p>
+</div>
+<style>
+  .davet-kart { max-width:440px; margin:20px auto; }
+  .davet-kod { font-size:30px !important; letter-spacing:.3em; text-align:center; font-weight:700; padding:14px !important; }
+  .davet-hata { background:#fdf0ee; color:#9b2d22; border-radius:12px; padding:10px 12px; }
+</style>
+{% endblock %}

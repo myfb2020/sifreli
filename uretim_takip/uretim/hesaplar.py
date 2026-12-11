@@ -10,6 +10,8 @@ from django import forms
 from django.contrib import messages
 from django.contrib.auth import get_user_model
 from django.contrib.auth.views import LoginView
+from django.contrib.auth.forms import AuthenticationForm
+from django.core.exceptions import ValidationError
 from django.contrib.auth.models import Group, Permission
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
@@ -173,6 +175,22 @@ def hesap_formu(request, pk=None):
     })
 
 
+class GirisFormu(AuthenticationForm):
+    """Kullanıcı adı olduğu gibi tutmazsa Türkçe harfsiz küçük hâli de denenir (bayi 'İzmir.Hali' yazsa da girer)."""
+
+    def clean(self):
+        try:
+            return super().clean()
+        except ValidationError:
+            from .bayi_views import kullanici_adi_duzelt
+            ad = self.cleaned_data.get("username") or ""
+            duz = kullanici_adi_duzelt(ad)
+            if not duz or duz == ad or not self.cleaned_data.get("password"):
+                raise
+            self.cleaned_data["username"] = duz
+            return super().clean()
+
+
 class GirisView(LoginView):
     """İstasyonu belirlenmiş tablet giriş yapınca doğrudan o istasyonun ekranına gider."""
 
@@ -180,6 +198,11 @@ class GirisView(LoginView):
     # bağlantısıyla gelindiyse o sayfa açılır.
     NEXT_IZINLI = ("/q/", "/davet/", "/gor/", "/v/")
     extra_context = {"giris_sayfasi": True}
+    form_class = GirisFormu
+
+    def get_context_data(self, **kwargs):
+        from .bayi_views import atolye_whatsapp
+        return {**super().get_context_data(**kwargs), "atolye_whatsapp": atolye_whatsapp()}
 
     def get_redirect_url(self):
         adres = super().get_redirect_url()

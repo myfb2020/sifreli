@@ -2570,35 +2570,82 @@ class IkinciGuncellemeTesti(TasarimStudyosuTesti):
         self.assertNotIn(str(self.ahmet), ana)
 
     def test_bayiler_sayfasi_ve_davet(self):
+        """2026-12-11: davet mesajı = mağaza bağlantıları + 6 haneli kod; bayi kendi kullanıcı adını ve şifresini koyar."""
         from .models import BayiDavet, Musteri
         self.client.force_login(self.ofis)
         yanit = self.client.post(reverse("bayi_listesi"), {"ad": "İzmir Bayi", "telefon": "0532 111 22 33"})
         davet = BayiDavet.objects.latest("pk")
         self.assertRedirects(yanit, f"{reverse('bayi_listesi')}?davet={davet.pk}")
+        self.assertRegex(davet.kod, r"^\d{6}$")
         sayfa = self.client.get(yanit.url)
         self.assertContains(sayfa, "wa.me/905321112233")
-        self.assertContains(sayfa, reverse("davet_ac", args=[davet.anahtar]))
+        self.assertContains(sayfa, davet.kod_yazisi)
+        self.assertContains(sayfa, "apps.apple.com/app/bienna-fur/id6844920841")
+        self.assertContains(sayfa, "play.google.com/store/apps/details?id=com.biennafur.uygulama")
+        self.assertNotContains(sayfa, reverse("davet_ac", args=[davet.anahtar]))
         k = davet.kullanici
         self.assertEqual((k.username, k.has_usable_password()), ("izmir-bayi", False))
         # ofis hesabı kapatamaz
         m = Musteri.objects.get(ad="İzmir Bayi")
         self.assertEqual(self.client.post(reverse("bayi_hesap", args=[m.pk])).status_code, 403)
-        # bayi bağlantıyı açar, şifresini koyar, girer
+        # giriş ekranı: Davet kodum var + Atölyeye yazın
         self.client.logout()
-        adres = reverse("davet_ac", args=[davet.anahtar])
-        self.assertContains(self.client.get(adres), "izmir-bayi")
-        yanit = self.client.post(adres, {"new_password1": "Hali-2026x", "new_password2": "Hali-2026x"})
+        giris = self.client.get(reverse("login"))
+        self.assertContains(giris, reverse("davet_kodu"))
+        self.assertContains(giris, "wa.me/905307169195")
+        # yanlış kod
+        self.assertContains(self.client.post(reverse("davet_kodu"), {"kod": "000000" if davet.kod != "000000" else "111111"}),
+                            "geçersiz")
+        # doğru kod (boşluklu yazılsa da) → kullanıcı adı + şifre
+        yanit = self.client.post(reverse("davet_kodu"), {"kod": davet.kod_yazisi})
+        self.assertRedirects(yanit, reverse("davet_hesap"))
+        self.assertContains(self.client.get(reverse("davet_hesap")), 'value="izmir-bayi"')
+        alinmis = self.client.post(reverse("davet_hesap"), {"kullanici_adi": self.ofis.username.upper(),
+                                                           "sifre1": "Hali-2026x", "sifre2": "Hali-2026x"})
+        self.assertContains(alinmis, "alınmış")
+        self.assertContains(self.client.post(reverse("davet_hesap"), {"kullanici_adi": "izmir hali",
+                                                                      "sifre1": "Hali-2026x", "sifre2": "Hali-2026x"}), "boşluk")
+        yanit = self.client.post(reverse("davet_hesap"), {"kullanici_adi": "İzmir.Hali", "sifre1": "Hali-2026x",
+                                                          "sifre2": "Hali-2026x"})
         self.assertRedirects(yanit, reverse("bayi_ana"))
         k.refresh_from_db()
+        self.assertEqual(k.username, "izmir.hali")
         self.assertTrue(k.check_password("Hali-2026x"))
         self.client.logout()
-        self.assertEqual(self.client.get(adres).status_code, 410)  # tek kullanımlık
-        # süresi dolan bağlantı
+        self.assertContains(self.client.post(reverse("davet_kodu"), {"kod": davet.kod}), "geçersiz")  # tek kullanımlık
+        # girişte büyük harf / Türkçe harfle yazsa da girer
+        self.assertRedirects(self.client.post(reverse("login"), {"username": "İzmir.Hali", "password": "Hali-2026x"}),
+                             reverse("bayi_ana"), fetch_redirect_response=False)
+        # bayi şifresini değiştirir
+        self.client.post(reverse("sifre_degistir"), {"old_password": "Hali-2026x", "new_password1": "Kilim-7731q",
+                                                     "new_password2": "Kilim-7731q"})
+        k.refresh_from_db()
+        self.assertTrue(k.check_password("Kilim-7731q"))
+        # ofis: kullanıcı adı görünür, uygulama bağlantıları (şifresiz), şifresini unutana yeni kod
+        self.client.force_login(self.ofis)
+        liste = self.client.get(reverse("bayi_listesi"))
+        self.assertContains(liste, k.username)
+        baglanti = self.client.get(reverse("bayi_listesi") + f"?baglanti={m.pk}").content.decode()
+        self.assertIn(f"Kullanıcı adınız: {k.username}", baglanti)
+        self.assertNotIn("Kilim-7731q", baglanti)
+        self.client.post(reverse("bayi_davet", args=[m.pk]))
+        yeni = BayiDavet.objects.latest("pk")
+        self.client.logout()
+        self.client.post(reverse("davet_kodu"), {"kod": yeni.kod})
+        self.assertContains(self.client.get(reverse("davet_hesap")), f'value="{k.username}"')  # unutan adını görür
+        self.client.post(reverse("davet_hesap"), {"kullanici_adi": k.username, "sifre1": "Yeni-Sifre-55",
+                                                  "sifre2": "Yeni-Sifre-55"})
+        k.refresh_from_db()
+        self.assertTrue(k.check_password("Yeni-Sifre-55"))
+        self.assertFalse(k.check_password("Kilim-7731q"))  # eski şifre çalışmaz
+        # süresi dolan kod
         self.client.force_login(self.ofis)
         self.client.post(reverse("bayi_davet", args=[m.pk]))
         eski = BayiDavet.objects.latest("pk")
         BayiDavet.objects.filter(pk=eski.pk).update(son_gecerlilik=timezone.now() - timedelta(minutes=1))
         self.client.logout()
+        self.assertContains(self.client.post(reverse("davet_kodu"), {"kod": eski.kod}), "geçersiz")
+        # eski bağlantı (önceden gönderilmiş mesajlar) süresi dolunca 410
         self.assertEqual(self.client.get(reverse("davet_ac", args=[eski.anahtar])).status_code, 410)
 
     def test_bildirim_sifreleme_ve_gonderim(self):
