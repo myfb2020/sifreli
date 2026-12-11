@@ -116,7 +116,7 @@
     .etiket-qr svg { display:block; width:120px; height:120px; }
     .etiket-bilgi { font-size:13px; line-height:1.4; }
     .etiket-no { font-size:20px; font-weight:700; margin-bottom:2px; }
-    .kur-bandi { display:flex; gap:12px; align-items:center; flex-wrap:wrap; }
+    .kur-bandi { display:flex; gap:8px; align-items:center; flex-wrap:nowrap; } .kur-bandi > span { min-width:0; } .kur-bandi .btn { flex:none; }
     .ilerleme { height:10px; background:#eee5dc; border-radius:999px; overflow:hidden; }
     .ilerleme-dolu { height:100%; background:var(--ana); border-radius:999px; }
     .ilerleme-dolu.tam { background:var(--yesil); }
@@ -406,8 +406,9 @@
 <main>
   {% for m in messages %}<div class="mesaj {{ m.tags }}">{{ m }}</div>{% endfor %}
   <div id="kur-bandi" class="kart kur-bandi yazdirma-gizle" hidden>
-    <span style="margin-right:auto">📱 Bu sistemi telefonunuza uygulama olarak ekleyebilirsiniz.</span>
-    <button id="kur-dugme" class="btn kucuk">Uygulamayı yükle</button>
+    <span style="margin-right:auto">📱 <b>Bienna Fur</b> uygulamasını indirin</span>
+    <a id="kur-magaza" class="btn kucuk" href="#" target="_blank" rel="noopener">İndir</a>
+    <button id="kur-dugme" type="button" class="btn kucuk ikincil" aria-label="Kapat">✕</button>
   </div>
   {% block icerik %}{% endblock %}
   <p class="soluk yazdirma-gizle" style="text-align:center;font-size:12px;margin:28px 0 8px">
@@ -473,35 +474,25 @@
   if ("serviceWorker" in navigator && window.isSecureContext) {
     navigator.serviceWorker.register("{% url 'service_worker' %}", { scope: "/" });
   }
-  // Android/Chrome: "Ana ekrana ekle" önerisini kendi butonumuzla göster.
-  let kurulumOlayi = null;
-  window.addEventListener("beforeinstallprompt", (e) => {
-    e.preventDefault();
-    kurulumOlayi = e;
-    document.getElementById("kur-bandi").hidden = false;
-  });
-  document.getElementById("kur-dugme").addEventListener("click", async () => {
-    if (!kurulumOlayi) return;
-    kurulumOlayi.prompt();
-    await kurulumOlayi.userChoice;
-    kurulumOlayi = null;
-    document.getElementById("kur-bandi").hidden = true;
-  });
-  // iPhone/iPad otomatik "yükle" düğmesi göstermez: elle ekleme yolunu tarif et.
+  // 2026-12-11: uygulama mağazalarda. "Ana ekrana ekle" yerine yalnız telefonun TARAYICISINDA mağaza bandı;
+  // uygulamanın içinde (iPhone kabuğu = Capacitor, Android = tam ekran), ana ekran kısayolunda ve bilgisayarda hiç yok.
+  window.addEventListener("beforeinstallprompt", (e) => e.preventDefault());  // Chrome'un kendi "yükle" önerisi de çıkmasın
   (function () {
     const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
-    const kurulu = window.navigator.standalone || window.matchMedia("(display-mode: standalone)").matches;
+    const android = /Android/i.test(navigator.userAgent);
+    const uygulamada = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform())
+      || window.navigator.standalone || window.matchMedia("(display-mode: standalone)").matches
+      || document.referrer.startsWith("android-app://");
     let kapatildi = false;
-    try { kapatildi = localStorage.getItem("ios-kur-kapat") === "1"; } catch (e) {}
-    if (!ios || kurulu || kapatildi) return;
+    try { kapatildi = localStorage.getItem("magaza-bandi-kapat") === "1"; } catch (e) {}
+    if ((!ios && !android) || uygulamada || kapatildi) return;
     const bant = document.getElementById("kur-bandi");
-    bant.querySelector("span").innerHTML = "📱 Uygulama olarak eklemek için: <b>Safari</b>'de alttaki (iPad'de üstteki) " +
-      "<b>Paylaş ⬆</b> simgesi → <b>Ana Ekrana Ekle</b>. Özel (gizli) sekmede yapmayın.";
-    const dugme = document.getElementById("kur-dugme");
-    dugme.textContent = "Tamam";
-    dugme.addEventListener("click", () => {
+    const a = document.getElementById("kur-magaza");
+    a.href = ios ? "{{ ios_magaza|escapejs }}" : "{{ android_magaza|escapejs }}";
+    a.textContent = ios ? "App Store" : "Google Play";
+    document.getElementById("kur-dugme").addEventListener("click", () => {
       bant.hidden = true;
-      try { localStorage.setItem("ios-kur-kapat", "1"); } catch (e) {}
+      try { localStorage.setItem("magaza-bandi-kapat", "1"); } catch (e) {}
     });
     bant.hidden = false;
   })();

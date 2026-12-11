@@ -16,7 +16,9 @@ def _logo_yolu():
 def marka(request):
     """Firma logosu `uretim/static/uretim/marka/logo.*` olarak konursa sol üst köşede gösterilir."""
     yol = _logo_yolu()
-    return {"marka_logo": static(yol) if yol else None, "marka_adi": "BIENNA FUR"}
+    from django.conf import settings
+    return {"marka_logo": static(yol) if yol else None, "marka_adi": "BIENNA FUR",
+            "ios_magaza": settings.IOS_MAGAZA, "android_magaza": settings.ANDROID_MAGAZA}  # telefon tarayıcısındaki mağaza bandı
 
 
 def hesap(request):
