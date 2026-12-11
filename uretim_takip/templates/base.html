@@ -516,9 +516,12 @@
     const kapat = () => { if (!kap.hidden) { kap.hidden = true; document.body.style.overflow = ""; yakin.sifirla(); window.normalBoyut(true); } };
     document.addEventListener("click", (e) => {
       const a = e.target.closest("a.buyut");
-      if (a) {
+      // data-buyut: dokunulan resim (ya da kabı) büyük açılır; değer = büyük resmin adresi, boşsa kaptaki resmin kendisi
+      const d = !a && e.target.closest("[data-buyut]");
+      const adres = a ? a.href : d ? (d.dataset.buyut || (d.tagName === "IMG" ? d : d.querySelector("img[data-buyut-resim], img")).currentSrc) : "";
+      if (adres) {
         e.preventDefault();
-        yakin.sifirla(); img.src = a.href; kap.hidden = false; document.body.style.overflow = "hidden";
+        yakin.sifirla(); img.src = adres; kap.hidden = false; document.body.style.overflow = "hidden";
         history.pushState({ resimBuyuk: 1 }, "");
       } else if (!kap.hidden && (e.target === kap || e.target.closest("#resim-buyuk button"))) {
         if (history.state && history.state.resimBuyuk) history.back(); else kapat();
@@ -629,6 +632,8 @@
   #resim-buyuk { touch-action:none; overflow:hidden; }
   #resim-buyuk img { max-width:96vw; max-height:86vh; object-fit:contain; transform-origin:center; will-change:transform; }
   #resim-buyuk button { position:absolute; z-index:2; top:calc(14px + env(safe-area-inset-top)); right:calc(14px + env(safe-area-inset-right)); width:52px; height:52px; border-radius:50%; border:0; background:#fff; color:#222; font-size:26px; cursor:pointer; box-shadow:0 2px 10px rgba(0,0,0,.45); }
+  [data-buyut] { cursor:zoom-in; }
+  .buyut-isaret { position:absolute; right:10px; top:10px; z-index:3; width:34px; height:34px; border-radius:50%; background:rgba(255,255,255,.88); color:#1e1b18; display:flex; align-items:center; justify-content:center; font-size:17px; box-shadow:0 1px 6px rgba(0,0,0,.2); pointer-events:none; }
   #resim-buyuk .rb-not { position:absolute; left:0; right:0; bottom:calc(10px + env(safe-area-inset-bottom)); text-align:center; color:#cfc6bb; font-size:13px; pointer-events:none; }
   /* Sayfa büyüdüyse normale döndüren düğme (konumu JS: görünen alanın altında, ölçekten bağımsız boy) */
   #normal-boyut { position:fixed; left:0; top:0; z-index:2500; transform-origin:0 0; background:#1e1b18; color:#fff; border:0; border-radius:999px; padding:13px 22px; font-size:16px; font-weight:600; box-shadow:0 4px 16px rgba(0,0,0,.35); cursor:pointer; white-space:nowrap; }

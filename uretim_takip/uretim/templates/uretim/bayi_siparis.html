@@ -13,7 +13,7 @@
   <div class="kart model-sayfa">
     {# seçilen model (sayfanın tek modeli): betik bu kartın bilgilerini kullanır #}
     <div hidden><button type="button" class="model-kart" data-kod="{{ m.kod }}"{% if m.kod in tasarlanir %} data-tasarla="1"{% endif %}{% if m.kod in olculu %} data-olcu="1"{% endif %} data-kartela="{{ seri.kartela }}" data-resim="{{ m.kesik_buyuk }}" data-buyuk="{{ m.ortali_buyuk }}"></button></div>
-    <div id="model-buyuk" class="foto-onizleme" hidden><a class="buyut" id="model-buyuk-a" href=""><img id="model-buyuk-resim" alt="Seçilen modelin fotoğrafı"></a><span id="olcu-bekle" class="bekle-buyuk bekle-orta" hidden aria-label="Çiziliyor">{% if marka_logo %}<img src="{{ marka_logo }}" alt="">{% endif %}<i></i></span></div>
+    <div id="model-buyuk" class="foto-onizleme" hidden><a class="buyut" id="model-buyuk-a" href=""><span class="buyut-isaret" aria-hidden="true">⤢</span><img id="model-buyuk-resim" alt="Seçilen modelin fotoğrafı"></a><span id="olcu-bekle" class="bekle-buyuk bekle-orta" hidden aria-label="Çiziliyor">{% if marka_logo %}<img src="{{ marka_logo }}" alt="">{% endif %}<i></i></span></div>
     <p id="olcu-yazi" class="soluk" hidden></p>
     <p style="margin:4px 0" class="odamda-gor-dugmeler" id="gorunum-dugmeler" hidden><button type="button" id="ucb-ac" class="btn kucuk altin" hidden>🧊 3B görünüm</button>
       <button type="button" class="btn kucuk altin" data-odamda-gor>🏠 Odamda gör</button>
@@ -26,7 +26,7 @@
     <p id="renk-once" class="soluk">Önce model seçin.</p>
     <button type="button" id="foto-renk" class="renk-kart foto-renk-kart" hidden><span style="font-size:28px">📷</span><span><b>Fotoğraftaki renklerle</b><br><small class="soluk">Halı fotoğraftaki gibi yapılır. Değişiklik isterseniz aşağıdan kartela rengi seçin ya da notunuza yazın.</small></span></button>
     <div id="foto-panel" hidden>
-      <div class="foto-onizleme"><img id="foto-resim" alt="Seçtiğiniz renklerle halı"><span id="foto-bekle" class="bekle-buyuk bekle-orta" hidden aria-label="Boyanıyor">{% if marka_logo %}<img src="{{ marka_logo }}" alt="">{% endif %}<i></i></span></div>
+      <div class="foto-onizleme" data-buyut><span class="buyut-isaret" aria-hidden="true">⤢</span><img id="foto-resim" data-buyut-resim alt="Seçtiğiniz renklerle halı"><span id="foto-bekle" class="bekle-buyuk bekle-orta" hidden aria-label="Boyanıyor">{% if marka_logo %}<img src="{{ marka_logo }}" alt="">{% endif %}<i></i></span></div>
       <p class="soluk foto-not">Fotoğraf gerçek halıdır; renge dokununca halı o renkle boyanır. Ölçüyü aşağıda yazın.</p>
       <div id="foto-bolgeler"></div>
       <h3 class="fikir-baslik">💡 Fikir ver <small class="soluk">– aynı model, başka kartela renkleri</small></h3>

@@ -5,8 +5,9 @@
 <p style="margin:0 0 8px"><a href="{% url 'showroom_vitrin' %}" style="text-decoration:none">← Vitrin</a></p>
 <div class="sr-model">
   <div class="sr-sahne-kap">
-    <div class="sr-sahne isik-kap" id="sahne">
-      <img id="model-resim" src="{{ m.kesik_buyuk }}" alt="{{ m.gorunen_ad }}" data-isik-hedef data-golge>
+    <div class="sr-sahne isik-kap" id="sahne" data-buyut>
+      <span class="buyut-isaret" aria-hidden="true">⤢</span>
+      <img id="model-resim" data-buyut-resim src="{{ m.kesik_buyuk }}" alt="{{ m.gorunen_ad }}" data-isik-hedef data-golge>
       <div class="isik-perde"></div>
       <span class="sr-olcu" id="olcu-rozet" hidden></span>
       <span class="sr-bekle bekle-buyuk bekle-orta" id="ciziliyor" hidden>{% if marka_logo %}<img src="{{ marka_logo }}" alt="">{% endif %}<i></i></span>
