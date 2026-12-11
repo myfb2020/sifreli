@@ -236,7 +236,7 @@
 <div class="buyuk-gorunum" id="buyuk" hidden role="dialog" aria-label="Büyük görünüm">
   <button type="button" class="kapat" id="kapat" aria-label="Kapat">✕</button>
   <div class="buyuk-ic" id="buyuk-ic"><img id="buyuk-resim" alt="Halı büyük görünüm"></div>
-  <div class="buyuk-not">Yakınlaştırmak için resme dokunun · ✕ ile düzenlemeye dönün</div>
+  <div class="buyuk-not">İki parmakla ya da çift dokunuşla yakınlaştırın · ✕ ile düzenlemeye dönün</div>
 </div>
 {{ hazir_json|json_script:"hazir-veri" }}
 {{ kendi_zemin|json_script:"kendi-zemin" }}
@@ -407,13 +407,12 @@
   .tb-alt .btn.altin { background:linear-gradient(135deg,#c9a45c,#a57f39); color:#1e1b18; font-weight:700; padding:13px 16px; border-radius:14px; white-space:nowrap; }
   .tb-alt .btn.altin:disabled { opacity:.5; }
   /* büyük görünüm */
-  .buyuk-gorunum { position:fixed; inset:0; z-index:100; background:rgba(20,18,16,.96); display:flex; flex-direction:column; }
+  .buyuk-gorunum { position:fixed; inset:0; z-index:1000; background:rgba(20,18,16,.985); display:flex; flex-direction:column; }
   .buyuk-gorunum[hidden] { display:none; }
-  .buyuk-ic { flex:1; overflow:auto; display:flex; align-items:center; justify-content:center; touch-action:pinch-zoom pan-x pan-y; }
-  .buyuk-ic img { max-width:100%; max-height:100%; object-fit:contain; cursor:zoom-in; }
-  .buyuk-ic.yakin { display:block; }
-  .buyuk-ic.yakin img { max-width:none; max-height:none; width:220%; cursor:zoom-out; }
-  .kapat { position:absolute; top:12px; right:12px; z-index:2; width:52px; height:52px; border-radius:50%; border:0; background:#fff; color:#222; font-size:26px; cursor:pointer; box-shadow:0 2px 10px rgba(0,0,0,.4); }
+  .buyuk-gorunum { padding-top:env(safe-area-inset-top); padding-bottom:env(safe-area-inset-bottom); }
+  .buyuk-ic { flex:1; overflow:hidden; display:flex; align-items:center; justify-content:center; touch-action:none; min-height:0; }
+  .buyuk-ic img { max-width:100%; max-height:100%; object-fit:contain; transform-origin:center; will-change:transform; }
+  .kapat { position:absolute; top:calc(14px + env(safe-area-inset-top)); right:calc(14px + env(safe-area-inset-right)); z-index:3; width:52px; height:52px; border-radius:50%; border:0; background:#fff; color:#222; font-size:26px; cursor:pointer; box-shadow:0 2px 10px rgba(0,0,0,.4); }
   .buyuk-not { color:#cfc6bb; text-align:center; font-size:13px; padding:8px; }
   .onizleme-bekle[hidden] { display:none; }
   /* Showroom: sade seçimler (2026-12-01) */
@@ -803,15 +802,15 @@
   function ac() {
     buyukResim.src = (!secimKutusu.hidden && secilen) ? secilen.dataset.resim
       : form.querySelector('[name="aynen"]').value ? katalogResmi() : resimAdresi + "?s=15&b=1200&" + sorgu();
-    buyukIc.classList.remove("yakin");
+    buyukYakin.sifirla();
     buyuk.hidden = false; document.body.style.overflow = "hidden";
     history.pushState({ buyuk: 1 }, "");
   }
-  function kapat() { if (buyuk.hidden) return; buyuk.hidden = true; document.body.style.overflow = ""; }
+  const buyukYakin = window.resimYakinlastir(buyukIc, buyukResim);
+  function kapat() { if (buyuk.hidden) return; buyuk.hidden = true; document.body.style.overflow = ""; buyukYakin.sifirla(); window.normalBoyut(true); }
   resim.addEventListener("click", ac);
   document.getElementById("kapat").addEventListener("click", () => { if (history.state && history.state.buyuk) history.back(); else kapat(); });
-  buyukIc.addEventListener("click", (e) => { if (e.target === buyukIc && !buyukIc.classList.contains("yakin")) document.getElementById("kapat").click(); });
-  buyukResim.addEventListener("click", () => buyukIc.classList.toggle("yakin"));
+  buyukIc.addEventListener("click", (e) => { if (e.target === buyukIc) document.getElementById("kapat").click(); });
   window.addEventListener("popstate", kapat);
   document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !buyuk.hidden) document.getElementById("kapat").click(); });
 

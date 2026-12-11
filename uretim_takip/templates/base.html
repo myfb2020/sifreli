@@ -201,6 +201,88 @@
 {% if bayi or showroom or giris_sayfasi %}<link rel="stylesheet" href="{% static 'uretim/yazi/yazi.css' %}">
 <link rel="stylesheet" href="{% static 'uretim/tema.css' %}?v=4">{% endif %}
 <script>
+  // Sayfa büyütüldüyse (iki parmak / kendiliğinden) altta "⊖ Normal boyut" düğmesi; basınca ölçek 1'e döner (2026-12-11).
+  (function () {
+    const meta = document.querySelector('meta[name="viewport"]');
+    const asil = meta ? meta.content : "";
+    const vv = window.visualViewport;
+    window.normalBoyut = function (yalnizBuyukse) {
+      if (!meta || (yalnizBuyukse && !(vv && vv.scale > 1.01))) return;
+      meta.content = "width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover";
+      setTimeout(() => { meta.content = asil; if (vv) window.scrollTo(window.scrollX, window.scrollY); }, 400);
+    };
+    if (!vv) return;
+    document.addEventListener("DOMContentLoaded", () => {
+    const d = document.createElement("button");
+    d.type = "button"; d.id = "normal-boyut"; d.hidden = true; d.textContent = "⊖ Normal boyut";
+    document.body.appendChild(d);
+    function yerlestir() {
+      const buyuk = vv.scale > 1.05;
+      d.hidden = !buyuk;
+      if (!buyuk) return;
+      const k = 1 / vv.scale, w = d.offsetWidth, h = d.offsetHeight;
+      const x = vv.offsetLeft + (vv.width - w * k) / 2, y = vv.offsetTop + vv.height - (h + 96) * k;
+      d.style.transform = `translate(${x}px, ${y}px) scale(${k})`;
+    }
+    vv.addEventListener("resize", yerlestir); vv.addEventListener("scroll", yerlestir);
+    d.addEventListener("click", () => { window.normalBoyut(); setTimeout(yerlestir, 500); });
+    yerlestir();
+    });
+  })();
+  // Büyük resim pencerelerinde yakınlaştırma yalnız resimde (sayfa büyümez): iki parmak, çift dokunuş, parmakla gezme;
+  // bilgisayarda çift tık / tekerlek. Dönüş: { sifirla }.
+  window.resimYakinlastir = function (kap, img) {
+    let s = 1, x = 0, y = 0, bas = null, sonDokunus = 0, sonTik = 0;
+    const uygula = () => { img.style.transform = s === 1 ? "" : `translate(${x}px, ${y}px) scale(${s})`; };
+    const sinirla = () => {
+      if (s <= 1.02) { s = 1; x = 0; y = 0; return; }
+      const mx = img.offsetWidth * (s - 1) / 2 + 30, my = img.offsetHeight * (s - 1) / 2 + 30;
+      x = Math.max(-mx, Math.min(mx, x)); y = Math.max(-my, Math.min(my, y));
+    };
+    const merkez = () => { const r = kap.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; };
+    const odakla = (yeni, px, py) => {  // (px, py) ekrandaki nokta yerinde kalsın
+      const [cx, cy] = merkez(), qx = (px - cx - x) / s, qy = (py - cy - y) / s;
+      s = Math.max(1, Math.min(5, yeni)); x = px - cx - s * qx; y = py - cy - s * qy; sinirla(); uygula();
+    };
+    const uzaklik = (t) => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
+    const orta = (t) => [(t[0].clientX + t[1].clientX) / 2, (t[0].clientY + t[1].clientY) / 2];
+    kap.addEventListener("touchstart", (e) => {
+      if (e.target.closest("button")) return;
+      const t = e.touches;
+      if (t.length === 2) bas = { tur: "iki", d: uzaklik(t), s, x, y, m: orta(t) };
+      else if (t.length === 1) bas = { tur: "bir", px: t[0].clientX, py: t[0].clientY, x, y, oynadi: false };
+    }, { passive: true });
+    kap.addEventListener("touchmove", (e) => {
+      if (!bas) return;
+      const t = e.touches;
+      if (bas.tur === "iki" && t.length === 2) {
+        e.preventDefault();
+        const m = orta(t), [cx, cy] = merkez();
+        const qx = (bas.m[0] - cx - bas.x) / bas.s, qy = (bas.m[1] - cy - bas.y) / bas.s;
+        s = Math.max(1, Math.min(5, bas.s * uzaklik(t) / bas.d)); x = m[0] - cx - s * qx; y = m[1] - cy - s * qy;
+        sinirla(); uygula();
+      } else if (bas.tur === "bir" && t.length === 1) {
+        const dx = t[0].clientX - bas.px, dy = t[0].clientY - bas.py;
+        if (Math.abs(dx) + Math.abs(dy) > 8) bas.oynadi = true;
+        if (s > 1) { e.preventDefault(); x = bas.x + dx; y = bas.y + dy; sinirla(); uygula(); }
+      }
+    }, { passive: false });
+    kap.addEventListener("touchend", (e) => {
+      if (bas && bas.tur === "bir" && !bas.oynadi && e.touches.length === 0 && e.target === img) {
+        const simdi = Date.now();
+        if (simdi - sonDokunus < 320) { e.preventDefault(); odakla(s > 1 ? 1 : 2.5, bas.px, bas.py); sonDokunus = 0; }
+        else sonDokunus = simdi;
+      }
+      if (e.touches.length === 0) bas = null;
+      sonTik = Date.now();
+    });
+    ["gesturestart", "gesturechange"].forEach((ad) => kap.addEventListener(ad, (e) => e.preventDefault()));
+    img.addEventListener("dblclick", (e) => { if (Date.now() - sonTik > 700) odakla(s > 1 ? 1 : 2.5, e.clientX, e.clientY); });
+    kap.addEventListener("wheel", (e) => { e.preventDefault(); odakla(s * (e.deltaY < 0 ? 1.15 : 1 / 1.15), e.clientX, e.clientY); }, { passive: false });
+    return { sifirla() { s = 1; x = 0; y = 0; uygula(); } };
+  };
+</script>
+<script>
   // Android "Paylaş" ile gelen fotoğraflar (service worker "paylasilan" önbelleğine koyar)
   async function paylasilanFotograflar() {
     if (!("caches" in window)) return [];
@@ -427,15 +509,16 @@
   (function () {
     const kap = document.createElement("div");
     kap.id = "resim-buyuk"; kap.hidden = true;
-    kap.innerHTML = '<button type="button" aria-label="Kapat">✕</button><img alt="">';
+    kap.innerHTML = '<button type="button" aria-label="Kapat">✕</button><img alt=""><span class="rb-not">İki parmakla ya da çift dokunuşla yakınlaştırın</span>';
     document.body.appendChild(kap);
     const img = kap.querySelector("img");
-    const kapat = () => { if (!kap.hidden) { kap.hidden = true; document.body.style.overflow = ""; } };
+    const yakin = window.resimYakinlastir(kap, img);
+    const kapat = () => { if (!kap.hidden) { kap.hidden = true; document.body.style.overflow = ""; yakin.sifirla(); window.normalBoyut(true); } };
     document.addEventListener("click", (e) => {
       const a = e.target.closest("a.buyut");
       if (a) {
         e.preventDefault();
-        img.src = a.href; kap.hidden = false; document.body.style.overflow = "hidden";
+        yakin.sifirla(); img.src = a.href; kap.hidden = false; document.body.style.overflow = "hidden";
         history.pushState({ resimBuyuk: 1 }, "");
       } else if (!kap.hidden && (e.target === kap || e.target.closest("#resim-buyuk button"))) {
         if (history.state && history.state.resimBuyuk) history.back(); else kapat();
@@ -541,10 +624,20 @@
   .yeni-siparis-bandi { position:fixed; top:0; left:0; right:0; z-index:150; background:#2f7a3a; color:#fff; display:flex; gap:10px; align-items:center; padding:calc(12px + env(safe-area-inset-top)) 16px 12px; box-shadow:0 2px 8px rgba(0,0,0,.25); }
   .yeni-siparis-bandi a { color:#fff; font-weight:600; flex:1; }
   .yeni-siparis-bandi button { background:transparent; color:#fff; border:0; font-size:22px; }
-  #resim-buyuk { position:fixed; inset:0; z-index:200; background:rgba(15,13,12,.95); display:flex; align-items:center; justify-content:center; }
+  #resim-buyuk { position:fixed; inset:0; z-index:1000; background:rgba(15,13,12,.985); display:flex; align-items:center; justify-content:center; }
   #resim-buyuk[hidden] { display:none; }
-  #resim-buyuk img { max-width:96vw; max-height:92vh; object-fit:contain; touch-action:pinch-zoom; }
-  #resim-buyuk button { position:absolute; top:12px; right:12px; width:52px; height:52px; border-radius:50%; border:0; background:#fff; font-size:26px; cursor:pointer; }
+  #resim-buyuk { touch-action:none; overflow:hidden; }
+  #resim-buyuk img { max-width:96vw; max-height:86vh; object-fit:contain; transform-origin:center; will-change:transform; }
+  #resim-buyuk button { position:absolute; z-index:2; top:calc(14px + env(safe-area-inset-top)); right:calc(14px + env(safe-area-inset-right)); width:52px; height:52px; border-radius:50%; border:0; background:#fff; color:#222; font-size:26px; cursor:pointer; box-shadow:0 2px 10px rgba(0,0,0,.45); }
+  #resim-buyuk .rb-not { position:absolute; left:0; right:0; bottom:calc(10px + env(safe-area-inset-bottom)); text-align:center; color:#cfc6bb; font-size:13px; pointer-events:none; }
+  /* Sayfa büyüdüyse normale döndüren düğme (konumu JS: görünen alanın altında, ölçekten bağımsız boy) */
+  #normal-boyut { position:fixed; left:0; top:0; z-index:2500; transform-origin:0 0; background:#1e1b18; color:#fff; border:0; border-radius:999px; padding:13px 22px; font-size:16px; font-weight:600; box-shadow:0 4px 16px rgba(0,0,0,.35); cursor:pointer; white-space:nowrap; }
+  #normal-boyut[hidden] { display:none; }
+  /* Çift dokunuşla sayfa büyümesin (iki parmakla büyütme açık); telefonda yazı kutusu 16 px — iPhone kutuya dokununca sayfayı büyütmesin */
+  html { touch-action:manipulation; }
+  @media (max-width:820px) {
+    input:not([type=range]):not([type=radio]):not([type=checkbox]):not([type=hidden]):not([type=file]), select, textarea { font-size:16px !important; }
+  }
 </style>
 </body>
 </html>
