@@ -77,6 +77,10 @@ def katalog_kesik(model, uzun_kenar):
     from . import foto_temel
 
     kod = model.kod
+    gercek = model.gercek_foto
+    if gercek:  # gerçek görünüm fotoğrafı: zemin kesilmez, olduğu gibi (2026-12-11)
+        from .katalog_views import GERCEK_BOY
+        return webp(Image.open(gercek).convert("RGB"), GERCEK_BOY.get(uzun_kenar, uzun_kenar * 2))
     duz = foto_temel.DUZ_KLASORU / f"{kod}.jpg"
     if duz.exists():  # düzleştirilmiş fotoğraf: bütün resim halı
         return webp(sekilli(_iceri(Image.open(duz)), "dikdortgen"), uzun_kenar)

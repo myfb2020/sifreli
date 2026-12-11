@@ -24,6 +24,7 @@ from .parcali_gorsel import asindir
 
 _KLASOR = Path(__file__).parent
 FOTO_KLASORU = _KLASOR / "katalog_tohum" / "model"
+GERCEK_KLASORU = _KLASOR / "katalog_tohum" / "gercek"  # yalnız görünüş: ahşap zeminde gerçek görünüm (KatalogModeli.gercek_foto)
 DUZ_KLASORU = _KLASOR / "tasarim_varlik" / "foto_duz"  # kullanıcının çektiği fotoğraflar, düzleştirilmiş (halı tam kare)
 KUTU = json.loads((_KLASOR / "tasarim_varlik" / "foto_kutu.json").read_text())
 # fotoğrafta her kenarda bordür sınırları (cm, kenardan içeri; fotoğraf katalog ölçüsüne oturtulmuş olarak): sayı

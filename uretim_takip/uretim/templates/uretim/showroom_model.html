@@ -76,7 +76,7 @@
 </style>
 <script>
 (function () {
-  const KOD = "{{ m.kod }}", OLCULU = {{ olculu|yesno:"true,false" }};
+  const KOD = "{{ m.kod }}", OLCULU = {{ olculu|yesno:"true,false" }}, GERCEK = {{ m.gercek_foto|yesno:"true,false" }};
   const resim = document.getElementById("model-resim"), sahne = document.getElementById("sahne");
   const olcuAdres = "{% url 'model_olcu_resmi' m.kod %}", kesik = "{{ m.kesik_buyuk|escapejs }}";
   let en = null, boy = null, renk = "", renkAd = "Fotoğraftaki renklerle", istek = 0;
@@ -121,7 +121,10 @@
   if (ilk) olcuSec(ilk);
   else if (ilkEn >= 40 && ilkBoy >= 40) { const o = [...cipler].find((b) => b.dataset.ozel); olcuSec(o);
     document.getElementById("ozel-en").value = ilkEn; document.getElementById("ozel-boy").value = ilkBoy; en = ilkEn; boy = ilkBoy; ciz(); }
-  else olcuSec(cipler[0]);
+  else if (GERCEK) {  // gerçek fotoğraf açılışta kalır; ölçüye dokununca o ölçüde çizilir (2026-12-11)
+    cipler[0].classList.add("etkin"); en = Number(cipler[0].dataset.en); boy = Number(cipler[0].dataset.boy);
+    olcuYaz(); document.getElementById("olcu-rozet").hidden = true;
+  } else olcuSec(cipler[0]);
 
   window.odamdaGorVerisi = () => ({ tur: "model", kod: KOD, en: en || "", boy: boy || "" });
   const csrf = () => (document.cookie.split("; ").find((c) => c.startsWith("csrftoken=")) || "=").split("=")[1];

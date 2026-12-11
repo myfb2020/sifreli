@@ -97,6 +97,7 @@ def secim_verisi():
 
 
 ORTALI_BOYLAR = (320, 1000)
+GERCEK_BOY = {320: 640, 360: 720, 1000: 2400}  # gerçek fotoğraf: kartta 2 kat, büyük görünümde asıl boyu
 
 
 def ortali_jpeg(model, boy):
@@ -108,6 +109,13 @@ def ortali_jpeg(model, boy):
     from pathlib import Path
 
     from . import foto_temel
+    gercek = model.gercek_foto
+    if gercek:  # gerçek görünüm fotoğrafı olduğu gibi (kesilmez, pay konmaz), daha büyük: dokununca yakından bakılır
+        resim = Image.open(gercek).convert("RGB")
+        resim.thumbnail((GERCEK_BOY[boy], GERCEK_BOY[boy]), Image.LANCZOS)
+        tampon = io.BytesIO()
+        resim.save(tampon, "JPEG", quality=90, progressive=True)
+        return tampon.getvalue()
     yol = Path(model.resim.path)
     if not yol.exists():  # medyada yoksa programın içindeki katalog fotoğrafı
         yol = foto_temel.FOTO_KLASORU / f"{model.kod}.jpg"
@@ -132,7 +140,6 @@ def ortali_jpeg(model, boy):
 @login_required
 def model_ortali_resim(request, kod):
     """Kartlarda ve büyük görünümde: halı ortalanmış, kenar payları eşit (2026-11-27)."""
-    import hashlib
     from pathlib import Path
 
     from django.http import HttpResponse
@@ -144,7 +151,7 @@ def model_ortali_resim(request, kod):
         boy = min(ORTALI_BOYLAR, key=lambda b: abs(b - int(request.GET.get("b", 320))))
     except ValueError:
         boy = ORTALI_BOYLAR[0]
-    surum = hashlib.sha1(model.resim.name.encode()).hexdigest()[:8]
+    surum = model.resim_surumu()
     yol = Path(settings.MEDIA_ROOT) / "onizleme" / "ortali" / f"{model.kod}-{surum}-{boy}.jpg"
     try:
         icerik = yol.read_bytes()
@@ -184,7 +191,6 @@ def giris_halisi(request, sira):
 
 
 def kesik_yanit(model, b):
-    import hashlib
     from pathlib import Path
 
     from django.http import HttpResponse
@@ -197,7 +203,7 @@ def kesik_yanit(model, b):
         boy = min(KESIK_BOYLAR, key=lambda x: abs(x - int(b)))
     except (TypeError, ValueError):
         boy = KESIK_BOYLAR[0]
-    surum = hashlib.sha1(model.resim.name.encode()).hexdigest()[:8]
+    surum = model.resim_surumu()
     yol = Path(settings.MEDIA_ROOT) / "onizleme" / "kesik" / f"{model.kod}-{surum}-{boy}.webp"
     try:
         icerik = yol.read_bytes()

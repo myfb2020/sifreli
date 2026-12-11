@@ -346,15 +346,28 @@ class KatalogModeli(models.Model):
     def __str__(self):
         return f"{self.kod} ({self.seri})"
 
+    @property
+    def gercek_foto(self):
+        """Bayiye / müşteriye gösterilen asıl fotoğraf (ör. ahşap zeminde çekim, katalog_tohum/gercek/KOD.jpg; 2026-12-11).
+        Yalnız görünüş içindir: ölçüye göre çizim, Tasarla, 3B ve Odamda gör katalog fotoğrafıyla çalışır."""
+        from .foto_temel import GERCEK_KLASORU
+        yol = GERCEK_KLASORU / f"{self.kod}.jpg"
+        return yol if yol.exists() else None
+
+    def resim_surumu(self):
+        import hashlib
+        ek = ""
+        gercek = self.gercek_foto
+        if gercek:
+            ek = f"g{gercek.stat().st_size}"
+        return hashlib.sha1((self.resim.name + ek).encode()).hexdigest()[:8]
+
     def ortali_adres(self, b=300):
         """Halı her yanında eşit beyaz payla (katalog fotoğrafında halı ortada değil; 2026-11-27). Asıl fotoğraf aynı kalır."""
-        import hashlib
-
         from django.urls import reverse
         if not self.resim:
             return ""
-        surum = hashlib.sha1(self.resim.name.encode()).hexdigest()[:8]
-        return f"{reverse('model_ortali_resim', args=[self.kod])}?b={b}&v={surum}"
+        return f"{reverse('model_ortali_resim', args=[self.kod])}?b={b}&v={self.resim_surumu()}"
 
     @property
     def ortali_kucuk(self):
@@ -366,13 +379,10 @@ class KatalogModeli(models.Model):
 
     def kesik_adres(self, b=360):
         """Halının kendisi, zemini saydam (Showroom / bayi kartları, 2026-12-01)."""
-        import hashlib
-
         from django.urls import reverse
         if not self.resim:
             return ""
-        surum = hashlib.sha1(self.resim.name.encode()).hexdigest()[:8]
-        return f"{reverse('model_kesik_resim', args=[self.kod])}?b={b}&v={surum}"
+        return f"{reverse('model_kesik_resim', args=[self.kod])}?b={b}&v={self.resim_surumu()}"
 
     @property
     def kesik_kucuk(self):
