@@ -69,9 +69,18 @@
       {% include "uretim/_malzeme_secimi.html" with alan="zemin" secili=v.zemin %}
       </div>
       <div data-parca="halka">
+      {# 2026-12-11: tek "Bordür" sekmesi; üstte bordür sayısı, altında hangi bordür (dış / iç) #}
+      <div class="bordur-ust">
+        <div class="sayac" title="Bordür sayısı (en çok {{ en_cok_halka }})">
+          <button type="button" class="btn ikincil" id="halka-eksi" aria-label="Bordür çıkar">−</button>
+          <b id="halka-yazi">{{ v.halka_sayisi }} bordür</b>
+          <button type="button" class="btn ikincil" id="halka-arti" aria-label="Bordür ekle">+</button>
+        </div>
+        <div class="bordur-secim" id="bordur-secim" aria-label="Hangi bordür"></div>
+      </div>
       {% for r in halkalar %}
       <div class="halka" data-halka="{{ r.no }}">
-        <div class="panel-bas"><b>{{ r.no }}. bordür{% if r.no == 1 %} <small class="soluk">(en dıştaki)</small>{% endif %}</b><span class="soluk" data-secili-ad="h{{ r.no }}_malzeme"></span></div>
+        <div class="panel-bas"><b data-bordur-ad="{{ r.no }}">{{ r.no }}. bordür</b><span class="soluk" data-secili-ad="h{{ r.no }}_malzeme"></span></div>
         <div class="yerinde-uyari" data-uyari-halka="{{ r.no }}" hidden></div>
         <p class="soluk nakis-kural" hidden style="margin:2px 0">Lazer desenli çerçeve olduğu için nakışlı bordür seçilemez.</p>
         <div class="secim-izgara bolumlu">{% for k, ad in halka_turleri %}<label class="secim"><input type="radio" name="h{{ r.no }}_tur" value="{{ k }}"{% if r.tur == k %} checked{% endif %}><span>{{ ad }}</span></label>{% endfor %}</div>
@@ -90,7 +99,7 @@
       </div>
       {% if r.no < en_cok_halka %}
       <div class="ara-bant" data-ara="{{ r.no }}">
-        <label class="alt-baslik">↕ {{ r.no }}. ve {{ r.no|add:1 }}. bordür arası <small class="soluk">(halının ortasıyla aynı malzeme ve renk)</small></label>
+        <label class="alt-baslik">↕ <span data-ara-ad="{{ r.no }}">{{ r.no }}. ve {{ r.no|add:1 }}. bordür</span> arası <small class="soluk">(halının ortasıyla aynı malzeme ve renk)</small></label>
         <div class="secim-izgara">{% if r.ara == 0 %}<label class="secim"><input type="radio" name="a{{ r.no }}_gen" value="0" checked><span>Bitişik</span></label>{% endif %}{% for a in ara_secenek %}<label class="secim"><input type="radio" name="a{{ r.no }}_gen" value="{{ a }}"{% if r.ara == a %} checked{% endif %}><span>{{ a }} cm</span></label>{% endfor %}</div>
       </div>
       {% endif %}
@@ -163,13 +172,6 @@
       <div class="iki-sutun">
         <p><label for="en" id="en-etiket">En (cm)</label><input id="en" name="en" type="number" min="60" max="400" step="5" value="{{ v.en|stringformat:"g" }}"></p>
         <p id="boy-kutu"><label for="boy">Boy (cm)</label><input id="boy" name="boy" type="number" min="60" max="600" step="5" value="{{ v.boy|stringformat:"g" }}"></p>
-      </div>
-      <label class="alt-baslik">Bordür sayısı</label>
-      <div class="sayac">
-        <button type="button" class="btn ikincil" id="halka-eksi" aria-label="Bordür çıkar">−</button>
-        <b id="halka-yazi">{{ v.halka_sayisi }} bordür</b>
-        <button type="button" class="btn ikincil" id="halka-arti" aria-label="Bordür ekle">+</button>
-        <span class="soluk" id="halka-not">en çok {{ en_cok_halka }}</span>
       </div>
       </div>
     </div>
@@ -328,6 +330,15 @@
   .sayi-dug i { font-style:normal; font-size:12px; color:var(--vz-soluk); margin-right:4px; }
   .iki-sutun { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
   .sayac { display:flex; align-items:center; gap:10px; margin-bottom:6px; }
+  .bordur-ust { display:flex; align-items:center; gap:10px; padding-bottom:8px; margin-bottom:8px; border-bottom:1px solid rgba(0,0,0,.08); }
+  .bordur-ust .sayac { margin:0; gap:6px; flex:none; }
+  .bordur-ust .sayac .btn { width:36px; height:36px; font-size:18px; }
+  .bordur-ust .sayac b { white-space:nowrap; font-size:14px; }
+  .bordur-secim { display:flex; gap:6px; overflow-x:auto; scrollbar-width:none; min-width:0; }
+  .bordur-secim::-webkit-scrollbar { display:none; }
+  .bordur-secim[hidden] { display:none; }
+  .bordur-secim button { flex:none; border:1px solid rgba(0,0,0,.15); background:#fff; border-radius:999px; padding:8px 14px; font:inherit; font-size:13.5px; font-weight:600; cursor:pointer; }
+  .bordur-secim button.etkin { background:var(--vz-yazi); border-color:var(--vz-yazi); color:#fff; }
   .sayac .btn { width:44px; font-size:20px; padding:4px 0; }
   #halka-arti:disabled { opacity:.35; cursor:not-allowed; }
   /* malzeme numuneleri: yuvarlak, tek sırada yana kayar */
@@ -493,12 +504,37 @@
     const [ad, liste] = k.split("=");
     return liste.split(",").includes(deger(ad));
   }
+  // bordür adları: 1 → "Bordür", 2 → Dış / İç, 3 → Dış / Orta / İç, 4 → 1. (dış) … 4. (iç)
+  let seciliBordur = 1;
+  function bordurAdi(i, n, kisa) {
+    if (n <= 1) return "Bordür";
+    if (n === 2) return (i === 1 ? "Dış" : "İç") + (kisa ? "" : " bordür");
+    if (n === 3) return ["Dış", "Orta", "İç"][i - 1] + (kisa ? "" : " bordür");
+    return i + "." + (i === 1 ? " (dış)" : i === n ? " (iç)" : "") + (kisa ? "" : " bordür");
+  }
+  function bordurAdlari(n) {
+    form.querySelectorAll("[data-bordur-ad]").forEach((e) => { e.textContent = bordurAdi(parseInt(e.dataset.bordurAd, 10), n); });
+    form.querySelectorAll("[data-ara-ad]").forEach((e) => {
+      const i = parseInt(e.dataset.araAd, 10);
+      e.textContent = `${bordurAdi(i, n, true)} ve ${bordurAdi(i + 1, n, true).toLocaleLowerCase("tr")} bordür`;
+    });
+    const sec = document.getElementById("bordur-secim");
+    sec.hidden = n < 2;
+    let h = "";
+    for (let i = 1; i <= n; i++) h += `<button type="button" data-bordur="${i}"${parca === "h" + i ? ' class="etkin" aria-current="true"' : ""}>${kac(bordurAdi(i, n, true))}</button>`;
+    sec.innerHTML = h;
+  }
+  document.getElementById("bordur-secim").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-bordur]");
+    if (b) parcaGoster("h" + b.dataset.bordur);
+  });
   function goster() {
     anaOlcu();
     const n = parseInt(document.getElementById("halka_sayisi").value, 10) || 0;
     form.querySelectorAll(".halka").forEach((h) => { h.hidden = parseInt(h.dataset.halka, 10) > n || parca !== "h" + h.dataset.halka; });
-    document.getElementById("halka-yok").hidden = true;
-    document.getElementById("halka-yazi").textContent = n + " bordür";
+    document.getElementById("halka-yok").hidden = n > 0;
+    document.getElementById("halka-yazi").textContent = n ? n + " bordür" : "Bordür yok";
+    bordurAdlari(n);
     form.querySelectorAll(".ara-bant").forEach((a) => { a.hidden = parseInt(a.dataset.ara, 10) >= n || parca !== "h" + a.dataset.ara; });
     form.querySelectorAll("[data-kosul]").forEach((e) => {
       let ac = kosulTut(e.dataset.kosul);
@@ -538,6 +574,8 @@
     if (fark > 0 && yeni > 1 && !parseInt(deger(`a${yeni - 1}_gen`) || "0", 10)) {  // yeni eklenen bordürün önünde ara bant olmalı
       const r = form.querySelector(`[name="a${yeni - 1}_gen"][value="10"]`); if (r) r.checked = true;
     }
+    seciliBordur = fark > 0 ? yeni : Math.max(1, Math.min(seciliBordur, yeni));  // eklenen bordür açılır
+    if (parca.startsWith("h")) parca = "h" + (yeni ? seciliBordur : 0);
     yakinda();
   }
   document.getElementById("halka-arti").addEventListener("click", () => halkaSayisi(1));
@@ -777,7 +815,7 @@
     const n = parseInt(document.getElementById("halka_sayisi").value, 10) || 0;
     const arti = document.getElementById("halka-arti");
     arti.disabled = n >= enCok || kalan < 3;
-    document.getElementById("halka-not").textContent = n >= enCok ? `en çok ${enCok}` : (kalan < 3 ? "yer yok" : `${kalan} cm yer var`);
+    arti.title = n >= enCok ? `En çok ${enCok} bordür` : (kalan < 3 ? "Yeni bordüre yer yok" : `${kalan} cm yer var`);
     for (let i = 1; i <= enCok; i++) {
       const a = form.querySelector(`[name="h${i}_gen"]`);
       if (a) a.max = i <= n ? Math.floor((parseFloat(a.value) || 0) + kalan) : 50;
@@ -933,7 +971,7 @@
     if (/^(h\d_malzeme|zemin|kenar_renk)$/.test(e.target.name || "")) { clearTimeout(desenZaman); desenZaman = setTimeout(desenKutulari, 900); }
   });
   // adım değişince ya da "Tümünü göster" açılınca yeni görünen kutular yüklensin
-  document.addEventListener("click", (e) => { if (e.target.closest(".parca-sekme button, .halka-ekle, [data-git]")) setTimeout(desenYukle, 50); });
+  document.addEventListener("click", (e) => { if (e.target.closest(".parca-sekme button, .bordur-secim button, #halka-arti, #halka-eksi, .halka-ekle, [data-git]")) setTimeout(desenYukle, 50); });
   desenKutulari();
   // ilk çizim gelene kadar seçilen modelin kendi fotoğrafı (load olayı karışmasın diye arka plan olarak)
   if (katalogResmi() && !form.querySelector('[name="aynen"]').value) {
@@ -1043,7 +1081,7 @@
   function parcaListesi() {
     const n = parseInt(document.getElementById("halka_sayisi").value, 10) || 0;
     const l = [["zemin", "Zemin", numune("zemin")]];
-    for (let i = 1; i <= n; i++) l.push([`h${i}`, n === 1 ? "Bordür" : `${i}. bordür`, numune(`h${i}_malzeme`)]);
+    l.push(["h", n > 1 ? `Bordür · ${n}` : "Bordür", n ? numune(`h${Math.min(seciliBordur, n)}_malzeme`) : ""]);
     const madalyon = deger("orta") === "duz" && deger("madalyon") && deger("madalyon") !== "yok";
     l.push(["orta", madalyon ? "Madalyon" : "Orta", madalyon ? numune("madalyon_malzeme") : ""]);
     l.push(["kenar", "Kenar", ""]);
@@ -1052,24 +1090,28 @@
   }
   function sekmeleriKur() {
     const l = parcaListesi();
-    if (!l.some((x) => x[0] === parca)) parca = "zemin";
-    sekmeNav.innerHTML = l.map(([k, ad, res]) => `<button type="button" data-parca-sekme="${k}"${k === parca ? ' class="etkin" aria-current="true"' : ""}>`
-      + (res ? `<i style="background-image:${kac(res).replace(/&#34;/g, "'")}"></i>` : "") + kac(ad) + (uyariSekmeleri.has(k) ? '<i class="uy"></i>' : "") + "</button>").join("");
+    const etkin = (k) => k === "h" ? parca.startsWith("h") : k === parca;
+    if (!l.some((x) => etkin(x[0]))) parca = "zemin";
+    const uyari = (k) => k === "h" ? [...uyariSekmeleri].some((u) => u.startsWith("h")) : uyariSekmeleri.has(k);
+    sekmeNav.innerHTML = l.map(([k, ad, res]) => `<button type="button" data-parca-sekme="${k}"${etkin(k) ? ' class="etkin" aria-current="true"' : ""}>`
+      + (res ? `<i style="background-image:${kac(res).replace(/&#34;/g, "'")}"></i>` : "") + kac(ad) + (uyari(k) ? '<i class="uy"></i>' : "") + "</button>").join("");
   }
   sekmeNav.addEventListener("click", (e) => {
     const b = e.target.closest("[data-parca-sekme]");
     if (!b) return;
-    parcaGoster(b.dataset.parcaSekme);
+    const n = parseInt(document.getElementById("halka_sayisi").value, 10) || 0;
+    parcaGoster(b.dataset.parcaSekme === "h" ? "h" + (n ? Math.min(seciliBordur, n) : 0) : b.dataset.parcaSekme);
     const yeni = sekmeNav.querySelector(`[data-parca-sekme="${b.dataset.parcaSekme}"]`);
     if (yeni) sekmeNav.scrollTo({ left: yeni.offsetLeft - sekmeNav.clientWidth / 2 + yeni.offsetWidth / 2, behavior: "smooth" });
     if (window.scrollY > 0) window.scrollTo({ top: 0, behavior: "smooth" });  // panelin başı sabit halının altında kalmasın
   });
   function parcaGoster(p, sadece) {
     parca = p || "zemin";
+    if (/^h[1-9]/.test(parca)) seciliBordur = parseInt(parca.slice(1), 10);
     if (!sadece) { goster(); return; }
     const tur = parca.startsWith("h") ? "halka" : parca;
     form.querySelectorAll("[data-parca]").forEach((d) => { d.hidden = d.dataset.parca !== tur; });
-    sekmeleriKur(); vurguCiz(); seciliAdlar(); altCubuk();
+    sekmeleriKur(); bordurAdlari(parseInt(document.getElementById("halka_sayisi").value, 10) || 0); vurguCiz(); seciliAdlar(); altCubuk();
     // açılan paneldeki numune / desen sıraları seçili olana kaysın (seçili renk görünür olsun)
     if (parca !== sonParca) {
       sonParca = parca;
@@ -1187,7 +1229,7 @@
       for (let i = 1; i <= n; i++) {
         const tur = deger(`h${i}_tur`);
         const ek = tur === "desenli" ? ` · ${deger(`h${i}_desen`) || "desensiz"}` : tur === "nakisli" ? ` · nakış ${deger(`h${i}_nakis`)}` : "";
-        h += sat(n === 1 ? "Bordür" : `${i}. bordür`, `${etiketAdi(seciliEtiket(`h${i}_malzeme`))}${ek} · ${deger(`h${i}_gen`)} cm`, numune(`h${i}_malzeme`));
+        h += sat(bordurAdi(i, n), `${etiketAdi(seciliEtiket(`h${i}_malzeme`))}${ek} · ${deger(`h${i}_gen`)} cm`, numune(`h${i}_malzeme`));
       }
       if (deger("orta") === "duz" && deger("madalyon") !== "yok") h += sat("Madalyon", `${etiketAdi(seciliEtiket("madalyon_malzeme"))} · Ø${deger("madalyon_cap")} cm`, numune("madalyon_malzeme"));
       else if (deger("orta") !== "duz") h += sat("Orta", etiketAdi(seciliEtiket("orta")));

@@ -24,13 +24,16 @@ const sorgu = () => { const f = document.getElementById('studyo'); const v = new
     await ac(kod); await yaz(kod, 'ilk', null);
     const n = parseInt(await p.inputValue('#halka_sayisi'), 10) || 0;
     const madalyon = await p.evaluate(() => (document.querySelector('[name=madalyon]:checked') || {}).value);
+    // 2026-12-11: bordürler tek "Bordür" sekmesinde, içinde dış/iç seçimi
+    const bordurAc = async (i) => { await p.click('[data-parca-sekme="h"]');
+      if (await p.locator(`#bordur-secim [data-bordur="${i}"]`).isVisible()) await p.$eval(`#bordur-secim [data-bordur="${i}"]`, (e) => e.click()); };
     for (let i = 1; i <= n; i++) {
-      await ac(kod); await p.click(`[data-parca-sekme="h${i}"]`);
+      await ac(kod); await bordurAc(i);
       let s = await tikla(`.halka[data-halka="${i}"] .mal-izgara`, 'label.mal'); if (s) await yaz(kod, `h${i}_malzeme`, s);
       const tur = await p.evaluate((i) => (document.querySelector(`[name=h${i}_tur]:checked`) || {}).value, i);
-      if (tur === 'desenli') { await ac(kod); await p.click(`[data-parca-sekme="h${i}"]`);
+      if (tur === 'desenli') { await ac(kod); await bordurAc(i);
         s = await tikla(`.halka[data-halka="${i}"] .desen-izgara`, 'label.desen:not(:has(input[value=""]))'); if (s) await yaz(kod, `h${i}_desen`, s); }
-      if (i < n) { await ac(kod); await p.click(`[data-parca-sekme="h${i}"]`);
+      if (i < n) { await ac(kod); await bordurAc(i);
         s = await tikla(`.ara-bant[data-ara="${i}"]`, 'label.secim:not(:has(input[value="0"]))'); if (s) await yaz(kod, `a${i}_gen`, s); }
     }
     await ac(kod); await p.click('[data-parca-sekme="zemin"]');

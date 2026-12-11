@@ -32,7 +32,13 @@ const ADRES = 'http://127.0.0.1:8765';
     const say = await e.count(); if (!say) return null;
     const h = e.nth(n % say); const v = await h.locator('input').getAttribute('value'); await h.click(); return v; };
   // 2026-12-10 yeni görünüş: parça sekmeleri (zemin, h1…, orta, kenar, olcu); sipariş = "Siparişe geç" penceresi
-  const sekme = async (k) => { await p.click(`[data-parca-sekme="${k}"]`); await p.waitForTimeout(250); };
+  // 2026-12-11: bordürler tek "Bordür" sekmesinde (h), içinde dış/iç seçimi [data-bordur]
+  const sekme = async (k) => {
+    const m = /^h(\d)$/.exec(k);
+    await p.click(`[data-parca-sekme="${m ? 'h' : k}"]`);
+    if (m && await p.locator(`#bordur-secim [data-bordur="${m[1]}"]`).isVisible()) await p.$eval(`#bordur-secim [data-bordur="${m[1]}"]`, (e) => e.click());
+    await p.waitForTimeout(250);
+  };
   for (const [no, kod] of kodlar.entries()) {
     const kayit = { kod, adimlar: [], sorunlar: [] }; sorunlar.length = 0;
     try {

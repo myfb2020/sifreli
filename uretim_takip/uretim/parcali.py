@@ -190,7 +190,7 @@ MOTIF_PAY = 2  # motifin iki yanında kalan en az pay (cm)
 # (2026-11-16, bayi denemesi: bayi desensiz bordür sanıyordu)
 # DB003 = LZ03 Dama, DB007 = LZ05 Line (2026-11-26 aynı DXF): seçimde bir kez görünsün, eski kayıtlar çalışır
 GIZLI_DESENLER = {"DB002", "DB003", "DB007", "DB010", "DB011", "DB012", "DB014"}
-MADALYONLAR = [("yok", "Yok"), ("duz", "Düz"), ("nakisli", "Nakışlı")]
+MADALYONLAR = [("yok", "Yok"), ("duz", "Sade"), ("nakisli", "Nakışlı")]  # "duz" = nakışsız (2026-12-11: ekranda "Sade")
 
 
 def motif_kisa(kod):
