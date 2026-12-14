@@ -39,3 +39,10 @@ Kullanıcı: gündüz iyileşti ama önceki gece daha güzeldi; oda malzemeleri 
 - Süsler: tavandan küre sarkıt lamba (modern_ceiling_lamp_01, akşam yanar), sehpada kitaplar + ahşap tepsi + mumlar, dolapta iki vazo (ceramic_vase_02/03) + çerçeve (standing_picture_frame_01).
 - Kenar yumuşatma: son işleme 4× MSAA (önceden kenarlar tırtıklıydı).
 - Denemeler `betikler/yakin.js`, `kanepe_y.js`, `tel.js`: hata yok. Gerçek telefonda denenmedi.
+
+## 6. adım (2026-12-14): '✨ Fotoğrafı güzelleştir' denemesi (yapay zekâ, programa konmadı)
+Gemini ön ödeme kredisi bitik (402) → Canva generate-image (görüntü referansıyla düzenleme) kullanıldı. `ai_deneme/once_sonra.jpg` (sol 3B oda, sağ sonuç; üst gündüz, alt akşam), `hali_yakin.jpg`, `gunduz_gercekci.jpg`, `aksam_gercekci.jpg`.
+- `betikler/ai_kare.js`: 3B odadan 1536×1024 görüntü + halı maskesi (bütün malzemeler siyah, halı beyaz; deneme kopyasında `window.__oda`).
+- Canva: yükleme (create-upload-url + POST), generate-image (LANDSCAPE_3_2, 'aynı kamera, aynı eşya, halıya dokunma'), tam boy için tek sayfa tasarım 'Postcard (Landscape)' + PNG 1536 (en-boy 1,294'e geriliyor).
+- `betikler/ai_birlestir.py`: yapay zekâ resmi çizim boyuna getirilir, ECC homografi (kenar haritası, halı dışı) ile oturtulur; halı ÇİZİMDEN aynen konur, yalnız büyük ölçek ışığı (Lab L oranı σ18) + yarım renk farkı yapay zekâdan; geçerli bölgeye kırpılır, sağ duvar kıyısı atılır.
+- Gündüz ilk denemede iyi; akşam ilk denemede yapay zekâ kamerayı kaydırdı (çift halı kenarı) → 'bu resmi rötuşla, her piksel yerinde' komutuyla 2. deneme temiz. Programda kullanılacaksa: hizalama ölçülüp kötü çıkarsa kendiliğinden yeniden denenmeli; Canva programdan çağrılamaz → Gemini (kredi) ya da başka görüntü servisi gerekir.
