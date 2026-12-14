@@ -15,7 +15,7 @@
     <div hidden><button type="button" class="model-kart" data-kod="{{ m.kod }}"{% if m.kod in tasarlanir %} data-tasarla="1"{% endif %}{% if m.kod in olculu %} data-olcu="1"{% endif %} data-kartela="{{ seri.kartela }}" data-resim="{{ m.kesik_buyuk }}" data-buyuk="{{ m.ortali_buyuk }}"></button></div>
     <div id="model-buyuk" class="foto-onizleme" hidden><a class="buyut" id="model-buyuk-a" href=""><span class="buyut-isaret" aria-hidden="true">⤢</span><img id="model-buyuk-resim" alt="Seçilen modelin fotoğrafı"></a><span id="olcu-bekle" class="bekle-buyuk bekle-orta" hidden aria-label="Çiziliyor">{% if marka_logo %}<img src="{{ marka_logo }}" alt="">{% endif %}<i></i></span></div>
     <p id="olcu-yazi" class="soluk" hidden></p>
-    <p style="margin:4px 0" class="odamda-gor-dugmeler" id="gorunum-dugmeler" hidden><button type="button" id="ucb-ac" class="btn kucuk altin" hidden>🧊 3B görünüm</button>
+    <p style="margin:4px 0" class="odamda-gor-dugmeler" id="gorunum-dugmeler" hidden><button type="button" id="ucb-ac" class="btn kucuk altin" hidden>🧊 3B görünüm</button> <button type="button" id="salon-ac" class="btn kucuk altin" hidden>🛋 Salonda gör</button>
       <button type="button" class="btn kucuk altin" data-odamda-gor>🏠 Odamda gör</button>
       <button type="button" class="btn kucuk ikincil" data-musteriye-gonder>📤 Müşteriye gönder</button></p>
     <p id="olcu-uyari" class="mesaj warning" hidden></p>
@@ -163,6 +163,33 @@
   let ucbAdres = "", gorulen = null;
   window.odamdaGorVerisi = () => gorulen;  // 🏠 Odamda gör: seçilen model, yazılan ölçüde (2026-11-30)
   const webgl = (() => { try { const c = document.createElement("canvas"); return !!(c.getContext("webgl2") || c.getContext("webgl")); } catch (e) { return false; } })();
+  // 🛋 Salonda gör (2026-12-14): seçilen model, yazılan ölçüde (yoksa katalog ölçüsü) eşyalı örnek salonda
+  document.getElementById("salon-ac").addEventListener("click", async (e) => {
+    const d = e.currentTarget, kod = gorulen && gorulen.kod;
+    if (!kod) return;
+    const taban = olcu3bAdresi.replace("KOD", encodeURIComponent(kod));
+    const hali = (olcu) => {
+      const o = olcu || (gorulen.en ? { en: gorulen.en, boy: gorulen.boy } : null), q = o ? `?en=${o.en}&boy=${o.boy}` : "";
+      return { yuzey: taban.replace("TUR", "yuzey") + q, kabartma: taban.replace("TUR", "kabartma") + q };
+    };
+    // "Bu ölçüyle sipariş ver": salonda seçilen ölçü, ölçüsü boş ilk satıra (yoksa ilk satıra) yazılır
+    const siparis = (olcu) => {
+      const satirlar = [...document.querySelectorAll("#olcu-satirlari .olcu-satir:not([hidden])")];
+      const s_ = satirlar.find((x) => !x.querySelector('[name$="-en_cm"]').value) || satirlar[0];
+      if (s_ && olcu) {
+        s_.querySelector('[name$="-en_cm"]').value = olcu.en; s_.querySelector('[name$="-boy_cm"]').value = olcu.boy;
+        s_.querySelector('[name$="-en_cm"]').dispatchEvent(new Event("input", { bubbles: true }));
+      }
+      (s_ || document.getElementById("olcu-satirlari")).scrollIntoView({ behavior: "smooth", block: "center" });
+    };
+    d.disabled = true;
+    try {
+      const m = await import("{% static 'uretim/salon.js' %}?v=1");
+      await m.ac({ hali, olcuDegisir: true, donus: "← Modele dön", siparis, siparisYazisi: "✓ Bu ölçüyle sipariş ver",
+        not: renkAlan.value ? "Renkler fotoğraftaki gibi; seçtiğiniz kartela rengiyle yapılır." : "" });
+    } catch (h) { alert("Salon açılamadı. Sayfayı yenileyip yeniden deneyin."); }
+    finally { d.disabled = false; }
+  });
   ucbDugme.addEventListener("click", async () => {
     ucbDugme.disabled = true;
     try {
@@ -191,6 +218,7 @@
       ucbAdres = olcu3bAdresi.replace("KOD", k.dataset.kod) + (olcuVar ? `?en=${Math.round(en)}&boy=${Math.round(boy)}` : "");
       gorulen = { tur: "model", kod: k.dataset.kod, en: olcuVar ? Math.round(en) : "", boy: olcuVar ? Math.round(boy) : "" };
       ucbDugme.hidden = !webgl;
+      document.getElementById("salon-ac").hidden = !webgl;
       if (!k.dataset.olcu || !olcuVar) {
         resim.src = k.dataset.resim; document.getElementById("model-buyuk-a").href = k.dataset.buyuk;
         if (k.dataset.olcu) { yazi.textContent = "Ölçüyü yazınca halıyı o ölçüde gösteririz."; yazi.hidden = false; }

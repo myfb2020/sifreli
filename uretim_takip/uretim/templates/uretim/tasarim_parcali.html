@@ -29,6 +29,7 @@
       <span class="onizleme-bekle bekle-buyuk bekle-orta" id="onizleme-bekle" hidden>{% if marka_logo %}<img src="{{ marka_logo }}" alt="">{% endif %}<i></i></span></div>
     <div class="sahne-yan">
       <button type="button" id="ucb-ac" class="sahne-dug" hidden title="3B görünüm">🧊<i>3B</i></button>
+      <button type="button" id="salon-ac" class="sahne-dug" hidden title="Salonda gör">🛋<i>Salon</i></button>
       {% if not showroom %}<button type="button" class="sahne-dug" data-odamda-gor title="Odamda gör">🏠<i>Odamda</i></button>
       <button type="button" class="sahne-dug" data-musteriye-gonder title="Müşteriye gönder">📤<i>Gönder</i></button>{% endif %}
       <button type="button" class="sahne-dug" id="isik-dugme" title="Işık" aria-expanded="false">☀︎<i>Işık</i></button>
@@ -748,6 +749,71 @@
         const m = await import("{% static 'uretim/ucboyut.js' %}?v=5");
         await m.ac({ yuzey, kabartma, isik: window.isikDegeri ? window.isikDegeri() : 0 });
       } catch (e) { alert("3B görünüm açılamadı. Sayfayı yenileyip yeniden deneyin."); }
+      finally { d.disabled = false; }
+    });
+  })();
+  // 🛋 Salonda gör (2026-12-14): görünen halı eşyalı örnek salonda; salondaki kısa seçimler buradaki asıl seçimleri değiştirir
+  (function () {
+    const d = document.getElementById("salon-ac");
+    try { const c = document.createElement("canvas"); d.hidden = !(c.getContext("webgl2") || c.getContext("webgl")); } catch (e) { d.hidden = true; }
+    const ad = (l) => (l.getAttribute("title") || l.textContent || "").trim();
+    const isaretle = (g) => { fotoKalsin = false; g.checked = true; g.dispatchEvent(new Event("change", { bubbles: true })); };
+    function malzemeGrubu(alan, baslik) {
+      const izgara = form.querySelector(`.mal-izgara[data-alan="${alan}"]`);
+      if (!izgara) return null;
+      const etiketler = [...izgara.querySelectorAll("label.mal")].filter((l) => !l.hidden);
+      if (!etiketler.length) return null;
+      const secili = etiketler.find((l) => l.querySelector("input").checked);
+      return { baslik, ad: secili ? ad(secili) : "", tur: "renk", liste: etiketler.map((l) => {
+        const g = l.querySelector("input"), sp = l.querySelector("span");
+        return { ad: ad(l), arka: sp ? sp.style.backgroundImage : "", secili: g.checked, sec: () => isaretle(g) };
+      }) };
+    }
+    function secimler() {
+      if (gorunen().kod) return [];  // katalog modeli olduğu gibi: seçim yok
+      const n = parseInt(document.getElementById("halka_sayisi").value, 10) || 0, gruplar = [];
+      gruplar.push(malzemeGrubu("zemin", "Zemin"));
+      if (n >= 1) {
+        const desenli = deger("h1_tur") === "desenli";
+        const sb = document.getElementById("sade-bordur-ad");
+        const pelus = [...document.querySelectorAll(".halka .mal-baslik")].some((b) => b.textContent === "Desen rengi");
+        gruplar.push(malzemeGrubu("h1_malzeme", sb ? sb.textContent : (pelus && desenli ? "Desen rengi" : (n > 1 ? "Dış bordür" : "Bordür"))));
+        if (!document.getElementById("desen-alti-kap").hidden) gruplar.push(malzemeGrubu("desen_alti", "Bordür zemini"));
+        if (desenli) {
+          const etiketler = [...form.querySelectorAll('.halka[data-halka="1"] .desen-izgara label.desen')].filter((l) => !l.hidden && l.querySelector("img"));
+          const secili = etiketler.find((l) => l.querySelector("input").checked);
+          if (etiketler.length) gruplar.push({ baslik: "Desen", ad: secili ? secili.querySelector("input").value : "", tur: "desen", liste: etiketler.slice(0, 12).map((l) => {
+            const g = l.querySelector("input"), im = l.querySelector("img");
+            return { ad: g.value, resim: im.dataset.hedef || im.src, secili: g.checked, sec: () => isaretle(g) };
+          }) });
+        }
+      }
+      return gruplar.filter(Boolean);
+    }
+    function hali(olcu) {
+      if (olcu) {
+        fotoKalsin = false;
+        const r = form.querySelector('[name="sekil"][value="dikdortgen"]');
+        if (olcu.en !== olcu.boy && deger("sekil") === "yuvarlak" && r) r.checked = true;
+        form.querySelector('[name="en"]').value = olcu.en; form.querySelector('[name="boy"]').value = olcu.boy;
+        form.querySelector('[name="en"]').dispatchEvent(new Event("input", { bubbles: true }));
+      }
+      const g = gorunen();
+      if (g.kod) {
+        const q = g.en ? `?en=${g.en}&boy=${g.boy}` : "";
+        const taban = "{% url 'model_olcu_3b' 'KOD' 'TUR' %}".replace("KOD", encodeURIComponent(g.kod));
+        return { yuzey: taban.replace("TUR", "yuzey") + q, kabartma: taban.replace("TUR", "kabartma") + q };
+      }
+      const q = "s=15&" + sorgu();
+      return { yuzey: "{% url 'parcali_3b' 'yuzey' %}?" + q, kabartma: "{% url 'parcali_3b' 'kabartma' %}?" + q };
+    }
+    d.addEventListener("click", async () => {
+      d.disabled = true;
+      try {
+        const m = await import("{% static 'uretim/salon.js' %}?v=1");
+        await m.ac({ hali, secimler, olcuDegisir: true, donus: "← Tasarıma dön",
+          siparis: SHOWROOM ? null : () => document.getElementById("siparise-gec")?.click() });
+      } catch (e) { alert("Salon açılamadı. Sayfayı yenileyip yeniden deneyin."); }
       finally { d.disabled = false; }
     });
   })();

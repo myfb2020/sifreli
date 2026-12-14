@@ -60,7 +60,7 @@
       exposure="1.05" environment-image="neutral" interaction-prompt="none">
       <button slot="ar-button" class="ar-dugme">🏠 <b>Odamda gör</b></button>
     </model-viewer>
-    <p style="text-align:center;margin:0 0 8px"><button type="button" class="foto-dugme" id="foto-al">📷 Fotoğrafını al</button></p>
+    <p style="text-align:center;margin:0 0 8px"><button type="button" class="foto-dugme" id="foto-al">📷 Fotoğrafını al</button> <button type="button" class="foto-dugme" id="salon-ac" hidden>🛋 Salonda gör</button></p>
     <p id="ar-yok" class="yok" hidden>Bu telefon kamerayla göstermeyi desteklemiyor. Halıyı yukarıda parmağınızla çevirerek görebilirsiniz.</p>
     <ol id="ar-adim">
       <li><b>🏠 Odamda gör</b>'e dokunun, kamera açılır.</li>
@@ -83,6 +83,7 @@
     {% if bayime_yaz %}<p style="text-align:center;margin:14px 0"><a class="yaz-dugme" href="{{ bayime_yaz }}" target="_blank" rel="noopener">💬 Bayime yaz{% if bayi_adi %} · {{ bayi_adi }}{% endif %}</a></p>{% endif %}
     <p class="soluk">Görünüm temsilîdir; renkler ekrana ve ışığa göre biraz farklı görünebilir.{% if k.not %} {{ k.not }}.{% endif %}
       Bu bağlantı {{ bitis|date:"j F, H:i" }} saatine kadar açık.</p>
+    {{ salon_bilgi|json_script:"salon-bilgi" }}
     <script type="module" src="{% static 'uretim/vendor/model-viewer/model-viewer.min.js' %}?v=4.3.1"></script>
     <script>
       (function () {
@@ -108,6 +109,18 @@
           uyarildi = true; perde.hidden = true; mv.activateAR();
         });
         perde.addEventListener("click", (e) => { if (e.target === perde) perde.hidden = true; });
+        // 🛋 Salonda gör (2026-12-14): halı, eşyalı örnek salonda (ölçü bağlantıdaki gibi)
+        const salon = document.getElementById("salon-ac");
+        try { const c = document.createElement("canvas"); salon.hidden = !(c.getContext("webgl2") || c.getContext("webgl")); } catch (e) { salon.hidden = true; }
+        salon.addEventListener("click", async () => {
+          salon.disabled = true;
+          try {
+            const m = await import("{% static 'uretim/salon.js' %}?v=1");
+            await m.ac({ hali: () => ({ yuzey: "{{ resim }}", kabartma: "{{ kabartma }}" }),
+              bilgi: JSON.parse(document.getElementById("salon-bilgi").textContent), olcuDegisir: false, donus: "← Geri dön" });
+          } catch (e) { alert("Salon açılamadı. Sayfayı yenileyip yeniden deneyin."); }
+          finally { salon.disabled = false; }
+        });
         // 📷 o anki 3B görünüm fotoğraf olur → paylaş / kaydet (2026-12-14)
         document.getElementById("foto-al").addEventListener("click", async () => {
           try {

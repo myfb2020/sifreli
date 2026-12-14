@@ -77,6 +77,7 @@ urlpatterns = [
     path("gor/<str:anahtar>/gonder/", istek_views.gor_istek, name="gor_istek"),
     path("gor/<str:anahtar>/hali.jpg", ar_views.gor_resim, name="gor_resim"),
     path("gor/<str:anahtar>/hali.glb", ar_views.gor_glb, name="gor_glb"),
+    path("gor/<str:anahtar>/kabartma", ar_views.gor_kabartma, name="gor_kabartma"),
     path("bayiler/", bayi_views.bayi_listesi, name="bayi_listesi"),
     path("bayiler/<int:pk>/davet/", bayi_views.bayi_davet, name="bayi_davet"),
     path("bayiler/<int:pk>/studyo/", bayi_views.bayi_studyo, name="bayi_studyo"),

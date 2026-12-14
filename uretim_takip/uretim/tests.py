@@ -4377,6 +4377,34 @@ class UcuncuGuncellemeTesti(TasarimStudyosuTesti):
         self.assertContains(self.client.get(reverse("bayi_siparis") + "?model=TOS-035"), "data-odamda-gor")
         self.assertContains(self.client.get(reverse("parcali_studyo") + "?hazir=IPS-442"), "data-musteriye-gonder")
 
+    def test_salonda_gor(self):
+        """🛋 Salonda gör (2026-12-14): Tasarla, model sayfası, Showroom ve müşteri bağlantısında düğme;
+        müşteri bağlantısında kabartma resmi girişsiz; eşya modelleri ve dokular programın içinde."""
+        from django.contrib.staticfiles import finders
+        from django.test import Client
+
+        from .models import GorBaglantisi
+        for yol in ["uretim/salon.js", "uretim/salon/model/mid_century_lounge_chair.glb", "uretim/salon/doku/balik.jpg",
+                    "uretim/salon/koltuk_maske.png", "uretim/vendor/three/jsm/loaders/GLTFLoader.js"]:
+            self.assertTrue(finders.find(yol), yol)
+        self.client.force_login(self.bayi_hesap)
+        for adres in [reverse("parcali_studyo") + "?hazir=IPS-442", reverse("bayi_siparis") + "?model=TOS-035",
+                      reverse("showroom_model", args=["TOS-035"])]:
+            self.assertContains(self.client.get(adres), 'id="salon-ac"', msg_prefix=adres)
+        r = self.client.post(reverse("gor_baglantisi"), {"tur": "model", "kod": "TOS-035", "en": "200", "boy": "300"})
+        yol = r.json()["adres"].split("testserver")[-1]
+        musteri = Client()
+        sayfa = musteri.get(yol)
+        self.assertContains(sayfa, 'id="salon-ac"')
+        self.assertContains(sayfa, '"kalinlik"')
+        k = musteri.get(yol + "kabartma")
+        self.assertEqual(k.status_code, 200)
+        self.assertIn(k["Content-Type"], ("image/png", "image/jpeg"))
+        b = GorBaglantisi.objects.get(anahtar=yol.strip("/").split("/")[-1])
+        b.son_gecerlilik = timezone.now() - timedelta(minutes=1)
+        b.save()
+        self.assertEqual(musteri.get(yol + "kabartma").status_code, 404)
+
 
 class YavasIstekTesti(TestCase):
     def test_yavas_istek_gunluge_yazilir(self):

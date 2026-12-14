@@ -42,6 +42,7 @@
     <div class="sr-dugmeler">
       <button type="button" class="btn ikincil" data-odamda-gor>⌂ Odamda gör</button>
       <button type="button" class="btn ikincil" id="ucb-ac" hidden>🧊 3B</button>
+      <button type="button" class="btn ikincil" id="salon-ac" hidden>🛋 Salonda gör</button>
       <button type="button" class="btn" id="secime-ekle">♡ Seçimime ekle</button>
     </div>
   </div>
@@ -139,6 +140,22 @@
       window.srTost && window.srTost("Seçiminize eklendi ♥");
     } catch (h) { alert("Seçime eklenemedi. Bayi hesabıyla giriş yapılmış olmalı."); }
     finally { d.disabled = false; }
+  });
+  // 🛋 Salonda gör (2026-12-14): bu model, seçilen ölçüde eşyalı örnek salonda; salonda ölçü değişirse burada da değişir
+  const salon = document.getElementById("salon-ac");
+  try { const c = document.createElement("canvas"); salon.hidden = !(c.getContext("webgl2") || c.getContext("webgl")); } catch (e) { salon.hidden = true; }
+  salon.addEventListener("click", async () => {
+    const taban = "{% url 'model_olcu_3b' m.kod 'TUR' %}";
+    const hali = (olcu) => {
+      if (olcu) { en = olcu.en; boy = olcu.boy; ciz(); }
+      const q = en && boy ? `?en=${en}&boy=${boy}` : "";
+      return { yuzey: taban.replace("TUR", "yuzey") + q, kabartma: taban.replace("TUR", "kabartma") + q };
+    };
+    salon.disabled = true;
+    try { const m = await import("{% static 'uretim/salon.js' %}?v=1");
+      await m.ac({ hali, olcuDegisir: true, donus: "← Modele dön",
+                   not: renk ? "Renkler fotoğraftaki gibi; seçilen kartela rengiyle yapılır." : "" });
+    } catch (e) { alert("Salon açılamadı."); } finally { salon.disabled = false; }
   });
   // 🧊 3B
   const ucb = document.getElementById("ucb-ac");

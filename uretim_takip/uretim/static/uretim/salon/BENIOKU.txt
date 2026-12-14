@@ -1,0 +1,4 @@
+Salonda gör (salon.js) için örnek salonun dosyaları.
+model/  : Poly Haven (polyhaven.com) modelleri, CC0 lisans (serbest, ticari kullanım dahil). 1k dokular; JSON'dan GLB'ye çevrildi.
+doku/   : balıksırtı parke, boya, keten, kadife dokuları ve pencere manzarası (Poly Haven CC0 / kendi üretimimiz).
+koltuk_maske.png : deri koltukta deri (kırmızı) ve ahşap (yeşil) bölgeleri, kartela boyaması için.

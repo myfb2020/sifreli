@@ -157,6 +157,8 @@ def gor_sayfa(request, anahtar):
         "b": b, "k": k, "olcu": f"{k['en']:g} × {k['boy']:g} cm" if k["sekil"] != "oval" or k["en"] != k["boy"]
         else f"Ø{k['en']:g} cm",
         "glb": reverse("gor_glb", args=[b.anahtar]), "resim": resim, "resim_tam": request.build_absolute_uri(resim),
+        "kabartma": reverse("gor_kabartma", args=[b.anahtar]),
+        "salon_bilgi": {"en": k["en"], "boy": k["boy"], "sekil": k["sekil"], "kalinlik": k["kalinlik"]},
         "bitis": timezone.localtime(b.son_gecerlilik)})
 
 
@@ -165,6 +167,17 @@ def gor_resim(request, anahtar):
     if not b.gecerli:
         raise Http404
     r = HttpResponse(kaynak(b)["yuzey"], content_type="image/jpeg")
+    r["Cache-Control"] = "max-age=3600"
+    return r
+
+
+def gor_kabartma(request, anahtar):
+    """🛋 Salonda gör (müşteri bağlantısı): halının gri kabartma resmi (yüzey dokusu için)."""
+    b = _baglanti(anahtar)
+    if not b.gecerli:
+        raise Http404
+    veri = kaynak(b)["kabartma"]
+    r = HttpResponse(veri, content_type="image/png" if veri[:4] == b"\x89PNG" else "image/jpeg")
     r["Cache-Control"] = "max-age=3600"
     return r
 
