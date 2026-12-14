@@ -74,7 +74,13 @@ def siparis_detay(request, pk):
     lotlar = siparis.lotlar.select_related("son_asama", "kalem").prefetch_related("kaynaklar__ham_deri__deri_turu", "olculer__kalem").order_by("lot_no")
     from .tasarim_views import onay_formu
 
+    wa = request.session.get("wa_haber")
+    if wa and wa.get("pk") == siparis.pk:
+        del request.session["wa_haber"]
+    else:
+        wa = None
     return render(request, "uretim/siparis_detay.html", {
+        "wa_haber": wa["adres"] if wa else None,
         "siparis": siparis, "ilerleme": siparis.ilerleme(), "lotlar": lotlar,
         "onay_formu": onay_formu(siparis) if siparis.durum == "onay" and request.user.has_perm("uretim.change_siparis")
         else None,

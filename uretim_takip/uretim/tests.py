@@ -2569,6 +2569,59 @@ class IkinciGuncellemeTesti(TasarimStudyosuTesti):
         self.assertNotIn("çalışılıyor", ana)
         self.assertNotIn(str(self.ahmet), ana)
 
+    def test_bayide_teslim_tarihi_yok_onay_ret_bildirimi(self):
+        """2026-12-14: bayi teslim tarihi seçmez (ofis onayda yazar); katalog siparişinde de ofiste onay kutusu;
+        onay / ret bayiye mesaj + bildirim olarak gider, ofise 'WhatsApp'tan da haber ver' bağlantısı."""
+        from .models import HaliTuru, Musteri, SiparisMesaji
+        bayi = Musteri.objects.get(ad="Ankara Bayi")
+        bayi.telefon = "0532 111 22 33"
+        bayi.save()
+        self.client.force_login(self.bayi_hesap)
+        sayfa = self.client.get(reverse("bayi_siparis") + "?model=RNO-004")
+        self.assertNotContains(sayfa, 'name="teslim"')
+        self.assertNotContains(self.client.get(reverse("bayi_foto_siparis")), 'name="teslim"')
+        self.assertNotContains(self.client.get(reverse("parcali_studyo")), 'name="istenen_tarih"')
+        self.client.post(reverse("bayi_siparis"), self._olcu(("160", "230", "1"), model="RNO-004", bolgeler='{"orta": "RN06"}',
+                                                             teslim="2026-01-01", notlar="Kenarı altın olsun"))
+        sp = Siparis.objects.get(musteri=bayi, katalog_modeli__kod="RNO-004")
+        self.assertEqual(sp.durum, "onay")
+        self.assertNotEqual(sp.teslim_tarihi.isoformat(), "2026-01-01")  # gönderilse de alınmaz
+        self.assertNotIn("teslim tarihi istemedi", sp.notlar)
+        self.assertContains(self.client.get(reverse("bayi_ana")), "teslim tarihi onayda yazılır")
+        # ofis: katalog siparişinde de onay kutusu
+        self.client.force_login(self.yonetici)
+        detay = self.client.get(reverse("siparis_detay", args=[sp.pk]))
+        self.assertContains(detay, "Bayi siparişi onay bekliyor")
+        self.assertContains(detay, reverse("siparis_onay", args=[sp.pk]))
+        self.client.post(reverse("siparis_onay", args=[sp.pk]), {
+            "islem": "onayla", "onay-hali_turu": HaliTuru.objects.get(ad="Suni deri halı").pk,
+            "onay-teslim_tarihi": "2026-12-30", "onay-ofis_notu": "Altın biye olur"})
+        sp.refresh_from_db()
+        self.assertEqual(sp.durum, "acik")
+        m = SiparisMesaji.objects.get(siparis=sp, bayiden=False)
+        self.assertIn("onaylandı", m.metin)
+        self.assertIn("30.12.2026", m.metin)
+        self.assertIn("Altın biye olur", m.metin)
+        detay = self.client.get(reverse("siparis_detay", args=[sp.pk]))
+        self.assertContains(detay, "WhatsApp'tan da haber ver")
+        self.assertContains(detay, "wa.me/905321112233")
+        self.assertNotContains(self.client.get(reverse("siparis_detay", args=[sp.pk])), "WhatsApp'tan da haber ver")  # bir kez
+        # bayi: zil + siparişin mesajı
+        self.client.force_login(self.bayi_hesap)
+        self.assertContains(self.client.get(reverse("bayi_ana")), "onaylandı")
+        # ret
+        self.client.post(reverse("bayi_siparis"), self._olcu(("100", "100", "1"), model="IPS-442", renk_notu="Krem"))
+        sp2 = Siparis.objects.get(musteri=bayi, renk_notu="Krem")
+        self.client.force_login(self.yonetici)
+        self.client.post(reverse("siparis_onay", args=[sp2.pk]), {"islem": "reddet", "onay-ofis_notu": "Bu ölçüde yapılamaz"})
+        sp2.refresh_from_db()
+        self.assertEqual(sp2.durum, "iptal")
+        m = SiparisMesaji.objects.get(siparis=sp2, bayiden=False)
+        self.assertIn("onaylanmadı", m.metin)
+        self.assertIn("Bu ölçüde yapılamaz", m.metin)
+        # bayisi olmayan (ofisin girdiği) müşteride mesaj açılmaz
+        self.assertFalse(SiparisMesaji.objects.filter(siparis__musteri__bayi_hesaplari__isnull=True).exists())
+
     def test_bayiler_sayfasi_ve_davet(self):
         """2026-12-11: davet mesajı = mağaza bağlantıları + 6 haneli kod; bayi kendi kullanıcı adını ve şifresini koyar."""
         from .models import BayiDavet, Musteri

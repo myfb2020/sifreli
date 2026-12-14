@@ -31,6 +31,7 @@
     li { margin:3px 0; }
     .olcu-uyari { background:#f6efe2; border:1px solid #e3d2ae; border-radius:10px; padding:10px 12px; font-size:15px; }
     .olcu-uyari[hidden] { display:none; }
+    .foto-dugme { border:1px solid #d8c9ad; background:#fff; color:#1d1915; border-radius:22px; padding:9px 16px; font-size:15px; font-weight:600; cursor:pointer; font-family:inherit; }
     .perde { position:fixed; inset:0; background:rgba(20,17,14,.55); display:flex; align-items:center; justify-content:center;
              padding:16px; z-index:10; }
     .perde[hidden] { display:none; }
@@ -59,11 +60,14 @@
       exposure="1.05" environment-image="neutral" interaction-prompt="none">
       <button slot="ar-button" class="ar-dugme">🏠 <b>Odamda gör</b></button>
     </model-viewer>
+    <p style="text-align:center;margin:0 0 8px"><button type="button" class="foto-dugme" id="foto-al">📷 Fotoğrafını al</button></p>
     <p id="ar-yok" class="yok" hidden>Bu telefon kamerayla göstermeyi desteklemiyor. Halıyı yukarıda parmağınızla çevirerek görebilirsiniz.</p>
     <ol id="ar-adim">
       <li><b>🏠 Odamda gör</b>'e dokunun, kamera açılır.</li>
       <li>Telefonu yere doğru tutup yavaşça gezdirin.</li>
       <li>Halı yere oturunca parmağınızla kaydırıp çevirebilirsiniz. Halı ilk açıldığında gerçek ölçüsündedir (%100).</li>
+      <li><b>Fotoğraf:</b> iPhone'da kamera ekranındaki <b>çekim düğmesine</b> dokunun, fotoğraf galeriye kaydolur.
+        Android'de <b>ekran görüntüsü</b> alın. Sonra WhatsApp'tan gönderebilirsiniz.</li>
     </ol>
     <p class="olcu-uyari" id="olcu-uyari">📏 Seçtiğiniz ölçü <b>{{ olcu }}</b>. Kamerada iki parmakla büyütüp küçültebilirsiniz; büyütür ya da
       küçültürseniz <b>seçtiğiniz ölçüden çıkarsınız</b>. Ekranda görünen <b>%100 gerçek ölçüdür</b>.<br>
@@ -104,6 +108,18 @@
           uyarildi = true; perde.hidden = true; mv.activateAR();
         });
         perde.addEventListener("click", (e) => { if (e.target === perde) perde.hidden = true; });
+        // 📷 o anki 3B görünüm fotoğraf olur → paylaş / kaydet (2026-12-14)
+        document.getElementById("foto-al").addEventListener("click", async () => {
+          try {
+            // 3B görüntü saydam zeminli gelir: açık zemin üstüne konup JPEG olur (yoksa zemin siyah çıkar)
+            const ham = await createImageBitmap(await mv.toBlob({ mimeType: "image/png", idealAspect: false }));
+            const c = document.createElement("canvas"); c.width = ham.width; c.height = ham.height;
+            const x = c.getContext("2d"); x.fillStyle = "#f1ede6"; x.fillRect(0, 0, c.width, c.height); x.drawImage(ham, 0, 0);
+            const blob = await new Promise((ok) => c.toBlob(ok, "image/jpeg", 0.92));
+            const m = await import("{% static 'uretim/foto_paylas.js' %}?v=1");
+            m.paylas(blob, "bienna_hali.jpg");
+          } catch (e) { /* model henüz yüklenmedi */ }
+        });
         mv.addEventListener("ar-status", (e) => {
           if (e.detail.status === "failed") {
             const p = document.getElementById("ar-yok");

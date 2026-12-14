@@ -27,6 +27,7 @@ function kabuk() {
       <button type="button" data-aci="ust">Üstten</button>
       <button type="button" data-aci="yan">Yandan</button>
       <button type="button" data-aci="don">⟳ Döndür</button>
+      <button type="button" data-foto class="ucb-foto">📷 Fotoğraf</button>
     </div>`;
   const stil = document.createElement("style");
   stil.textContent = `
@@ -42,6 +43,7 @@ function kabuk() {
     .ucb-alt { display:flex; gap:8px; justify-content:center; flex-wrap:wrap; padding:10px 12px calc(12px + env(safe-area-inset-bottom)); }
     .ucb-alt button { background:#2f2823; color:#f3ead7; border:1px solid #5a4b3c; border-radius:20px; padding:10px 16px; font-size:15px; cursor:pointer; }
     .ucb-alt button.etkin { background:#a8843c; border-color:#a8843c; color:#fff; }
+    .ucb-alt button.ucb-foto { background:#f3ead7; color:#1b1714; border-color:#f3ead7; font-weight:600; }
     @media (max-width: 520px) { .ucb-ipucu { display:none; } }`;
   kap.appendChild(stil);
   document.body.appendChild(kap);
@@ -213,7 +215,20 @@ export async function ac({ yuzey, kabartma, not = "", isik = null }) {
     ust: () => konum(0, 1, 0.001),
     yan: () => konum(1.0, 0.34, 0.62),
   };
-  const dugmeler = kap.querySelectorAll(".ucb-alt button");
+  const dugmeler = kap.querySelectorAll(".ucb-alt button[data-aci]");
+  // 📷 Fotoğraf (2026-12-14): o anki görüntü büyük boy JPEG → paylaş / kaydet
+  kap.querySelector("[data-foto]").addEventListener("click", () => {
+    const pr = cizici.getPixelRatio(), w = sahneKap.clientWidth, h = sahneKap.clientHeight;
+    cizici.setPixelRatio(Math.min(3, Math.max(pr, 2200 / Math.max(w, h))));
+    cizici.setSize(w, h, false);
+    cizici.render(sahne, kamera);
+    cizici.domElement.toBlob(async (blob) => {
+      if (!blob) return;
+      const m = await import("./foto_paylas.js?v=1");
+      m.paylas(blob, "bienna_hali_3b.jpg");
+    }, "image/jpeg", 0.92);
+    cizici.setPixelRatio(pr); boyutla();
+  });
   const sec = (ad) => {
     dugmeler.forEach((d) => d.classList.toggle("etkin", d.dataset.aci === ad || (d.dataset.aci === "don" && kontrol.autoRotate)));
   };

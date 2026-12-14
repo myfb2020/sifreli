@@ -111,8 +111,6 @@ def _boyut(request, varsayilan=900):
 
 class GonderForm(forms.Form):
     adet = forms.IntegerField(label="Adet", min_value=1, max_value=999, initial=1)
-    istenen_tarih = forms.DateField(label="İstenen teslim tarihi (isteğe bağlı)", required=False,
-                                    widget=forms.DateInput(attrs={"type": "date"}))
     notlar = forms.CharField(label="Not (isteğe bağlı)", required=False, max_length=1000,
                              widget=forms.Textarea(attrs={"rows": 2}))
 
@@ -361,7 +359,9 @@ def siparis_onay(request, pk):
             tasarim.durum = "reddedildi"
             tasarim.ofis_notu = request.POST.get("onay-ofis_notu", "")[:1000]
             tasarim.save(update_fields=["durum", "ofis_notu"])
-        messages.info(request, f"{siparis.siparis_no} reddedildi; bayi notunuzu görür.")
+        from .bayi_views import onay_haberi
+        onay_haberi(request, siparis, onaylandi=False, not_=request.POST.get("onay-ofis_notu", ""))
+        messages.info(request, f"{siparis.siparis_no} onaylanmadı; bayiye bildirildi.")
         return redirect("siparis_detay", pk=siparis.pk)
     form = onay_formu(siparis, request.POST)
     if not form.is_valid():
@@ -383,5 +383,7 @@ def siparis_onay(request, pk):
                 SiparisKalemi.objects.create(siparis=siparis, en_cm=Decimal(str(en)), boy_cm=Decimal(str(boy)),
                                              adet=siparis.adet or 1)
     servisler.siparis_islerini_ac(siparis)
-    messages.success(request, f"{siparis.siparis_no} onaylandı; iş istasyon ekranlarına düştü.")
+    from .bayi_views import onay_haberi
+    onay_haberi(request, siparis, onaylandi=True, not_=form.cleaned_data["ofis_notu"])
+    messages.success(request, f"{siparis.siparis_no} onaylandı; iş istasyon ekranlarına düştü, bayiye bildirildi.")
     return redirect("siparis_detay", pk=siparis.pk)

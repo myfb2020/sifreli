@@ -468,7 +468,7 @@
   const kendiZemin = JSON.parse(document.getElementById("kendi-zemin").textContent);
   const resimAdresi = "{% url 'parcali_onizleme_resmi' %}";
   const veriAdresi = "{% url 'parcali_onizleme' %}";
-  const siparisAlanlari = ["adet", "istenen_tarih", "notlar", "csrfmiddlewaretoken", "ek_en", "ek_boy", "ek_adet"];
+  const siparisAlanlari = ["adet", "notlar", "csrfmiddlewaretoken", "ek_en", "ek_boy", "ek_adet"];
   const enCok = {{ en_cok_halka }};
   const kac = (t) => String(t).replace(/[&<>"']/g, (c) => "&#" + c.charCodeAt(0) + ";");
   const deger = (ad) => (form.querySelector(`[name="${ad}"]:checked`) || form.querySelector(`[name="${ad}"]:not([type=radio])`) || {}).value;
@@ -745,7 +745,7 @@
       }
       d.disabled = true;
       try {
-        const m = await import("{% static 'uretim/ucboyut.js' %}?v=4");
+        const m = await import("{% static 'uretim/ucboyut.js' %}?v=5");
         await m.ac({ yuzey, kabartma, isik: window.isikDegeri ? window.isikDegeri() : 0 });
       } catch (e) { alert("3B görünüm açılamadı. Sayfayı yenileyip yeniden deneyin."); }
       finally { d.disabled = false; }

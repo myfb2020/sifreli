@@ -67,7 +67,7 @@
       {% if r.reddedildi %}<span class="rozet iptal">Reddedildi</span>
       {% else %}<span class="rozet {% if d.kod == 'onay' %}bekliyor{% elif d.kod == 'tamamlandi' or d.kod == 'sevk' %}tamamlandi{% else %}islemde{% endif %}">{{ d.etiket }}{% if d.istasyonlar %} · {{ d.istasyonlar|join:", " }}{% endif %}</span>{% endif %}
     </div>
-    <div class="soluk bayi-ayrinti">{{ s.urun }}{% if s.olcu_metni %} · {{ s.olcu_metni }}{% endif %} · teslim {{ s.teslim_tarihi|date:"d.m.Y" }}{% if d.kod == "onay" %} (istenen){% endif %}
+    <div class="soluk bayi-ayrinti">{{ s.urun }}{% if s.olcu_metni %} · {{ s.olcu_metni }}{% endif %}{% if d.kod == "onay" %} · teslim tarihi onayda yazılır{% elif d.kod != "iptal" %} · teslim {{ s.teslim_tarihi|date:"d.m.Y" }}{% endif %}
       {% if d.kod == "uretimde" and d.toplam > 1 %} · {{ d.toplam }} halıdan {{ d.hazir }}'i hazır{% endif %}</div>
     {% if r.adimlar and not r.reddedildi %}<div class="ince-adim">{% for ad, durum in r.adimlar %}<span class="{{ durum }}">{{ ad }}</span>{% endfor %}</div>{% endif %}
     {% if t and t.ofis_notu %}<div class="atolye-notu"><b>Bienna atölye notu:</b> {{ t.ofis_notu|linebreaksbr }}</div>{% endif %}

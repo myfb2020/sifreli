@@ -1,0 +1,10 @@
+{# Bayi siparişini onayla / reddet (tasarım kartında ya da katalog/fotoğraf siparişinde ayrı kartta). Bayiye bildirim gider. #}
+<form method="post" action="{% url 'siparis_onay' siparis.pk %}" class="dikey onay-kutusu">
+  {% with form=onay_formu %}{% include "uretim/_form.html" %}{% endwith %}
+  <div style="display:flex;gap:8px;flex-wrap:wrap">
+    <button class="btn buyuk" type="submit" name="islem" value="onayla" style="flex:1">✓ Onayla, üretime al</button>
+    <button class="btn buyuk ikincil" type="submit" name="islem" value="reddet" formnovalidate
+            onclick="return confirm('Sipariş onaylanmasın mı? Yazdığınız not bayiye gönderilir.')">Onaylama</button>
+  </div>
+  <p class="soluk" style="margin:0">Bayiye bildirim gider; siparişinin mesajlarında da görünür.</p>
+</form>

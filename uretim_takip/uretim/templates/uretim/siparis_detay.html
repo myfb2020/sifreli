@@ -20,16 +20,7 @@
       {% if siparis.tasarim.veri.tip == "parcali" %}<a class="btn kucuk" href="{% url 'parcali_kesim' siparis.tasarim.pk %}">✂️ Kesim listesi ve parçalar</a>{% endif %}
       <a class="btn kucuk ikincil" href="{% url 'tasarim_lazer' siparis.tasarim.pk 'dxf' %}">⬇ Lazer DXF</a>
       {% if siparis.tasarim.veri.tip != "parcali" %}<a class="btn kucuk ikincil" href="{% url 'tasarim_lazer' siparis.tasarim.pk 'svg' %}">⬇ Lazer SVG</a>{% endif %}</p>{% endif %}
-    {% if onay_formu %}
-    <form method="post" action="{% url 'siparis_onay' siparis.pk %}" class="dikey onay-kutusu">
-      {% with form=onay_formu %}{% include "uretim/_form.html" %}{% endwith %}
-      <div style="display:flex;gap:8px;flex-wrap:wrap">
-        <button class="btn buyuk" type="submit" name="islem" value="onayla" style="flex:1">✓ Onayla, üretime al</button>
-        <button class="btn buyuk ikincil" type="submit" name="islem" value="reddet" formnovalidate
-                onclick="return confirm('Tasarım reddedilsin mi? Yazdığınız not bayiye gösterilir.')">Reddet</button>
-      </div>
-    </form>
-    {% endif %}
+    {% if onay_formu %}{% include "uretim/_onay_formu.html" %}{% endif %}
   </div>
 </div>
 <style>
@@ -39,7 +30,19 @@
   @media (max-width: 700px) { .tasarim-kart { grid-template-columns:1fr; } }
 </style>
 {% endif %}
+{% if onay_formu and not siparis.tasarim %}
+<div class="kart onay-kart">
+  <h2 style="margin-top:0">✓ Bayi siparişi onay bekliyor</h2>
+  <p class="soluk" style="margin:0 0 6px">Halı türünü ve teslim tarihini yazıp onaylayın; iş istasyonlara düşer.</p>
+  {% include "uretim/_onay_formu.html" %}
+</div>
+{% endif %}
+{% if wa_haber %}
+<div class="mesaj info">📲 Bayiye bildirim gitti. <a class="btn kucuk" href="{{ wa_haber }}" target="_blank" rel="noopener">WhatsApp'tan da haber ver</a></div>
+{% endif %}
 <style>
+  .onay-kart { margin-bottom:16px; border:2px solid var(--altin, #b8924a); }
+  .onay-kart .onay-kutusu { border-top:0; padding-top:0; }
   .sp-foto { display:inline-block; vertical-align:top; margin:0 8px 8px 0; }
   .sp-foto img { height:180px; max-width:100%; border-radius:8px; display:block; }
   .sp-foto-dugme { display:flex; gap:4px; margin-top:4px; }

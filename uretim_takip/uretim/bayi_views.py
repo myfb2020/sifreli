@@ -67,7 +67,7 @@ def bayi_ana(request):
         satirlar.append({"s": s, "t": tasarim, "d": d, "adimlar": _asama_cizgisi(d),
                          "reddedildi": bool(tasarim and tasarim.durum == "reddedildi")})
     acik = [r for r in satirlar if not r["reddedildi"]]
-    teslimler = [r["s"].teslim_tarihi for r in acik if r["d"]["kod"] in ("onay", "acik", "uretimde") and r["s"].teslim_tarihi]
+    teslimler = [r["s"].teslim_tarihi for r in acik if r["d"]["kod"] in ("acik", "uretimde") and r["s"].teslim_tarihi]
     ozet = {"onay": sum(1 for r in acik if r["d"]["kod"] == "onay"),
             "uretimde": sum(1 for r in acik if r["d"]["kod"] in ("acik", "uretimde")),
             "hazir": sum(1 for r in acik if r["d"]["kod"] == "tamamlandi"),
@@ -81,7 +81,7 @@ def bayi_ana(request):
     istek_yeni = MusteriIstegi.objects.filter(musteri=bayi, okundu=False).count()
     if yeni and not request.bayi_gozu:  # bayi sayfayı açınca atölyenin mesajları okunmuş sayılır (🔔 söner); yeniler bu sefer vurgulu
         SiparisMesaji.objects.filter(pk__in=yeni).update(okundu=True)
-    en_yakin = min((r for r in acik if r["d"]["kod"] in ("onay", "acik", "uretimde") and r["s"].teslim_tarihi),
+    en_yakin = min((r for r in acik if r["d"]["kod"] in ("acik", "uretimde") and r["s"].teslim_tarihi),
                    key=lambda r: r["s"].teslim_tarihi, default=None)
     return render(request, "uretim/bayi_ana.html", {
         "satirlar": satirlar, "ozet": ozet, "ornek": _tur_ornekleri(), "yeni_mesajlar": yeni, "genel_yeni": genel_yeni, "istek_sayisi": istek_sayisi, "istek_yeni": istek_yeni, "en_yakin": en_yakin,
@@ -133,6 +133,27 @@ def bayiye_bildir(musteri, baslik, metin, adres=None):
         bildirim.kullanicilara_bildir(list(idler), baslik, metin, adres or reverse("bayi_mesajlarim"))
     except Exception:
         pass
+
+
+def onay_haberi(request, siparis, *, onaylandi, not_=""):
+    """Ofis bayi siparişini onaylayınca / onaylamayınca (2026-12-14): siparişin mesajlarına atölyeden yazı
+    (bayide 🔔 + sipariş kartında 'yeni'), telefonuna bildirim; ofise 'WhatsApp'tan da haber ver' bağlantısı."""
+    musteri = siparis.musteri
+    if not musteri.bayi_hesaplari.exists():
+        return
+    not_ = (not_ or "").strip()
+    if onaylandi:
+        baslik = f"✅ {siparis.siparis_no} onaylandı"
+        metin = (f"✅ Siparişiniz onaylandı ve üretime alındı. Teslim tarihi: {siparis.teslim_tarihi:%d.%m.%Y}."
+                 + (f"\nAtölyenin notu: {not_}" if not_ else ""))
+    else:
+        baslik = f"❌ {siparis.siparis_no} onaylanmadı"
+        metin = ("❌ Siparişiniz onaylanmadı." + (f"\nAtölyenin notu: {not_}" if not_ else "")
+                 + "\nSorunuz varsa bu siparişin altından atölyeye yazabilirsiniz.")
+    SiparisMesaji.objects.create(siparis=siparis, musteri=musteri, yazan=request.user, bayiden=False, metin=metin[:1000])
+    bayiye_bildir(musteri, baslik, metin.split("\n", 1)[0][2:].strip()[:120], reverse("bayi_ana") + "#siparislerim")
+    request.session["wa_haber"] = {"pk": siparis.pk, "adres": _whatsapp(
+        musteri.telefon, f"Merhaba, {siparis.siparis_no} ({siparis.urun}):\n{metin}\nBienna Fur")}
 
 
 def _ofis_cevabi(request, musteri, siparis):
@@ -294,8 +315,6 @@ class BayiSiparisForm(forms.Form):
     foto_renk = forms.BooleanField(required=False, widget=forms.HiddenInput)  # "📷 Fotoğraftaki renklerle" (2026-11-26)
     renk_notu = forms.CharField(label="Renk", required=False, max_length=100,
                                 widget=forms.TextInput(attrs={"placeholder": "Ör. krem zemin, altın biye"}))
-    teslim = forms.DateField(label="İstediğiniz teslim tarihi (isteğe bağlı)", required=False,
-                             widget=forms.DateInput(attrs={"type": "date"}))
     notlar = forms.CharField(label="Notunuz (isteğe bağlı)", required=False, max_length=1000,
                              widget=forms.Textarea(attrs={"rows": 2}))
     fotograflar = CokluResimAlani(label="📷 Fotoğraf ekle (isteğe bağlı, en çok 3)", required=False)
@@ -410,8 +429,8 @@ def bayi_siparis(request):
                     musteri=bayi, durum="onay", katalog_modeli=model, hali_turu=model.seri.hali_turu,
                     renk=renk, renk_notu="" if renk else v["renk_notu"].strip(),
                     urun=(model.kod if v["foto_secim"] else f"{model.kod} · {renk or v['renk_notu'].strip()}")[:200],
-                    teslim_tarihi=v["teslim"] or timezone.localdate() + timedelta(days=21),
-                    notlar=v["notlar"] + ("" if v["teslim"] else "\n(Bayi teslim tarihi istemedi; tarih ofisçe belirlenecek.)")
+                    teslim_tarihi=timezone.localdate() + timedelta(days=21),  # geçici: teslim tarihini ofis onayda yazar
+                    notlar=v["notlar"]
                     + (f"\nRenkler: {foto_model.metin(model.kod, v['foto_secim'])}" if v["foto_secim"] else "")
                     + bayi_adina_notu(request),
                 )
@@ -449,8 +468,6 @@ class BayiFotoSiparisForm(forms.Form):
     sekil = forms.ChoiceField(label="Şekil", choices=SEKILLER, widget=forms.RadioSelect, initial="dikdortgen")
     aciklama = forms.CharField(label="Renk ve açıklama", max_length=600,
                                widget=forms.Textarea(attrs={"rows": 3, "placeholder": "Ör. zemin krem, bordür altın; fotoğraftaki gibi"}))
-    teslim = forms.DateField(label="İstediğiniz teslim tarihi (isteğe bağlı)", required=False,
-                             widget=forms.DateInput(attrs={"type": "date"}))
     notlar = forms.CharField(label="Notunuz (isteğe bağlı)", required=False, max_length=1000,
                              widget=forms.Textarea(attrs={"rows": 2}))
 
@@ -503,11 +520,10 @@ def bayi_foto_siparis(request):
                     musteri=bayi, durum="onay",
                     urun=f"{FOTO_SIPARIS_URUN} · {sekil.lower()}" + ("" if v["hali"] == "bilmiyorum" else f" · {hali.lower()}"),
                     renk_notu=aciklama[:100],
-                    teslim_tarihi=v["teslim"] or timezone.localdate() + timedelta(days=21),
+                    teslim_tarihi=timezone.localdate() + timedelta(days=21),  # geçici: teslim tarihini ofis onayda yazar
                     notlar=(f"📷 Bayi kendi fotoğrafıyla sipariş verdi (katalogda model yok).\nHalı türü: {hali} · Şekil: {sekil}"
                             f"\nRenk ve açıklama: {aciklama}"
                             + (f"\n{v['notlar'].strip()}" if v["notlar"].strip() else "")
-                            + ("" if v["teslim"] else "\n(Bayi teslim tarihi istemedi; tarih ofisçe belirlenecek.)")
                             + bayi_adina_notu(request)),
                 )
                 servisler.kalemleri_kaydet(siparis, satirlar)

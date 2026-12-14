@@ -47,7 +47,6 @@
   </div>
   <div class="kart">
     <h2>3. Teslim ve not</h2>
-    {% include "uretim/_alan.html" with alan=form.teslim %}
     {% include "uretim/_alan.html" with alan=form.notlar %}
     {% include "uretim/_alan.html" with alan=form.fotograflar %}
     <p class="soluk" style="margin-top:-6px">Örnek, oda ya da istediğiniz değişikliğin fotoğrafı; atölye siparişle birlikte görür.</p>
@@ -167,7 +166,7 @@
   ucbDugme.addEventListener("click", async () => {
     ucbDugme.disabled = true;
     try {
-      const m = await import("{% static 'uretim/ucboyut.js' %}?v=4");
+      const m = await import("{% static 'uretim/ucboyut.js' %}?v=5");
       // kartela rengi seçildiyse 3B yine fotoğraftaki renkleri gösterir
       const not = renkAlan.value ? "Renkler fotoğraftaki gibi gösteriliyor; seçtiğiniz kartela rengiyle yapılır." : "";
       await m.ac({ yuzey: ucbAdres.replace("TUR", "yuzey"), kabartma: ucbAdres.replace("TUR", "kabartma"), not });
