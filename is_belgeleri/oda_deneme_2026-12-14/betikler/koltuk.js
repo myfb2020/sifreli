@@ -1,0 +1,10 @@
+const { chromium } = require('playwright');
+(async()=>{const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});
+const NPM='/tmp/claude-0/s/390887117506/scratchpad/uc/npm/package',S=process.argv[2];const hatalar=[];
+const p=await b.newPage({viewport:{width:1200,height:800}});p.on('pageerror',e=>hatalar.push(String(e)));
+await p.route('https://cdn.jsdelivr.net/npm/three@0.170.0/**',r=>{const u=new URL(r.request().url()).pathname.replace('/npm/three@0.170.0','');r.fulfill({path:NPM+u,contentType:'application/javascript'})});
+await p.goto('http://127.0.0.1:8833/deneme.html');await p.waitForFunction(()=>window.HAZIR,{timeout:300000});
+await p.evaluate(()=>window.KAMERA([.2,1.2,1.4],[1.85,.45,.2]));await p.waitForTimeout(2500);const s=await p.$('#sahne');await s.screenshot({path:S+'_a.png'});
+await p.click('[data-sec="esya:koltuk"]');await p.click('.renk[data-k="p:koltuk:0"][data-r="#E3D6C1"]');await p.click('.renk[data-k="p:koltuk:1"][data-r="#2A2623"]');await p.waitForTimeout(2500);await s.screenshot({path:S+'_b.png'});
+await p.click('[data-sec="esya:yan"]');await p.click('.renk[data-k="p:yan:1"][data-r="#2B2A28"]');await p.evaluate(()=>window.KAMERA([-.5,1.2,-.6],[-1.55,.5,-2.1]));await p.waitForTimeout(2500);await s.screenshot({path:S+'_c.png'});
+console.log(JSON.stringify(hatalar));await b.close()})();

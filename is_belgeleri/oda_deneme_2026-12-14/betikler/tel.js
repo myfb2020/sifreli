@@ -1,0 +1,22 @@
+const { chromium } = require('playwright');
+(async()=>{const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});
+const NPM='/tmp/claude-0/s/390887117506/scratchpad/uc/npm/package',S=process.argv[2];
+const hatalar=[];const ctx=await b.newContext({viewport:{width:400,height:860},deviceScaleFactor:1,acceptDownloads:true});const p=await ctx.newPage();p.on('pageerror',e=>hatalar.push(String(e)));p.on('console',m=>{if(m.type()=='error')hatalar.push(m.text())});
+await p.route('https://cdn.jsdelivr.net/npm/three@0.170.0/**',r=>{const u=new URL(r.request().url()).pathname.replace('/npm/three@0.170.0','');r.fulfill({path:NPM+u,contentType:'application/javascript'})});
+await p.goto('http://127.0.0.1:8833/deneme.html');await p.waitForFunction(()=>window.HAZIR,{timeout:300000});await p.waitForTimeout(2500);
+const sh=async ad=>{await p.evaluate(()=>scrollTo(0,0));await p.waitForTimeout(1800);await p.screenshot({path:S+'_'+ad+'.png'})};
+await sh('1_acilis');
+// sehpayı sürükle (ekrandaki yeri)
+const yer=await p.evaluate(()=>{return null});
+const k=await p.$eval('#tuval',c=>{const r=c.getBoundingClientRect();return{x:r.x,y:r.y,w:r.width,h:r.height}});
+await p.mouse.move(k.x+k.w*.5,k.y+k.h*.52);await p.mouse.down();await p.mouse.move(k.x+k.w*.3,k.y+k.h*.62,{steps:10});await p.mouse.up();
+console.log('seçili',await p.$eval('#secim h2',e=>e.textContent).catch(()=>'-'));
+await p.click('[data-sec="esya:koltuk"]');await p.click('.renk[data-k="p:koltuk:0"][data-r="#262321"]');await p.click('.renk[data-k="p:koltuk:1"][data-r="#47301F"]');await p.click('button[data-a="90"]');
+await p.click('[data-sec="esya:kanepe"]');await p.click('.renk[data-k="p:kanepe:0"][data-r="#2B3954"]');
+await p.click('[data-sec="bolge:duvar"]');await p.click('.renk[data-r="#A2AC95"]');
+await p.click('[data-sec="hali"]');await p.$eval('#olcu',i=>{i.value=5;i.dispatchEvent(new Event('input'))});await p.click('.model[data-m="2"]');
+await sh('2_degisti');
+await p.click('#aksam');await sh('3_aksam');
+const [dl]=await Promise.all([p.waitForEvent('download'),p.click('#foto')]);const yol=S+'_foto.jpg';await dl.saveAs(yol);console.log('foto',dl.suggestedFilename());
+await sh('4_foto_sonra');
+console.log('hatalar',JSON.stringify(hatalar));await b.close()})();

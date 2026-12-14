@@ -1,5 +1,5 @@
 <title>3B oda denemesi</title>
-<meta name="claude:search" content="Üç boyutlu salon: oda içinde parmakla 360 derece dönülür, yaklaşılır ve üstten bakılır. Halı taşınır, döndürülür, ölçüsü ve modeli değişir; kanepe, koltuk, sehpa, bitki, lambader ve dolap taşınıp döndürülür; duvar, parke, perde ve eşyalar kartela ile boyanır; gündüz ve akşam ışığı. Oda planlayıcı, sanal showroom, 3B halı görselleştirme.">
+<meta name="claude:search" content="Üç boyutlu salon: oda içinde parmakla 360 derece dönülür, yaklaşılır ve üstten bakılır. Halı taşınır, döndürülür, ölçüsü ve modeli değişir; kanepe, koltuk, sehpa, bitki, lambader ve dolap taşınıp döndürülür; duvar, parke, perde ve eşyalar kartela ile boyanır; gündüz ve akşam ışığı. Oda planlayıcı, sanal showroom, 3B halı görselleştirme. O anki görüntü fotoğraf olarak kaydedilir.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600&family=Plus+Jakarta+Sans:wght@400;600;700&display=swap" rel="stylesheet">
@@ -55,6 +55,12 @@ h3{font-size:13px;font-weight:700;margin:14px 0 8px}
 .olcu b{white-space:nowrap;font-size:14px}
 .sifirla{margin-top:18px;width:100%}
 .bolumler{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.goruntu .foto{background:#d9b56a;color:#1d1915}
+.iz{position:absolute;inset:auto 10px 10px 10px;display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap;pointer-events:none}
+.iz>*{pointer-events:auto}
+.iz span{background:rgba(20,17,14,.78);color:#f6efe4;border-radius:999px;padding:7px 14px;font-size:13px}
+.iz button{border:0;border-radius:999px;padding:8px 14px;font:600 13px "Plus Jakarta Sans",sans-serif;min-height:38px;cursor:pointer;background:#f6efe4;color:#1d1915}
+.iz button.ana{background:#d9b56a}
 </style>
 
 <div class="ust">
@@ -69,8 +75,10 @@ h3{font-size:13px;font-weight:700;margin:14px 0 8px}
       <button data-gor="kanepe">Kanepeden</button>
       <button data-gor="ust">Üstten</button>
       <button data-gor="don" aria-pressed="false">⟳ Dön</button>
+      <button class="foto" id="foto">📷 Fotoğraf kaydet</button>
     </div>
     <div class="ipucu" id="ipucu"><span>Bir parmakla odada dönün · iki parmakla yaklaşın · eşyayı sürükleyin</span></div>
+    <div class="iz" id="iz" hidden><span id="iz-yazi">Hazırlanıyor…</span><button class="ana" id="iz-kaydet" hidden>⤓ Kaydet</button><button id="iz-kapat">✕ Kapat</button></div>
     <div class="yukleniyor" id="yuk">Oda hazırlanıyor…</div>
   </div>
   <div class="panel">
@@ -87,9 +95,14 @@ import * as THREE from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
-import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
+import {RectAreaLightUniformsLib} from 'three/addons/lights/RectAreaLightUniformsLib.js';
+import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
+import {RenderPass} from 'three/addons/postprocessing/RenderPass.js';
+import {GTAOPass} from 'three/addons/postprocessing/GTAOPass.js';
+import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
 {
 const KUMAS=[["Krem","#E6DDCD"],["Kum","#CDBA9C"],["Taba","#A4693E"],["Kiremit","#A24E36"],["Hardal","#C29434"],["Zeytin","#75744A"],["Adaçayı","#97A389"],["Petrol","#2E5A60"],["Lacivert","#2B3954"],["Antrasit","#474849"],["Gül kurusu","#B6837D"],["Bordo","#6B2932"]];
+const DERI=[["Konyak","#8A4B2A"],["Taba","#A4693E"],["Kahve","#5A3724"],["Siyah","#262321"],["Krem","#E3D6C1"],["Bordo","#5E2226"],["Lacivert","#27314A"],["Yeşil","#3E4A3A"]];
 const AHSAP=[["Beyaz","#E9E4DC"],["Açık meşe","#C8A274"],["Doğal meşe","#A97C4E"],["Ceviz","#6E4A31"],["Koyu ceviz","#47301F"],["Gri meşe","#978E83"],["Siyah","#2A2623"]];
 const PARKE=[["Beyaz meşe","#E2D7C6"],["Açık meşe","#CBA77A"],["Doğal meşe","#B08352"],["Bal","#B9864E"],["Ceviz","#6E4A31"],["Gri meşe","#9C948A"],["Koyu","#4A3426"]];
 const DUVAR=[["Kırık beyaz","#ECE6DC"],["Kum","#E0D3BF"],["Vizon","#B19D89"],["Adaçayı","#A2AC95"],["Toz pembe","#D8B6AC"],["Gök mavisi","#A8BBC7"],["Gece mavisi","#3F4D64"],["Zeytin","#888860"],["Kiremit","#B5735A"],["Antrasit","#4C4E51"]];
@@ -98,103 +111,155 @@ const MASA=[["Beyaz mermer","#EFEDE8"],["Bej","#D9CBB4"],["Gri","#9A9893"],["Siy
 const W=6,D=5,YUK=2.8,ORT=0.604;
 const el=id=>document.getElementById(id),esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const cv=el("tuval"),sahne=el("sahne");
-const R=new THREE.WebGLRenderer({canvas:cv,antialias:true,powerPreference:"high-performance"});
-R.setPixelRatio(Math.min(devicePixelRatio,2));R.toneMapping=THREE.ACESFilmicToneMapping;R.toneMappingExposure=1.0;R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;
+// telefonda hafif kalite
+const TEL=matchMedia("(pointer:coarse)").matches||Math.min(screen.width,screen.height)<700;
+const R=new THREE.WebGLRenderer({canvas:cv,antialias:!TEL,preserveDrawingBuffer:false,powerPreference:"high-performance"});
+R.setPixelRatio(Math.min(devicePixelRatio,TEL?1.5:2));R.toneMapping=THREE.AgXToneMapping;R.toneMappingExposure=1;R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;
+RectAreaLightUniformsLib.init();
 const S=new THREE.Scene();S.background=new THREE.Color(0x2a241e);
-const pm=new THREE.PMREMGenerator(R);S.environment=pm.fromScene(new RoomEnvironment(),0.04).texture;
+const pm=new THREE.PMREMGenerator(R);
 const K=new THREE.PerspectiveCamera(62,1,0.05,60);
 const C=new OrbitControls(K,cv);C.enableDamping=true;C.dampingFactor=.08;C.minDistance=.7;C.maxDistance=4.3;C.maxPolarAngle=1.52;C.enablePan=false;C.rotateSpeed=.6;C.autoRotateSpeed=1.2;
 const GORUS={karsi:{p:[.9,1.75,2.3],t:[0,.3,-.75]},kanepe:{p:[0,1.15,-1.6],t:[0,.6,1.8]},ust:{p:[0,2.62,.08],t:[0,0,-.05]}};
 function gorus(ad){const g=GORUS[ad];K.position.set(...g.p);C.target.set(...g.t);C.update()}
+window.KAMERA=(p,t)=>{K.position.set(...p);C.target.set(...t);C.update()};
+// son işleme: ortam kapanması (eşya diplerinde ve köşelerde yumuşak gölge)
+const KOMP=new EffectComposer(R);KOMP.addPass(new RenderPass(S,K));
+const AO=new GTAOPass(S,K,1,1);AO.blendIntensity=1;AO.updateGtaoMaterial({radius:.45,distanceExponent:1.5,thickness:1,scale:1.1,samples:TEL?8:16});AO.updatePdMaterial({lumaPhi:10,depthPhi:2,normalPhi:3,radius:TEL?4:6,rings:2,samples:TEL?8:16});KOMP.addPass(AO);
+KOMP.addPass(new OutputPass());
 const yukleyici=new THREE.TextureLoader();
 function doku(ad,tx,ty,renkli=true){const t=yukleyici.load("doku/"+ad);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(tx,ty);t.anisotropy=8;if(renkli)t.colorSpace=THREE.SRGBColorSpace;return t}
 const ac=hex=>new THREE.Color(hex).multiplyScalar(1/ORT);
 // ---- oda
 const bolgeler={duvar:[],zemin:[],perde:[]};
-const duvarMat=()=>new THREE.MeshStandardMaterial({map:doku("siva.jpg",3,1.4),normalMap:doku("siva_n.jpg",3,1.4,false),normalScale:new THREE.Vector2(.4,.4),roughness:.95,color:new THREE.Color("#ECE6DC").multiplyScalar(1/.716)});
-function duvar(w,h,x,y,z,ry){const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),duvarMat());m.material.userData.asil="#ECE6DC";m.position.set(x,y,z);m.rotation.y=ry;m.receiveShadow=true;m.userData.bolge="duvar";bolgeler.duvar.push(m);S.add(m);return m}
-const zeminM=new THREE.Mesh(new THREE.PlaneGeometry(W,D),new THREE.MeshStandardMaterial({map:doku("parke.jpg",3.2,2.7),normalMap:doku("parke_n.jpg",3.2,2.7,false),roughnessMap:doku("parke_p.jpg",3.2,2.7,false),roughness:.75,color:ac("#C29A6C")}));
-zeminM.material.userData.asil="#C29A6C";zeminM.rotation.x=-Math.PI/2;zeminM.receiveShadow=true;zeminM.userData.bolge="zemin";bolgeler.zemin.push(zeminM);S.add(zeminM);
+const duvarMat=()=>new THREE.MeshStandardMaterial({map:doku("siva.jpg",3,1.4),normalMap:doku("siva_n.jpg",3,1.4,false),normalScale:new THREE.Vector2(.35,.35),roughness:.95,color:new THREE.Color("#ECE6DC").multiplyScalar(1/.716)});
+function duvar(w,h,x,y,z,ry){const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),duvarMat());m.material.userData.asil="#ECE6DC";m.position.set(x,y,z);m.rotation.y=ry;m.receiveShadow=true;m.castShadow=true;m.userData.bolge="duvar";bolgeler.duvar.push(m);S.add(m);return m}
+const TX=W/3.4,TY=D/3.4;
+const zeminM=new THREE.Mesh(new THREE.PlaneGeometry(W,D),new THREE.MeshStandardMaterial({map:doku("balik.jpg",TX,TY),normalMap:doku("balik_n.jpg",TX,TY,false),roughnessMap:doku("balik_p.jpg",TX,TY,false),roughness:1,envMapIntensity:.55,color:ac("#B58A5A")}));
+zeminM.material.userData.asil="#B58A5A";zeminM.rotation.x=-Math.PI/2;zeminM.receiveShadow=true;zeminM.userData.bolge="zemin";bolgeler.zemin.push(zeminM);S.add(zeminM);
 duvar(W,YUK,0,YUK/2,-D/2,0);duvar(W,YUK,0,YUK/2,D/2,Math.PI);duvar(D,YUK,W/2,YUK/2,0,-Math.PI/2);
 // sol duvar: pencere boşluğu (z -1.3..1.3, y .45..2.45)
 const PZ=1.3,PA=.45,PU=2.45;
 duvar(D/2-PZ,YUK,-W/2,YUK/2,-(PZ+D/2)/2,Math.PI/2);duvar(D/2-PZ,YUK,-W/2,YUK/2,(PZ+D/2)/2,Math.PI/2);
 duvar(2*PZ,PA,-W/2,PA/2,0,Math.PI/2);duvar(2*PZ,YUK-PU,-W/2,(YUK+PU)/2,0,Math.PI/2);
-const tavan=new THREE.Mesh(new THREE.PlaneGeometry(W,D),new THREE.MeshStandardMaterial({color:0xf3f0ea,roughness:1}));tavan.rotation.x=Math.PI/2;tavan.position.y=YUK;S.add(tavan);
-const supurgelik=new THREE.MeshStandardMaterial({color:0xf2efe9,roughness:.6});
-for(const[w,x,z,ry]of[[W,0,-D/2+.008,0],[W,0,D/2-.008,0],[D,W/2-.008,0,Math.PI/2],[D/2-PZ,-W/2+.008,-(PZ+D/2)/2,Math.PI/2],[D/2-PZ,-W/2+.008,(PZ+D/2)/2,Math.PI/2]]){const b=new THREE.Mesh(new THREE.BoxGeometry(w,.09,.016),supurgelik);b.position.set(x,.045,z);b.rotation.y=ry;S.add(b)}
-// pencere: gökyüzü + doğrama
-const gokC=document.createElement("canvas");gokC.width=64;gokC.height=256;const gokT=new THREE.CanvasTexture(gokC);gokT.colorSpace=THREE.SRGBColorSpace;
-function gokCiz(gece){const x=gokC.getContext("2d"),g=x.createLinearGradient(0,0,0,256);if(gece){g.addColorStop(0,"#0d1730");g.addColorStop(.7,"#1f3357");g.addColorStop(1,"#3a3f55")}else{g.addColorStop(0,"#9cc3e6");g.addColorStop(.6,"#dbeaf3");g.addColorStop(.78,"#a9b98d");g.addColorStop(1,"#7f8f62")}x.fillStyle=g;x.fillRect(0,0,64,256);gokT.needsUpdate=true}
-gokCiz(false);
-const gok=new THREE.Mesh(new THREE.PlaneGeometry(2*PZ,PU-PA),new THREE.MeshBasicMaterial({map:gokT,toneMapped:false}));gok.position.set(-W/2-.02,(PA+PU)/2,0);gok.rotation.y=Math.PI/2;S.add(gok);
-const cerceve=new THREE.MeshStandardMaterial({color:0x2b2b2b,roughness:.5,metalness:.3});
-for(const[sy,sz,y,z]of[[PU-PA,.05,(PA+PU)/2,-PZ],[PU-PA,.05,(PA+PU)/2,PZ],[PU-PA,.035,(PA+PU)/2,0],[.05,2*PZ,PA,0],[.05,2*PZ,PU,0],[.035,2*PZ,1.75,0]]){const b=new THREE.Mesh(new THREE.BoxGeometry(.06,sy,sz),cerceve);b.position.set(-W/2,y,z);S.add(b)}
-// perdeler
-const perdeMat=new THREE.MeshStandardMaterial({map:doku("keten.jpg",2,3),normalMap:doku("keten_n.jpg",2,3,false),roughness:1,side:THREE.DoubleSide,color:ac("#F1ECE3"),transparent:true,opacity:.93});perdeMat.userData.asil="#F1ECE3";
-for(const z of[-PZ-.32,PZ+.32]){const g=new THREE.PlaneGeometry(.75,YUK-.12,48,1),p=g.attributes.position;for(let i=0;i<p.count;i++)p.setZ(i,Math.sin(p.getX(i)*26)*.035);g.computeVertexNormals();const m=new THREE.Mesh(g,perdeMat);m.position.set(-W/2+.12,(YUK-.12)/2,z);m.rotation.y=Math.PI/2;m.castShadow=true;m.userData.bolge="perde";bolgeler.perde.push(m);S.add(m)}
+// pencere girintisi (duvar kalınlığı)
+const girinti=new THREE.MeshStandardMaterial({color:0xf1ede6,roughness:.9});
+for(const[sx,sy,sz,y,z]of[[.18,.02,2*PZ,PA,0],[.18,.02,2*PZ,PU,0],[.18,PU-PA,.02,(PA+PU)/2,-PZ],[.18,PU-PA,.02,(PA+PU)/2,PZ]]){const b=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),girinti);b.position.set(-W/2-.09,y,z);b.castShadow=b.receiveShadow=true;S.add(b)}
+const tavanMat=new THREE.MeshStandardMaterial({color:0xf6f3ee,roughness:1});
+const tavan=new THREE.Mesh(new THREE.PlaneGeometry(W+.4,D+.4),tavanMat);tavan.rotation.x=Math.PI/2;tavan.position.y=YUK;tavan.castShadow=tavan.receiveShadow=true;S.add(tavan);
+const beyazBoya=new THREE.MeshStandardMaterial({color:0xf2efe9,roughness:.55});
+// süpürgelik + tavan kartonpiyeri
+const kenarlar=[[W,0,-D/2,0],[W,0,D/2,Math.PI],[D,W/2,0,-Math.PI/2],[D,-W/2,0,Math.PI/2]];
+for(const[w,x,z,ry]of kenarlar){const b=new THREE.Mesh(new THREE.BoxGeometry(w,.1,.018),beyazBoya),n=new THREE.Vector3(0,0,1).applyAxisAngle(new THREE.Vector3(0,1,0),ry);
+  b.position.set(x+n.x*.009,.05,z+n.z*.009);b.rotation.y=ry;b.receiveShadow=true;if(Math.abs(x+W/2)>.01)S.add(b);
+  const k1=new THREE.Mesh(new THREE.BoxGeometry(w,.07,.03),beyazBoya),k2=new THREE.Mesh(new THREE.BoxGeometry(w,.03,.06),beyazBoya);
+  k1.position.set(x+n.x*.015,YUK-.035,z+n.z*.015);k2.position.set(x+n.x*.03,YUK-.015,z+n.z*.03);k1.rotation.y=k2.rotation.y=ry;k1.receiveShadow=k2.receiveShadow=true;S.add(k1,k2)}
+for(const[w,z]of[[D/2-PZ,-(PZ+D/2)/2],[D/2-PZ,(PZ+D/2)/2]]){const b=new THREE.Mesh(new THREE.BoxGeometry(.018,.1,w),beyazBoya);b.position.set(-W/2+.009,.05,z);b.receiveShadow=true;S.add(b)}
+// pencerenin dışı: bahçe fotoğrafı (kendi ışığıyla parlar; gerçekçi görüntüde odaya gün ışığı verir)
+const manzaraT={gun:yukleyici.load("doku/manzara_gun.jpg"),gece:yukleyici.load("doku/manzara_gece.jpg")};for(const t of Object.values(manzaraT))t.colorSpace=THREE.SRGBColorSpace;
+const manzara=new THREE.Mesh(new THREE.PlaneGeometry(9,6.2),new THREE.MeshStandardMaterial({color:0,emissive:0xffffff,emissiveMap:manzaraT.gun,emissiveIntensity:1,roughness:1}));
+manzara.position.set(-W/2-3.2,1.35,0);manzara.rotation.y=Math.PI/2;S.add(manzara);
+// cam (hafif yansıma)
+const cam=new THREE.Mesh(new THREE.PlaneGeometry(2*PZ,PU-PA),new THREE.MeshPhysicalMaterial({color:0xffffff,roughness:.05,metalness:0,transparent:true,opacity:.08,envMapIntensity:1.4}));cam.position.set(-W/2-.12,(PA+PU)/2,0);cam.rotation.y=Math.PI/2;S.add(cam);
+const cerceve=new THREE.MeshStandardMaterial({color:0x2b2b2b,roughness:.45,metalness:.4});
+for(const[sy,sz,y,z]of[[PU-PA,.05,(PA+PU)/2,-PZ+.025],[PU-PA,.05,(PA+PU)/2,PZ-.025],[PU-PA,.035,(PA+PU)/2,0],[.05,2*PZ,PA+.025,0],[.05,2*PZ,PU-.025,0],[.035,2*PZ,1.75,0]]){const b=new THREE.Mesh(new THREE.BoxGeometry(.06,sy,sz),cerceve);b.position.set(-W/2-.12,y,z);b.castShadow=true;S.add(b)}
+// perdeler (keten, kumaş parlaklığı)
+const perdeMat=new THREE.MeshPhysicalMaterial({map:doku("keten.jpg",2,3),normalMap:doku("keten_n.jpg",2,3,false),roughness:1,sheen:.6,sheenRoughness:.8,side:THREE.DoubleSide,color:ac("#F1ECE3"),transparent:true,opacity:.94});perdeMat.userData.asil="#F1ECE3";
+for(const z of[-PZ-.32,PZ+.32]){const g=new THREE.PlaneGeometry(.78,YUK-.1,64,8),p=g.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i);p.setZ(i,Math.sin(x*26+y*.4)*.04*(1-.25*(y/(YUK)+.5)))}g.computeVertexNormals();const m=new THREE.Mesh(g,perdeMat);m.position.set(-W/2+.12,(YUK-.1)/2,z);m.rotation.y=Math.PI/2;m.castShadow=true;m.receiveShadow=true;m.userData.bolge="perde";bolgeler.perde.push(m);S.add(m)}
+{const ray=new THREE.Mesh(new THREE.CylinderGeometry(.012,.012,2*PZ+1.5,12),cerceve);ray.rotation.x=Math.PI/2;ray.position.set(-W/2+.12,YUK-.06,0);S.add(ray)}
 // tablo
 {const tc=document.createElement("canvas");tc.width=384;tc.height=512;const x=tc.getContext("2d");x.fillStyle="#e7dccb";x.fillRect(0,0,384,512);x.fillStyle="#cdb796";x.beginPath();x.arc(250,330,170,0,7);x.fill();x.fillStyle="#e7dccb";x.beginPath();x.arc(250,330,110,0,7);x.fill();x.fillStyle="#b89a72";x.beginPath();x.arc(90,140,90,0,7);x.fill();x.strokeStyle="#a88a62";x.lineWidth=6;x.beginPath();x.arc(250,330,140,3.3,5.6);x.stroke();
- const t=new THREE.CanvasTexture(tc);t.colorSpace=THREE.SRGBColorSpace;const g=new THREE.Group();const c=new THREE.Mesh(new THREE.BoxGeometry(.96,1.26,.04),new THREE.MeshStandardMaterial({color:0x5a4330,roughness:.6}));const r=new THREE.Mesh(new THREE.PlaneGeometry(.88,1.18),new THREE.MeshStandardMaterial({map:t,roughness:.9}));r.position.z=.021;g.add(c,r);g.position.set(0,1.62,-D/2+.03);S.add(g)}
+ const t=new THREE.CanvasTexture(tc);t.colorSpace=THREE.SRGBColorSpace;const g=new THREE.Group();const c=new THREE.Mesh(new THREE.BoxGeometry(.96,1.26,.04),new THREE.MeshStandardMaterial({color:0x5a4330,roughness:.6}));const pas=new THREE.Mesh(new THREE.PlaneGeometry(.88,1.18),new THREE.MeshStandardMaterial({color:0xf4f0e8,roughness:.9}));pas.position.z=.0205;const r=new THREE.Mesh(new THREE.PlaneGeometry(.68,.96),new THREE.MeshStandardMaterial({map:t,roughness:.9}));r.position.z=.021;g.add(c,pas,r);g.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});g.position.set(0,1.62,-D/2+.03);S.add(g)}
 // ---- ışık
-const hemi=new THREE.HemisphereLight(0xfff7ee,0xb59b7f,.55);S.add(hemi);
-const gunes=new THREE.DirectionalLight(0xfff0db,2.6);gunes.position.set(-7,4.2,.8);gunes.castShadow=true;gunes.shadow.mapSize.set(2048,2048);const sc=gunes.shadow.camera;sc.left=-4;sc.right=4;sc.top=4;sc.bottom=-4;sc.near=1;sc.far=16;gunes.shadow.bias=-.0004;gunes.shadow.normalBias=.03;gunes.shadow.radius=4;S.add(gunes);
-const tavanIsik=[[-1.2,-.8],[1.2,-.8],[0,1.4]].map(([x,z])=>{const l=new THREE.PointLight(0xffc58a,0,6,1.8);l.position.set(x,2.55,z);S.add(l);return l});
+const hemi=new THREE.HemisphereLight(0xfff7ee,0xb59b7f,.12);S.add(hemi);
+const gunes=new THREE.DirectionalLight(0xffeccf,6);gunes.position.set(-7.5,3.9,1.6);gunes.castShadow=true;gunes.shadow.mapSize.set(TEL?1024:2048,TEL?1024:2048);const sc=gunes.shadow.camera;sc.left=-5;sc.right=5;sc.top=5;sc.bottom=-5;sc.near=1;sc.far=18;gunes.shadow.bias=-.0003;gunes.shadow.normalBias=.025;S.add(gunes);
+// pencereden gelen yumuşak gök ışığı
+const pencereIsik=new THREE.RectAreaLight(0xdfe9f6,3.2,2*PZ,PU-PA);pencereIsik.position.set(-W/2+.02,(PA+PU)/2,0);pencereIsik.lookAt(0,(PA+PU)/2,0);S.add(pencereIsik);
+const SPOT=[[-1.3,-.9],[1.3,-.9],[-1.3,1.3],[1.3,1.3]];
+const spotMat=new THREE.MeshStandardMaterial({color:0xf3f0ea,emissive:0xffd2a0,emissiveIntensity:0,roughness:.4});
+const tavanIsik=SPOT.map(([x,z])=>{const l=new THREE.PointLight(0xffc58a,0,6.5,1.8);l.position.set(x,2.66,z);S.add(l);const s=new THREE.Mesh(new THREE.CylinderGeometry(.055,.055,.01,24),spotMat);s.position.set(x,YUK-.004,z);S.add(s);return l});
+// ---- odanın kendi ışık yansıması (duvar ve zemin rengi eşyalara yansısın)
+const kupRT=new THREE.WebGLCubeRenderTarget(128,{type:THREE.HalfFloatType});const kupK=new THREE.CubeCamera(.05,20,kupRT);kupK.position.set(0,1.25,.2);S.add(kupK);
+let ortamRT=null,ortamZaman=0;
+function ortamYenile(){const g=halkaM.visible;halkaM.visible=false;for(let i=0;i<2;i++){kupK.update(R,S);const rt=pm.fromCubemap(kupRT.texture);if(ortamRT)ortamRT.dispose();ortamRT=rt;S.environment=rt.texture}halkaM.visible=g}
+function ortamSonra(){clearTimeout(ortamZaman);ortamZaman=setTimeout(ortamYenile,350)}
 // ---- eşyalar
 const esyalar=[];const kok=new THREE.Group();S.add(kok);
 function esya(id,ad,grup,x,z,ry,parcalar){grup.userData={esya:true,id,ad,parcalar,baslangic:{x,z,ry}};grup.position.set(x,0,z);grup.rotation.y=ry;grup.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});kok.add(grup);esyalar.push(grup);const b=new THREE.Box3().setFromObject(grup),s=b.getSize(new THREE.Vector3());grup.userData.yaricap=Math.max(s.x,s.z)/2;return grup}
-// kanepe (yuvarlak hatlı kutular)
+// dolgun minder: yuvarlak kutu, üstü ve önü kabarık
+function minder(w,h,d,r,kab=.035,on=.02){const g=new RoundedBoxGeometry(w,h,d,6,r),p=g.attributes.position;
+  for(let i=0;i<p.count;i++){const x=p.getX(i)/(w/2),y=p.getY(i)/(h/2),z=p.getZ(i)/(d/2),f=Math.max(0,1-x*x)*Math.max(0,1-z*z),fo=Math.max(0,1-x*x)*Math.max(0,1-y*y);
+    if(y>0)p.setY(i,p.getY(i)+kab*f*y);if(z>0)p.setZ(i,p.getZ(i)+on*fo*z)}g.computeVertexNormals();return g}
+// kanepe (bukle kumaş, kadife yastık)
 function kanepe(){
-  const g=new THREE.Group(),km=new THREE.MeshStandardMaterial({map:doku("keten.jpg",1.4,1.4),normalMap:doku("keten_n.jpg",1.4,1.4,false),roughness:.95,color:ac("#E3DBCD")});
-  const ym=new THREE.MeshStandardMaterial({map:doku("kadife.jpg",1,1),normalMap:doku("kadife_n.jpg",1,1,false),roughness:.8,color:ac("#B9A58C")});
-  const ayak=new THREE.MeshStandardMaterial({color:0x3b2c20,roughness:.5});
-  const k=(w,h,d,x,y,z,m=km,r=.05)=>{const mm=new THREE.Mesh(new RoundedBoxGeometry(w,h,d,4,r),m);mm.position.set(x,y,z);g.add(mm);return mm};
-  k(2.3,.22,.92,0,.17,0);k(1.04,.17,.7,-.53,.36,.09,km,.06);k(1.04,.17,.7,.53,.36,.09,km,.06);k(2.06,.44,.22,0,.56,-.35,km,.08);k(.16,.5,.92,-1.07,.31,0,km,.07);k(.16,.5,.92,1.07,.31,0,km,.07);
-  const y1=k(.46,.42,.13,-.66,.6,-.18,ym,.06),y2=k(.46,.42,.13,.66,.6,-.18,ym,.06);y1.rotation.set(-.22,.12,.05);y2.rotation.set(-.22,-.12,-.05);
-  for(const[x,z]of[[-1.08,-.38],[1.08,-.38],[-1.08,.38],[1.08,.38]]){const a=new THREE.Mesh(new THREE.CylinderGeometry(.02,.016,.06,10),ayak);a.position.set(x,.03,z);g.add(a)}
+  const g=new THREE.Group(),km=new THREE.MeshPhysicalMaterial({map:doku("keten.jpg",1.6,1.6),normalMap:doku("keten_n.jpg",1.6,1.6,false),normalScale:new THREE.Vector2(1.1,1.1),roughness:1,sheen:.7,sheenRoughness:.75,color:ac("#E3DBCD")});
+  const ym=new THREE.MeshPhysicalMaterial({map:doku("kadife.jpg",1,1),normalMap:doku("kadife_n.jpg",1,1,false),roughness:.85,sheen:1,sheenRoughness:.4,color:ac("#B9A58C")});
+  km.sheenColor.copy(km.color).multiplyScalar(.5);ym.sheenColor.copy(ym.color).multiplyScalar(.6);
+  const ayak=new THREE.MeshStandardMaterial({color:0x3b2c20,roughness:.45});
+  const k=(geo,x,y,z,m=km)=>{const mm=new THREE.Mesh(geo,m);mm.position.set(x,y,z);g.add(mm);return mm};
+  k(new RoundedBoxGeometry(2.3,.22,.94,5,.06),0,.19,0);
+  for(const x of[-.53,.53]){k(minder(1.05,.18,.72,.07,.03,.025),x,.385,.1);k(minder(1.0,.5,.2,.08,.02,.035),x,.66,-.33).rotation.x=-.12}
+  k(new RoundedBoxGeometry(2.24,.42,.18,5,.07),0,.5,-.39);
+  for(const x of[-1.08,1.08])k(minder(.18,.52,.94,.07,.02,.01),x,.34,0);
+  const y1=k(minder(.46,.44,.14,.065,.0,.03),-.7,.66,-.17,ym),y2=k(minder(.46,.44,.14,.065,0,.03),.7,.66,-.17,ym);y1.rotation.set(-.22,.18,.06);y2.rotation.set(-.22,-.18,-.06);
+  for(const[x,z]of[[-1.08,-.4],[1.08,-.4],[-1.08,.4],[1.08,.4]]){const a=new THREE.Mesh(new THREE.CylinderGeometry(.022,.016,.08,12),ayak);a.position.set(x,.04,z);g.add(a)}
   return{g,parcalar:[{ad:"Kumaş",mats:[km],k:KUMAS,ort:ORT},{ad:"Yastıklar",mats:[ym],k:KUMAS,ort:ORT}]};
 }
 // lambader
-const lambaIsik=new THREE.PointLight(0xffb067,0,7,1.6);lambaIsik.castShadow=false;
+const lambaIsik=new THREE.PointLight(0xffb067,0,7,1.6);
 function lambader(){
-  const g=new THREE.Group(),met=new THREE.MeshStandardMaterial({color:0x1f1f1f,roughness:.35,metalness:.8});
-  const ab=new THREE.MeshStandardMaterial({map:doku("keten.jpg",2,1),roughness:1,side:THREE.DoubleSide,color:ac("#EFE8DC"),emissive:new THREE.Color(0xffc27a),emissiveIntensity:0,transparent:true,opacity:.96});
-  const t=new THREE.Mesh(new THREE.CylinderGeometry(.17,.17,.02,32),met);t.position.y=.01;g.add(t);
+  const g=new THREE.Group(),met=new THREE.MeshStandardMaterial({color:0x1f1f1f,roughness:.3,metalness:.85});
+  const ab=new THREE.MeshPhysicalMaterial({map:doku("keten.jpg",2,1),roughness:1,sheen:.5,side:THREE.DoubleSide,color:ac("#EFE8DC"),emissive:new THREE.Color(0xffc27a),emissiveIntensity:0,transparent:true,opacity:.97});
+  const t=new THREE.Mesh(new THREE.CylinderGeometry(.17,.17,.02,40),met);t.position.y=.01;g.add(t);
   const d=new THREE.Mesh(new THREE.CylinderGeometry(.012,.012,1.42,12),met);d.position.y=.72;g.add(d);
-  const s=new THREE.Mesh(new THREE.CylinderGeometry(.16,.23,.26,40,1,true),ab);s.position.y=1.5;g.add(s);
+  const s=new THREE.Mesh(new THREE.CylinderGeometry(.16,.23,.28,48,1,true),ab);s.position.y=1.5;s.castShadow=false;g.add(s);
   lambaIsik.position.set(0,1.42,0);g.add(lambaIsik);
-  return{g,parcalar:[{ad:"Abajur",mats:[ab],k:KUMAS,ort:ORT}],ab};
+  return{g,parcalar:[{ad:"Abajur",mats:[ab],k:KUMAS,ort:ORT}],ab,s};
 }
 // GLTF: dokuyu griye çevirip renk vermek
-function griDoku(tex){const im=tex.image,w=Math.min(512,im.width),h=Math.min(512,im.height),c=document.createElement("canvas");c.width=w;c.height=h;const x=c.getContext("2d");x.drawImage(im,0,0,w,h);const d=x.getImageData(0,0,w,h),p=d.data;let t=0;for(let i=0;i<p.length;i+=4){const l=.2126*p[i]+.7152*p[i+1]+.0722*p[i+2];p[i]=p[i+1]=p[i+2]=l;t+=l}const k=204/(t/(p.length/4));for(let i=0;i<p.length;i+=4){p[i]=p[i+1]=p[i+2]=Math.min(255,p[i]*k)}x.putImageData(d,0,0);const n=new THREE.CanvasTexture(c);n.colorSpace=THREE.SRGBColorSpace;n.flipY=tex.flipY;n.wrapS=tex.wrapS;n.wrapT=tex.wrapT;n.repeat.copy(tex.repeat);n.offset.copy(tex.offset);return n}
+function griDoku(tex){const im=tex.image,w=Math.min(1024,im.width),h=Math.min(1024,im.height),c=document.createElement("canvas");c.width=w;c.height=h;const x=c.getContext("2d");x.drawImage(im,0,0,w,h);const d=x.getImageData(0,0,w,h),p=d.data;let t=0;for(let i=0;i<p.length;i+=4){const l=.2126*p[i]+.7152*p[i+1]+.0722*p[i+2];p[i]=p[i+1]=p[i+2]=l;t+=l}const k=204/(t/(p.length/4));for(let i=0;i<p.length;i+=4){p[i]=p[i+1]=p[i+2]=Math.min(255,p[i]*k)}x.putImageData(d,0,0);const n=new THREE.CanvasTexture(c);n.colorSpace=THREE.SRGBColorSpace;n.flipY=tex.flipY;n.wrapS=tex.wrapS;n.wrapT=tex.wrapT;n.repeat.copy(tex.repeat);n.offset.copy(tex.offset);return n}
+// maskeli boyama: tek dokulu modelde yalnız maskedeki bölge (deri / ahşap) boyanır
+const maskeler={};
+function maskeYukle(ad){return new Promise(ok=>{const i=new Image();i.onload=()=>{const c=document.createElement("canvas");c.width=i.width;c.height=i.height;const x=c.getContext("2d");x.drawImage(i,0,0);maskeler[ad]=x.getImageData(0,0,i.width,i.height).data;ok()};i.src=ad})}
+function maskeliBoya(m){const u=m.userData,im=u.asil.map.image,w=im.width,h=im.height;
+  if(!u.kanvas){u.kanvas=document.createElement("canvas");u.kanvas.width=w;u.kanvas.height=h;const x=u.kanvas.getContext("2d");x.drawImage(im,0,0);u.ham=x.getImageData(0,0,w,h);
+    const mk=maskeler[u.maske],o=[0,0];for(let i=0;i<mk.length;i+=4)for(const[j,kn]of[[0,0],[1,1]])if(mk[i+kn]>127){const p=u.ham.data;o[j]+=.2126*p[i]+.7152*p[i+1]+.0722*p[i+2];o[j+2]=(o[j+2]||0)+1}u.orts=[o[0]/o[2],o[1]/o[3]];
+    u.tex=new THREE.CanvasTexture(u.kanvas);u.tex.colorSpace=THREE.SRGBColorSpace;u.tex.flipY=u.asil.map.flipY;u.tex.wrapS=u.asil.map.wrapS;u.tex.wrapT=u.asil.map.wrapT}
+  const x=u.kanvas.getContext("2d"),cik=new ImageData(new Uint8ClampedArray(u.ham.data),w,h),p=cik.data,mk=maskeler[u.maske];
+  const tint=u.renk.map(h=>h?{r:parseInt(h.slice(1,3),16)/255,g:parseInt(h.slice(3,5),16)/255,b:parseInt(h.slice(5,7),16)/255}:null);
+  for(let i=0;i<p.length;i+=4)for(let j=0;j<2;j++){const t=tint[j];if(!t||mk[i+j]<=127)continue;const l=(.2126*p[i]+.7152*p[i+1]+.0722*p[i+2])/u.orts[j];p[i]=Math.min(255,l*t.r*255);p[i+1]=Math.min(255,l*t.g*255);p[i+2]=Math.min(255,l*t.b*255)}
+  x.putImageData(cik,0,0);u.tex.needsUpdate=true;m.map=u.renk.some(Boolean)?u.tex:u.asil.map;m.needsUpdate=true}
 const gl=new GLTFLoader();
 function glb(j,bin){const js=new TextEncoder().encode(JSON.stringify(j)),jl=Math.ceil(js.length/4)*4,bl=Math.ceil(bin.length/4)*4,out=new ArrayBuffer(28+jl+bl),dv=new DataView(out),u8=new Uint8Array(out);
   dv.setUint32(0,0x46546C67,true);dv.setUint32(4,2,true);dv.setUint32(8,out.byteLength,true);dv.setUint32(12,jl,true);dv.setUint32(16,0x4E4F534A,true);u8.set(js,20);for(let i=js.length;i<jl;i++)u8[20+i]=32;
   const o=20+jl;dv.setUint32(o,bl,true);dv.setUint32(o+4,0x004E4942,true);u8.set(bin,o+8);return out}
 async function model(kod,olcek=1){const yol=`model/${kod}/`,j=await fetch(yol+`${kod}_1k.json`).then(r=>r.json()),b64=j.buffers[0].uri.split(",")[1],bin=Uint8Array.from(atob(b64),c=>c.charCodeAt(0));delete j.buffers[0].uri;j.buffers[0].byteLength=bin.length;
   const r=await gl.parseAsync(glb(j,bin),yol),m=r.scene;m.scale.setScalar(olcek);const b=new THREE.Box3().setFromObject(m),c=b.getCenter(new THREE.Vector3());m.position.set(-c.x,-b.min.y,-c.z);const g=new THREE.Group();g.add(m);return g}
-function parcaBul(g,adlar,tam=false){const mats=[];g.traverse(o=>{if(o.isMesh&&adlar.some(a=>tam?o.name==a:o.name.includes(a))){if(!o.userData.kopya){o.material=o.material.clone();o.userData.kopya=true}if(!mats.includes(o.material))mats.push(o.material)}});return mats}
+function parcaBul(g,adlar,tam=false){const mats=[];g.traverse(o=>{if(o.isMesh&&adlar.some(a=>{const ad=[o.name,o.material.name];return tam?ad.includes(a):ad.some(n=>n&&n.includes(a))})){if(!o.userData.kopya){o.material=o.material.clone();o.userData.kopya=true}if(!mats.includes(o.material))mats.push(o.material)}});return mats}
 // ---- halı
 let HALI,haliG,haliDur;
 const haliDoku={};const yanMat=new THREE.MeshStandardMaterial({color:0x3a322b,roughness:.9});
 function haliKur(){
   const[en,boy]=HALI.olculer[haliDur.o],dosya=`hali_${haliDur.m}_${en}x${boy}.webp`;
   if(!haliDoku[dosya]){const t=yukleyici.load(dosya);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;haliDoku[dosya]=t}
-  const ust=new THREE.MeshStandardMaterial({map:haliDoku[dosya],roughness:.85,metalness:.02});
-  const geo=new THREE.BoxGeometry(boy/100,.012,en/100);
-  if(!haliG){haliG=new THREE.Mesh(geo,[yanMat,yanMat,ust,yanMat,yanMat,yanMat]);haliG.receiveShadow=true;haliG.userData={hali:true};S.add(haliG)}
-  else{haliG.geometry.dispose();haliG.geometry=geo;haliG.material[2]=ust}
+  const ust=new THREE.MeshStandardMaterial({map:haliDoku[dosya],roughness:.8,metalness:.02});
+  const geo=new RoundedBoxGeometry(boy/100,.012,en/100,2,.004);
+  if(!haliG){haliG=new THREE.Mesh(geo,ust);haliG.receiveShadow=true;haliG.castShadow=true;haliG.userData={hali:true};S.add(haliG)}
+  else{haliG.geometry.dispose();haliG.geometry=geo;haliG.material=ust}
+  // yalnız üst yüze desen; yanlara koyu kenar
+  const uv=geo.attributes.uv,ps=geo.attributes.position;for(let i=0;i<ps.count;i++){uv.setXY(i,ps.getX(i)/(boy/100)+.5,-ps.getZ(i)/(en/100)+.5)}uv.needsUpdate=true;
   haliG.position.set(haliDur.x,.006,haliDur.z);haliG.rotation.y=-haliDur.a*Math.PI/180;halka();
 }
 // ---- seçim halkası
-const halkaM=new THREE.Mesh(new THREE.RingGeometry(.96,1,64),new THREE.MeshBasicMaterial({color:0xd9b56a,transparent:true,opacity:.6,depthWrite:false}));halkaM.rotation.x=-Math.PI/2;halkaM.position.y=.015;halkaM.renderOrder=2;S.add(halkaM);
+const halkaM=new THREE.Mesh(new THREE.RingGeometry(.975,1,96),new THREE.MeshBasicMaterial({color:0xd9b56a,transparent:true,opacity:.5,depthWrite:false}));halkaM.rotation.x=-Math.PI/2;halkaM.position.y=.015;halkaM.renderOrder=2;S.add(halkaM);
 let secili={tur:"hali"};
 function halka(){let o=null,r=1;if(secili.tur=="hali"&&haliG){o=haliG;const[en,boy]=HALI.olculer[haliDur.o];r=Math.hypot(en,boy)/200+.08}else if(secili.tur=="esya"){o=esyalar.find(e=>e.userData.id==secili.id);r=o.userData.yaricap+.1}halkaM.visible=!!o;if(o){halkaM.position.x=o.position.x;halkaM.position.z=o.position.z;halkaM.scale.setScalar(r)}}
 // ---- zaman
 let zaman="gun";
 function zamanSec(z){zaman=z;const g=z=="gun";el("gun").setAttribute("aria-pressed",g);el("aksam").setAttribute("aria-pressed",!g);
-  gunes.intensity=g?2.6:0;hemi.intensity=g?.55:.05;hemi.color.set(g?0xfff7ee:0x8090b0);S.environmentIntensity=g?.55:.08;R.toneMappingExposure=g?1.08:1.15;
-  lambaIsik.intensity=g?0:6;tavanIsik.forEach(l=>l.intensity=g?0:2.2);if(lamba)lamba.ab.emissiveIntensity=g?0:.9;gokCiz(!g)}
+  gunes.intensity=g?6:0;hemi.intensity=g?.1:.02;pencereIsik.intensity=g?2.4:0;S.environmentIntensity=g?1:.9;R.toneMappingExposure=g?1.05:1.2;
+  manzara.material.emissiveMap=g?manzaraT.gun:manzaraT.gece;manzara.material.emissiveIntensity=g?1:.8;manzara.material.needsUpdate=true;
+  lambaIsik.intensity=g?0:5.5;tavanIsik.forEach(l=>l.intensity=g?0:2.1);spotMat.emissiveIntensity=g?0:2.5;if(lamba)lamba.ab.emissiveIntensity=g?0:.9;ortamSonra()}
 // ---- dokunma
 const ray=new THREE.Raycaster(),fare=new THREE.Vector2(),zeminDuz=new THREE.Plane(new THREE.Vector3(0,1,0),0);
 let surukle=null,basla=null;
@@ -206,7 +271,7 @@ sahne.addEventListener("pointerdown",e=>{if(e.target!==cv)return;basla={x:e.clie
   const p=zeminNokta();if(!p)return;surukle={o,dx:o.position.x-p.x,dz:o.position.z-p.z};C.enabled=false;cv.setPointerCapture(e.pointerId)},true);
 cv.addEventListener("pointermove",e=>{if(!surukle)return;isin(e);const p=zeminNokta();if(!p)return;const o=surukle.o,r=o.userData.hali?.3:o.userData.yaricap*.7;
   let x=Math.max(-W/2+r,Math.min(W/2-r,p.x+surukle.dx)),z=Math.max(-D/2+r,Math.min(D/2-r,p.z+surukle.dz));o.position.x=x;o.position.z=z;if(o.userData.hali){haliDur.x=x;haliDur.z=z}halka()});
-const birak=e=>{if(surukle){surukle=null;C.enabled=true}else if(basla&&Math.hypot(e.clientX-basla.x,e.clientY-basla.y)<6){isin(e);const h=ray.intersectObjects([...bolgeler.duvar,...bolgeler.zemin,...bolgeler.perde],false)[0];if(h)sec({tur:"bolge",id:h.object.userData.bolge})}basla=null};
+const birak=e=>{if(surukle){surukle=null;C.enabled=true;ortamSonra()}else if(basla&&Math.hypot(e.clientX-basla.x,e.clientY-basla.y)<6){isin(e);const h=ray.intersectObjects([...bolgeler.duvar,...bolgeler.zemin,...bolgeler.perde],false)[0];if(h)sec({tur:"bolge",id:h.object.userData.bolge})}basla=null};
 cv.addEventListener("pointerup",birak);cv.addEventListener("pointercancel",()=>{surukle=null;C.enabled=true;basla=null});
 // ---- panel
 const BOLGE={duvar:{ad:"Duvar",k:DUVAR,ort:.716},zemin:{ad:"Parke",k:PARKE,ort:ORT},perde:{ad:"Perde",k:KUMAS,ort:ORT}};
@@ -224,40 +289,60 @@ function panelCiz(){
     u.parcalar.forEach((p,i)=>{h+=`<h3>${esc(p.ad)}</h3>${kartela(p.k,"p:"+u.id+":"+i)}`});
     h+=`<div class="satir" style="margin-top:12px"><button class="cip" data-yer="${u.id}">Yerine koy</button></div>`}
   else{const b=BOLGE[secili.id];h=`<h2>${esc(b.ad)}</h2><p class="alt">Rengi seçin; dokusu ve ışığı kalır.</p>${kartela(b.k,"b:"+secili.id)}`}
-  el("secim").innerHTML=h;const o=el("olcu");if(o)o.oninput=()=>{haliDur.o=+o.value;const[en,boy]=HALI.olculer[haliDur.o];el("olcu-yazi").textContent=`${en} × ${boy} cm`;haliKur()}}
+  el("secim").innerHTML=h;const o=el("olcu");if(o)o.oninput=()=>{haliDur.o=+o.value;const[en,boy]=HALI.olculer[haliDur.o];el("olcu-yazi").textContent=`${en} × ${boy} cm`;haliKur();ortamSonra()}}
 function renkUygula(anahtar,hex){renkler[anahtar]=hex||null;const p=anahtar.split(":");
-  if(p[0]=="b"){const b=BOLGE[p[1]];for(const m of bolgeler[p[1]])m.material.color.copy(ac(hex||m.material.userData.asil||"#fff").multiplyScalar(ORT/b.ort));return}
+  if(p[0]=="b"){const b=BOLGE[p[1]];for(const m of bolgeler[p[1]]){m.material.color.copy(ac(hex||m.material.userData.asil||"#fff").multiplyScalar(ORT/b.ort));if(m.material.sheen)m.material.sheenColor.copy(m.material.color).multiplyScalar(.5)}ortamSonra();return}
   const o=esyalar.find(e=>e.userData.id==p[1]),pr=o.userData.parcalar[+p[2]];
   for(const m of pr.mats){if(!m.userData.asil){m.userData.asil={map:m.map,color:m.color.clone()}}
-    if(!hex){m.map=m.userData.asil.map;m.color.copy(m.userData.asil.color)}else{if(pr.gltf){if(!m.userData.gri)m.userData.gri=griDoku(m.userData.asil.map);m.map=m.userData.gri}m.color.copy(ac(hex))}m.needsUpdate=true}}
+    if(pr.maske!==undefined){m.userData.maske=pr.maskeDosya;m.userData.renk=m.userData.renk||[null,null];m.userData.renk[pr.maske]=hex||null;maskeliBoya(m);continue}
+    if(!hex){m.map=m.userData.asil.map;m.color.copy(m.userData.asil.color)}else{if(pr.gltf){if(!m.userData.gri)m.userData.gri=griDoku(m.userData.asil.map);m.map=m.userData.gri}m.color.copy(ac(hex))}
+    if(m.sheen)m.sheenColor.copy(m.color).multiplyScalar(.5);m.needsUpdate=true}
+  ortamSonra()}
 document.querySelector(".panel").addEventListener("click",e=>{const t=e.target.closest("button");if(!t)return;const d=t.dataset;
   if(d.sec){const[a,id]=d.sec.split(":");sec(id?{tur:a,id}:{tur:a});return}
-  if(d.m!==undefined){haliDur.m=+d.m;haliKur()}
+  if(d.m!==undefined){haliDur.m=+d.m;haliKur();ortamSonra()}
   if(d.a!==undefined){const o=secili.tur=="hali"?null:esyalar.find(x=>x.userData.id==secili.id);
     if(secili.tur=="hali"){haliDur.a=+d.a==0?0:haliDur.a+ +d.a;haliG.rotation.y=-haliDur.a*Math.PI/180}else if(o)o.rotation.y-=+d.a*Math.PI/180}
-  if(d.yer){const o=esyalar.find(x=>x.userData.id==d.yer),b=o.userData.baslangic;o.position.set(b.x,0,b.z);o.rotation.y=b.ry;halka()}
+  if(d.yer){const o=esyalar.find(x=>x.userData.id==d.yer),b=o.userData.baslangic;o.position.set(b.x,0,b.z);o.rotation.y=b.ry;halka();ortamSonra()}
   if(d.k){renkUygula(d.k,d.r)}
   panelCiz()});
 document.querySelectorAll("[data-gor]").forEach(b=>b.onclick=()=>{const g=b.dataset.gor;if(g=="don"){C.autoRotate=!C.autoRotate;b.setAttribute("aria-pressed",C.autoRotate);return}gorus(g);document.querySelectorAll("[data-gor]").forEach(x=>{if(x.dataset.gor!="don")x.setAttribute("aria-pressed",x===b)})});
 el("gun").onclick=()=>zamanSec("gun");el("aksam").onclick=()=>zamanSec("aksam");
 el("sifirla").onclick=()=>{for(const k of Object.keys(renkler))renkUygula(k,"");for(const o of esyalar){const b=o.userData.baslangic;o.position.set(b.x,0,b.z);o.rotation.y=b.ry}haliDur={m:0,o:3,x:0,z:-.45,a:0};haliKur();secili={tur:"hali"};zamanSec("gun");gorus("karsi");halka();panelCiz()};
+// ---- fotoğraf: o anki görüntü büyük çözünürlükte kaydedilir (claude.ai'de "downloads" izniyle)
+let iz=null,indir=null;try{window.claude?.use?.("downloads").then(d=>{indir=d}).catch(()=>{})}catch(h){}
+function bilgi(y,sure=2600){el("iz").hidden=false;el("iz-yazi").textContent=y;el("iz-kaydet").hidden=true;clearTimeout(bilgi.z);if(sure)bilgi.z=setTimeout(()=>el("iz").hidden=true,sure)}
+function fotoKaydet(){const pr=R.getPixelRatio(),w=sahne.clientWidth,h=sahne.clientHeight,hedef=Math.min(3,2400/Math.max(w,h));
+  const gHalka=halkaM.visible;halkaM.visible=false;R.setPixelRatio(Math.max(pr,hedef));R.setSize(w,h,false);KOMP.setPixelRatio(R.getPixelRatio());KOMP.setSize(w,h);KOMP.render();
+  const bitir=()=>{R.setPixelRatio(pr);boyutla();halkaM.visible=gHalka};
+  if(indir){cv.toBlob(blob=>{bitir();if(!blob){bilgi("Fotoğraf alınamadı");return}
+      indir.save({filename:"bienna_oda.jpg",data:blob}).then(()=>bilgi("Fotoğraf kaydedildi")).catch(h=>{if(h&&h.code=="declined")return;bilgi(h&&h.code=="rate_limited"?"Biraz sonra yeniden deneyin":"Bu görünümde fotoğraf kaydedilemiyor")})},"image/jpeg",.92);return}
+  const veri=cv.toDataURL("image/jpeg",.92);bitir();
+  if(window.claude?.use){bilgi("Bu görünümde fotoğraf kaydedilemiyor");return}
+  const a=document.createElement("a");a.download="bienna_oda.jpg";a.href=veri;document.body.appendChild(a);a.click();a.remove();bilgi("Fotoğraf kaydedildi")}
+el("foto").onclick=fotoKaydet;el("iz-kapat").onclick=()=>el("iz").hidden=true;
+window.FOTO_VERI=()=>{const pr=R.getPixelRatio();R.setPixelRatio(2);boyutla();KOMP.render();const v=cv.toDataURL("image/jpeg",.92);R.setPixelRatio(pr);boyutla();return v};
 // ---- boyut + döngü
-function boyutla(){const w=sahne.clientWidth,h=sahne.clientHeight;R.setSize(w,h,false);K.aspect=w/h;K.fov=w/h<1?80:62;K.updateProjectionMatrix()}
+function boyutla(){const w=sahne.clientWidth,h=sahne.clientHeight;R.setSize(w,h,false);KOMP.setPixelRatio(R.getPixelRatio());KOMP.setSize(w,h);K.aspect=w/h;K.fov=w/h<1?80:62;K.updateProjectionMatrix()}
 new ResizeObserver(boyutla).observe(sahne);
-function dongu(){C.update();const p=K.position;p.x=Math.max(-W/2+.15,Math.min(W/2-.15,p.x));p.z=Math.max(-D/2+.15,Math.min(D/2-.15,p.z));p.y=Math.max(.25,Math.min(YUK-.15,p.y));R.render(S,K);requestAnimationFrame(dongu)}
+function dongu(){requestAnimationFrame(dongu);
+  C.update();const p=K.position;p.x=Math.max(-W/2+.15,Math.min(W/2-.15,p.x));p.z=Math.max(-D/2+.15,Math.min(D/2-.15,p.z));p.y=Math.max(.25,Math.min(YUK-.15,p.y));KOMP.render()}
 // ---- açılış
 let lamba;
 (async()=>{try{
-  const yuk=el("yuk");let n=0;const adim=t=>{yuk.textContent=`Oda hazırlanıyor… ${++n}/6`};
+  const yuk=el("yuk");let n=0;const adim=t=>{yuk.textContent=`Oda hazırlanıyor… ${++n}/8`};
   HALI=await fetch("halilar.json").then(r=>r.json());haliDur={m:0,o:3,x:0,z:-.45,a:0};
-  const kn=kanepe();esya("kanepe","Kanepe",kn.g,0,-D/2+.52,0,kn.parcalar);adim();
+  await maskeYukle("koltuk_maske.png");
+  const kn=kanepe();esya("kanepe","Kanepe",kn.g,0,-D/2+.53,0,kn.parcalar);adim();
   lamba=lambader();esya("lamba","Lambader",lamba.g,1.85,-2.05,0,lamba.parcalar);
-  const[koltuk,sehpa,bitki,dolap]=await Promise.all([model("modern_arm_chair_01").then(g=>(adim(),g)),model("coffee_table_round_01",.72).then(g=>(adim(),g)),model("potted_plant_01",1.15).then(g=>(adim(),g)),model("modern_wooden_cabinet",.85).then(g=>(adim(),g))]);
-  esya("koltuk","Koltuk",koltuk,1.9,.15,-Math.PI/2-.45,[{ad:"Minder",mats:parcaBul(koltuk,["Cube007_1"],true),k:KUMAS,ort:ORT,gltf:true},{ad:"Ahşap",mats:parcaBul(koltuk,["Cube007"],true),k:AHSAP,ort:ORT,gltf:true}]);
+  const[koltuk,sehpa,bitki,dolap,yan,vazo]=await Promise.all([model("mid_century_lounge_chair",.86),model("coffee_table_round_01",.72),model("potted_plant_02",1.45),model("modern_wooden_cabinet",.85),model("side_table_01",.95),model("ceramic_vase_01",.9)].map(p=>p.then(g=>(adim(),g))));
+  esya("koltuk","Deri koltuk",koltuk,1.85,.2,-Math.PI/2-.4,[{ad:"Deri",mats:parcaBul(koltuk,["mid_century_lounge_chair"]),k:DERI,ort:ORT,maske:0,maskeDosya:"koltuk_maske.png"},{ad:"Ahşap kabuk",mats:parcaBul(koltuk,["mid_century_lounge_chair"]),k:AHSAP,ort:ORT,maske:1,maskeDosya:"koltuk_maske.png"}]);
   esya("sehpa","Sehpa",sehpa,0,-.6,0,[{ad:"Sehpa rengi",mats:parcaBul(sehpa,["coffee_table"]),k:MASA,ort:ORT,gltf:true}]);
-  esya("bitki","Bitki",bitki,-2.4,-1.95,0,[{ad:"Saksı",mats:parcaBul(bitki,["potted_plant_01_pot"],true),k:SAKSI,ort:ORT,gltf:true}]);
+  esya("bitki","Bitki",bitki,-2.45,-1.95,.6,[{ad:"Saksı",mats:parcaBul(bitki,["potted_plant_02_pot"],true),k:SAKSI,ort:ORT,gltf:true}]);
   esya("dolap","Dolap",dolap,0,D/2-.25,Math.PI,[{ad:"Ahşap",mats:parcaBul(dolap,["modern_wooden_cabinet"]),k:AHSAP,ort:ORT,gltf:true}]);
-  haliKur();adim();zamanSec("gun");gorus("karsi");boyutla();panelCiz();yuk.hidden=true;window.HAZIR=true;dongu();
+  {const yb=new THREE.Box3().setFromObject(yan);vazo.position.y=yb.max.y;vazo.rotation.y=.4;yan.add(vazo)}
+  esya("yan","Yan sehpa",yan,-1.55,-2.1,0,[{ad:"Ahşap",mats:parcaBul(yan,["side_table_01"]),k:AHSAP,ort:ORT,gltf:true},{ad:"Vazo",mats:parcaBul(yan,["ceramic_vase_01"]),k:SAKSI,ort:ORT,gltf:true}]);
+  haliKur();adim();zamanSec("gun");gorus("karsi");boyutla();ortamYenile();panelCiz();yuk.hidden=true;window.HAZIR=true;dongu();
 }catch(h){el("yuk").textContent="Yüklenemedi: "+h;console.error(h)}})();
 }
 </script>
