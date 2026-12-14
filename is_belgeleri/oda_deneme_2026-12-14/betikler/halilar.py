@@ -9,7 +9,7 @@ from PIL import Image
 from uretim import foto_temel as ft, parcali_gorsel as pg
 S = pathlib.Path(sys.argv[1]); S.mkdir(parents=True, exist_ok=True)
 MODELLER = [('BNA-002', {}, 'BNA-002'), ('BNA-002', {'zemin': 'bienca_bn02'}, 'BNA-002 · BN02 zemin'), ('RNO-012', {}, 'RNO-012'), ('IPS-476', {}, 'IPS-476')]
-OLCU = [(160, 230), (200, 300), (250, 350)]
+OLCU = [(80, 150), (120, 180), (160, 230), (200, 300), (250, 350), (300, 400)]
 liste = []
 for i, (kod, ek, ad) in enumerate(MODELLER):
     for en, boy in OLCU:

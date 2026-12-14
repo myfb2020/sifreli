@@ -52,6 +52,33 @@ NESNE = {  # ad: (nesne maskesi, boyanacak parça)
     'lamba': (temizle(R['lamba_ayak'] | M['abajur'], 0.01), 'abajur'),
 }
 YAMA = {'r_sehpa2': ['sehpa'], 'r_sag': ['koltuk', 'lamba'], 'r_bitki': ['bitki']}  # temiz arka plan resmi: içinden kaldırılan nesneler
+# eşyanın TAM görüntüsü: öbür eşyanın kaldırıldığı resimden (koltuk lambadersiz, lambader koltuksuz) + boş hâliyle farkı
+TAM = {'koltuk': ('r_lamba', 'r_sag'), 'lamba': ('r_koltuk', 'r_sag'), 'bitki': (None, 'r_bitki'), 'sehpa': (None, 'r_sehpa2')}
+_oturmus = {}
+def oturmus(ad):
+    if ad not in _oturmus: _oturmus[ad] = b2 if ad is None else oturt(f'{C}/{ad}.png')
+    return _oturmus[ad]
+kaynaklar = {}
+for ad, (kay, bos) in TAM.items():
+    k, bo = oturmus(kay), oturmus(bos); Lk, Lb = lab(k), lab(bo)
+    dE = np.linalg.norm(Lk - Lb, axis=2); dab = np.linalg.norm(Lk[..., 1:] - Lb[..., 1:], axis=2)
+    golge = (Lk[..., 0] < Lb[..., 0]) & ((Lb[..., 0] - Lk[..., 0]) < 0.45 * Lb[..., 0]) & (dab < 7)
+    m0 = NESNE[ad][0]
+    yakin = cv2.dilate(m0, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (61, 61)))
+    fm = (((dE > 14) & ~golge & (yakin > 0)).astype(np.uint8) * 255) | m0
+    fm = cv2.morphologyEx(fm, cv2.MORPH_OPEN, np.ones((3, 3))); fm = cv2.morphologyEx(fm, cv2.MORPH_CLOSE, np.ones((5, 5)))
+    # küçük delikleri kapat (bacak arası gibi büyük boşluklar kalır)
+    ters = cv2.bitwise_not(fm); n, et, st, _ = cv2.connectedComponentsWithStats(ters)
+    for i in range(1, n):
+        if st[i, cv2.CC_STAT_AREA] < (0 if ad == 'bitki' else 1800): fm[et == i] = 255  # yaprak arası boş kalsın
+    # renk maskesine değmeyen parçaları at (yer, gölge kırıntısı)
+    fm = cv2.morphologyEx(fm, cv2.MORPH_OPEN, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (7, 7))) | m0
+    n, et, st, _ = cv2.connectedComponentsWithStats(fm)
+    for i in range(1, n):
+        p = et == i
+        if (m0[p] > 0).mean() < 0.3: fm[p] = 0
+    print(ad, 'tam maske px', int((fm > 0).sum()), 'renk maskesi px', int((m0 > 0).sum()))
+    NESNE[ad] = (fm, NESNE[ad][1]); kaynaklar[ad] = k
 nesneler = {}
 for ad, (m, ek) in NESNE.items():
     ys, xs = np.where(m > 0); dip = ys.max(); alt = xs[ys > dip - (dip - ys.min()) * 0.04]
@@ -114,9 +141,10 @@ cv2.imwrite(f'{O}/oda_gun.jpg', kucult(plaka), [cv2.IMWRITE_JPEG_QUALITY, 88])
 cv2.imwrite(f'{O}/oda_aksam.jpg', kucult(plaka_ak), [cv2.IMWRITE_JPEG_QUALITY, 88])
 # bölge maskeleri (boş odada): duvarın nesne arkasında kalan yerleri de
 Lp = lab(plaka); med = np.median(Lp[duvar > 200], axis=0)
-duvar2 = duvar.copy(); arka = (bos_maske > 0) & (np.linalg.norm((Lp - med) * [0.3, 1, 1], axis=2) < 10) & (M['zemin'] == 0)
+duvar2 = duvar.copy(); arka = (cv2.dilate(bos_maske, np.ones((15, 15))) > 0) & (np.linalg.norm((Lp - med)[..., 1:], axis=2) < 9) & (np.abs(Lp[..., 0] - med[0]) < 40) & (M['zemin'] == 0)
 duvar2[arka & (np.arange(H)[:, None] < 1330)] = 255
 duvar2 = cv2.morphologyEx(duvar2, cv2.MORPH_CLOSE, np.ones((9, 9)))
+duvar2[cv2.dilate(M['kanepe'] | M['yastik'] | M['perde'], np.ones((7, 7))) > 0] = 0  # duvar kanepeye/perdeye taşmasın
 zemin2 = M['zemin'].copy(); zemin2[(bos_maske > 0) & (np.arange(H)[:, None] > 1250) & (duvar2 == 0)] = 255
 zemin2 = cv2.morphologyEx(zemin2, cv2.MORPH_CLOSE, np.ones((9, 9)))
 bolge = {'duvar': duvar2, 'zemin': zemin2, 'kanepe': M['kanepe'], 'yastik': M['yastik'], 'perde': M['perde']}
@@ -145,8 +173,9 @@ ADLAR = {'sehpa': 'Sehpa', 'koltuk': 'Koltuk', 'bitki': 'Bitki', 'lamba': 'Lamba
 PARCA = {'koltuk_kumas': 'Koltuk kumaşı', 'saksi': 'Saksı', 'abajur': 'Abajur'}
 for ad, n in nesneler.items():
     x0, y0, x1, y1 = n['kutu']; x0 -= 4; y0 -= 4; x1 += 4; y1 += 4
-    alfa = cv2.GaussianBlur(n['maske'], (0, 0), 0.9)[y0:y1, x0:x1]
-    for z, kaynak in (('gun', b2.astype(np.float32)), ('aksam', np.clip(b2 * oran_ak_n, 0, 255))):
+    alfa = cv2.GaussianBlur(cv2.erode(n['maske'], np.ones((3, 3))), (0, 0), 0.9)[y0:y1, x0:x1]  # kenarda eski arka plan kalmasın
+    kk = kaynaklar[ad].astype(np.float32)
+    for z, kaynak in (('gun', kk), ('aksam', np.clip(kk * oran_ak_n, 0, 255))):
         rgba = np.dstack([kaynak[y0:y1, x0:x1].astype(np.uint8), alfa])
         k = cv2.resize(rgba, (round((x1 - x0) * OL), round((y1 - y0) * OL)), interpolation=cv2.INTER_AREA)
         cv2.imwrite(f'{O}/n_{ad}_{z}.png', k)
@@ -155,7 +184,7 @@ for ad, n in nesneler.items():
         pm = cv2.resize(M[n['ek']][y0:y1, x0:x1], (round((x1 - x0) * OL), round((y1 - y0) * OL)), interpolation=cv2.INTER_AREA)
         cv2.imwrite(f'{O}/n_{ad}_parca.png', pm); parca = {'ad': PARCA[n['ek']], 'dosya': f'n_{ad}_parca.png'}
     bilgi['nesneler'].append({'id': ad, 'ad': ADLAR[ad], 'x': x0 * OL, 'y': y0 * OL, 'w': round((x1 - x0) * OL), 'h': round((y1 - y0) * OL),
-                              'capa': [n['capa'][0] * OL, n['capa'][1] * OL], 'parca': parca})
+                              'capa': [n['capa'][0] * OL, n['capa'][1] * OL], 'parca': parca, 'sabit': ad == 'koltuk'})
 json.dump(bilgi, open(f'{O}/oda.json', 'w'), ensure_ascii=False, indent=1)
 d = plaka.copy(); 
 for ad, n in nesneler.items(): d[n['maske'] > 0] = (d[n['maske'] > 0] * 0.4 + np.array([255, 0, 255]) * 0.6).astype(np.uint8)

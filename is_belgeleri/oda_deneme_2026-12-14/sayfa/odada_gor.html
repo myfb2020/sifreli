@@ -48,6 +48,7 @@ h3{font-size:13px;font-weight:700;margin:14px 0 8px}
 .renk[aria-pressed=true] i{outline:2px solid var(--gold);outline-offset:2px}
 .renk.asil i{background:repeating-linear-gradient(135deg,var(--bg) 0 6px,var(--line) 6px 12px)}
 .sifirla{margin-top:18px;width:100%}
+.olcu{display:flex;align-items:center;gap:10px}.olcu input{flex:1;accent-color:var(--gold)}.olcu b{white-space:nowrap;font-size:14px}
 .bolumler{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
 </style>
 
@@ -86,7 +87,7 @@ const yukle=s=>new Promise((ok,hata)=>{const i=new Image();i.onload=()=>ok(i);i.
 const piksel=(img,w=img.naturalWidth,h=img.naturalHeight)=>{const c=document.createElement("canvas");c.width=w;c.height=h;const x=c.getContext("2d");x.drawImage(img,0,0,w,h);return x.getImageData(0,0,w,h)};
 const hex=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
 let ODA,HALI,img={},veri={},durum,secili={tur:"hali"},vurgu=null;
-function yeniDurum(){const n={};ODA.nesneler.forEach(o=>n[o.id]={dx:0,dy:0,parca:null,ana:null});return{zaman:"gun",hali:{m:0,o:1,x:150,z:100,a:0},renk:{},n}}
+function yeniDurum(){const n={};ODA.nesneler.forEach(o=>n[o.id]={dx:0,dy:0,parca:null,ana:null});return{zaman:"gun",hali:{m:0,o:3,x:150,z:100,a:0},renk:{},n}}
 // zemin homografisi (cm -> px) ve tersi
 function carp(M,x,z){const w=M[2][0]*x+M[2][1]*z+M[2][2];return[(M[0][0]*x+M[0][1]*z+M[0][2])/w,(M[1][0]*x+M[1][1]*z+M[1][2])/w]}
 function ters(M){const[a,b,c]=M[0],[d,e,f]=M[1],[g,h,i]=M[2];const A=e*i-f*h,B=-(d*i-f*g),C=d*h-e*g,D=-(b*i-c*h),E=a*i-c*g,F=-(a*h-b*g),G=b*f-c*e,Hh=-(a*f-c*d),I=a*e-b*d;const det=a*A+b*B+c*C;return[[A/det,D/det,G/det],[B/det,E/det,Hh/det],[C/det,F/det,I/det]]}
@@ -134,6 +135,7 @@ function ucgen(ctx,im,s0,s1,s2,d0,d1,d2){
         c=((d1[1]-d0[1])*(y2-y0)-(d2[1]-d0[1])*(y1-y0))/de,d=((d2[1]-d0[1])*(x1-x0)-(d1[1]-d0[1])*(x2-x0))/de;
   ctx.setTransform(a,c,b,d,d0[0]-a*x0-b*y0,d0[1]-c*x0-d*y0);ctx.drawImage(im,0,0);ctx.restore()}
 const haliKat=document.createElement("canvas");haliKat.width=W;haliKat.height=H;const hk=haliKat.getContext("2d");
+async function haliHazir(){const[e,b]=HALI.olculer[durum.hali.o],k="hali_"+durum.hali.m+"_"+durum.hali.o;if(!img[k])img[k]=await yukle(`hali_${durum.hali.m}_${e}x${b}.webp`)}
 function haliCiz(){
   const im=img["hali_"+durum.hali.m+"_"+durum.hali.o],iw=im.naturalWidth,ih=im.naturalHeight,N=12,M=8;
   hk.setTransform(1,0,0,1,0,0);hk.globalCompositeOperation="source-over";hk.clearRect(0,0,W,H);
@@ -174,7 +176,7 @@ function vur(x,y){
   return null}
 function serbestMi(px,py){const s=veri.serbest,u=Math.round(px*s.width/W),v=Math.round(py*s.height/H);return u>=0&&v>=0&&u<s.width&&v<s.height&&s.data[(v*s.width+u)*4]>128}
 cv.addEventListener("pointerdown",e=>{const[x,y]=nokta(e),v=vur(x,y);if(!v)return;document.querySelector(".ipucu").classList.add("gizli");sec(v);
-  if(v.tur=="nesne"){const st=durum.n[v.id];surukle={tur:"nesne",id:v.id,x,y,dx:st.dx,dy:st.dy}}
+  if(v.tur=="nesne"&&!ODA.nesneler.find(o=>o.id==v.id).sabit){const st=durum.n[v.id];surukle={tur:"nesne",id:v.id,x,y,dx:st.dx,dy:st.dy}}
   else if(v.tur=="hali"){const[zx,zz]=zemin(x,y);surukle={tur:"hali",zx,zz,hx:durum.hali.x,hz:durum.hali.z}}
   if(surukle){cv.setPointerCapture(e.pointerId);cv.style.cursor="grabbing"}});
 cv.addEventListener("pointermove",e=>{if(!surukle)return;const[x,y]=nokta(e);
@@ -195,18 +197,18 @@ function panelCiz(){
   let h="";
   if(secili.tur=="hali"){const s=durum.hali;
     h=`<h2>Halı</h2><p class="alt">Halıyı parmakla sürükleyin. Desen programın kendi çiziminden.</p><h3>Model</h3><div class="modeller">${HALI.modeller.map((m,i)=>`<button class="model" data-m="${i}" aria-pressed="${s.m==i}"><img src="hali_${i}_200x300.webp" alt="">${esc(m)}</button>`).join("")}</div>
-    <h3>Ölçü</h3><div class="satir">${HALI.olculer.map(([e,b],i)=>`<button class="cip" data-o="${i}" aria-pressed="${s.o==i}">${e} × ${b} cm</button>`).join("")}</div>
+    <h3>Ölçü</h3><div class="olcu"><input type="range" id="olcu" min="0" max="${HALI.olculer.length-1}" step="1" value="${s.o}" aria-label="Halı ölçüsü"><b id="olcu-yazi">${HALI.olculer[s.o][0]} × ${HALI.olculer[s.o][1]} cm</b></div>
     <h3>Döndür</h3><div class="satir"><button class="cip" data-a="-15">↺ 15°</button><button class="cip" data-a="15">↻ 15°</button><button class="cip" data-a="90">↻ 90°</button><button class="cip" data-a="0">Düz</button><span class="not">${Math.round(((s.a%360)+360)%360)}°</span></div>`}
   else if(secili.tur=="nesne"){const o=ODA.nesneler.find(n=>n.id==secili.id),pk=PARCA_K[o.id],st=durum.n[o.id];
-    h=`<h2>${esc(o.ad)}</h2><p class="alt">Parmakla sürükleyin; arkaya gidince küçülür, öne gelince büyür.</p>`;
+    h=`<h2>${esc(o.ad)}</h2><p class="alt">${o.sabit?"Fotoğrafta koltuğun sağ yanı kadraj dışında kaldığı için burada taşınmıyor; rengi değişir. Taşımak ve döndürmek için 3B odayı deneyin.":"Parmakla sürükleyin; arkaya gidince küçülür, öne gelince büyür."}</p>`;
     for(const tur of["parca","ana"])if(pk[tur])h+=`<h3>${esc(pk[tur][0])}</h3>${kartela(pk[tur][1],"n:"+o.id+":"+tur,st[tur])}`;
     h+=`<div class="satir" style="margin-top:12px"><button class="cip" data-yer="${o.id}">Yerine koy</button></div>`}
   else if(secili.tur=="bolge"){const b=BOLGE.find(x=>x.id==secili.id);h=`<h2>${esc(b.ad)}</h2><p class="alt">Rengi seçin; dokusu ve ışığı kalır.</p>${kartela(b.k,"b:"+b.id,durum.renk[b.id])}`}
-  panel.innerHTML=h}
+  panel.innerHTML=h;const ol=document.getElementById("olcu");if(ol)ol.oninput=()=>{durum.hali.o=+ol.value;const[e,b]=HALI.olculer[durum.hali.o];document.getElementById("olcu-yazi").textContent=`${e} × ${b} cm`;haliHazir().then(()=>{haliCiz();ciz()})}}
 document.getElementById("panel").addEventListener("click",e=>{const t=e.target.closest("button");if(!t)return;const d=t.dataset;
   if(d.sec){const[a,id]=d.sec.split(":");sec(id?{tur:a,id}:{tur:a});return}
-  if(d.m!==undefined){durum.hali.m=+d.m;haliCiz()}
-  if(d.o!==undefined){durum.hali.o=+d.o;haliCiz()}
+  if(d.m!==undefined){durum.hali.m=+d.m;haliHazir().then(()=>{haliCiz();ciz()})}
+  
   if(d.a!==undefined){durum.hali.a=+d.a==0?0:durum.hali.a+ +d.a;haliCiz()}
   if(d.yer){durum.n[d.yer].dx=0;durum.n[d.yer].dy=0}
   if(d.k){const p=d.k.split(":"),r=d.r||null;if(p[0]=="b"){durum.renk[p[1]]=r;tabanCiz()}else{durum.n[p[1]][p[2]]=r;nesneCiz(ODA.nesneler.find(o=>o.id==p[1]))}}
@@ -218,7 +220,7 @@ document.getElementById("sifirla").onclick=()=>{durum=yeniDurum();secili={tur:"h
 (async()=>{try{
   [ODA,HALI]=await Promise.all([fetch("oda.json").then(r=>r.json()),fetch("halilar.json").then(r=>r.json())]);
   Hf=ODA.Hf;Hi=ters(Hf);
-  const adlar=["oda_gun.jpg","oda_aksam.jpg","isik_gun.jpg","isik_aksam.jpg","serbest.png",...BOLGE.map(b=>"m_"+b.id+".png"),...ODA.nesneler.flatMap(o=>["n_"+o.id+"_gun.png","n_"+o.id+"_aksam.png",...(o.parca.dosya?[o.parca.dosya]:[])]),...HALI.resimler.map(r=>r.dosya)];
+  const adlar=["oda_gun.jpg","oda_aksam.jpg","isik_gun.jpg","isik_aksam.jpg","serbest.png",...BOLGE.map(b=>"m_"+b.id+".png"),...ODA.nesneler.flatMap(o=>["n_"+o.id+"_gun.png","n_"+o.id+"_aksam.png",...(o.parca.dosya?[o.parca.dosya]:[])]),"hali_0_200x300.webp"];
   let bitti=0;const yuk=document.getElementById("yuk");
   await Promise.all(adlar.map(a=>yukle(a).then(i=>{img[a.replace(/\.(jpg|png|webp)$/,"").replace(/_(\d+)x\d+$/,(m,e)=>"_"+HALI.olculer.findIndex(o=>o[0]==+e))]=i;yuk.textContent=`Oda hazırlanıyor… ${++bitti}/${adlar.length}`})));
   veri.oda_gun=piksel(img.oda_gun);veri.oda_aksam=piksel(img.oda_aksam);veri.serbest=piksel(img.serbest);veri.ref={};veri.kutu={};
