@@ -29,3 +29,13 @@ Kullanıcı: 3B odayı çok beğendi (özellikle akşam), gündüz eşyalar çiz
 - Eşya: kanepe minderleri kabarık (`minder()`), keten + kumaş parlaklığı (sheen); koltuk = deri lounge koltuk (mid_century_lounge_chair; tek dokulu, `koltuk_maske.png` deri/ahşap maskesi `betikler/koltuk_maske.py`, kartela yalnız o bölgeyi boyar); bitki potted_plant_02; yeni yan sehpa + vazo (side_table_01, ceramic_vase_01).
 - 📷 Fotoğraf kaydet: o anki görüntü ~2400 px JPEG (artifact `downloads` izni). Işın izlemeli 'gerçekçi görüntü' (three-gpu-pathtracer 0.0.23) DENENDİ, BIRAKILDI: telefonda 90 örnekte karıncalı ve bulanık, canlı görüntüden kötü.
 - Denemeler: `betikler/resim.js` (gündüz/akşam/köşe/kanepe/üst resimleri), `tel.js` (400 px: sürükle, koltuk deri/ahşap, kanepe, duvar, halı 300×400, akşam, fotoğraf indirme), `koltuk.js`; hata yok. Gerçek telefonda denenmedi.
+
+## 5. adım (2026-12-14): eski akşam + malzeme gerçekçiliği
+Kullanıcı: gündüz iyileşti ama önceki gece daha güzeldi; oda malzemeleri daha gerçekçi olsun ('planın hepsini yap'). Aynı adres (sürüm 5), resim `3b_5adim.jpg` (üstte eski akşam / yeni akşam, altta halı yakın, kanepe yakın).
+- Akşam: eski ayarlar (ACES ton eşleme, pozlama 1,15, nötr RoomEnvironment 0,08, lambader 6, spotlar 1,5) — oda yansıması yalnız gündüz (akşam her yeri turuncuya boyuyordu); abajur/spot/sarkıt çevresine hafif parlama (UnrealBloomPass, yalnız akşam).
+- Halı: desenin parlaklığından tarayıcıda yüzey kabartması (`normalYap`: 1,6 px yumuşatma + Sobel, normalScale 0,45), 1,4 cm kalınlık, hafif deri parlaklığı.
+- Duvar: lekeli sıva yerine düz ince dokulu boya (`doku/boya.jpg`, büyük lekeler alınmış); pencerede tül (ışık geçer), yanlarda opak kalın perde.
+- Kanepe: bel yastığı (kiremit), katlanmış örtü (iki kat, kartela ile boyanır).
+- Süsler: tavandan küre sarkıt lamba (modern_ceiling_lamp_01, akşam yanar), sehpada kitaplar + ahşap tepsi + mumlar, dolapta iki vazo (ceramic_vase_02/03) + çerçeve (standing_picture_frame_01).
+- Kenar yumuşatma: son işleme 4× MSAA (önceden kenarlar tırtıklıydı).
+- Denemeler `betikler/yakin.js`, `kanepe_y.js`, `tel.js`: hata yok. Gerçek telefonda denenmedi.
