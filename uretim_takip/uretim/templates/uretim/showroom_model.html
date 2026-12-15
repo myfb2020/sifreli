@@ -152,7 +152,7 @@
       return { yuzey: taban.replace("TUR", "yuzey") + q, kabartma: taban.replace("TUR", "kabartma") + q };
     };
     salon.disabled = true;
-    try { const m = await import("{% static 'uretim/salon.js' %}?v=2");
+    try { const m = await import("{% static 'uretim/salon.js' %}?v=3");
       await m.ac({ hali, olcuDegisir: true, donus: "← Modele dön",
                    not: renk ? "Renkler fotoğraftaki gibi; seçilen kartela rengiyle yapılır." : "" });
     } catch (e) { alert("Salon açılamadı."); } finally { salon.disabled = false; }

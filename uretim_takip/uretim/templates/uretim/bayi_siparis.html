@@ -184,7 +184,7 @@
     };
     d.disabled = true;
     try {
-      const m = await import("{% static 'uretim/salon.js' %}?v=2");
+      const m = await import("{% static 'uretim/salon.js' %}?v=3");
       await m.ac({ hali, olcuDegisir: true, donus: "← Modele dön", siparis, siparisYazisi: "✓ Bu ölçüyle sipariş ver",
         not: renkAlan.value ? "Renkler fotoğraftaki gibi; seçtiğiniz kartela rengiyle yapılır." : "" });
     } catch (h) { alert("Salon açılamadı. Sayfayı yenileyip yeniden deneyin."); }

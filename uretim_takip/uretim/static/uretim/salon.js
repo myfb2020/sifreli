@@ -44,7 +44,7 @@ function kabuk(o) {
   const kap = document.createElement("div");
   kap.className = "sln-kap";
   kap.innerHTML = `
-    <div class="sln-ust"><b>🛋 Salonda gör</b><span class="sln-ipucu">Boş yere sürükleyip odada dönün · eşyaya basıp sürükleyin</span>
+    <div class="sln-ust"><b>🛋 Salonda gör</b><span class="sln-ipucu">Parmakla odayı çevirin · eşyaya dokunup seçin, sonra sürükleyin</span>
       <button type="button" class="sln-kapat" aria-label="Kapat">✕</button></div>
     <div class="sln-duzen">
       <div class="sln-sahne">
@@ -56,6 +56,7 @@ function kabuk(o) {
           <button type="button" class="sln-foto" data-foto>📷 Fotoğraf</button>
         </div>
         <div class="sln-bilgi" hidden></div>
+        <div class="sln-don" hidden><span></span><button type="button" data-don-a="-15" aria-label="Sola döndür">↺</button><button type="button" data-don-a="15" aria-label="Sağa döndür">↻</button></div>
         <div class="sln-bekle">Salon hazırlanıyor…</div>
       </div>
       <div class="sln-panel">
@@ -82,11 +83,16 @@ function kabuk(o) {
     .sln-sahne canvas { display:block; width:100%; height:100%; touch-action:none; }
     .sln-bekle { position:absolute; inset:0; display:grid; place-items:center; color:#f1e9dd; font-size:16px; text-align:center; padding:16px; background:#2a241e; }
     .sln-gor { position:absolute; top:8px; left:8px; right:8px; display:flex; gap:6px; flex-wrap:wrap; justify-content:flex-end; }
+    .sln-gor { pointer-events:none; } .sln-gor button { pointer-events:auto; }  /* düğme aralarındaki boşluk dokunuşu yutmasın */
     .sln-gor button { border:0; background:rgba(20,17,14,.7); color:#f6efe4; border-radius:10px; padding:7px 10px; font:600 12px/1 inherit; font-family:inherit; min-height:34px; cursor:pointer; }
     .sln-gor button[aria-pressed=true] { background:#d9b56a; color:#1d1915; }
     .sln-gor .sln-foto { background:#f3ead7; color:#1b1714; }
     .sln-bilgi { position:absolute; left:10px; right:10px; bottom:10px; text-align:center; pointer-events:none; }
     .sln-bilgi span { display:inline-block; background:rgba(20,17,14,.78); color:#f6efe4; border-radius:999px; padding:6px 14px; font-size:13px; }
+    .sln-don { position:absolute; right:10px; bottom:10px; display:flex; align-items:center; gap:6px; background:rgba(20,17,14,.72); border-radius:999px; padding:4px 4px 4px 12px; }
+    .sln-don span { color:#f6efe4; font-size:12px; white-space:nowrap; max-width:110px; overflow:hidden; text-overflow:ellipsis; }
+    .sln-don button { width:42px; height:42px; border-radius:50%; border:0; background:#f3ead7; color:#1b1714; font-size:21px; line-height:1; cursor:pointer; }
+    .sln-bilgi { right:150px; }
     .sln-panel { padding:14px 16px calc(18px + env(safe-area-inset-bottom)); }
     .sln-segment { display:inline-flex; border:1px solid #e3d9cc; border-radius:999px; padding:3px; background:#fffdf9; }
     .sln-segment button { border:0; background:transparent; color:#1d1915; font:600 14px inherit; font-family:inherit; padding:8px 16px; border-radius:999px; min-height:40px; cursor:pointer; }
@@ -222,7 +228,7 @@ export async function ac(o) {
   const K = new THREE.PerspectiveCamera(62, 1, 0.05, 60);
   const C = new OrbitControls(K, cv);
   C.enableDamping = true; C.dampingFactor = 0.08; C.minDistance = 0.7; C.maxDistance = 4.3; C.maxPolarAngle = 1.42;  // çok alçaktan bakmasın
-  C.enablePan = false; C.rotateSpeed = 0.6; C.autoRotateSpeed = 1.2;
+  C.enablePan = false; C.rotateSpeed = 0.42; C.zoomSpeed = 0.55; C.autoRotateSpeed = 1.2;  // daha sakin (2026-12-15)
   temizlikler.push(() => C.dispose());
   const GORUS = { karsi: { p: [0.9, 1.75, 2.3], t: [0, 0.3, -0.75] }, kanepe: { p: [0, 1.15, -1.6], t: [0, 0.6, 1.8] }, ust: { p: [0, 2.62, 0.08], t: [0, 0, -0.05] } };
   const gorus = (ad) => { const g = GORUS[ad]; K.position.set(...g.p); C.target.set(...g.t); C.update(); };
@@ -335,9 +341,9 @@ export async function ac(o) {
   function ortamYenile() {
     if (durdu) return;
     if (zaman !== "gun") { S.environment = notrOrtam; return; }
-    const g = halkaM.visible; halkaM.visible = false;
+    const g = isaretMat.visible; isaretMat.visible = false;
     for (let i = 0; i < 2; i++) { kupK.update(R, S); const rt = pm.fromCubemap(kupRT.texture); if (ortamRT) ortamRT.dispose(); ortamRT = rt; S.environment = rt.texture; }
-    halkaM.visible = g;
+    isaretMat.visible = g;
   }
   const ortamSonra = () => { clearTimeout(ortamZaman); ortamZaman = setTimeout(ortamYenile, 350); };
 
@@ -497,17 +503,44 @@ export async function ac(o) {
     if (secili.tur === "hali") panelCiz();
     halka(); ortamSonra();
   }
-  function haliYerlestir() { if (haliM) haliM.rotation.y = Math.PI / 2 - haliDur.a * Math.PI / 180; }
+  // seçili halı / eşya için görüntünün üstünde ↺ ↻ (döndürmek için panele inmek gerekmesin)
+  function donDugme() {
+    const k = el(".sln-don"), acik = isaretli && (secili.tur === "hali" || secili.tur === "esya");
+    k.hidden = !acik;
+    if (acik) k.querySelector("span").textContent = secili.tur === "hali" ? "Halı" : (esyalar.find((e) => e.userData.id === secili.id) || { userData: { ad: "" } }).userData.ad;
+  }
+  function dondur(a) {
+    if (secili.tur === "hali") { haliDur.a = a === 0 ? 0 : haliDur.a + a; haliYerlestir(); }
+    else { const m = esyalar.find((x) => x.userData.id === secili.id); if (m) m.rotation.y -= a * Math.PI / 180; kutulariBoz(); }
+    ortamSonra();
+  }
+  el(".sln-don").addEventListener("click", (e) => { const b = e.target.closest("[data-don-a]"); if (b) dondur(+b.dataset.donA); });
+  function haliYerlestir() { if (haliM) haliM.rotation.y = Math.PI / 2 - haliDur.a * Math.PI / 180; if (typeof halka === "function") halka(); }
 
   // ---- seçim halkası
-  const halkaM = new THREE.Mesh(new THREE.RingGeometry(0.975, 1, 96), new THREE.MeshBasicMaterial({ color: 0xd9b56a, transparent: true, opacity: 0.5, depthWrite: false }));
-  halkaM.rotation.x = -Math.PI / 2; halkaM.position.y = 0.035; halkaM.renderOrder = 2; S.add(halkaM);
-  let secili = { tur: "hali" };
+  // seçim işareti (2026-12-15): eşyada ayak izi kadar ince altın halka, halıda kenarını saran ince çerçeve
+  const isaretMat = new THREE.MeshBasicMaterial({ color: 0xe0b85c, transparent: true, opacity: 0.95, depthWrite: false });
+  const halkaM = new THREE.Mesh(new THREE.RingGeometry(0.94, 1, 96), isaretMat);
+  halkaM.rotation.x = -Math.PI / 2; halkaM.position.y = 0.006; halkaM.renderOrder = 2; S.add(halkaM);
+  const cerceveM = new THREE.Mesh(new THREE.BufferGeometry(), isaretMat);
+  cerceveM.rotation.order = "YXZ"; cerceveM.rotation.x = -Math.PI / 2; cerceveM.position.y = 0.004; cerceveM.renderOrder = 2; S.add(cerceveM);
+  let cerceveOlcu = "";
+  let secili = { tur: "hali" }, isaretli = false;  // isaretli: kullanıcı seçti → işaret görünür, sürüklenebilir
   function halka() {
-    let m = null, r = 1;
-    if (secili.tur === "hali" && haliM && haliBilgi) { m = haliM; r = Math.hypot(haliBilgi.en, haliBilgi.boy) / 200 + 0.08; }
-    else if (secili.tur === "esya") { m = esyalar.find((e) => e.userData.id === secili.id); if (m) r = m.userData.yaricap + 0.1; }
-    halkaM.visible = !!m; if (m) { halkaM.position.x = m.position.x; halkaM.position.z = m.position.z; halkaM.scale.setScalar(r); }
+    halkaM.visible = false; cerceveM.visible = false;
+    if (!isaretli) return;
+    if (secili.tur === "hali" && haliM && haliBilgi) {
+      const en = haliBilgi.en / 100, boy = haliBilgi.boy / 100, anahtar = `${en}x${boy}x${haliBilgi.sekil}`;
+      if (anahtar !== cerceveOlcu) {
+        const dis = haliSekli(en + 0.13, boy + 0.13, haliBilgi.sekil), ic = haliSekli(en + 0.03, boy + 0.03, haliBilgi.sekil);
+        dis.holes.push(new THREE.Path(ic.getPoints(96))); cerceveM.geometry.dispose(); cerceveM.geometry = new THREE.ShapeGeometry(dis, 48); cerceveOlcu = anahtar;
+      }
+      cerceveM.visible = true; cerceveM.position.x = haliM.position.x; cerceveM.position.z = haliM.position.z; cerceveM.rotation.y = haliM.rotation.y;
+    } else if (secili.tur === "esya") {
+      const m = esyalar.find((e) => e.userData.id === secili.id);
+      if (m) { halkaM.visible = true; halkaM.position.x = m.position.x; halkaM.position.z = m.position.z; halkaM.scale.setScalar(m.userData.yaricap + 0.04); }
+    }
+    donDugme();
   }
   // ---- gündüz / akşam
   let sarkit = null, lamba = null;
@@ -528,35 +561,57 @@ export async function ac(o) {
   let surukle = null, basla = null;
   const isin = (e) => {
     const r = cv.getBoundingClientRect(); fare.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1);
-    const asil = K.position.clone(); K.position.copy(kGorunen); K.updateMatrixWorld();  // ekranda görünen kameradan
-    ray.setFromCamera(fare, K); K.position.copy(asil); K.updateMatrixWorld();
+    ray.setFromCamera(fare, K);
   };
   const zeminNokta = () => { const p = new THREE.Vector3(); return ray.ray.intersectPlane(zeminDuz, p) ? p : null; };
   const esyaVur = () => {
-    const h = ray.intersectObjects([...esyalar, ...(haliM ? [haliM] : [])], true)[0]; if (!h) return null;
-    let m = h.object; while (m && !m.userData.esya && !m.userData.hali) m = m.parent; return m;
+    for (const h of ray.intersectObjects([...esyalar, ...(haliM ? [haliM] : [])], true)) {
+      let m = h.object; while (m && !m.userData.esya && !m.userData.hali) m = m.parent;
+      if (!m || (m.userData.saydam || 1) < 0.6) continue;  // kameranın önünde saydamlaşan eşya dokunuşu engellemez
+      return { m, nokta: h.point };
+    }
+    return null;
   };
+  // dokunma (2026-12-15, kullanım kolaylığı): kısa dokunuş seçer; yalnız SEÇİLİ eşya / halı sürüklenir, başka yerden
+  // kaydırmak odayı çevirir. Taşıma parmağın ekrandaki hareketine göre, eşyanın uzaklığıyla orantılı (zemine bakış
+  // açısı yatıkken bile sıçramaz; abajurdan tutulan lambader karşı köşeye gitmez).
+  const seciliMi = (m) => isaretli && (m.userData.hali ? secili.tur === "hali" : secili.tur === "esya" && secili.id === m.userData.id);
+  const sagY = new THREE.Vector3(), ileriY = new THREE.Vector3();
+  let parmaklar = 0;
   cv.addEventListener("pointerdown", (e) => {
-    basla = { x: e.clientX, y: e.clientY }; isin(e); const m = esyaVur(); if (!m) return;
-    sec(m.userData.hali ? { tur: "hali" } : { tur: "esya", id: m.userData.id });
-    const p = zeminNokta(); if (!p) return;
-    surukle = { m, dx: m.position.x - p.x, dz: m.position.z - p.z }; C.enabled = false; cv.setPointerCapture(e.pointerId);
+    parmaklar++;
+    basla = parmaklar === 1 ? { x: e.clientX, y: e.clientY } : null;
+    if (parmaklar > 1) { if (surukle) { surukle = null; C.enabled = true; } return; }  // iki parmak: yakınlaştırma
+    isin(e); const h = esyaVur(); if (!h || !seciliMi(h.m)) return;
+    K.getWorldDirection(ileriY); ileriY.y = 0; ileriY.normalize(); sagY.set(-ileriY.z, 0, ileriY.x);
+    // 1 piksel ≈ eşyanın uzaklığında ekranın kapsadığı yükseklik / ekran yüksekliği
+    const uzak = K.position.distanceTo(h.nokta), olcek = uzak * 2 * Math.tan(K.fov * Math.PI / 360) / cv.clientHeight;
+    surukle = { m: h.m, x0: e.clientX, y0: e.clientY, px: h.m.position.x, pz: h.m.position.z, olcek };
+    C.enabled = false; cv.setPointerCapture(e.pointerId);
   }, true);
   cv.addEventListener("pointermove", (e) => {
-    if (!surukle) return; isin(e); const p = zeminNokta(); if (!p) return;
-    const m = surukle.m, r = m.userData.hali ? 0.3 : m.userData.yaricap * 0.7;
-    const x = Math.max(-W / 2 + r, Math.min(W / 2 - r, p.x + surukle.dx)), z = Math.max(-D / 2 + r, Math.min(D / 2 - r, p.z + surukle.dz));
+    if (!surukle) return;
+    const m = surukle.m, r = m.userData.hali ? 0.3 : m.userData.yaricap * 0.7, s_ = surukle.olcek;
+    const sag = (e.clientX - surukle.x0) * s_, ileri = -(e.clientY - surukle.y0) * s_ * 1.3;
+    let x = surukle.px + sagY.x * sag + ileriY.x * ileri, z = surukle.pz + sagY.z * sag + ileriY.z * ileri;
+    x = Math.max(-W / 2 + r, Math.min(W / 2 - r, x)); z = Math.max(-D / 2 + r, Math.min(D / 2 - r, z));
     m.position.x = x; m.position.z = z; if (m.userData.hali) { haliDur.x = x; haliDur.z = z; } halka();
   });
-  cv.addEventListener("pointerup", (e) => {
+  const birak = (e) => {
+    parmaklar = Math.max(0, parmaklar - 1);
     if (surukle) { surukle = null; C.enabled = true; kutulariBoz(); ortamSonra(); }
-    else if (basla && Math.hypot(e.clientX - basla.x, e.clientY - basla.y) < 6) {
-      isin(e); const h = ray.intersectObjects([...bolgeler.duvar, ...bolgeler.zemin, ...bolgeler.perde], false)[0];
-      if (h) sec({ tur: "bolge", id: h.object.userData.bolge });
+    else if (basla && e && Math.hypot(e.clientX - basla.x, e.clientY - basla.y) < 8) {
+      isin(e); const h = esyaVur();
+      if (h) sec(h.m.userData.hali ? { tur: "hali" } : { tur: "esya", id: h.m.userData.id });
+      else {
+        const b = ray.intersectObjects([...bolgeler.duvar, ...bolgeler.zemin, ...bolgeler.perde], false)[0];
+        if (b) sec({ tur: "bolge", id: b.object.userData.bolge });
+      }
     }
     basla = null;
-  });
-  cv.addEventListener("pointercancel", () => { surukle = null; C.enabled = true; basla = null; });
+  };
+  cv.addEventListener("pointerup", birak);
+  cv.addEventListener("pointercancel", () => { parmaklar = Math.max(0, parmaklar - 1); surukle = null; C.enabled = true; basla = null; });
 
   // ---- panel
   const BOLGE = { duvar: { ad: "Duvar", k: DUVAR, ort: 0.716 }, zemin: { ad: "Parke", k: PARKE, ort: ORT }, perde: { ad: "Perde", k: KUMAS, ort: ORT } };
@@ -566,10 +621,14 @@ export async function ac(o) {
     const simdi = renkler[anahtar];
     return `<div class="sln-kartela"><button type="button" class="sln-renk asil" data-r="" data-k="${anahtar}" aria-pressed="${!simdi}"><i></i>Asıl</button>${liste.map(([a, h]) => `<button type="button" class="sln-renk" data-r="${h}" data-k="${anahtar}" aria-pressed="${simdi === h}"><i style="background:${h}"></i>${esc(a)}</button>`).join("")}</div>`;
   };
-  function sec(v) { secili = v; halka(); panelCiz(); }
+  function sec(v) {
+    const yeni = v.tur !== "bolge" && !(isaretli && secili.tur === v.tur && secili.id === v.id);
+    secili = v; isaretli = v.tur !== "bolge"; halka(); panelCiz();
+    if (yeni) bilgi("Seçildi · sürükleyerek taşıyın, ↺ ↻ ile döndürün", 2600);
+  }
   function haliPaneli() {
     const b = haliBilgi || ilkBilgi || { en: 160, boy: 230 };
-    let h = `<h2>Halı</h2><p class="sln-alt-yazi">Halıya basıp sürükleyin; iki parmakla odada yaklaşın.</p>`;
+    let h = `<h2>Halı</h2><p class="sln-alt-yazi">Halıya bir kez dokunup seçin, sonra sürükleyerek taşıyın; ↺ ↻ ile döndürün.</p>`;
     secimListesi = o.secimler ? (o.secimler() || []) : [];
     secimListesi.forEach((g, gi) => {
       h += `<h3>${esc(g.baslik)}<small>${esc(g.ad || "")}</small></h3>`;
@@ -596,7 +655,7 @@ export async function ac(o) {
     if (secili.tur === "hali") h = haliPaneli();
     else if (secili.tur === "esya") {
       const m = esyalar.find((e) => e.userData.id === secili.id), u = m.userData;
-      h = `<h2>${esc(u.ad)}</h2><p class="sln-alt-yazi">Üstüne basıp sürükleyin.</p>${don}`;
+      h = `<h2>${esc(u.ad)}</h2><p class="sln-alt-yazi">Bir kez dokunup seçin, sonra sürükleyerek taşıyın; ↺ ↻ ile döndürün.</p>${don}`;
       u.parcalar.forEach((p, i) => { h += `<h3>${esc(p.ad)}</h3>${kartela(p.k, "p:" + u.id + ":" + i)}`; });
       h += `<div class="sln-satir" style="margin-top:12px"><button type="button" class="sln-cip" data-yer="${u.id}">Yerine koy</button></div>`;
     } else { const b = BOLGE[secili.id]; h = `<h2>${esc(b.ad)}</h2><p class="sln-alt-yazi">Rengi seçin; dokusu ve ışığı kalır.</p>${kartela(b.k, "b:" + secili.id)}`; }
@@ -627,7 +686,7 @@ export async function ac(o) {
       for (const k of Object.keys(renkler)) renkUygula(k, "");
       for (const m of esyalar) { const b = m.userData.baslangic; m.position.set(b.x, 0, b.z); m.rotation.y = b.ry; }
       Object.assign(haliDur, { x: 0, z: -0.45, a: 0 }); if (haliM) { haliM.position.x = 0; haliM.position.z = -0.45; haliYerlestir(); }
-      kutulariBoz(); secili = { tur: "hali" }; zamanSec("gun"); gorus("karsi"); halka(); panelCiz(); return;
+      kutulariBoz(); secili = { tur: "hali" }; isaretli = false; zamanSec("gun"); gorus("karsi"); halka(); panelCiz(); return;
     }
     if (d.siparis !== undefined) { const b = haliBilgi; kapat(); o.siparis(b ? { en: Math.round(b.en), boy: Math.round(b.boy) } : null); return; }
     if (d.sec) { const [a, id] = d.sec.split(":"); sec(id ? { tur: a, id } : { tur: a }); return; }
@@ -641,9 +700,7 @@ export async function ac(o) {
     }
     if (d.olcu) { const [en, boy] = d.olcu.split("x").map(Number); t.parentElement.querySelectorAll("button").forEach((x) => x.setAttribute("aria-pressed", x === t)); haliYukle({ en, boy }).catch(() => {}); return; }
     if (d.a !== undefined) {
-      if (secili.tur === "hali") { haliDur.a = +d.a === 0 ? 0 : haliDur.a + +d.a; haliYerlestir(); }
-      else { const m = esyalar.find((x) => x.userData.id === secili.id); if (m) m.rotation.y -= +d.a * Math.PI / 180; kutulariBoz(); }
-      ortamSonra(); return;
+      dondur(+d.a); return;
     }
     if (d.yer) { const m = esyalar.find((x) => x.userData.id === d.yer), b = m.userData.baslangic; m.position.set(b.x, 0, b.z); m.rotation.y = b.ry; kutulariBoz(); halka(); ortamSonra(); return; }
     if (d.k) { renkUygula(d.k, d.r); panelCiz(); }
@@ -662,18 +719,18 @@ export async function ac(o) {
   // ---- 📷 fotoğraf: o anki görüntü büyük boyda → Paylaş / Kaydet
   el("[data-foto]").addEventListener("click", async (e) => {
     const d = e.currentTarget; d.disabled = true;
-    const pr = R.getPixelRatio(), w = sahne.clientWidth, h = sahne.clientHeight, g = halkaM.visible;
+    const pr = R.getPixelRatio(), w = sahne.clientWidth, h = sahne.clientHeight, g = isaretMat.visible;
     try {
-      halkaM.visible = false;
+      isaretMat.visible = false;
       R.setPixelRatio(Math.min(3, Math.max(pr, 2400 / Math.max(w, h)))); boyutla();
-      { const asil = K.position.clone(); kameraCarpisma(); KOMP.render(); K.position.copy(asil); }
+      KOMP.render();
       const blob = await new Promise((tamam) => cv.toBlob(tamam, "image/jpeg", 0.92));
-      R.setPixelRatio(pr); boyutla(); halkaM.visible = g;
+      R.setPixelRatio(pr); boyutla(); isaretMat.visible = g;
       if (!blob) throw new Error("boş");
       const m = await import("./foto_paylas.js?v=1");
       await m.paylas(blob, "bienna_salon.jpg");
     } catch (h) { bilgi("Fotoğraf alınamadı"); }
-    finally { R.setPixelRatio(pr); boyutla(); halkaM.visible = g; d.disabled = false; }
+    finally { R.setPixelRatio(pr); boyutla(); isaretMat.visible = g; d.disabled = false; }
   });
   // ---- boyut + döngü
   function boyutla() {
@@ -685,29 +742,43 @@ export async function ac(o) {
   // eşya kutuları (kamera çarpışması için); eşya taşınınca / dönünce yeniden hesaplanır
   let kutular = null;
   const kutulariBoz = () => { kutular = null; };
-  const isinK = new THREE.Ray(), kNokta = new THREE.Vector3(), kYon = new THREE.Vector3(), kAsil = new THREE.Vector3();
-  const kGorunen = new THREE.Vector3(0.9, 1.75, 2.3);  // ekranda görünen (çarpışmadan sonraki) kamera konumu
+  const isinK = new THREE.Ray(), kNokta = new THREE.Vector3(), kYon = new THREE.Vector3();
+  // eşya saydamlığı: malzemelerin asıl ayarı saklanır, opaklık yumuşakça değişir
+  function saydamYap(e, o) {
+    if (!e.userData.mats) {
+      const mats = new Set(); e.traverse((m) => { if (m.isMesh) (Array.isArray(m.material) ? m.material : [m.material]).forEach((x) => mats.add(x)); });
+      e.userData.mats = [...mats].map((x) => ({ x, t: x.transparent, o: x.opacity, d: x.depthWrite }));
+    }
+    for (const a of e.userData.mats) {
+      if (o >= 0.99) { a.x.transparent = a.t; a.x.opacity = a.o; a.x.depthWrite = a.d; }
+      else { a.x.transparent = true; a.x.opacity = a.o * o; a.x.depthWrite = false; }
+      a.x.needsUpdate = true;
+    }
+    e.traverse((m) => { if (m.isMesh) m.castShadow = o > 0.6; });
+  }
   function kameraCarpisma() {
+    // kamera ile bakılan nokta arasındaki (ya da kameranın içinde kaldığı) eşya yarı saydam olur; kamera yerinden oynamaz
     if (!kutular) kutular = esyalar.map((e) => new THREE.Box3().setFromObject(e).expandByScalar(0.06));
     kYon.subVectors(K.position, C.target); const d = kYon.length(); if (d < 0.01) return;
     kYon.divideScalar(d); isinK.set(C.target, kYon);
-    let en = d;
-    for (const b of kutular) {
-      if (b.containsPoint(C.target)) continue;  // bakılan nokta eşyanın içindeyse (sehpa) o eşya engel sayılmaz
-      if (isinK.intersectBox(b, kNokta)) { const t = kNokta.distanceTo(C.target); if (t < en) en = t; }
-    }
-    if (en < d) K.position.copy(C.target).addScaledVector(kYon, Math.max(0.35, en - 0.12));
+    esyalar.forEach((e, i) => {
+      const b = kutular[i];
+      const engel = !b.containsPoint(C.target) && (b.containsPoint(K.position)
+        || (isinK.intersectBox(b, kNokta) && kNokta.distanceTo(C.target) < d));
+      const hedef = engel ? 0.22 : 1, simdi = e.userData.saydam || 1;
+      if (Math.abs(hedef - simdi) < 0.01) return;
+      const yeni = Math.abs(hedef - simdi) < 0.04 ? hedef : simdi + (hedef - simdi) * 0.2;
+      e.userData.saydam = yeni; saydamYap(e, yeni);
+    });
   }
   function dongu() {
     if (durdu) return; kare = requestAnimationFrame(dongu);
     C.update(); const p = K.position;
     p.x = Math.max(-W / 2 + 0.15, Math.min(W / 2 - 0.15, p.x)); p.z = Math.max(-D / 2 + 0.15, Math.min(D / 2 - 0.15, p.z)); p.y = Math.max(0.55, Math.min(YUK - 0.15, p.y));
-    // kamera eşyanın arkasına girerse görüntü için önüne alınır; asıl konum korunur (dönmeye devam edince geri çekilir)
-    kAsil.copy(p); kameraCarpisma(); kGorunen.copy(p);
+    kameraCarpisma();
     // tavandan sarkan lamba: kamera onun hizasına / üstüne çıkınca gizlenir (ekranı kaplamasın; ışığı yanmaya devam eder)
     if (sarkit) sarkit.model.visible = !(p.y > sarkit.alt && Math.hypot(p.x - sarkit.model.position.x, p.z - sarkit.model.position.z) < 0.9);
     KOMP.render();
-    p.copy(kAsil);
   }
 
   // ---- açılış
@@ -750,6 +821,11 @@ export async function ac(o) {
     if (durdu) return;
     zamanSec("gun"); gorus("karsi"); boyutla(); ortamYenile(); panelCiz(); bekle.remove(); dongu();
     window.SALON_HAZIR = true;
+    window.SALON_ESYA = (id) => { const m = esyalar.find((e) => e.userData.id === id); return m ? [m.position.x, m.position.z] : null; };  // denemeler için
+    window.SALON_EKRAN = (id, y) => {  // denemeler için: eşyanın y yüksekliğindeki noktasının ekrandaki yeri
+      const m = esyalar.find((e) => e.userData.id === id), v = new THREE.Vector3(m.position.x, y, m.position.z).project(K), r = cv.getBoundingClientRect();
+      return [r.left + (v.x + 1) / 2 * r.width, r.top + (1 - v.y) / 2 * r.height];
+    };
   } catch (h) {
     if (!durdu) bekle.textContent = "Salon açılamadı. Bağlantıyı kontrol edip yeniden deneyin.";
     console.error(h);
