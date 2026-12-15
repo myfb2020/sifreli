@@ -118,7 +118,8 @@ export async function ac({ yuzey, kabartma, not = "", isik = null }) {
   if (!destekli) { bekle.textContent = "Bu cihaz 3B görünümü desteklemiyor."; return; }
   let y, k;
   try {
-    [y, k] = await Promise.all([resimYukle(yuzey), resimYukle(kabartma)]);
+    // sırayla: yüzey çizilince kabartma sunucuda hazırdan gelir (aynı anda istenince halı iki kez çiziliyordu)
+    y = await resimYukle(yuzey); k = await resimYukle(kabartma);
   } catch (e) {
     bekle.textContent = "Resim alınamadı. Bağlantıyı kontrol edip yeniden deneyin.";
     return;

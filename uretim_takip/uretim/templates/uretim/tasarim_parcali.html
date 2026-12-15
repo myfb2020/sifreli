@@ -253,7 +253,7 @@
   .yeni-studyo { --vz:#E8DFD5; --vz-kart:#F3ECE4; --vz-cizgi:#D5C7B8; --vz-yazi:#1E1B18; --vz-soluk:#7a6e63; --vz-altin:#B8924A;
                  display:grid; grid-template-columns:minmax(0,1.05fr) minmax(0,1fr); gap:18px; align-items:start; color:var(--vz-yazi); }
   .gizli-baslik { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
-  .studyo-sol { position:sticky; top:calc(var(--ust, 60px) + 6px); z-index:6; min-width:0; }
+  .studyo-sol { position:sticky; top:calc(max(var(--ust, 60px), env(safe-area-inset-top)) + 6px); z-index:6; min-width:0; }
   .studyo-ayar { min-width:0; }
   .tb-ust { display:flex; align-items:center; gap:10px; padding:2px 2px 8px; }
   .tb-ikon { width:40px; height:40px; flex:none; border-radius:50%; border:0; background:var(--vz-kart); font-size:22px; line-height:1; cursor:pointer; color:var(--vz-yazi); }
@@ -454,7 +454,7 @@
     .tb-ust { padding-bottom:4px; } .tb-ikon { width:36px; height:36px; } .tb-model b { font-size:23px; }
     .sahne-dug { width:42px; height:42px; } .sahne-yan { gap:6px; top:8px; right:8px; }
     body.tasarla-ekrani.bayili > header { display:none; }
-    body.tasarla-ekrani.bayili main { padding-top:6px; padding-bottom:90px; }
+    body.tasarla-ekrani.bayili main { padding-top:calc(6px + env(safe-area-inset-top)); padding-bottom:90px; }
     .tb-alt { position:fixed; left:0; right:0; bottom:0; margin:0; border-radius:0; border-width:1px 0 0; padding:10px 14px calc(12px + env(safe-area-inset-bottom)); }
     body.tasarla-ekrani:not(.bayili) .tb-alt { bottom:var(--alt-menu, 0px); }
     .ozet-yazi { display:none; }
@@ -685,7 +685,10 @@
   // Önce küçük (hızlı) bir ön resim gösterilir, keskin resim hemen arkasından gelir (2026-11-24, hız).
   const resimBoyu = 700, onResimBoyu = 300;
   let yukleniyor = false, bekleyenAdres = null, hedefAdres = null;
+  // 🛋 salon açıkken arkadaki halı resmi çizilmez (sunucu boşuna meşgul olmasın); salon kapanınca bir kez çizilir
+  let salonAcik = false, salonBekleyen = null;
   function resimYukle(adres) {
+    if (salonAcik) { salonBekleyen = adres; return; }
     if (yukleniyor) { bekleyenAdres = adres; return; }
     yukleniyor = true; hedefAdres = adres; resim.classList.add("bekle");
     document.getElementById("onizleme-bekle").hidden = false;
@@ -746,7 +749,7 @@
       }
       d.disabled = true;
       try {
-        const m = await import("{% static 'uretim/ucboyut.js' %}?v=5");
+        const m = await import("{% static 'uretim/ucboyut.js' %}?v=6");
         await m.ac({ yuzey, kabartma, isik: window.isikDegeri ? window.isikDegeri() : 0 });
       } catch (e) { alert("3B görünüm açılamadı. Sayfayı yenileyip yeniden deneyin."); }
       finally { d.disabled = false; }
@@ -810,10 +813,16 @@
     d.addEventListener("click", async () => {
       d.disabled = true;
       try {
-        const m = await import("{% static 'uretim/salon.js' %}?v=1");
+        const m = await import("{% static 'uretim/salon.js' %}?v=2");
+        salonAcik = true;
         await m.ac({ hali, secimler, olcuDegisir: true, donus: "← Tasarıma dön",
-          siparis: SHOWROOM ? null : () => document.getElementById("siparise-gec")?.click() });
-      } catch (e) { alert("Salon açılamadı. Sayfayı yenileyip yeniden deneyin."); }
+          siparis: SHOWROOM ? null : () => document.getElementById("siparise-gec")?.click(),
+          kapaninca: () => {
+            salonAcik = false;
+            if (salonBekleyen) { const a = salonBekleyen; salonBekleyen = null; resimYukle(a); }
+            desenYukle();
+          } });
+      } catch (e) { salonAcik = false; alert("Salon açılamadı. Sayfayı yenileyip yeniden deneyin."); }
       finally { d.disabled = false; }
     });
   })();
@@ -1020,6 +1029,7 @@
   const gorunur = (im) => im.offsetParent !== null && !im.closest(".halka").hidden;
   function desenYukle() {
     // halı resmi çizilirken desen kutusu istenmez (2026-12-02, hız: sunucuda kutular halı resmini bekletiyordu)
+    if (salonAcik) return;
     if (yukleniyor) { clearTimeout(desenSira.z); desenSira.z = setTimeout(desenYukle, 400); return; }
     while (desenSira.calisan < 1) {
       const im = [...document.querySelectorAll(".desen-izgara img[data-hedef]")]

@@ -222,9 +222,29 @@ def motif_ornegi(request, kod):
 
 @login_required
 def malzeme_ornegi(request, ad):
+    """Malzeme seçim kutusunun resmi; bir kez çizilip medya/onizleme/malzeme'de saklanır (2026-12-15, hız:
+    Tasarla her açılışta ~20 resmi yeniden çizdiriyordu)."""
     if ad not in parcali.MALZEME_AD:
         raise Http404
-    yanit = HttpResponse(parcali_gorsel.ornek(ad), content_type="image/jpeg")
+    from pathlib import Path
+
+    from django.conf import settings
+
+    from .tasarim_views import ONIZLEME_SURUM
+    yol = Path(settings.MEDIA_ROOT) / "onizleme" / "malzeme" / f"{ONIZLEME_SURUM}_{ad}.jpg"
+    veri = None
+    try:
+        veri = yol.read_bytes() if yol.exists() else None
+    except OSError:
+        veri = None
+    if veri is None:
+        veri = parcali_gorsel.ornek(ad)
+        try:
+            yol.parent.mkdir(parents=True, exist_ok=True)
+            yol.write_bytes(veri)
+        except OSError:
+            pass
+    yanit = HttpResponse(veri, content_type="image/jpeg")
     yanit["Cache-Control"] = "private, max-age=604800"
     return yanit
 

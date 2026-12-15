@@ -192,6 +192,7 @@ export async function ac(o) {
     temizlikler.forEach((f) => { try { f(); } catch (e) { /* */ } });
     kap.remove(); document.body.style.overflow = ""; acik = null;
     if (history.state && history.state.salon) history.back();
+    if (o.kapaninca) { try { o.kapaninca(); } catch (e) { /* */ } }
   };
   acik = { kapat };
   document.body.style.overflow = "hidden";
@@ -220,7 +221,7 @@ export async function ac(o) {
   const pm = new THREE.PMREMGenerator(R);
   const K = new THREE.PerspectiveCamera(62, 1, 0.05, 60);
   const C = new OrbitControls(K, cv);
-  C.enableDamping = true; C.dampingFactor = 0.08; C.minDistance = 0.7; C.maxDistance = 4.3; C.maxPolarAngle = 1.52;
+  C.enableDamping = true; C.dampingFactor = 0.08; C.minDistance = 0.7; C.maxDistance = 4.3; C.maxPolarAngle = 1.42;  // çok alçaktan bakmasın
   C.enablePan = false; C.rotateSpeed = 0.6; C.autoRotateSpeed = 1.2;
   temizlikler.push(() => C.dispose());
   const GORUS = { karsi: { p: [0.9, 1.75, 2.3], t: [0, 0.3, -0.75] }, kanepe: { p: [0, 1.15, -1.6], t: [0, 0.6, 1.8] }, ust: { p: [0, 2.62, 0.08], t: [0, 0, -0.05] } };
@@ -465,7 +466,10 @@ export async function ac(o) {
     if (haliM) bilgi("Halı çiziliyor…", 0);
     let y, k = null;
     try {
-      [y, k] = await Promise.all([resimAl(kaynak.yuzey), kaynak.kabartma ? resimAl(kaynak.kabartma).catch(() => null) : Promise.resolve(null)]);
+      // sırayla: yüzey çizilince kabartma sunucuda hazırdan gelir (aynı anda istenince halı iki kez çiziliyordu)
+      y = await resimAl(kaynak.yuzey);
+      if (durdu || benim !== haliIstek) return;
+      k = kaynak.kabartma ? await resimAl(kaynak.kabartma).catch(() => null) : null;
     } catch (e) { if (benim === haliIstek) bilgi("Halı resmi alınamadı. Bağlantıyı kontrol edin."); throw e; }
     if (durdu || benim !== haliIstek) return;
     const b = Object.assign({ en: 160, boy: 230, sekil: "dikdortgen" }, ilkBilgi || {}, y.bilgi || {}, olcu && !y.bilgi ? olcu : {});
@@ -522,7 +526,11 @@ export async function ac(o) {
   // ---- dokunma: eşya / halı sürükleme, duvar-parke-perde seçme
   const ray = new THREE.Raycaster(), fare = new THREE.Vector2(), zeminDuz = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
   let surukle = null, basla = null;
-  const isin = (e) => { const r = cv.getBoundingClientRect(); fare.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1); ray.setFromCamera(fare, K); };
+  const isin = (e) => {
+    const r = cv.getBoundingClientRect(); fare.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1);
+    const asil = K.position.clone(); K.position.copy(kGorunen); K.updateMatrixWorld();  // ekranda görünen kameradan
+    ray.setFromCamera(fare, K); K.position.copy(asil); K.updateMatrixWorld();
+  };
   const zeminNokta = () => { const p = new THREE.Vector3(); return ray.ray.intersectPlane(zeminDuz, p) ? p : null; };
   const esyaVur = () => {
     const h = ray.intersectObjects([...esyalar, ...(haliM ? [haliM] : [])], true)[0]; if (!h) return null;
@@ -541,7 +549,7 @@ export async function ac(o) {
     m.position.x = x; m.position.z = z; if (m.userData.hali) { haliDur.x = x; haliDur.z = z; } halka();
   });
   cv.addEventListener("pointerup", (e) => {
-    if (surukle) { surukle = null; C.enabled = true; ortamSonra(); }
+    if (surukle) { surukle = null; C.enabled = true; kutulariBoz(); ortamSonra(); }
     else if (basla && Math.hypot(e.clientX - basla.x, e.clientY - basla.y) < 6) {
       isin(e); const h = ray.intersectObjects([...bolgeler.duvar, ...bolgeler.zemin, ...bolgeler.perde], false)[0];
       if (h) sec({ tur: "bolge", id: h.object.userData.bolge });
@@ -619,7 +627,7 @@ export async function ac(o) {
       for (const k of Object.keys(renkler)) renkUygula(k, "");
       for (const m of esyalar) { const b = m.userData.baslangic; m.position.set(b.x, 0, b.z); m.rotation.y = b.ry; }
       Object.assign(haliDur, { x: 0, z: -0.45, a: 0 }); if (haliM) { haliM.position.x = 0; haliM.position.z = -0.45; haliYerlestir(); }
-      secili = { tur: "hali" }; zamanSec("gun"); gorus("karsi"); halka(); panelCiz(); return;
+      kutulariBoz(); secili = { tur: "hali" }; zamanSec("gun"); gorus("karsi"); halka(); panelCiz(); return;
     }
     if (d.siparis !== undefined) { const b = haliBilgi; kapat(); o.siparis(b ? { en: Math.round(b.en), boy: Math.round(b.boy) } : null); return; }
     if (d.sec) { const [a, id] = d.sec.split(":"); sec(id ? { tur: a, id } : { tur: a }); return; }
@@ -634,10 +642,10 @@ export async function ac(o) {
     if (d.olcu) { const [en, boy] = d.olcu.split("x").map(Number); t.parentElement.querySelectorAll("button").forEach((x) => x.setAttribute("aria-pressed", x === t)); haliYukle({ en, boy }).catch(() => {}); return; }
     if (d.a !== undefined) {
       if (secili.tur === "hali") { haliDur.a = +d.a === 0 ? 0 : haliDur.a + +d.a; haliYerlestir(); }
-      else { const m = esyalar.find((x) => x.userData.id === secili.id); if (m) m.rotation.y -= +d.a * Math.PI / 180; }
+      else { const m = esyalar.find((x) => x.userData.id === secili.id); if (m) m.rotation.y -= +d.a * Math.PI / 180; kutulariBoz(); }
       ortamSonra(); return;
     }
-    if (d.yer) { const m = esyalar.find((x) => x.userData.id === d.yer), b = m.userData.baslangic; m.position.set(b.x, 0, b.z); m.rotation.y = b.ry; halka(); ortamSonra(); return; }
+    if (d.yer) { const m = esyalar.find((x) => x.userData.id === d.yer), b = m.userData.baslangic; m.position.set(b.x, 0, b.z); m.rotation.y = b.ry; kutulariBoz(); halka(); ortamSonra(); return; }
     if (d.k) { renkUygula(d.k, d.r); panelCiz(); }
   });
   kap.querySelectorAll("[data-gor]").forEach((b) => b.addEventListener("click", () => {
@@ -657,7 +665,8 @@ export async function ac(o) {
     const pr = R.getPixelRatio(), w = sahne.clientWidth, h = sahne.clientHeight, g = halkaM.visible;
     try {
       halkaM.visible = false;
-      R.setPixelRatio(Math.min(3, Math.max(pr, 2400 / Math.max(w, h)))); boyutla(); KOMP.render();
+      R.setPixelRatio(Math.min(3, Math.max(pr, 2400 / Math.max(w, h)))); boyutla();
+      { const asil = K.position.clone(); kameraCarpisma(); KOMP.render(); K.position.copy(asil); }
       const blob = await new Promise((tamam) => cv.toBlob(tamam, "image/jpeg", 0.92));
       R.setPixelRatio(pr); boyutla(); halkaM.visible = g;
       if (!blob) throw new Error("boş");
@@ -673,11 +682,32 @@ export async function ac(o) {
     K.aspect = w / h; K.fov = w / h < 1 ? 80 : 62; K.updateProjectionMatrix();
   }
   const izle = new ResizeObserver(boyutla); izle.observe(sahne); temizlikler.push(() => izle.disconnect());
+  // eşya kutuları (kamera çarpışması için); eşya taşınınca / dönünce yeniden hesaplanır
+  let kutular = null;
+  const kutulariBoz = () => { kutular = null; };
+  const isinK = new THREE.Ray(), kNokta = new THREE.Vector3(), kYon = new THREE.Vector3(), kAsil = new THREE.Vector3();
+  const kGorunen = new THREE.Vector3(0.9, 1.75, 2.3);  // ekranda görünen (çarpışmadan sonraki) kamera konumu
+  function kameraCarpisma() {
+    if (!kutular) kutular = esyalar.map((e) => new THREE.Box3().setFromObject(e).expandByScalar(0.06));
+    kYon.subVectors(K.position, C.target); const d = kYon.length(); if (d < 0.01) return;
+    kYon.divideScalar(d); isinK.set(C.target, kYon);
+    let en = d;
+    for (const b of kutular) {
+      if (b.containsPoint(C.target)) continue;  // bakılan nokta eşyanın içindeyse (sehpa) o eşya engel sayılmaz
+      if (isinK.intersectBox(b, kNokta)) { const t = kNokta.distanceTo(C.target); if (t < en) en = t; }
+    }
+    if (en < d) K.position.copy(C.target).addScaledVector(kYon, Math.max(0.35, en - 0.12));
+  }
   function dongu() {
     if (durdu) return; kare = requestAnimationFrame(dongu);
     C.update(); const p = K.position;
-    p.x = Math.max(-W / 2 + 0.15, Math.min(W / 2 - 0.15, p.x)); p.z = Math.max(-D / 2 + 0.15, Math.min(D / 2 - 0.15, p.z)); p.y = Math.max(0.25, Math.min(YUK - 0.15, p.y));
+    p.x = Math.max(-W / 2 + 0.15, Math.min(W / 2 - 0.15, p.x)); p.z = Math.max(-D / 2 + 0.15, Math.min(D / 2 - 0.15, p.z)); p.y = Math.max(0.55, Math.min(YUK - 0.15, p.y));
+    // kamera eşyanın arkasına girerse görüntü için önüne alınır; asıl konum korunur (dönmeye devam edince geri çekilir)
+    kAsil.copy(p); kameraCarpisma(); kGorunen.copy(p);
+    // tavandan sarkan lamba: kamera onun hizasına / üstüne çıkınca gizlenir (ekranı kaplamasın; ışığı yanmaya devam eder)
+    if (sarkit) sarkit.model.visible = !(p.y > sarkit.alt && Math.hypot(p.x - sarkit.model.position.x, p.z - sarkit.model.position.z) < 0.9);
     KOMP.render();
+    p.copy(kAsil);
   }
 
   // ---- açılış
@@ -697,7 +727,7 @@ export async function ac(o) {
       lmb.traverse((m) => { if (m.isMesh) { m.castShadow = false; m.receiveShadow = true; } }); S.add(lmb);
       const cm = parcaBul(lmb, ["globe", "glass"]); cm.forEach((m) => { m.emissive = new THREE.Color(0xffd9a8); m.emissiveIntensity = 0; m.transparent = false; });
       const isik = new THREE.PointLight(0xffc890, 0, 6, 1.7); isik.position.set(0, YUK - lb.max.y + lb.getSize(new THREE.Vector3()).y * 0.25, -0.6); S.add(isik);
-      sarkit = { cam: cm, isik };
+      sarkit = { cam: cm, isik, model: lmb, alt: YUK - lb.getSize(new THREE.Vector3()).y - 0.15 };
     }
     {
       const sb = new THREE.Box3().setFromObject(sehpa); const ki = kitaplar(); ki.position.set(-0.12, sb.max.y, 0.05); ki.rotation.y = 0.3; sehpa.add(ki);

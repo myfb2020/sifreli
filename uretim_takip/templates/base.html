@@ -175,7 +175,8 @@
     .sekme.secili { color:var(--ana); border-bottom-color:var(--ana); font-weight:600; }
     @media (max-width: 760px) {
       /* Telefonda: üstte logo, altında yana kaydırılabilen tek satır menü. */
-      header { flex-direction:column; flex-wrap:nowrap; align-items:stretch; gap:0; padding:4px 12px 0; }
+      /* iPhone: logo saatin / çentiğin altında kalsın (padding-top üstteki genel kuralı eziyordu, 2026-12-15) */
+      header { flex-direction:column; flex-wrap:nowrap; align-items:stretch; gap:0; padding:calc(4px + env(safe-area-inset-top)) 12px 0; }
       header .marka img { height:38px; width:38px; }
       .marka-yazi { font-size:16px; }
       header .menu { flex-wrap:nowrap; overflow-x:auto; white-space:nowrap; gap:6px; padding-bottom:6px;
@@ -635,5 +636,46 @@
     input:not([type=range]):not([type=radio]):not([type=checkbox]):not([type=hidden]):not([type=file]), select, textarea { font-size:16px !important; }
   }
 </style>
+<div id="kenar-geri" aria-hidden="true">‹</div>
+<style>
+  #kenar-geri { position:fixed; left:-46px; top:50%; width:44px; height:44px; margin-top:-22px; border-radius:50%; z-index:2000;
+    background:rgba(29,25,21,.82); color:#f3ead7; font-size:30px; line-height:40px; text-align:center; pointer-events:none;
+    opacity:0; box-shadow:0 2px 10px rgba(0,0,0,.3); }
+  #kenar-geri.hazir { background:#b8924a; color:#fff; }
+</style>
+<script>
+  // iPhone uygulamasında sol kenardan sağa çekince bir önceki sayfa (2026-12-15, kullanıcı). Tarayıcıda telefonun
+  // kendi geri hareketi var; Android uygulamasında sistemin geri hareketi var → yalnız iPhone uygulamasında.
+  (function () {
+    const C = window.Capacitor;
+    if (!(C && C.isNativePlatform && C.isNativePlatform() && C.getPlatform && C.getPlatform() === "ios")) return;
+    const isaret = document.getElementById("kenar-geri"), ESIK = 80, KENAR = 22;
+    let bas = null, dx = 0;
+    const goster = (x) => {
+      const t = Math.min(1, x / ESIK);
+      isaret.style.transform = `translateX(${Math.min(x, ESIK) * 0.9}px)`; isaret.style.opacity = t;
+      isaret.classList.toggle("hazir", x >= ESIK);
+    };
+    const bitir = () => { bas = null; dx = 0; isaret.style.transition = "transform .2s, opacity .2s"; goster(0); };
+    document.addEventListener("touchstart", (e) => {
+      const d = e.touches[0];
+      if (e.touches.length !== 1 || d.clientX > KENAR) { bas = null; return; }
+      bas = { x: d.clientX, y: d.clientY }; dx = 0; isaret.style.transition = "none";
+    }, { passive: true });
+    document.addEventListener("touchmove", (e) => {
+      if (!bas) return;
+      const d = e.touches[0], x = d.clientX - bas.x, y = Math.abs(d.clientY - bas.y);
+      if (y > 60 && y > x) { bitir(); return; }  // aşağı/yukarı kaydırma: geri değil
+      dx = Math.max(0, x); goster(dx);
+    }, { passive: true });
+    document.addEventListener("touchend", () => {
+      if (!bas) return;
+      const git = dx >= ESIK; bitir();
+      if (!git) return;
+      if (history.length > 1) history.back(); else location.href = "/";
+    });
+    document.addEventListener("touchcancel", () => { if (bas) bitir(); });
+  })();
+</script>
 </body>
 </html>
