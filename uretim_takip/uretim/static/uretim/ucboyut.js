@@ -31,7 +31,7 @@ function kabuk() {
     </div>`;
   const stil = document.createElement("style");
   stil.textContent = `
-    .ucb-kap { position:fixed; inset:0; z-index:300; background:#1b1714; color:#f3ead7; display:flex; flex-direction:column; }
+    .ucb-kap { position:fixed; inset:0; z-index:900; background:#1b1714; color:#f3ead7; display:flex; flex-direction:column; }
     .ucb-ust { display:flex; align-items:center; gap:12px; padding:calc(10px + env(safe-area-inset-top)) 14px 10px; }
     .ucb-ust b { font-size:18px; } .ucb-ipucu { color:#b9ad9c; font-size:13px; }
     .ucb-kapat { margin-left:auto; flex:none; width:46px; height:46px; border-radius:50%; border:0; background:#fff; color:#1b1714; font-size:22px; cursor:pointer; }

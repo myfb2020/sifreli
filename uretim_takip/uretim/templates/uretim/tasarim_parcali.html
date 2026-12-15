@@ -749,7 +749,7 @@
       }
       d.disabled = true;
       try {
-        const m = await import("{% static 'uretim/ucboyut.js' %}?v=6");
+        const m = await import("{% static 'uretim/ucboyut.js' %}?v=7");
         await m.ac({ yuzey, kabartma, isik: window.isikDegeri ? window.isikDegeri() : 0 });
       } catch (e) { alert("3B görünüm açılamadı. Sayfayı yenileyip yeniden deneyin."); }
       finally { d.disabled = false; }
@@ -813,7 +813,7 @@
     d.addEventListener("click", async () => {
       d.disabled = true;
       try {
-        const m = await import("{% static 'uretim/salon.js' %}?v=3");
+        const m = await import("{% static 'uretim/salon.js' %}?v=4");
         salonAcik = true;
         await m.ac({ hali, secimler, olcuDegisir: true, donus: "← Tasarıma dön",
           siparis: SHOWROOM ? null : () => document.getElementById("siparise-gec")?.click(),

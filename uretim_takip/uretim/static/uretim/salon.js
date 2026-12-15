@@ -18,6 +18,7 @@ import { RenderPass } from "./vendor/three/jsm/postprocessing/RenderPass.js";
 import { GTAOPass } from "./vendor/three/jsm/postprocessing/GTAOPass.js";
 import { OutputPass } from "./vendor/three/jsm/postprocessing/OutputPass.js";
 import { UnrealBloomPass } from "./vendor/three/jsm/postprocessing/UnrealBloomPass.js";
+import { ShaderPass } from "./vendor/three/jsm/postprocessing/ShaderPass.js";
 import { RoomEnvironment } from "./vendor/three/jsm/environments/RoomEnvironment.js";
 
 const Y = (p) => new URL("./salon/" + p, import.meta.url).href;
@@ -71,7 +72,7 @@ function kabuk(o) {
     </div>`;
   const stil = document.createElement("style");
   stil.textContent = `
-    .sln-kap { position:fixed; inset:0; z-index:300; background:#f4efe8; color:#1d1915; display:flex; flex-direction:column;
+    .sln-kap { position:fixed; inset:0; z-index:900; background:#f4efe8; color:#1d1915; display:flex; flex-direction:column;
       font-family:inherit; overflow:auto; overscroll-behavior:contain; }
     .sln-kap *, .sln-kap *::before { box-sizing:border-box; }
     .sln-kap [hidden] { display:none !important; }
@@ -240,6 +241,15 @@ export async function ac(o) {
   KOMP.addPass(AO);
   const PARLA = new UnrealBloomPass(new THREE.Vector2(256, 256), 0, 0.6, 1.05); KOMP.addPass(PARLA);
   KOMP.addPass(new OutputPass());
+  // Renk canlılığı (2026-12-15): gündüz ışığı halıyı ve mobilyayı soluk gösteriyordu; ekranda doygunluk + karşıtlık
+  const RENK = new ShaderPass({
+    uniforms: { tDiffuse: { value: null }, doy: { value: 1 }, kars: { value: 1 } },
+    vertexShader: "varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
+    fragmentShader: "uniform sampler2D tDiffuse; uniform float doy; uniform float kars; varying vec2 vUv;" +
+      "void main(){ vec4 c = texture2D(tDiffuse, vUv); float l = dot(c.rgb, vec3(0.2126, 0.7152, 0.0722));" +
+      "vec3 r = mix(vec3(l), c.rgb, doy); r = (r - 0.5) * kars + 0.5; gl_FragColor = vec4(clamp(r, 0.0, 1.0), c.a); }",
+  });
+  KOMP.addPass(RENK);
   temizlikler.push(() => KOMP.dispose());
   const notrOrtam = pm.fromScene(new RoomEnvironment(), 0.04).texture;
   const yukleyici = new THREE.TextureLoader();
@@ -548,7 +558,9 @@ export async function ac(o) {
     zaman = z; const g = z === "gun";
     kap.querySelectorAll("[data-zaman]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.zaman === z));
     gunes.intensity = g ? 6 : 0; hemi.intensity = g ? 0.1 : 0.05; hemi.color.set(g ? 0xfff7ee : 0x8090b0); pencereIsik.intensity = g ? 2.4 : 0;
-    S.environmentIntensity = g ? 1 : 0.08; R.toneMapping = g ? THREE.AgXToneMapping : THREE.ACESFilmicToneMapping; R.toneMappingExposure = g ? 1.05 : 1.15; PARLA.strength = g ? 0 : 0.32;
+    // gündüz: Neutral ton eşleme + biraz doygunluk/karşıtlık (AgX soluk gösteriyordu, 2026-12-15); akşam aynı
+    S.environmentIntensity = g ? 0.9 : 0.08; R.toneMapping = g ? THREE.NeutralToneMapping : THREE.ACESFilmicToneMapping; R.toneMappingExposure = g ? 0.98 : 1.15; PARLA.strength = g ? 0 : 0.32;
+    RENK.uniforms.doy.value = g ? 1.12 : 1; RENK.uniforms.kars.value = g ? 1.05 : 1;
     if (!g) S.environment = notrOrtam;
     if (sarkit) { sarkit.isik.intensity = g ? 0 : 2.2; sarkit.cam.forEach((m) => { m.emissiveIntensity = g ? 0 : 1.6; }); }
     manzara.material.emissiveMap = g ? manzaraT.gun : manzaraT.gece; manzara.material.emissiveIntensity = g ? 1 : 0.8; manzara.material.needsUpdate = true;

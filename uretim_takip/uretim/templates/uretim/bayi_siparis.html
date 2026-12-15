@@ -184,7 +184,7 @@
     };
     d.disabled = true;
     try {
-      const m = await import("{% static 'uretim/salon.js' %}?v=3");
+      const m = await import("{% static 'uretim/salon.js' %}?v=4");
       await m.ac({ hali, olcuDegisir: true, donus: "← Modele dön", siparis, siparisYazisi: "✓ Bu ölçüyle sipariş ver",
         not: renkAlan.value ? "Renkler fotoğraftaki gibi; seçtiğiniz kartela rengiyle yapılır." : "" });
     } catch (h) { alert("Salon açılamadı. Sayfayı yenileyip yeniden deneyin."); }
@@ -193,7 +193,7 @@
   ucbDugme.addEventListener("click", async () => {
     ucbDugme.disabled = true;
     try {
-      const m = await import("{% static 'uretim/ucboyut.js' %}?v=6");
+      const m = await import("{% static 'uretim/ucboyut.js' %}?v=7");
       // kartela rengi seçildiyse 3B yine fotoğraftaki renkleri gösterir
       const not = renkAlan.value ? "Renkler fotoğraftaki gibi gösteriliyor; seçtiğiniz kartela rengiyle yapılır." : "";
       await m.ac({ yuzey: ucbAdres.replace("TUR", "yuzey"), kabartma: ucbAdres.replace("TUR", "kabartma"), not });

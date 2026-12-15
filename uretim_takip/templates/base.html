@@ -316,7 +316,10 @@
   .bekle-logo .daire { border:2px solid #C9A45C; border-top-color:transparent; }
   @keyframes logo-don { to { transform:rotate(360deg); } }
   @media (prefers-reduced-motion: reduce) { .bekle-buyuk i, .bekle-logo img { animation-duration:4s; } }
-  .goz-bant { position:sticky; top:0; z-index:400; display:flex; align-items:center; gap:10px; padding:8px 14px; background:#f6d365; color:#3a2a05; font-size:13.5px; box-shadow:0 2px 8px rgba(0,0,0,.15); }
+  .goz-bant { position:sticky; top:var(--bas-boy, 0px); z-index:400; display:flex; align-items:center; gap:10px; padding:8px 14px; background:#f6d365; color:#3a2a05; font-size:13.5px; box-shadow:0 2px 8px rgba(0,0,0,.15); }
+  .goz-bant.ustte { padding-top:calc(8px + env(safe-area-inset-top)); }
+  body.gozlu.tasarla-ekrani.bayili main { padding-top:6px; }
+  body.gozlu .studyo-sol { top:calc(var(--bant-alt, 0px) + 6px); }
   .goz-bant span { flex:1; min-width:0; } .goz-bant form { margin:0; }
   .goz-bant button { border:0; border-radius:999px; padding:6px 12px; background:#3a2a05; color:#fff; font:inherit; font-weight:600; cursor:pointer; }
 </style>
@@ -403,7 +406,23 @@
 </header>
 {% endif %}
 {% if request.bayi_gozu %}<div class="goz-bant yazdirma-gizle" role="status">👁 <span><b>{{ bayi }}</b> bayisinin gözüyle bakıyorsunuz · verdiğiniz sipariş bu bayi adına girer</span>
-  <form method="post" action="{% url 'bayi_gozu_kapat' %}">{% csrf_token %}<button type="submit">✕ Çık</button></form></div>{% endif %}
+  <form method="post" action="{% url 'bayi_gozu_kapat' %}">{% csrf_token %}<button type="submit">✕ Çık</button></form></div>
+<script>
+/* Bayi gözü şeridi: üst şerit varsa onun altında durur; üst şerit gizliyse (telefonda Tasarla) saatin altından başlar */
+(function () {
+  const bant = document.querySelector(".goz-bant"); if (!bant) return;
+  document.body.classList.add("gozlu");
+  function ayarla() {
+    const bas = document.querySelector("body > header");
+    const boy = bas && bas.offsetHeight > 0 && getComputedStyle(bas).position === "sticky" ? bas.offsetHeight : 0;
+    bant.classList.toggle("ustte", boy === 0);
+    const kok = document.documentElement.style;
+    kok.setProperty("--bas-boy", boy + "px");
+    kok.setProperty("--bant-alt", (boy + bant.offsetHeight) + "px");
+  }
+  ayarla(); addEventListener("resize", ayarla); addEventListener("load", ayarla); document.addEventListener("DOMContentLoaded", ayarla);
+})();
+</script>{% endif %}
 <main>
   {% for m in messages %}<div class="mesaj {{ m.tags }}">{{ m }}</div>{% endfor %}
   <div id="kur-bandi" class="kart kur-bandi yazdirma-gizle" hidden>
