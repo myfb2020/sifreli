@@ -58,10 +58,21 @@ def siparis_listesi(request):
         pass
     if girildi:
         siparisler = siparisler.filter(olusturma__date=girildi).order_by("-olusturma")
+    # 2026-12-16: panodaki "Teslimi geçen" / "7 gün içinde teslim" kutuları (açık ve üretimdeki siparişler)
+    teslim = request.GET.get("teslim", "")
+    if teslim == "gecen":
+        siparisler = siparisler.filter(durum__in=["acik", "uretimde"], teslim_tarihi__lt=bugun)
+    elif teslim == "7":
+        siparisler = siparisler.filter(durum__in=["acik", "uretimde"], teslim_tarihi__gte=bugun,
+                                       teslim_tarihi__lte=bugun + datetime.timedelta(days=7))
+    else:
+        teslim = ""
+    if teslim:
+        siparisler = siparisler.order_by("teslim_tarihi", "-acil")
     satirlar = [(s, s.ilerleme()) for s in siparisler[:200]]
     return render(request, "uretim/siparis_listesi.html", {
         "satirlar": satirlar, "sekme": sekme, "sekmeler": SEKMELER, "ara": ara,
-        "girildi": girildi, "bugun": bugun, "dun": bugun - datetime.timedelta(days=1),
+        "girildi": girildi, "bugun": bugun, "teslim": teslim, "dun": bugun - datetime.timedelta(days=1),
         "geciken": sum(1 for s, _ in satirlar if s.gecikti_mi),
         "onay_sayisi": Siparis.objects.filter(durum="onay").count(),
     })

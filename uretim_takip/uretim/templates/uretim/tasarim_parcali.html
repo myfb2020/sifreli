@@ -25,8 +25,11 @@
   </div>
   <div class="studyo-onizleme" id="sahne">
     {# açılışta varsayılan şablon çizilmez (2026-11-30, kullanıcı: önce şablon geliyordu): resim betikten yüklenir, o sırada modelin katalog fotoğrafı arka planda görünür #}
-    <div class="isik-kap onizleme-kap"><span class="hali-kap" id="hali-kap"><img id="onizleme" alt="Halı önizlemesi" data-isik-hedef data-golge src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"><span class="vurgu" id="vurgu1" hidden></span><span class="vurgu" id="vurgu2" hidden></span></span><div class="isik-perde"></div>
-      <span class="onizleme-bekle bekle-buyuk bekle-orta" id="onizleme-bekle" hidden>{% if marka_logo %}<img src="{{ marka_logo }}" alt="">{% endif %}<i></i></span></div>
+    {# 📌 Sabitle (2026-12-16): sabitlenen tasarım solda (A), değiştirilen sağda (B), ikisi yan yana #}
+    <div class="sabit-kap" id="sabit-kap" hidden><span class="kar-etiket">📌 A · sabitlenen</span><img id="sabit-resim" alt="Sabitlenen tasarım" data-isik-hedef data-golge><small class="kar-yazi" id="sabit-yazi"></small></div>
+    <div class="isik-kap onizleme-kap"><span class="kar-etiket simdi" id="simdi-etiket" hidden>B · şimdiki</span><span class="hali-kap" id="hali-kap"><img id="onizleme" alt="Halı önizlemesi" data-isik-hedef data-golge src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"><span class="vurgu" id="vurgu1" hidden></span><span class="vurgu" id="vurgu2" hidden></span></span><div class="isik-perde"></div>
+      <span class="onizleme-bekle bekle-buyuk bekle-orta" id="onizleme-bekle" hidden>{% if marka_logo %}<img src="{{ marka_logo }}" alt="">{% endif %}<i></i></span><small class="kar-yazi" id="simdi-yazi" hidden></small></div>
+    <button type="button" class="sabitle-dug" id="sabitle" title="Bu hâlini sabitle, başka renk dene, yan yana karşılaştır">📌 Sabitle</button>
     <div class="sahne-yan">
       <button type="button" id="ucb-ac" class="sahne-dug" hidden title="3B görünüm">🧊<i>3B</i></button>
       <button type="button" id="salon-ac" class="sahne-dug" hidden title="Salonda gör">🛋<i>Salon</i></button>
@@ -37,6 +40,11 @@
     <div class="isik-kutu" id="isik-kutu" hidden>{% include "uretim/_isik_ayar.html" %}</div>
     <button type="button" class="sahne-olcu" id="sahne-olcu" title="Şekil ve ölçü"><span id="sahne-olcu-yazi">{{ v.en|stringformat:"g" }} × {{ v.boy|stringformat:"g" }} cm</span> <em>✎</em></button>
     <button type="button" id="rozet" class="rozet{% if h.uyarilar %} sorun{% endif %}" aria-expanded="false">{% if h.uyarilar %}⚠ {{ h.uyarilar|length }} uyarı{% else %}✓ Üretilebilir{% endif %}</button>
+  </div>
+  <div class="kar-dugmeler" id="kar-dugmeler" hidden>
+    <button type="button" class="btn kucuk" id="kar-gec" title="Sabitlenen tasarıma döner; şimdiki sabitlenir">⇄ A'ya geç</button>
+    <button type="button" class="btn kucuk ikincil" id="kar-yeniden" title="Şimdiki hâli A yerine sabitle">📌 Şimdikini sabitle</button>
+    <button type="button" class="btn kucuk ikincil" id="kar-kapat">✕ Kapat</button>
   </div>
   <div id="uyari-listesi" class="uyari-listesi" hidden></div>
   <div id="aynen-not" class="aynen-not" hidden>📷 Katalog modeli <b id="aynen-kod"></b> olduğu gibi sipariş edilecek. <button type="button" class="btn kucuk ikincil" id="aynen-birak">Değiştirmek istiyorum</button></div>
@@ -280,6 +288,22 @@
   .isik-kutu { position:absolute; right:64px; top:12px; width:min(260px, 64%); background:rgba(255,255,255,.95); border-radius:14px; padding:8px 10px; box-shadow:0 4px 14px rgba(0,0,0,.12); z-index:3; }
   .isik-kutu[hidden] { display:none; }
   .isik-kutu .isik-ayar { margin:0; }
+  /* 📌 Sabitle: iki tasarım yan yana */
+  .sabitle-dug { position:absolute; left:12px; top:10px; border:0; background:rgba(255,255,255,.92); border-radius:999px; padding:7px 12px; font:inherit; font-size:13px; font-weight:600; cursor:pointer; color:var(--vz-yazi); z-index:2; }
+  .studyo-onizleme.iki .sabitle-dug { display:none; }
+  .studyo-onizleme.iki { grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:10px; padding-top:30px; }
+  .sabit-kap { position:relative; display:grid; place-items:center; width:100%; }
+  .sabit-kap[hidden] { display:none; }
+  #sabit-resim { display:block; max-width:100%; max-height:52vh; width:auto; height:auto; object-fit:contain; cursor:zoom-in; filter:drop-shadow(0 14px 16px rgba(60,40,20,.3)); }
+  .studyo-onizleme.iki #onizleme { max-height:52vh; }
+  .kar-etiket { position:absolute; top:-24px; left:0; font-size:11.5px; font-weight:700; background:rgba(255,255,255,.92); border-radius:999px; padding:3px 9px; white-space:nowrap; z-index:2; }
+  .kar-etiket.simdi { background:var(--vz-altin); color:#fff; }
+  .kar-etiket[hidden] { display:none; }
+  .kar-yazi { display:block; text-align:center; font-size:11px; line-height:1.25; color:var(--vz-soluk); margin-top:6px; max-width:100%;
+              overflow:hidden; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; }
+  .kar-yazi[hidden] { display:none; }
+  .kar-dugmeler { display:flex; gap:6px; flex-wrap:wrap; justify-content:center; margin:8px 2px 0; }
+  .kar-dugmeler[hidden] { display:none; }
   .sahne-olcu { position:absolute; left:12px; bottom:10px; border:0; background:rgba(255,255,255,.92); border-radius:999px; padding:7px 12px; font:inherit; font-size:13px; font-weight:600; cursor:pointer; color:var(--vz-yazi); }
   .sahne-olcu em { font-style:normal; color:var(--vz-altin); }
   .rozet { position:absolute; right:12px; bottom:10px; border:0; border-radius:999px; padding:6px 11px; font:inherit; font-size:12px; font-weight:600; background:#e3efdc; color:#3d6b33; cursor:default; }
@@ -451,6 +475,7 @@
     .studyo-sol { top:0; margin:0 -12px; padding:0 10px 6px; background:#E8DFD5; }
     .studyo-onizleme { min-height:0; padding:12px 58px 42px 10px; }
     #onizleme { max-height:min(31vh, 300px); }
+    .studyo-onizleme.iki #onizleme, #sabit-resim { max-height:min(26vh, 250px); }
     .tb-ust { padding-bottom:4px; } .tb-ikon { width:36px; height:36px; } .tb-model b { font-size:23px; }
     .sahne-dug { width:42px; height:42px; } .sahne-yan { gap:6px; top:8px; right:8px; }
     body.tasarla-ekrani.bayili > header { display:none; }
@@ -477,6 +502,7 @@
   const SECIM_PK = "{{ secim_pk|escapejs }}";
   let aynaKur = null;
   const sekmeNav = document.getElementById("parca-sekme"), uyariSekmeleri = new Set();  // Showroom: sade seçimleri asıl seçimlerden yeniden kurar
+  let sabit = null;  // 📌 sabitlenen tasarım {veri, foto, resim, yazi}
   let zamanlayici = null, sira = 0, adim = {% if form.errors or siparis_adimi %}5{% else %}1{% endif %}, parca = "zemin";
   if (!SHOWROOM) document.body.classList.add("tasarla-ekrani");
   const ustAyarla = () => {  // yan menülü (sabit) düzende üstte şerit yok
@@ -828,6 +854,7 @@
   })();
   async function guncelle() {
     kartelaFiltre();
+    if (sabit) setTimeout(karsilastirYaz, 0);
     const benim = ++sira, q = sorgu();
     const aynen = form.querySelector('[name="aynen"]').value;
     document.getElementById("aynen-not").hidden = !aynen;
@@ -1333,6 +1360,67 @@
     g.value = String(yeni); fotoKalsin = false;
     g.dispatchEvent(new Event("input", { bubbles: true }));
   }));
+  // ---- 📌 Sabitle (2026-12-16): bir hâli sabitle, başka renk dene, ikisi aynı ölçekte yan yana; ⇄ ile ikisi yer değiştirir ----
+  const sahne = document.getElementById("sahne"), sabitResim = document.getElementById("sabit-resim");
+  function durumAl() {
+    const d = {};
+    new FormData(form).forEach((deg, ad) => { if (!siparisAlanlari.includes(ad)) d[ad] = deg; });
+    return d;
+  }
+  // önizlemedeki halının resmi değerlerden yeniden kurulur (yüklenmekte olan ara resim değil)
+  function simdikiResim() {
+    if (form.querySelector('[name="aynen"]').value || (fotoKalsin && katalogResmi())) return katalogResmi();
+    return resimAdresi + `?s=16&b=${resimBoyu}&${SZ}` + sorgu();
+  }
+  function kisaOzet() {
+    const kat = form.querySelector('[name="katalog"]').value;
+    if (form.querySelector('[name="aynen"]').value) return `${kat} · fotoğraftaki gibi`;
+    const p = [etiketAdi(seciliEtiket("zemin"))];
+    const n = parseInt(document.getElementById("halka_sayisi").value, 10) || 0;
+    for (let i = 1; i <= n; i++) {
+      const ad = etiketAdi(seciliEtiket(`h${i}_malzeme`));
+      if (ad && !p.includes(ad)) p.push(ad);
+    }
+    return p.filter(Boolean).join(" · ");
+  }
+  const durumSabitle = () => ({ veri: durumAl(), foto: fotoKalsin, resim: simdikiResim(), yazi: kisaOzet() });
+  function karsilastirYaz() {
+    const var_ = !!sabit;
+    sahne.classList.toggle("iki", var_);
+    document.getElementById("sabit-kap").hidden = !var_;
+    document.getElementById("simdi-etiket").hidden = !var_;
+    document.getElementById("simdi-yazi").hidden = !var_;
+    document.getElementById("kar-dugmeler").hidden = !var_;
+    if (!var_) return;
+    if (sabitResim.getAttribute("src") !== sabit.resim) sabitResim.src = sabit.resim;
+    document.getElementById("sabit-yazi").textContent = sabit.yazi;
+    document.getElementById("simdi-yazi").textContent = kisaOzet();
+    if (window.isikUygula) window.isikUygula();
+  }
+  function durumYukle(s_) {
+    uygula(s_.veri, s_.veri.hazir || "");
+    fotoKalsin = !!s_.foto;
+    secimKutusu.hidden = true; secilen = null;
+    const n = parseInt(document.getElementById("halka_sayisi").value, 10) || 0;
+    if (parca.startsWith("h")) parca = n ? "h" + Math.min(seciliBordur, n) : "zemin";
+    modelBasligi(); goster(); guncelle();
+  }
+  document.getElementById("sabitle").addEventListener("click", () => { sabit = durumSabitle(); karsilastirYaz(); });
+  document.getElementById("kar-yeniden").addEventListener("click", () => { sabit = durumSabitle(); karsilastirYaz(); });
+  document.getElementById("kar-gec").addEventListener("click", () => {
+    const eski = sabit;
+    sabit = durumSabitle();
+    durumYukle(eski);
+    karsilastirYaz();
+  });
+  document.getElementById("kar-kapat").addEventListener("click", () => { sabit = null; karsilastirYaz(); });
+  sabitResim.addEventListener("click", () => {
+    if (!sabit) return;
+    buyukResim.src = sabit.resim.replace(/([?&])b=\d+/, "$1b=1200");
+    buyukYakin.sifirla();
+    buyuk.hidden = false; document.body.style.overflow = "hidden";
+    history.pushState({ buyuk: 1 }, "");
+  });
   if (!form.querySelector('[name="katalog"]').value && !SHOWROOM && adim !== 5) setTimeout(() => sayfaAc("model-sayfa"), 300);
   if (adim === 5 && !SHOWROOM) setTimeout(() => sayfaAc("siparis-sayfa"), 300);
   modelBasligi();

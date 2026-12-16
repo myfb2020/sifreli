@@ -20,6 +20,7 @@
   <a class="btn kucuk{% if girildi != dun %} ikincil{% endif %}" href="?durum={{ sekme }}&amp;girildi={{ dun|date:'Y-m-d' }}{% if ara %}&amp;ara={{ ara|urlencode }}{% endif %}">Dün</a>
   <button class="btn kucuk" type="submit">Ara</button>
 </form>
+{% if teslim %}<div class="mesaj {% if teslim == "gecen" %}error{% else %}info{% endif %}">{% if teslim == "gecen" %}⏰ Teslim tarihi geçmiş, henüz bitmemiş siparişler{% else %}📅 Önümüzdeki 7 gün içinde teslim edilecek siparişler{% endif %} ({{ satirlar|length }}) · <a href="?durum=aktif">✕ Süzgeci kaldır</a></div>{% endif %}
 {% if girildi %}<div class="mesaj info">📅 {{ girildi|date:"d.m.Y" }} günü programa girilen siparişler ({{ satirlar|length }}){% if sekme != "hepsi" %} · yalnız "{% for kod, ad in sekmeler %}{% if kod == sekme %}{{ ad }}{% endif %}{% endfor %}" sekmesi, hepsi için <a href="?durum=hepsi&amp;girildi={{ girildi|date:'Y-m-d' }}">Hepsi</a>{% endif %} · <a href="?durum={{ sekme }}">✕ Süzgeci kaldır</a></div>{% endif %}
 
 {% if onay_sayisi and sekme != "onay" %}<div class="mesaj info">🎨 {{ onay_sayisi }} bayi tasarımı onay bekliyor. <a href="?durum=onay">Göster →</a></div>{% endif %}

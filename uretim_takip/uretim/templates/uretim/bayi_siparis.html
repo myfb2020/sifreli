@@ -13,7 +13,7 @@
   <div class="kart model-sayfa">
     {# seçilen model (sayfanın tek modeli): betik bu kartın bilgilerini kullanır #}
     <div hidden><button type="button" class="model-kart" data-kod="{{ m.kod }}"{% if m.kod in tasarlanir %} data-tasarla="1"{% endif %}{% if m.kod in olculu %} data-olcu="1"{% endif %} data-kartela="{{ seri.kartela }}" data-resim="{{ m.kesik_buyuk }}" data-buyuk="{{ m.ortali_buyuk }}"{% if m.kod in uc3yok %} data-uc3="0"{% endif %}></button></div>
-    <div id="model-buyuk" class="foto-onizleme" hidden><a class="buyut" id="model-buyuk-a" href=""><span class="buyut-isaret" aria-hidden="true">⤢</span><img id="model-buyuk-resim" alt="Seçilen modelin fotoğrafı"></a><span id="olcu-bekle" class="bekle-buyuk bekle-orta" hidden aria-label="Çiziliyor">{% if marka_logo %}<img src="{{ marka_logo }}" alt="">{% endif %}<i></i></span></div>
+    <div id="model-buyuk" class="foto-onizleme" hidden><a class="buyut" id="model-buyuk-a" href=""><span class="buyut-isaret" aria-hidden="true">⤢</span><img id="model-buyuk-resim" alt="Seçilen modelin fotoğrafı"></a><span id="kartela-rozet" class="kartela-rozet" hidden><img alt=""><span><b></b><small>Seçilen renk · resim fotoğraftaki renklerde</small></span></span><span id="olcu-bekle" class="bekle-buyuk bekle-orta" hidden aria-label="Çiziliyor">{% if marka_logo %}<img src="{{ marka_logo }}" alt="">{% endif %}<i></i></span></div>
     <p id="olcu-yazi" class="soluk" hidden></p>
     <p style="margin:4px 0" class="odamda-gor-dugmeler" id="gorunum-dugmeler" hidden><button type="button" id="ucb-ac" class="btn kucuk altin" hidden>🧊 3B görünüm</button> <button type="button" id="salon-ac" class="btn kucuk altin" hidden>🛋 Salonda gör</button>
       <button type="button" class="btn kucuk altin" data-odamda-gor>🏠 Odamda gör</button>
@@ -130,8 +130,9 @@
     } else { fotoKod = null; bolgeAlan.value = ""; }
     document.querySelectorAll(".renk-izgara").forEach((g) => { g.hidden = g.dataset.kartela !== kartela; });
     document.getElementById("renk-yaz").hidden = !!kartela;
-    if (foto) { renkAlan.value = ""; return; }
+    if (foto) { renkAlan.value = ""; kartelaRozeti(); return; }
     if (!kartela) renkAlan.value = "";
+    kartelaRozeti();
   }
   // ♡ favori (Seçimim'e girer)
   document.querySelectorAll("[data-favori]").forEach((h) => h.addEventListener("click", async (e) => {
@@ -147,6 +148,15 @@
     fotoRenkAlan.value = acik ? "1" : "";
     fotoRenkDugme.classList.toggle("secili", acik);
     if (acik) { renkAlan.value = ""; document.querySelectorAll(".renk-kart[data-kod]").forEach((x) => x.classList.remove("secili")); }
+    kartelaRozeti();
+  }
+  // 2026-12-16: kartela rengi seçilince halı resminin üstünde seçilen rengin numunesi + kodu (resim fotoğraftaki renklerde kalır)
+  function kartelaRozeti() {
+    const r = document.getElementById("kartela-rozet"), k = renkAlan.value && document.querySelector(`.renk-kart[data-kod="${CSS.escape(renkAlan.value)}"]`);
+    r.hidden = !k;
+    if (!k) return;
+    r.querySelector("img").src = k.querySelector("img").src;
+    r.querySelector("b").textContent = k.querySelector("span").textContent.trim();
   }
   fotoRenkDugme.addEventListener("click", () => fotoRenkSec(true));
   document.querySelectorAll(".renk-kart[data-kod]").forEach((k) => k.addEventListener("click", () => {
@@ -154,6 +164,7 @@
     renkAlan.value = k.dataset.kod;
     fotoRenkSec(false);
   }));
+  kartelaRozeti();
   if (fotoRenkAlan.value) fotoRenkDugme.classList.add("secili");
   // ölçüye göre resim (2026-11-26): yazılan / dokunulan ölçü satırı o ölçüde gösterilir
   const olcuAdresi = "{% url 'model_olcu_resmi' 'KOD' %}";
@@ -292,6 +303,12 @@
   #model-buyuk-a { position:absolute; inset:0; display:block; }
   #model-buyuk-resim { position:absolute; inset:0; margin:auto; max-width:84%; max-height:88%; width:auto !important; object-fit:contain; filter:drop-shadow(0 14px 14px rgba(0,0,0,.3)); }
   @media (max-width:760px) { #model-buyuk { aspect-ratio:1/1; } }
+  .kartela-rozet { position:absolute; left:10px; bottom:10px; z-index:2; pointer-events:none; display:flex; align-items:center; gap:8px; max-width:calc(100% - 20px);
+                   background:rgba(255,255,255,.94); border-radius:12px; padding:5px 10px 5px 5px; box-shadow:0 2px 8px rgba(0,0,0,.15); font-size:13px; line-height:1.25; }
+  .kartela-rozet[hidden] { display:none; }
+  #model-buyuk .kartela-rozet img { width:42px; height:42px; max-width:none; margin:0; border-radius:8px; object-fit:cover; flex:none; }
+  .kartela-rozet > span { text-align:left; }
+  .kartela-rozet small { display:block; color:var(--soluk); font-size:11px; }
   .model-bas { display:flex; justify-content:space-between; align-items:flex-start; gap:10px; }
   .kalp-dugme { flex:none; width:42px; height:42px; border-radius:50%; border:1px solid var(--cizgi); background:var(--kart); font-size:20px; cursor:pointer; margin-top:6px; }
   .kalp-dugme.dolu { color:#B3362B; }

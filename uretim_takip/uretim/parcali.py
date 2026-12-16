@@ -96,6 +96,18 @@ KARTELA_MALZEMELERI = {
     "BNA": ["bienca_bn01", "bienca_bn02", "bienca_bn03", "bienca_bn04", "bienca_bn05"],
 }
 METALIK = ["altin", "gumus"]
+
+
+def kartela_malzemesi(kod):
+    """Kartela kodu (RN03, BN05) → stüdyodaki malzeme anahtarı; bilinmiyorsa "". Sıraya değil koda bakılır
+    (2026-12-16: Showroom kartelasında BN05 listede başta olduğu için her Bienca kartı kaymış deriyi açıyordu)."""
+    kod = (kod or "").strip().upper()
+    on = {"RN": "RNO", "BN": "BNA"}.get(kod[:2])
+    if not on or not kod[2:].isdigit():
+        return ""
+    liste = KARTELA_MALZEMELERI[on]
+    i = int(kod[2:]) - 1
+    return liste[i] if 0 <= i < len(liste) else ""
 # Hazır modellerin eski malzemeleri kartelada en yakın karşılığına (katalog fotoğrafına bakarak)
 KARTELA_ESLEME = {
     "RNO": {"pelus_gri": "gri_keten", "pelus_krem": "krem_keten", "bienca_gri": "gri_keten", "bienca_krem": "krem_keten",

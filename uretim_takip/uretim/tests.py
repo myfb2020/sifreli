@@ -5153,3 +5153,75 @@ class MesajlasmaTesti(TemelVeri):
         self.assertIn("?eski=1", sayfa)
         self.assertIn("Kenarda kıvrım var", c.get(reverse("mesajlar") + "?eski=1").content.decode())
         self.assertTrue(talep.talep == "acik")
+
+
+class GelistirmePaketiTesti(TemelVeri):
+    """2026-12-16 (dış inceleme sonrası): kartela koda göre, pano teslim kutuları, sabitle, rozet, bağlantı uyarısı."""
+
+    def setUp(self):
+        from django.contrib.auth.models import User
+
+        from .models import HesapAyari
+
+        self.yonetici = User.objects.create_superuser("yon16", password="Deneme.1234")
+        self.musteri = Musteri.objects.create(ad="Bayi 16", telefon="05321110016")
+        self.bayi = User.objects.create_user("bayi16", password="Deneme.1234")
+        HesapAyari.objects.create(kullanici=self.bayi, musteri=self.musteri)
+
+    def test_kartela_koda_gore(self):
+        from . import parcali
+        from .models import Renk
+
+        self.assertEqual(parcali.kartela_malzemesi("BN05"), "bienca_bn05")
+        self.assertEqual(parcali.kartela_malzemesi("rn03"), "krem_keten")
+        self.assertEqual(parcali.kartela_malzemesi("BN09"), "")
+        self.assertEqual(parcali.kartela_malzemesi("XX01"), "")
+        # BN05 listede BN04'ün arkasında
+        self.assertEqual([r.kod for r in Renk.objects.filter(grup="bienca", aktif=True)][-1], "BN05")
+        self.client.force_login(self.bayi)
+        sayfa = self.client.get(reverse("showroom_kartela"))
+        sayi = 0
+        for grup in sayfa.context["gruplar"][:2]:
+            for k in grup["kartlar"]:
+                kod = k["ad"].split(" ")[0]
+                if k["dene"]:
+                    sayi += 1
+                    self.assertIn("zemin=" + parcali.kartela_malzemesi(kod), k["dene"], kod)
+        self.assertGreater(sayi, 5)
+
+    def test_pano_teslim_kutulari_ve_suzgec(self):
+        bugun = timezone.localdate()
+        gecen = Siparis.objects.create(musteri=Musteri.objects.create(ad="Geç"), urun="Halı", durum="acik",
+                                       teslim_tarihi=bugun - timedelta(days=2))
+        Siparis.objects.filter(pk=self.siparis.pk).update(durum="acik")
+        self.client.force_login(self.yonetici)
+        pano = self.client.get(reverse("pano")).content.decode()
+        self.assertIn("Teslimi geçen sipariş", pano)
+        self.assertIn("?teslim=gecen", pano)
+        self.assertIn("7 gün içinde teslim", pano)
+        self.assertIn("Azalan stok", pano)
+        liste = self.client.get(reverse("siparis_listesi") + "?teslim=gecen")
+        nolar = [s.siparis_no for s, _ in liste.context["satirlar"]]
+        self.assertEqual(nolar, [gecen.siparis_no])
+        nolar = [s.siparis_no for s, _ in self.client.get(reverse("siparis_listesi") + "?teslim=7").context["satirlar"]]
+        self.assertIn(self.siparis.siparis_no, nolar)
+        self.assertNotIn(gecen.siparis_no, nolar)
+
+    def test_rapor_sifir_fire(self):
+        from django.template import Context, Template
+
+        t = Template('{{ a|default_if_none:"–" }}|{{ b|default_if_none:"–" }}')
+        self.assertEqual(t.render(Context({"a": 0, "b": None})), "0|–")
+        with open(Path(__file__).parent / "templates/uretim/rapor.html", encoding="utf-8") as f:
+            self.assertNotIn('fire_yuzde_m2|default:', f.read())
+
+    def test_sabitle_rozet_baglanti(self):
+        self.client.force_login(self.yonetici)
+        stud = self.client.get(reverse("parcali_studyo") + "?hazir=BNA-018").content.decode()
+        for parca in ('id="sabitle"', 'id="sabit-resim"', 'id="kar-gec"', 'id="kar-kapat"'):
+            self.assertIn(parca, stud)
+        ist = self.client.get(reverse("istasyon_ekrani", args=[self.asamalar[0].pk])).content.decode()
+        self.assertIn('id="baglanti-bandi"', ist)
+        self.client.force_login(self.bayi)
+        self.assertContains(self.client.get(reverse("bayi_siparis") + "?model=RNO-011"), 'id="kartela-rozet"')
+        self.assertContains(self.client.get(reverse("parcali_studyo") + "?hazir=BNA-018&showroom=1"), 'id="sabitle"')

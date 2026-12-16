@@ -19,6 +19,11 @@
   <div class="ozet"><b>{{ acik_islemler|length }}</b><span>Çalışılan iş</span></div>
   <div class="ozet"><b>{% if biten_hali %}{{ biten_hali }} halı · {{ biten_m2|floatformat:"-1" }} m²{% else %}{{ biten_islem }} iş{% endif %}</b><span>Bugün biten</span></div>
   <a class="ozet{% if gecikmeler %} uyarili{% endif %}" href="#dikkat"><b>{{ gecikmeler|length }}</b><span>Süresi aşan iş</span></a>
+  {% if perms.uretim.view_siparis %}
+  <a class="ozet{% if geciken_siparisler %} uyarili{% endif %}" href="{% url 'siparis_listesi' %}?teslim=gecen"><b>{{ geciken_siparisler|length }}</b><span>Teslimi geçen sipariş</span></a>
+  <a class="ozet" href="{% url 'siparis_listesi' %}?teslim=7"><b>{{ yaklasan_siparisler|length }}</b><span>7 gün içinde teslim</span></a>
+  {% endif %}
+  {% if user.is_staff %}<a class="ozet{% if azalan_stoklar %} uyarili{% endif %}" href="{% if azalan_stoklar %}#azalan{% else %}{% url 'malzeme_listesi' %}{% endif %}"><b>{{ azalan_stoklar|length }}</b><span>Azalan stok</span></a>{% endif %}
 </div>
 
 <h2 class="bolum">{% if istasyon %}İstasyonum{% else %}İstasyonlar{% endif %}</h2>
@@ -46,7 +51,7 @@
   </div>
   {% endif %}
   {% if azalan_stoklar %}
-  <div class="kart">
+  <div class="kart" id="azalan">
     <h2>📉 Azalan stok ({{ azalan_stoklar|length }})</h2>
     <table>
       {% for s in azalan_stoklar %}

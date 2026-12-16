@@ -148,11 +148,10 @@ def kartela(request):
     vitrin_kod = {"RNO": "RNO-011", "BNA": "BNA-018", "IPS": "IPS-442"}
     gruplar = []
     for grup, ad, on in (("rono", "Rono", "RNO"), ("bienca", "Bienca varak", "BNA")):
-        anahtarlar = parcali.KARTELA_MALZEMELERI[on]
         renkler = list(Renk.objects.filter(grup=grup, aktif=True))
         kartlar = []
-        for i, r in enumerate(renkler):
-            mal = anahtarlar[i] if i < len(anahtarlar) else ""
+        for r in renkler:
+            mal = parcali.kartela_malzemesi(r.kod)  # koda göre (sıraya göre değil)
             kartlar.append({"ad": f"{r.kod} · {r.ad}", "resim": r.resim_adresi, "dene": _dene(vitrin_kod[on], "zemin", mal)})
         gruplar.append({"ad": ad, "not": "Süet görünümlü, mat; zeminde ve bordürde" if on == "RNO" else
                         "Desenli varak baskı; ışıkta parlar", "kartlar": kartlar})
