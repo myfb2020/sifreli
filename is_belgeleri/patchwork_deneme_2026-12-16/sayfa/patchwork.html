@@ -1,0 +1,381 @@
+<meta charset="utf-8">
+<title>Patchwork atölyesi</title>
+<meta name="claude:search" content="Dana derisi patchwork halı tasarım deneme sayfası. Kare, dikdörtgen ve baklava parçalarla çerçeve, degrade, baklava, zikzak, dama ve karışık düzenler kurulur; her parça gerçek deri fotoğrafından kesilir, aralarında zig-zag dikiş görünür. Deriler seçilir, iki parçaya dokunarak yer değiştirilir, kesim listesi parça adedi ve metrekareyi verir. Halı tasarım aracı, patchwork editörü.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#efe7dd,#191512);--kart:light-dark(#f8f3ec,#24201b);--ink:light-dark(#1e1b18,#f1e9df);--soluk:light-dark(#6f645a,#b4a899);--cizgi:light-dark(#d9ccbd,#3a332b);--altin:#b8924a;--altin2:light-dark(#8a6a2c,#d9b56c);--sahne:light-dark(#e2d7ca,#2a241e)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Manrope,system-ui,sans-serif;overflow-x:clip}
+.ic{max-width:1240px;margin:0 auto;padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+header{padding-block:18px 6px}
+h1{font:700 clamp(32px,5vw,48px)/1.05 "Cormorant Garamond",Georgia,serif;margin:0}
+header p{margin:6px 0 0;color:var(--soluk);font-size:15px}
+main{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:24px;padding-block:14px 40px}
+@media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}}
+.sahne{position:sticky;top:10px;align-self:start;background:var(--sahne);border-radius:22px;padding:14px}
+@media(max-width:900px){.sahne{position:static}}
+.arac{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
+.arac .bilgi{margin-left:auto;font-size:14px;color:var(--soluk)}
+button,select,input{font:inherit;color:inherit}
+.btn{min-height:44px;padding:8px 14px;border-radius:12px;border:1px solid var(--cizgi);background:var(--kart);cursor:pointer;font-weight:600;font-size:15px}
+.btn:disabled{opacity:.4;cursor:default}
+.btn.ana{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.btn:focus-visible,.cip:focus-visible,.deri:focus-visible,input:focus-visible{outline:2px solid var(--altin);outline-offset:2px}
+#gor{overflow:auto;max-height:72vh;border-radius:14px;display:flex;justify-content:center;align-items:flex-start;padding:10px 4px 14px}
+#gor.yakin{justify-content:flex-start}
+#hali{display:block;max-width:100%;max-height:68vh;filter:drop-shadow(0 12px 14px rgba(40,25,10,.35));cursor:pointer;touch-action:manipulation}
+#gor.yakin #hali{max-width:none;max-height:none}
+#durum{font-size:14px;color:var(--soluk);margin:8px 2px 0;min-height:21px}
+#durum b{color:var(--altin2)}
+.panel{display:grid;gap:14px;align-content:start}
+section{background:var(--kart);border:1px solid var(--cizgi);border-radius:18px;padding:16px}
+h2{font:600 17px/1.3 Manrope,sans-serif;margin:0 0 10px}
+h2 small{font-weight:500;color:var(--soluk);font-size:14px}
+.cipler{display:flex;flex-wrap:wrap;gap:8px}
+.cip{min-height:44px;padding:8px 13px;border-radius:999px;border:1px solid var(--cizgi);background:transparent;cursor:pointer;font-size:15px;font-weight:500}
+.cip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.cip small{display:block;font-size:12px;opacity:.75;font-weight:400}
+.olcu{display:flex;gap:10px;align-items:end;margin-bottom:10px}
+.olcu label{flex:1;font-size:14px;color:var(--soluk)}
+.olcu input{width:100%;margin-top:4px;min-height:44px;font-size:16px;padding:8px 10px;border-radius:10px;border:1px solid var(--cizgi);background:var(--bg)}
+.yuva{display:flex;align-items:center;gap:10px;padding:6px 0;border-bottom:1px solid var(--cizgi)}
+.yuva:last-of-type{border-bottom:0}
+.yuva .no{width:62px;font-size:13px;color:var(--soluk)}
+.yuva button.sec{display:flex;align-items:center;gap:10px;flex:1;min-height:52px;border:1px solid var(--cizgi);background:var(--bg);border-radius:12px;padding:5px 10px;cursor:pointer;text-align:left;font-size:15px;font-weight:500}
+.yuva button.sec[aria-expanded=true]{border-color:var(--altin)}
+.ornek{width:40px;height:40px;border-radius:9px;background-size:cover;background-position:center;flex:none;box-shadow:inset 0 0 0 1px rgba(0,0,0,.12)}
+.yuva .sil{min-width:44px;min-height:44px;border:0;background:none;color:var(--soluk);cursor:pointer;font-size:18px}
+#secici{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px;margin:10px 0 4px}
+.deri{border:1px solid var(--cizgi);background:var(--bg);border-radius:12px;padding:5px;cursor:pointer;font-size:13px;font-weight:500;text-align:center;line-height:1.25}
+.deri .ornek{display:block;width:100%;height:62px;margin-bottom:5px}
+.deri[aria-pressed=true]{border-color:var(--altin);box-shadow:0 0 0 2px var(--altin)}
+.yukle{border-style:dashed;display:grid;place-items:center;min-height:96px;color:var(--altin2)}
+.alt{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.liste{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{padding:8px 6px;border-bottom:1px solid var(--cizgi);text-align:right}
+th:first-child,td:first-child{text-align:left}
+th{font-size:13px;color:var(--soluk);font-weight:600}
+tfoot td{font-weight:700;border-bottom:0}
+td .ornek{width:22px;height:22px;display:inline-block;vertical-align:middle;margin-right:8px;border-radius:5px}
+.not{font-size:13px;color:var(--soluk);margin:10px 0 0}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+
+<header class="ic">
+  <h1>Patchwork atölyesi</h1>
+  <p>Deneme sayfası · her parça atölyedeki gerçek deri fotoğraflarından kesilir</p>
+</header>
+
+<main class="ic">
+  <div class="sahne">
+    <div class="arac">
+      <button class="btn" id="geri" disabled>↶ Geri al</button>
+      <button class="btn" id="karistir">⟳ Yeni yerleşim</button>
+      <button class="btn" id="yakin" aria-pressed="false">Yakından bak</button>
+      <span class="bilgi" id="ozet"></span>
+    </div>
+    <div id="gor"><canvas id="hali" aria-label="Patchwork halı önizlemesi"></canvas></div>
+    <p id="durum">Deriler yükleniyor…</p>
+  </div>
+
+  <div class="panel">
+    <section>
+      <h2>Düzen</h2>
+      <div class="cipler" id="duzenler"></div>
+    </section>
+    <section>
+      <h2>Parça</h2>
+      <div class="cipler" id="parcalar"></div>
+    </section>
+    <section>
+      <h2>Ölçü ve bordür</h2>
+      <div class="olcu">
+        <label>En (cm)<input id="en" type="number" inputmode="numeric" min="60" max="400" step="10"></label>
+        <label>Boy (cm)<input id="boy" type="number" inputmode="numeric" min="60" max="600" step="10"></label>
+      </div>
+      <div class="cipler" id="hazirolcu"></div>
+      <h2 style="margin-top:14px">Bordür <small>en dıştaki deriden</small></h2>
+      <div class="cipler" id="bordurler"></div>
+    </section>
+    <section>
+      <h2>Deriler <small>ortadan kenara</small></h2>
+      <div id="yuvalar"></div>
+      <div id="secici" hidden></div>
+      <div class="alt">
+        <button class="btn" id="ekle">＋ Deri ekle</button>
+        <button class="btn" id="ters">⇅ Sırayı çevir</button>
+      </div>
+      <input type="file" id="dosya" accept="image/*" hidden>
+    </section>
+    <section>
+      <h2>Kesim listesi</h2>
+      <div class="liste"><table>
+        <thead><tr><th>Deri</th><th>Parça</th><th>Net m²</th><th>%10 fireyle</th></tr></thead>
+        <tbody id="kesim"></tbody><tfoot id="toplam"></tfoot>
+      </table></div>
+      <p class="not">Parça ölçüleri dikiş payı içermez. Kenara denk gelen parçalar kesilerek tamamlanır.</p>
+    </section>
+  </div>
+</main>
+
+<script>
+{
+const $ = (id) => document.getElementById(id);
+const DUZENLER = [
+  ["cerceve", "Çerçeve"], ["degrade", "Degrade"], ["anadolu", "Baklava"],
+  ["zikzak", "Zikzak"], ["dama", "Dama"], ["karisik", "Karışık"],
+];
+const PARCALAR = [
+  ["kare", "Kare", "10 × 10", { tur: "dik", a: 10, b: 10 }],
+  ["dik15", "Dikdörtgen", "10 × 15", { tur: "dik", a: 10, b: 15 }],
+  ["tugla", "Tuğla dizilim", "10 × 20", { tur: "dik", a: 20, b: 10, tugla: true }],
+  ["bak10", "Baklava", "10 × 10", { tur: "bak", d: 10 }],
+  ["bak15", "Baklava", "15 × 15", { tur: "bak", d: 15 }],
+];
+const HAZIR = [[120, 180], [160, 230], [200, 300], [250, 350]];
+let DERI = [];
+const resim = {};
+let s = { en: 160, boy: 230, parca: "kare", duzen: "cerceve", bordur: 1, tohum: 3,
+  deriler: ["beyaz", "kizil_kaplan", "taba", "koyu_kahve", "siyah"], degis: {} };
+let gecmis = [], secili = -1, yuvaAcik = -1, parcalar = [];
+
+const kopya = (o) => JSON.parse(JSON.stringify(o));
+function degistir(yeni, temizle = true) {
+  gecmis.push(kopya(s)); if (gecmis.length > 40) gecmis.shift();
+  Object.assign(s, yeni); if (temizle) s.degis = {};
+  secili = -1; ciz(); arayuz();
+}
+function rastgele(t) { let x = (t * 2654435761) >>> 0; return () => { x ^= x << 13; x ^= x >>> 17; x ^= x << 5; return ((x >>> 0) % 100000) / 100000; }; }
+
+// ---- parçaları yerleştir (cm)
+function kirp(nokta, W, H) {
+  for (const [eks, sin, yon] of [[0, 0, 1], [1, 0, 1], [0, W, -1], [1, H, -1]]) {
+    const yeni = [];
+    nokta.forEach((p, i) => {
+      const q = nokta[(i + 1) % nokta.length], v = (p[eks] - sin) * yon, u = (q[eks] - sin) * yon;
+      if (v >= 0) yeni.push(p);
+      if (v * u < 0) yeni.push(p.map((c, j) => c + (q[j] - c) * v / (v - u)));
+    });
+    nokta = yeni; if (!nokta.length) return [];
+  }
+  return nokta;
+}
+const alanHesap = (n) => Math.abs(n.reduce((t, p, i) => { const q = n[(i + 1) % n.length]; return t + p[0] * q[1] - q[0] * p[1]; }, 0)) / 2;
+function yerlesim() {
+  const W = s.en, H = s.boy, P = PARCALAR.find((p) => p[0] === s.parca)[3], liste = [];
+  const ekle = (n, i, j, tam) => {
+    const k = kirp(n, W, H); if (k.length < 3) return;
+    const alan = alanHesap(k); if (alan < 0.5) return;
+    const xs = k.map((p) => p[0]), ys = k.map((p) => p[1]);
+    const cx = xs.reduce((a, b) => a + b) / xs.length, cy = ys.reduce((a, b) => a + b) / ys.length;
+    liste.push({ n: k, i, j, cx, cy, alan, kesik: alan < tam - 0.5,
+      x0: Math.min(...xs), y0: Math.min(...ys), x1: Math.max(...xs), y1: Math.max(...ys) });
+  };
+  if (P.tur === "dik") {
+    // ölçü parçaya tam bölünüyorsa kenarda yarım parça kalmaz; bölünmüyorsa artan iki kenara eşit dağılır
+    const a = P.a, b = P.b, sat = Math.ceil(H / b), sut = Math.ceil(W / a);
+    const oy = (H - sat * b) / 2;
+    for (let j = 0; j < sat; j++) {
+      const ox = (W - sut * a) / 2 + (P.tugla && j % 2 ? a / 2 : 0);
+      for (let i = -1; i <= sut; i++) {
+        const x = ox + i * a, y = oy + j * b;
+        ekle([[x, y], [x + a, y], [x + a, y + b], [x, y + b]], i, j, a * b);
+      }
+    }
+  } else {
+    const d = P.d, h = d / 2, sut = Math.ceil(W / d) + 2, sat = Math.ceil(H / d) + 2;
+    for (let j = -sat; j <= sat; j++) for (let i = -sut; i <= sut; i++) for (const k of [0, 1]) {
+      const x = W / 2 + i * d + k * h, y = H / 2 + j * d + k * h;
+      ekle([[x, y - h], [x + h, y], [x, y + h], [x - h, y]], 2 * i + k, 2 * j + k, d * d / 2);
+    }
+  }
+  return liste;
+}
+
+// ---- hangi parça hangi deriden
+function yuvaVer(liste) {
+  const W = s.en, H = s.boy, n = s.deriler.length, P = PARCALAR.find((p) => p[0] === s.parca)[3];
+  const birim = P.tur === "dik" ? Math.min(P.a, P.b) : P.d / 2;
+  const bord = Math.min(s.bordur, 3) && n > 1 ? s.bordur : 0, m = bord ? n - 1 : n;
+  const r = rastgele(s.tohum * 7919 + 1);
+  const zig = (k, m) => { if (m < 2) return 0; const p = 2 * m - 2; k = ((k % p) + p) % p; return k < m ? k : p - k; };
+  for (const t of liste) {
+    const kenar = Math.min(t.cx, W - t.cx, t.cy, H - t.cy);
+    if (bord && kenar < bord * birim) { t.yuva = n - 1; continue; }
+    const ic = bord * birim, yari = Math.min(W, H) / 2 - ic;
+    const tt = Math.max(0, Math.min(.999, 1 - (kenar - ic) / yari));
+    const u = Math.abs(t.cx - W / 2) / (W / 2 - ic), v = Math.abs(t.cy - H / 2) / (H / 2 - ic);
+    let k = 0;
+    if (s.duzen === "cerceve") k = Math.floor(tt * m);
+    else if (s.duzen === "degrade") k = Math.floor(Math.max(0, Math.min(.999, tt + (r() - .5) * .9 / m)) * m);
+    else if (s.duzen === "anadolu") k = zig(Math.floor((u + v) * m * .62), m);
+    else if (s.duzen === "zikzak") { const per = birim * 6, tri = Math.abs(((t.cx % per) + per) % per - per / 2); k = zig(Math.floor((t.cy + tri) / (birim * 2.2)), m); }
+    else if (s.duzen === "dama") k = ((t.i + t.j) % m + m) % m;
+    else k = Math.floor(r() * m);
+    t.yuva = Math.min(m - 1, k);
+  }
+  liste.forEach((t, x) => { const d = s.degis[x]; if (d) { t.yuva = d.yuva; t.ek = d.ek; } });
+}
+
+// ---- çizim
+const cv = $("hali"), g = cv.getContext("2d");
+function deriBul(ad) { return DERI.find((d) => d.ad === ad) || DERI[0]; }
+function ciz() {
+  if (!DERI.length) return;
+  parcalar = yerlesim(); yuvaVer(parcalar);
+  const W = s.en, H = s.boy, k = Math.min(10, 2600 / Math.max(W, H));
+  cv.width = Math.round(W * k); cv.height = Math.round(H * k);
+  g.setTransform(k, 0, 0, k, 0, 0);
+  g.fillStyle = "#2a1c12"; g.fillRect(0, 0, W, H);
+  parcalar.forEach((t, x) => {
+    const D = deriBul(s.deriler[t.yuva]), im = resim[D.ad], r = rastgele((s.tohum + 1) * 100003 + x * 31 + (t.ek || 0) * 977);
+    g.save(); g.beginPath(); t.n.forEach((p) => g.lineTo(p[0], p[1])); g.closePath(); g.clip();
+    const bw = t.x1 - t.x0, bh = t.y1 - t.y0, cx = (t.x0 + t.x1) / 2, cy = (t.y0 + t.y1) / 2;
+    g.translate(cx, cy); if (r() < .5) g.rotate(Math.PI);
+    if (im && im.naturalWidth) {
+      if (D.tur === "karo") {
+        const no = Math.floor(r() * D.adet), sx = (no % D.sutun) * D.boyut, sy = Math.floor(no / D.sutun) * D.boyut;
+        const tar = Math.max(bw, bh) + .6;
+        g.drawImage(im, sx + 1, sy + 1, D.boyut - 2, D.boyut - 2, -tar / 2, -tar / 2, tar, tar);
+      } else {
+        const pc = D.pxcm, gw = Math.min(im.naturalWidth - 2, (bw + .6) * pc), gh = Math.min(im.naturalHeight - 2, (bh + .6) * pc);
+        const sx = r() * (im.naturalWidth - gw), sy = r() * (im.naturalHeight - gh);
+        g.drawImage(im, sx, sy, gw, gh, -(bw + .6) / 2, -(bh + .6) / 2, bw + .6, bh + .6);
+      }
+    } else { g.fillStyle = D.renk || "#777"; g.fillRect(-bw, -bh, bw * 2, bh * 2); }
+    const ton = (r() - .5) * .14;
+    g.fillStyle = ton > 0 ? `rgba(255,248,235,${ton})` : `rgba(20,10,0,${-ton})`; g.fillRect(-bw, -bh, bw * 2, bh * 2);
+    g.restore();
+    // parça kenarı hafif kabarık: içe düşen gölge
+    g.save(); g.beginPath(); t.n.forEach((p) => g.lineTo(p[0], p[1])); g.closePath(); g.clip();
+    g.lineWidth = .9; g.strokeStyle = "rgba(25,12,4,.20)"; g.stroke(); g.restore();
+  });
+  // dikişler: aynı kenar bir kez, halının dış kenarı hariç
+  const gor = new Set(), es = (a) => Math.round(a * 10);
+  parcalar.forEach((t) => t.n.forEach((p, i) => {
+    const q = t.n[(i + 1) % t.n.length];
+    const dis = (Math.abs(p[0] - q[0]) < .01 && (p[0] < .01 || p[0] > W - .01)) || (Math.abs(p[1] - q[1]) < .01 && (p[1] < .01 || p[1] > H - .01));
+    if (dis) return;
+    const a = [es(p[0]), es(p[1])], b = [es(q[0]), es(q[1])], an = a < b ? a + "|" + b : b + "|" + a;
+    if (gor.has(an)) return; gor.add(an); dikis(p, q);
+  }));
+  g.lineWidth = .5; g.strokeStyle = "rgba(20,10,4,.55)"; g.strokeRect(.25, .25, W - .5, H - .5);
+  if (secili >= 0 && parcalar[secili]) {
+    const t = parcalar[secili]; g.beginPath(); t.n.forEach((p) => g.lineTo(p[0], p[1])); g.closePath();
+    g.lineWidth = .7; g.strokeStyle = "#e6c27a"; g.setLineDash([1.4, .9]); g.stroke(); g.setLineDash([]);
+  }
+  hesapla();
+}
+function dikis(p, q) {
+  const dx = q[0] - p[0], dy = q[1] - p[1], L = Math.hypot(dx, dy); if (L < .5) return;
+  const ux = dx / L, uy = dy / L, nx = -uy, ny = ux;
+  g.lineCap = "round";
+  g.lineWidth = .14; g.strokeStyle = "rgba(15,8,2,.26)"; g.beginPath(); g.moveTo(...p); g.lineTo(...q); g.stroke();
+  const adim = .32, gen = .2; g.beginPath();
+  for (let d = .15, i = 0; d < L - .1; d += adim, i++) {
+    const sg = i % 2 ? gen : -gen; g.lineTo(p[0] + ux * d + nx * sg, p[1] + uy * d + ny * sg);
+  }
+  g.lineWidth = .075; g.strokeStyle = "rgba(214,204,186,.7)"; g.stroke();
+}
+
+// ---- kesim listesi
+function hesapla() {
+  const top = {};
+  parcalar.forEach((t) => { const ad = s.deriler[t.yuva]; (top[ad] ||= { adet: 0, kesik: 0, alan: 0 }); top[ad].adet++; if (t.kesik) top[ad].kesik++; top[ad].alan += t.alan; });
+  const sira = [...new Set(s.deriler)].filter((a) => top[a]);
+  const m2 = (v) => (v / 10000).toLocaleString("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  $("kesim").innerHTML = sira.map((a) => { const D = deriBul(a), v = top[a];
+    return `<tr><td><span class="ornek" style="background-image:url('${D.kucuk}')"></span>${esc(D.isim)}</td><td>${v.adet}${v.kesik ? ` <small>(${v.kesik} kesik)</small>` : ""}</td><td>${m2(v.alan)}</td><td>${m2(v.alan * 1.1)}</td></tr>`; }).join("");
+  const T = sira.reduce((t, a) => t + top[a].alan, 0), A = sira.reduce((t, a) => t + top[a].adet, 0);
+  $("toplam").innerHTML = `<tr><td>Toplam</td><td>${A}</td><td>${m2(T)}</td><td>${m2(T * 1.1)}</td></tr>`;
+  $("ozet").textContent = `${s.en} × ${s.boy} cm · ${A} parça`;
+}
+const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+// ---- arayüz
+function cipler(kap, dizi, deger, tikla) {
+  $(kap).innerHTML = dizi.map(([d, ad, alt]) => `<button class="cip" data-d="${d}" aria-pressed="${String(d) === String(deger)}">${ad}${alt ? `<small>${alt}</small>` : ""}</button>`).join("");
+  $(kap).onclick = (e) => { const b = e.target.closest(".cip"); if (b) tikla(b.dataset.d); };
+}
+function arayuz() {
+  cipler("duzenler", DUZENLER, s.duzen, (d) => degistir({ duzen: d }));
+  cipler("parcalar", PARCALAR, s.parca, (d) => degistir({ parca: d }));
+  cipler("hazirolcu", HAZIR.map(([a, b]) => [a + "x" + b, `${a} × ${b}`]), s.en + "x" + s.boy, (d) => { const [a, b] = d.split("x").map(Number); degistir({ en: a, boy: b }); });
+  cipler("bordurler", [[0, "Yok"], [1, "1 sıra"], [2, "2 sıra"]], s.bordur, (d) => degistir({ bordur: +d }));
+  $("en").value = s.en; $("boy").value = s.boy;
+  const n = s.deriler.length;
+  $("yuvalar").innerHTML = s.deriler.map((a, i) => { const D = deriBul(a);
+    const ad = i === 0 ? "Orta" : (i === n - 1 ? (s.bordur ? "Bordür" : "Kenar") : i + 1 + ".");
+    return `<div class="yuva"><span class="no">${ad}</span><button class="sec" data-i="${i}" aria-expanded="${yuvaAcik === i}"><span class="ornek" style="background-image:url('${D.kucuk}')"></span>${esc(D.isim)}</button><button class="sil" data-sil="${i}" aria-label="Kaldır" ${n <= 2 ? "disabled" : ""}>✕</button></div>`; }).join("");
+  const sc = $("secici"); sc.hidden = yuvaAcik < 0;
+  if (yuvaAcik >= 0) sc.innerHTML = DERI.map((D) => `<button class="deri" data-ad="${D.ad}" aria-pressed="${s.deriler[yuvaAcik] === D.ad}"><span class="ornek" style="background-image:url('${D.kucuk}')"></span>${esc(D.isim)}</button>`).join("") + `<button class="deri yukle" id="yukleBtn">＋ Kendi deri fotoğrafınız</button>`;
+  $("ekle").disabled = n >= 6; $("geri").disabled = !gecmis.length;
+  $("durum").innerHTML = secili >= 0 ? "Parça seçildi: yer değiştirmek için <b>başka bir parçaya</b>, aynı deriden başka bir parça için <b>yine buna</b> dokunun." : "İki parçaya sırayla dokunarak yerlerini değiştirebilirsiniz.";
+}
+$("yuvalar").onclick = (e) => {
+  const sec = e.target.closest(".sec"), sil = e.target.closest("[data-sil]");
+  if (sec) { yuvaAcik = yuvaAcik === +sec.dataset.i ? -1 : +sec.dataset.i; arayuz(); }
+  else if (sil) { const d = s.deriler.slice(); d.splice(+sil.dataset.sil, 1); yuvaAcik = -1; degistir({ deriler: d }); }
+};
+$("secici").onclick = (e) => {
+  if (e.target.closest("#yukleBtn")) { $("dosya").click(); return; }
+  const b = e.target.closest(".deri"); if (!b) return;
+  const d = s.deriler.slice(); d[yuvaAcik] = b.dataset.ad; yuvaAcik = -1; degistir({ deriler: d }, false);
+};
+$("ekle").onclick = () => { const d = s.deriler.slice(); d.splice(d.length - 1, 0, DERI.find((x) => !d.includes(x.ad))?.ad || DERI[2].ad); degistir({ deriler: d }); };
+$("ters").onclick = () => degistir({ deriler: s.deriler.slice().reverse() });
+$("karistir").onclick = () => degistir({ tohum: s.tohum + 1 });
+$("geri").onclick = () => { if (!gecmis.length) return; s = gecmis.pop(); secili = -1; ciz(); arayuz(); };
+for (const id of ["en", "boy"]) $(id).onchange = () => {
+  const en = Math.max(60, Math.min(400, Math.round(+$("en").value || s.en))), boy = Math.max(60, Math.min(600, Math.round(+$("boy").value || s.boy)));
+  degistir({ en, boy });
+};
+$("yakin").onclick = () => { const y = $("gor").classList.toggle("yakin"); $("yakin").setAttribute("aria-pressed", y);
+  cv.style.width = y ? Math.round(s.en * 9) + "px" : ""; $("yakin").textContent = y ? "Bütün halı" : "Yakından bak";
+  if (y) { const G = $("gor"); G.scrollLeft = (G.scrollWidth - G.clientWidth) / 2; G.scrollTop = (G.scrollHeight - G.clientHeight) / 2; } };
+cv.onclick = (e) => {
+  const b = cv.getBoundingClientRect(), x = (e.clientX - b.left) / b.width * s.en, y = (e.clientY - b.top) / b.height * s.boy;
+  const ic = (t) => t.n.every((p, i) => { const q = t.n[(i + 1) % t.n.length]; return (q[0] - p[0]) * (y - p[1]) - (q[1] - p[1]) * (x - p[0]) >= -1e-6; });
+  const no = parcalar.findIndex((t) => x >= t.x0 && x <= t.x1 && y >= t.y0 && y <= t.y1 && ic(t));
+  if (no < 0) return;
+  if (secili < 0) { secili = no; ciz(); arayuz(); return; }
+  const A = parcalar[secili], B = parcalar[no], dg = kopya(s.degis);
+  if (secili === no) dg[no] = { yuva: A.yuva, ek: (A.ek || 0) + 1 };
+  else { dg[secili] = { yuva: B.yuva, ek: B.ek || 0 }; dg[no] = { yuva: A.yuva, ek: A.ek || 0 }; }
+  degistir({ degis: dg }, false);
+};
+// kendi deri fotoğrafı: ortasından kesilir, yaklaşık ölçekle
+$("dosya").onchange = async (e) => {
+  const f = e.target.files[0]; e.target.value = ""; if (!f) return;
+  try {
+    const url = URL.createObjectURL(f), im = new Image(); im.src = url; await im.decode();
+    const k = document.createElement("canvas"), en = Math.min(1100, im.naturalWidth * .7), oran = en / (im.naturalWidth * .7);
+    k.width = Math.round(en); k.height = Math.round(im.naturalHeight * .7 * oran);
+    k.getContext("2d").drawImage(im, im.naturalWidth * .15, im.naturalHeight * .15, im.naturalWidth * .7, im.naturalHeight * .7, 0, 0, k.width, k.height);
+    URL.revokeObjectURL(url);
+    const veri = k.toDataURL("image/jpeg", .85), ad = "yuklenen" + Date.now(), r = new Image(); r.src = veri; await r.decode();
+    resim[ad] = r;
+    const D = { ad, isim: "Sizin deriniz " + (DERI.filter((x) => x.ad.startsWith("yuklenen")).length + 1), tur: "foto", pxcm: Math.max(3, k.width / 90), kucuk: veri };
+    DERI.push(D); const d = s.deriler.slice(); d[yuvaAcik >= 0 ? yuvaAcik : 0] = ad; yuvaAcik = -1; degistir({ deriler: d }, false);
+  } catch (h) { $("durum").textContent = "Fotoğraf okunamadı; JPG ya da PNG deneyin."; }
+};
+
+// ---- başlat
+fetch("doku/deriler.json").then((r) => r.json()).then(async (liste) => {
+  DERI = liste;
+  await Promise.all(DERI.map((D) => new Promise((tamam) => { const im = new Image(); im.onload = im.onerror = tamam; im.src = D.dosya; resim[D.ad] = im; })));
+  for (const D of DERI) {
+    const im = resim[D.ad], k = document.createElement("canvas"); k.width = k.height = 96; const x = k.getContext("2d");
+    if (D.tur === "karo") { for (let i = 0; i < 4; i++) x.drawImage(im, (i % D.sutun) * D.boyut, 0, D.boyut, D.boyut, (i % 2) * 48, Math.floor(i / 2) * 48, 48, 48); }
+    else { const w = Math.min(im.naturalWidth, im.naturalHeight) * .5; x.drawImage(im, (im.naturalWidth - w) / 2, (im.naturalHeight - w) / 2, w, w, 0, 0, 96, 96); }
+    D.kucuk = k.toDataURL("image/jpeg", .8);
+  }
+  ciz(); arayuz();
+}).catch(() => { $("durum").textContent = "Deri dokuları yüklenemedi. Sayfayı yenileyin."; });
+}
+</script>

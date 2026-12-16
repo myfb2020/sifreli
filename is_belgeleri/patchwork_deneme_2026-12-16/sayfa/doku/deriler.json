@@ -1,0 +1,132 @@
+[
+ {
+  "ad": "siyah",
+  "isim": "Siyah",
+  "dosya": "doku/siyah.jpg",
+  "tur": "karo",
+  "adet": 36,
+  "sutun": 6,
+  "boyut": 72,
+  "renk": "#1e1e20"
+ },
+ {
+  "ad": "beyaz",
+  "isim": "Beyaz krem",
+  "dosya": "doku/beyaz.jpg",
+  "tur": "karo",
+  "adet": 36,
+  "sutun": 6,
+  "boyut": 72,
+  "renk": "#ecebe1"
+ },
+ {
+  "ad": "koyu_kahve",
+  "isim": "Koyu kahve",
+  "dosya": "doku/koyu_kahve.jpg",
+  "tur": "foto",
+  "pxcm": 6.0,
+  "renk": "#452a22",
+  "en": 480,
+  "boy": 633
+ },
+ {
+  "ad": "gri",
+  "isim": "Gri",
+  "dosya": "doku/gri.jpg",
+  "tur": "foto",
+  "pxcm": 6.0,
+  "renk": "#63615e",
+  "en": 600,
+  "boy": 440
+ },
+ {
+  "ad": "kaplan_koyu",
+  "isim": "Koyu kaplan",
+  "dosya": "doku/kaplan_koyu.jpg",
+  "tur": "foto",
+  "pxcm": 6.0,
+  "renk": "#371b0a",
+  "en": 611,
+  "boy": 676
+ },
+ {
+  "ad": "kaplan",
+  "isim": "Kaplan",
+  "dosya": "doku/kaplan.jpg",
+  "tur": "foto",
+  "pxcm": 6.0,
+  "renk": "#5a422a",
+  "en": 1062,
+  "boy": 748
+ },
+ {
+  "ad": "kaplan_acik",
+  "isim": "Açık kaplan",
+  "dosya": "doku/kaplan_acik.jpg",
+  "tur": "foto",
+  "pxcm": 6.0,
+  "renk": "#57442f",
+  "en": 988,
+  "boy": 729
+ },
+ {
+  "ad": "kizil_kaplan",
+  "isim": "Kızıl kaplan",
+  "dosya": "doku/kizil_kaplan.jpg",
+  "tur": "foto",
+  "pxcm": 6.0,
+  "renk": "#5d3d24",
+  "en": 1062,
+  "boy": 794
+ },
+ {
+  "ad": "taba",
+  "isim": "Taba kahve",
+  "dosya": "doku/taba.jpg",
+  "tur": "foto",
+  "pxcm": 6.0,
+  "renk": "#51341c",
+  "en": 1135,
+  "boy": 618
+ },
+ {
+  "ad": "kahve_alaca",
+  "isim": "Kahve alaca",
+  "dosya": "doku/kahve_alaca.jpg",
+  "tur": "foto",
+  "pxcm": 6.0,
+  "renk": "#6a523c",
+  "en": 984,
+  "boy": 684
+ },
+ {
+  "ad": "alaca",
+  "isim": "Siyah kahve alaca",
+  "dosya": "doku/alaca.jpg",
+  "tur": "foto",
+  "pxcm": 6.0,
+  "renk": "#53493e",
+  "en": 816,
+  "boy": 816
+ },
+ {
+  "ad": "benekli",
+  "isim": "Beyaz benekli",
+  "dosya": "doku/benekli.jpg",
+  "tur": "foto",
+  "pxcm": 6.0,
+  "renk": "#bab9b6",
+  "en": 1147,
+  "boy": 613
+ },
+ {
+  "ad": "hardal",
+  "isim": "Hardal benekli",
+  "dosya": "doku/hardal.jpg",
+  "tur": "foto",
+  "pxcm": 6.0,
+  "renk": "#a59b88",
+  "en": 942,
+  "boy": 545
+ }
+]
