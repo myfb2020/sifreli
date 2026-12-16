@@ -352,6 +352,7 @@ export async function ac(o) {
     if (durdu) return;
     if (zaman !== "gun") { S.environment = notrOrtam; return; }
     const g = isaretMat.visible; isaretMat.visible = false;
+    S.environment = notrOrtam;  // hep aynı yerden başlasın: her seferinde ilk açılıştaki gündüz görünüşü (2026-12-16)
     for (let i = 0; i < 2; i++) { kupK.update(R, S); const rt = pm.fromCubemap(kupRT.texture); if (ortamRT) ortamRT.dispose(); ortamRT = rt; S.environment = rt.texture; }
     isaretMat.visible = g;
   }
@@ -554,19 +555,21 @@ export async function ac(o) {
   }
   // ---- gündüz / akşam
   let sarkit = null, lamba = null;
-  function zamanSec(z) {
+  function zamanSec(z, hemen) {
     zaman = z; const g = z === "gun";
     kap.querySelectorAll("[data-zaman]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.zaman === z));
     gunes.intensity = g ? 6 : 0; hemi.intensity = g ? 0.1 : 0.05; hemi.color.set(g ? 0xfff7ee : 0x8090b0); pencereIsik.intensity = g ? 2.4 : 0;
     // gündüz: Neutral ton eşleme + biraz doygunluk/karşıtlık (AgX soluk gösteriyordu, 2026-12-15); akşam aynı
     S.environmentIntensity = g ? 0.9 : 0.08; R.toneMapping = g ? THREE.NeutralToneMapping : THREE.ACESFilmicToneMapping; R.toneMappingExposure = g ? 0.98 : 1.15; PARLA.strength = g ? 0 : 0.32;
     RENK.uniforms.doy.value = g ? 1.12 : 1; RENK.uniforms.kars.value = g ? 1.05 : 1;
-    if (!g) S.environment = notrOrtam;
+    // akşamdan gündüze geçerken önce açık görünüp sonra koyulaşıyordu (2026-12-16): yansıma gecikmeyle hesaplanırken
+    // akşamın düz ortam ışığı gündüz gücüyle kalıyordu → son gündüz yansıması hemen, yenisi de hemen hesaplanır
+    S.environment = g ? (ortamRT ? ortamRT.texture : notrOrtam) : notrOrtam;
     if (sarkit) { sarkit.isik.intensity = g ? 0 : 2.2; sarkit.cam.forEach((m) => { m.emissiveIntensity = g ? 0 : 1.6; }); }
     manzara.material.emissiveMap = g ? manzaraT.gun : manzaraT.gece; manzara.material.emissiveIntensity = g ? 1 : 0.8; manzara.material.needsUpdate = true;
     lambaIsik.intensity = g ? 0 : 6; tavanIsik.forEach((l) => { l.intensity = g ? 0 : 1.5; }); spotMat.emissiveIntensity = g ? 0 : 3;
     if (lamba) lamba.ab.emissiveIntensity = g ? 0 : 0.9;
-    ortamSonra();
+    if (hemen) { clearTimeout(ortamZaman); ortamYenile(); } else ortamSonra();
   }
   // ---- dokunma: eşya / halı sürükleme, duvar-parke-perde seçme
   const ray = new THREE.Raycaster(), fare = new THREE.Vector2(), zeminDuz = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
@@ -693,7 +696,7 @@ export async function ac(o) {
   let secimZaman = 0;
   el(".sln-panel").addEventListener("click", (e) => {
     const t = e.target.closest("button"); if (!t) return; const d = t.dataset;
-    if (d.zaman) { zamanSec(d.zaman); return; }
+    if (d.zaman) { zamanSec(d.zaman, true); return; }
     if (d.sifirla !== undefined) {
       for (const k of Object.keys(renkler)) renkUygula(k, "");
       for (const m of esyalar) { const b = m.userData.baslangic; m.position.set(b.x, 0, b.z); m.rotation.y = b.ry; }

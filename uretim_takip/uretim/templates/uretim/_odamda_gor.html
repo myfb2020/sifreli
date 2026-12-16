@@ -35,17 +35,26 @@
     if (!v) { alert("Önce bir model seçin."); return null; }
     return v;
   }
+  // bağlantıyı hazırlar; olmazsa nedenini yazar (2026-12-16: yalnız 'açılamadı' çıkıyordu, neden anlaşılmıyordu)
+  async function baglanti(v) {
+    let r;
+    try { r = await fetch(ADRES, { method: "POST", headers: { "X-CSRFToken": csrf() }, body: new URLSearchParams(v) }); }
+    catch (e) { alert("İnternet bağlantısı kurulamadı. Bağlantınızı kontrol edip yeniden deneyin."); return null; }
+    let j = null; try { j = await r.json(); } catch (e) { /* */ }
+    if (r.ok && j && j.adres) return j;
+    alert((j && j.hata) || (r.status === 403 ? "Oturumunuzun süresi dolmuş olabilir; sayfayı yenileyip yeniden deneyin."
+      : "Odamda gör bağlantısı hazırlanamadı (sunucu " + r.status + "). Sayfayı yenileyip yeniden deneyin."));
+    return null;
+  }
   // Odamda gör: yeni sekmede açılır (telefona eklenmiş programda da kamera telefonun kendi tarayıcısında açılsın)
   const yerelUygulama = () => !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()
     && window.Capacitor.Plugins && window.Capacitor.Plugins.Browser);
   window.odamdaGorAc = async function () {
     const v = veri(); if (!v) return;
     if (yerelUygulama()) {  // mağaza uygulaması: kamera AR'si (AR Quick Look) uygulama içi Safari'de açılır
-      try {
-        const r = await fetch(ADRES, { method: "POST", headers: { "X-CSRFToken": csrf() }, body: new URLSearchParams(v) });
-        const j = await r.json();
-        await window.Capacitor.Plugins.Browser.open({ url: j.adres, presentationStyle: "fullscreen" });
-      } catch (e) { alert("Odamda gör açılamadı. Bağlantıyı kontrol edip yeniden deneyin."); }
+      const j = await baglanti(v); if (!j) return;
+      try { await window.Capacitor.Plugins.Browser.open({ url: j.adres, presentationStyle: "fullscreen" }); }
+      catch (e) { alert("Halı sayfası uygulamada açılamadı (" + ((e && e.message) || e) + "). Uygulamayı kapatıp yeniden deneyin."); }
       return;
     }
     const f = document.createElement("form");
@@ -61,9 +70,7 @@
     const v = veri(); if (!v) return;
     if (dugme) dugme.disabled = true;
     try {
-      const r = await fetch(ADRES, { method: "POST", headers: { "X-CSRFToken": csrf() }, body: new URLSearchParams(v) });
-      if (!r.ok) throw new Error(r.status);
-      const j = await r.json();
+      const j = await baglanti(v); if (!j) return;
       kutu.value = j.adres;
       yazi = "Halınızı odanızda görün (telefonunuzun kamerasıyla, gerçek ölçüsünde): " + j.adres;
       document.getElementById("og-bitis").textContent = "Bağlantı 1 gün açık: " + j.bitis + " saatine kadar.";

@@ -12,6 +12,12 @@
       <span class="sr-olcu" id="olcu-rozet" hidden></span>
       <span class="sr-bekle bekle-buyuk bekle-orta" id="ciziliyor" hidden>{% if marka_logo %}<img src="{{ marka_logo }}" alt="">{% endif %}<i></i></span>
     </div>
+    {# 3B · Salonda gör · Odamda gör halının hemen altında (2026-12-16: renklerin altında kalınca görünmüyordu) #}
+    <div class="sr-gorunum">
+      <button type="button" class="btn ikincil" id="ucb-ac" hidden>🧊 3B</button>
+      <button type="button" class="btn ikincil" id="salon-ac" hidden>🛋 Salonda gör</button>
+      {% if uc3 %}<button type="button" class="btn ikincil" data-odamda-gor>⌂ Odamda gör</button>{% endif %}
+    </div>
     {% include "uretim/_isik_ayar.html" %}
   </div>
   <div class="sr-bilgi">
@@ -40,9 +46,6 @@
     {% endif %}
 
     <div class="sr-dugmeler">
-      {% if uc3 %}<button type="button" class="btn ikincil" data-odamda-gor>⌂ Odamda gör</button>{% endif %}
-      <button type="button" class="btn ikincil" id="ucb-ac" hidden>🧊 3B</button>
-      <button type="button" class="btn ikincil" id="salon-ac" hidden>🛋 Salonda gör</button>
       <button type="button" class="btn" id="secime-ekle">♡ Seçimime ekle</button>
     </div>
   </div>
@@ -72,6 +75,9 @@
   .sr-renk.secili span { outline:2px solid var(--altin); outline-offset:2px; }
   .sr-dugmeler { display:flex; flex-wrap:wrap; gap:8px; margin-top:18px; }
   .sr-dugmeler .btn { flex:1 1 auto; text-align:center; }
+  .sr-gorunum { display:flex; gap:8px; margin:10px 0 4px; }
+  .sr-gorunum .btn { flex:1 1 0; text-align:center; padding-left:6px; padding-right:6px; white-space:nowrap; }
+  .sr-gorunum .btn[hidden] { display:none; }
   .sr-bilgi, .sr-sahne-kap { min-width:0; }
   @media (max-width:760px) { .sr-model { grid-template-columns:minmax(0,1fr); gap:10px; } .sr-sahne { aspect-ratio:1/1; } }
 </style>
@@ -152,7 +158,7 @@
       return { yuzey: taban.replace("TUR", "yuzey") + q, kabartma: taban.replace("TUR", "kabartma") + q };
     };
     salon.disabled = true;
-    try { const m = await import("{% static 'uretim/salon.js' %}?v=4");
+    try { const m = await import("{% static 'uretim/salon.js' %}?v=5");
       await m.ac({ hali, olcuDegisir: true, donus: "← Modele dön",
                    not: renk ? "Renkler fotoğraftaki gibi; seçilen kartela rengiyle yapılır." : "" });
     } catch (e) { alert("Salon açılamadı."); } finally { salon.disabled = false; }

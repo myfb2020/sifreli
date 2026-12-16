@@ -6,7 +6,6 @@ from pathlib import Path
 
 from django.conf import settings
 from django.contrib.auth.decorators import login_required
-from django.core.exceptions import PermissionDenied
 from django.http import Http404, HttpResponse, JsonResponse, QueryDict
 from django.shortcuts import redirect, render
 from django.urls import reverse
@@ -94,6 +93,13 @@ def _sayi(deger, en_az, en_cok):
     return _olcu_sayisi(deger, en_az, en_cok)
 
 
+def _red(request, ileti, durum=403):
+    """Odamda gör bağlantısı açılamadı: düğme nedenini yazabilsin (2026-12-16; önce yalnız 'açılamadı' çıkıyordu)."""
+    if request.POST.get("git"):
+        return HttpResponse(ileti, status=durum, content_type="text/plain; charset=utf-8")
+    return JsonResponse({"hata": ileti}, status=durum)
+
+
 @login_required
 @require_POST
 def gor_baglantisi(request):
@@ -106,19 +112,20 @@ def gor_baglantisi(request):
     if tur == "tasarim":
         sorgu = request.POST.get("sorgu", "")[:SORGU_EN_COK]
         v = _tasarim_degerleri(sorgu)
-        if bayi is not None and v.get("katalog") not in parcali.BAYI_VITRINI:
-            raise PermissionDenied
+        # bayi yalnız vitrin modellerinden tasarlar; ofis/yönetici bayi gözüyle her tasarımı açabilir (2026-12-16)
+        if bayi is not None and not getattr(request, "bayi_gozu", False) and v.get("katalog") not in parcali.BAYI_VITRINI:
+            return _red(request, "Bu tasarım için Odamda gör açılamıyor: önce Tasarla'da bir model seçin.")
         alanlar["sorgu"] = sorgu
         alanlar["kod"] = (v.get("katalog") or "")[:20]
     elif tur == "model":
         kod = (request.POST.get("kod") or "").upper()[:20]
         model = _model(kod)
         if model is None or (not model.bayiye_acik and not request.user.is_staff):
-            raise Http404
+            return _red(request, "Bu model için Odamda gör açılamıyor.", 404)
         en, boy = _sayi(request.POST.get("en"), 40, 600), _sayi(request.POST.get("boy"), 40, 1000)
         alanlar.update(kod=kod, en=en if en and boy else None, boy=boy if en and boy else None)
     else:
-        raise Http404
+        return _red(request, "Önce bir model seçin.", 400)
     _temizlik()
     olusturan = request.user
     if getattr(request, "bayi_gozu", False):  # ofis bayi gözüyle açtıysa müşteri 'Bayime yaz' ile bayiye yazar

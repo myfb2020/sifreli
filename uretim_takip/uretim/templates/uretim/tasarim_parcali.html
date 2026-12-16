@@ -30,8 +30,8 @@
     <div class="sahne-yan">
       <button type="button" id="ucb-ac" class="sahne-dug" hidden title="3B görünüm">🧊<i>3B</i></button>
       <button type="button" id="salon-ac" class="sahne-dug" hidden title="Salonda gör">🛋<i>Salon</i></button>
-      {% if not showroom %}<button type="button" class="sahne-dug" data-odamda-gor title="Odamda gör">🏠<i>Odamda</i></button>
-      <button type="button" class="sahne-dug" data-musteriye-gonder title="Müşteriye gönder">📤<i>Gönder</i></button>{% endif %}
+      <button type="button" class="sahne-dug" data-odamda-gor title="Odamda gör">🏠<i>Odamda</i></button>
+      {% if not showroom %}<button type="button" class="sahne-dug" data-musteriye-gonder title="Müşteriye gönder">📤<i>Gönder</i></button>{% endif %}
       <button type="button" class="sahne-dug" id="isik-dugme" title="Işık" aria-expanded="false">☀︎<i>Işık</i></button>
     </div>
     <div class="isik-kutu" id="isik-kutu" hidden>{% include "uretim/_isik_ayar.html" %}</div>
@@ -813,7 +813,7 @@
     d.addEventListener("click", async () => {
       d.disabled = true;
       try {
-        const m = await import("{% static 'uretim/salon.js' %}?v=4");
+        const m = await import("{% static 'uretim/salon.js' %}?v=5");
         salonAcik = true;
         await m.ac({ hali, secimler, olcuDegisir: true, donus: "← Tasarıma dön",
           siparis: SHOWROOM ? null : () => document.getElementById("siparise-gec")?.click(),

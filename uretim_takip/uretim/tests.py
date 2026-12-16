@@ -4390,7 +4390,20 @@ class UcuncuGuncellemeTesti(TasarimStudyosuTesti):
         ust = js["accessors"][js["meshes"][0]["primitives"][0]["attributes"]["POSITION"]]
         self.assertAlmostEqual(ust["max"][0], float(hd["en"]) / 200, places=3)
         yasak = sorgu.replace("katalog=IPS-442", "katalog=IPS-455")
-        self.assertEqual(self.client.post(adres, {"tur": "tasarim", "sorgu": yasak}).status_code, 403)
+        red = self.client.post(adres, {"tur": "tasarim", "sorgu": yasak})
+        self.assertEqual(red.status_code, 403)
+        self.assertIn("önce Tasarla'da bir model seçin", red.json()["hata"])  # düğme nedenini yazar (2026-12-16)
+        # yönetici bayi gözüyle her tasarımı açabilir (2026-12-16: 'açılamadı' hatası)
+        from .bayi_siniri import GOZ_ANAHTARI
+        from django.contrib.auth.models import User
+        yonetici = User.objects.create_superuser("gozcu", password="x")
+        goz = Client()
+        goz.force_login(yonetici)
+        oturum = goz.session
+        from .models import hesap_bayisi
+        oturum[GOZ_ANAHTARI] = hesap_bayisi(self.bayi_hesap).pk
+        oturum.save()
+        self.assertEqual(goz.post(adres, {"tur": "tasarim", "sorgu": yasak}).status_code, 200)
         # süresi dolan bağlantı kapanır
         b.son_gecerlilik = timezone.now() - timedelta(minutes=1)
         b.save()
