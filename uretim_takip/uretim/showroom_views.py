@@ -123,7 +123,7 @@ def _model(kod):
 @login_required
 def model(request, kod):
     """Fotoğraftaki gibi sipariş verilen model: ölçü, kartela rengi, 3B, Odamda gör, Seçimime ekle."""
-    from .bayi_views import olcuye_gore_mu, seri_turu
+    from .bayi_views import olcuye_gore_mu, seri_turu, uc3_var
 
     bayi = _bayi_ya_da_yonetici(request)
     m = _model(kod)
@@ -137,6 +137,7 @@ def model(request, kod):
     olculer = list(dict.fromkeys(([kendi] if kendi else []) + OLCULER))
     return render(request, "uretim/showroom_model.html", baglam(
         request, m=m, renkler=renkler, olculer=olculer, olculu=olcuye_gore_mu(m.kod), tasarlanir=tasarlanir,
+        uc3=uc3_var(m.kod),
         deri=seri_turu(m.seri) == "deri", benzerler=[x for x in m.seri.modeller.filter(aktif=True, bayiye_acik=True)
                                                     .exclude(resim="").exclude(pk=m.pk).order_by("kod")[:8]]))
 
@@ -177,7 +178,7 @@ def _secim_satiri(s):
     model = KatalogModeli.objects.filter(kod=s.kod).select_related("seri").first() if s.kod else None
     if s.tur == "tasarim":
         q = urlencode({k: d for k, d in v.items() if k not in SIPARIS_ALANLARI})
-        resim = f"{reverse('parcali_onizleme_resmi')}?s=15&b=360&sz=1&{q}"
+        resim = f"{reverse('parcali_onizleme_resmi')}?s=16&b=360&sz=1&{q}"
         baslik = f"Size özel · {s.kod}" if s.kod else "Size özel tasarım"
         en, boy = v.get("en"), v.get("boy")
         gor = {"tur": "tasarim", "sorgu": q}

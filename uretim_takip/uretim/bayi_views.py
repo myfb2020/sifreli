@@ -358,7 +358,7 @@ class BayiSiparisForm(forms.Form):
 
 
 # Bayi Sipariş ver'de iki bölüm: suni deri (Rono, Bienca, peluş – fotoğraf üzerinde renk seçerek tasarlar) ve deri/kürk.
-SUNI_SERILER = {"rono", "bienca", "ipek peluş", "peluche"}
+SUNI_SERILER = {"rono", "bienca", "ipek peluş", "peluche", "süet"}
 HER_IKISI = {"müşteri modelleri"}
 
 
@@ -451,6 +451,7 @@ def bayi_siparis(request):
         # fotoğraf boyama kapalı (kullanıcı 2026-11-06); seçili modeller parçalı stüdyoda
         "foto_modeller": {}, "duzenlenir": set(),
         "olculu": {secili_model.kod} if olcuye_gore_mu(secili_model.kod) else set(),
+        "uc3yok": set() if uc3_var(secili_model.kod) else {secili_model.kod},
         "tasarlanir": tasarlanir & {secili_model.kod}, "favoriler": _favoriler(bayi)})
 
 
@@ -574,6 +575,14 @@ GENISLIKLER = {"k": 260, "o": 520, "b": None}
 # Bayi "olduğu gibi" siparişte ölçüyü yazınca model o ölçüde gösterilir: bordürler gerçek genişliğinde kalır,
 # orta uzar / kısalır (katalog fotoğrafı parça parça esnetilir, `foto_temel.bilesik`).
 OVAL_EN_AZ = 120  # bundan dar ovalde fotoğraf bozuluyor: katalog fotoğrafı gösterilir
+
+
+def uc3_var(kod):
+    """3B / Salonda gör / Odamda gör bu modelde açılabilir mi (ölçüye göre çizilir ya da fotoğrafın kutusu ölçülmüş;
+    asimetrik serbest biçimli SUE-001 gibi modellerde yok, 2026-12-15)."""
+    from . import ucboyut
+
+    return olcuye_gore_mu(kod) or ucboyut.foto_mu(kod)
 
 
 def olcuye_gore_mu(kod):

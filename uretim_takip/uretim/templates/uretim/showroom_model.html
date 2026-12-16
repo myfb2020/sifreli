@@ -40,7 +40,7 @@
     {% endif %}
 
     <div class="sr-dugmeler">
-      <button type="button" class="btn ikincil" data-odamda-gor>⌂ Odamda gör</button>
+      {% if uc3 %}<button type="button" class="btn ikincil" data-odamda-gor>⌂ Odamda gör</button>{% endif %}
       <button type="button" class="btn ikincil" id="ucb-ac" hidden>🧊 3B</button>
       <button type="button" class="btn ikincil" id="salon-ac" hidden>🛋 Salonda gör</button>
       <button type="button" class="btn" id="secime-ekle">♡ Seçimime ekle</button>
@@ -143,7 +143,7 @@
   });
   // 🛋 Salonda gör (2026-12-14): bu model, seçilen ölçüde eşyalı örnek salonda; salonda ölçü değişirse burada da değişir
   const salon = document.getElementById("salon-ac");
-  try { const c = document.createElement("canvas"); salon.hidden = !(c.getContext("webgl2") || c.getContext("webgl")); } catch (e) { salon.hidden = true; }
+  try { const c = document.createElement("canvas"); salon.hidden = !{{ uc3|yesno:"true,false" }} || !(c.getContext("webgl2") || c.getContext("webgl")); } catch (e) { salon.hidden = true; }
   salon.addEventListener("click", async () => {
     const taban = "{% url 'model_olcu_3b' m.kod 'TUR' %}";
     const hali = (olcu) => {
@@ -159,7 +159,7 @@
   });
   // 🧊 3B
   const ucb = document.getElementById("ucb-ac");
-  try { const c = document.createElement("canvas"); ucb.hidden = !(c.getContext("webgl2") || c.getContext("webgl")); } catch (e) { ucb.hidden = true; }
+  try { const c = document.createElement("canvas"); ucb.hidden = !{{ uc3|yesno:"true,false" }} || !(c.getContext("webgl2") || c.getContext("webgl")); } catch (e) { ucb.hidden = true; }
   ucb.addEventListener("click", async () => {
     const taban = "{% url 'model_olcu_3b' m.kod 'TUR' %}", q = en && boy ? `?en=${en}&boy=${boy}` : "";
     ucb.disabled = true;

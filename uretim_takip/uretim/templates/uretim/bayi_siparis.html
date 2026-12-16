@@ -12,7 +12,7 @@
   {{ form.model }}{{ form.renk }}{{ form.bolgeler }}{{ form.foto_renk }}
   <div class="kart model-sayfa">
     {# seçilen model (sayfanın tek modeli): betik bu kartın bilgilerini kullanır #}
-    <div hidden><button type="button" class="model-kart" data-kod="{{ m.kod }}"{% if m.kod in tasarlanir %} data-tasarla="1"{% endif %}{% if m.kod in olculu %} data-olcu="1"{% endif %} data-kartela="{{ seri.kartela }}" data-resim="{{ m.kesik_buyuk }}" data-buyuk="{{ m.ortali_buyuk }}"></button></div>
+    <div hidden><button type="button" class="model-kart" data-kod="{{ m.kod }}"{% if m.kod in tasarlanir %} data-tasarla="1"{% endif %}{% if m.kod in olculu %} data-olcu="1"{% endif %} data-kartela="{{ seri.kartela }}" data-resim="{{ m.kesik_buyuk }}" data-buyuk="{{ m.ortali_buyuk }}"{% if m.kod in uc3yok %} data-uc3="0"{% endif %}></button></div>
     <div id="model-buyuk" class="foto-onizleme" hidden><a class="buyut" id="model-buyuk-a" href=""><span class="buyut-isaret" aria-hidden="true">⤢</span><img id="model-buyuk-resim" alt="Seçilen modelin fotoğrafı"></a><span id="olcu-bekle" class="bekle-buyuk bekle-orta" hidden aria-label="Çiziliyor">{% if marka_logo %}<img src="{{ marka_logo }}" alt="">{% endif %}<i></i></span></div>
     <p id="olcu-yazi" class="soluk" hidden></p>
     <p style="margin:4px 0" class="odamda-gor-dugmeler" id="gorunum-dugmeler" hidden><button type="button" id="ucb-ac" class="btn kucuk altin" hidden>🧊 3B görünüm</button> <button type="button" id="salon-ac" class="btn kucuk altin" hidden>🛋 Salonda gör</button>
@@ -208,7 +208,7 @@
       const resim = document.getElementById("model-buyuk-resim");
       uyari.hidden = true; yazi.hidden = true; ucbDugme.hidden = true;
       const dugmeler = document.getElementById("gorunum-dugmeler");
-      dugmeler.hidden = !k; gorulen = null;
+      dugmeler.hidden = !k || k.dataset.uc3 === "0"; gorulen = null;  // 3B'si olmayan (serbest biçimli) modelde düğmeler yok
       if (!k) return;
       const satirlar = [...document.querySelectorAll("#olcu-satirlari .olcu-satir:not([hidden])")];
       const s_ = (olcuSatir && !olcuSatir.hidden && satirlar.includes(olcuSatir)) ? olcuSatir : satirlar[0];
@@ -217,8 +217,8 @@
       const olcuVar = en >= 40 && boy >= 40;
       ucbAdres = olcu3bAdresi.replace("KOD", k.dataset.kod) + (olcuVar ? `?en=${Math.round(en)}&boy=${Math.round(boy)}` : "");
       gorulen = { tur: "model", kod: k.dataset.kod, en: olcuVar ? Math.round(en) : "", boy: olcuVar ? Math.round(boy) : "" };
-      ucbDugme.hidden = !webgl;
-      document.getElementById("salon-ac").hidden = !webgl;
+      ucbDugme.hidden = !webgl || k.dataset.uc3 === "0";
+      document.getElementById("salon-ac").hidden = !webgl || k.dataset.uc3 === "0";
       if (!k.dataset.olcu || !olcuVar) {
         resim.src = k.dataset.resim; document.getElementById("model-buyuk-a").href = k.dataset.buyuk;
         if (k.dataset.olcu) { yazi.textContent = "Ölçüyü yazınca halıyı o ölçüde gösteririz."; yazi.hidden = false; }

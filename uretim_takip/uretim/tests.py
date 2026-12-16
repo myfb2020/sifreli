@@ -1400,7 +1400,7 @@ class KatalogTesti(TemelVeri):
         from .hesaplar import ofis_grubu
         from .models import KatalogModeli, LazerDeseni
 
-        self.assertEqual(KatalogModeli.objects.count(), 202)  # 192 katalog + 10 fotoğraflı model
+        self.assertEqual(KatalogModeli.objects.count(), 222)  # 192 katalog + 10 fotoğraflı model + 20 yeni (2026-12-15)
         self.assertEqual(LazerDeseni.objects.count(), 34)  # DB001–015 + LZ01–15 + FD01–04
         model = KatalogModeli.objects.get(kod="LTS-003")
         # Resimler yalnızca giriş yapanlara
@@ -2495,7 +2495,7 @@ class IkinciGuncellemeTesti(TasarimStudyosuTesti):
         self.assertTrue(DeriTuru.objects.filter(ad="Rono").exists())
         self.assertFalse(DeriTuru.objects.filter(ad="Rona").exists())
         from . import parcali
-        self.assertEqual(parcali.MALZEME_AD["kahve_keten"], "Rono RN06 Koyu kahve")
+        self.assertEqual(parcali.MALZEME_AD["kahve_keten"], "Rono RN06 Koyu kahve simli")  # 2026-12-15 yeni kartela
         self.assertEqual(parcali._sec("siyah_keten", parcali.MALZEMELER, "x"), "antrasit_keten")
 
     def test_fotografi_kotu_model_bayide_gorunmez(self):
@@ -2507,7 +2507,8 @@ class IkinciGuncellemeTesti(TasarimStudyosuTesti):
         suni = KatalogModeli.objects.filter(kod__regex=r"^(RNO|BNA|IPS|PCH)-", bayiye_acik=True)
         import importlib
         acilan = importlib.import_module("uretim.migrations.0051_olcuye_gore_bayiye_ac").ACILAN
-        self.assertEqual(set(suni.values_list("kod", flat=True)), set(parcali.BAYI_VITRINI) | set(acilan))
+        yeni = {k for k in importlib.import_module("uretim.migrations.0065_yeni_modeller").MODELLER if k[:3] in ("RNO", "BNA")}
+        self.assertEqual(set(suni.values_list("kod", flat=True)), set(parcali.BAYI_VITRINI) | set(acilan) | yeni)
         for kod in ("IPS-482", "IPS-484", "PCH-016"):
             self.assertNotIn(kod, parcali.SECILI_MODELLER)
         # gri zeminli Rono fotoğrafları beyaz zeminli dosyaya geçti
@@ -3185,7 +3186,7 @@ class KartelaStudyoTesti(TasarimStudyosuTesti):
         self.assertEqual(self.client.get(reverse("parcali_onizleme_resmi"), {**v, "b": 300}).status_code, 200)
         sayfa = self.client.get(reverse("parcali_studyo"), {"hazir": "RNO-004"})
         self.assertContains(sayfa, 'data-grup="RNO"')
-        self.assertContains(sayfa, "Bienca BN01 Gümüş &amp; altın varak")
+        self.assertContains(sayfa, "Bienca BN01 Krem &amp; altın varak")
         self.assertNotContains(self.client.get(reverse("bayi_siparis") + "?tur=suni"), "Renklerini değiştir")
 
 
@@ -3841,11 +3842,36 @@ class UcuncuGuncellemeTesti(TasarimStudyosuTesti):
         self.assertIn("kendi fotoğrafıyla", s.notlar)
         self.assertIn(s.siparis_no, self.client.get(reverse("bayi_ana")).content.decode())
 
+    def test_yeni_modeller_ve_kartela_2026_12_15(self):
+        """Drive 'Yeni Eklenecek' 20 model, yeni çerçeveliler tasarlanır (fotoğraf esaslı), serbest biçimli SUE-001'de
+        3B / Odamda gör yok; yeni kartela adları."""
+        from .bayi_views import seri_turu, uc3_var
+        from .models import KatalogModeli, Renk
+        from . import foto_temel, parcali
+
+        self.assertEqual(KatalogModeli.objects.filter(kod__regex=r"^(RNO-0(1[4-9]|2[0-4])|BNA-029|BNA-030|FDA-63[6-9]|SUE-00[1-3])$").count(), 20)
+        self.assertEqual(seri_turu(KatalogModeli.objects.get(kod="SUE-002").seri), "suni")
+        self.assertEqual(seri_turu(KatalogModeli.objects.get(kod="FDA-636").seri), "deri")
+        for kod in ("RNO-015", "RNO-016", "RNO-017", "RNO-019", "RNO-020", "RNO-021", "RNO-022", "RNO-024", "BNA-030"):
+            self.assertIn(kod, parcali.BAYI_VITRINI)
+            self.assertTrue(foto_temel.uygun_mu(kod), kod)
+            self.assertIsNotNone(foto_temel.bilesik(foto_temel.referans(kod), 200), kod)
+        self.assertFalse(uc3_var("SUE-001"))
+        self.assertTrue(uc3_var("FDA-636") and uc3_var("RNO-014"))
+        self.assertEqual(Renk.objects.get(kod="RN05").ad, "Bronz simli")
+        self.assertEqual(Renk.objects.get(kod="BN02").ad, "Füme & gümüş varak")
+        self.assertEqual(Renk.objects.get(kod="BN05").ad, "Siyah & gümüş varak")
+        self.assertIsNone(KatalogModeli.objects.get(kod="BNA-002").gercek_foto)  # ahşap zemin yerine beyaz (bütünlük)
+        self.client.force_login(self.bayi_hesap)
+        sayfa = self.client.get(reverse("bayi_siparis") + "?model=SUE-001")
+        self.assertContains(sayfa, 'data-uc3="0"')
+        self.assertNotContains(self.client.get(reverse("bayi_siparis") + "?model=FDA-636"), 'data-uc3="0"')
+
     def test_bayi_vitrini_dokuz_model_pasifler_gizli(self):
         from .models import KatalogModeli
         from . import parcali
 
-        self.assertEqual(len(parcali.BAYI_VITRINI), 9)
+        self.assertEqual(len(parcali.BAYI_VITRINI), 18)  # 9 + 2026-12-15 yeni çerçeveli 9 model
         self.assertEqual(KatalogModeli.objects.filter(aktif=False).count(), 45)
         self.client.force_login(self.bayi_hesap)
         self.ayar_studyo = self.settings(STUDYO_BAYIYE_ACIK=False)
@@ -3856,7 +3882,8 @@ class UcuncuGuncellemeTesti(TasarimStudyosuTesti):
         kodlar = set(re.findall(r'data-kod="([A-Z]+-\d+)"', sayfa))
         import importlib
         acilan = importlib.import_module("uretim.migrations.0051_olcuye_gore_bayiye_ac").ACILAN
-        self.assertEqual(kodlar, set(parcali.BAYI_VITRINI) | set(acilan))  # 2026-11-26: + yalnız sipariş, ölçüye göre
+        yeni = {k for k in importlib.import_module("uretim.migrations.0065_yeni_modeller").MODELLER if k[:3] != "FDA"}
+        self.assertEqual(kodlar, set(parcali.BAYI_VITRINI) | set(acilan) | yeni)  # 2026-11-26: + yalnız sipariş, ölçüye göre; 2026-12-15 yeni modeller (süet de suni deride)
         self.assertNotIn("TOS-034", self.client.get(reverse("bayi_siparis") + "?tur=deri").content.decode())
         # vitrin dışı model stüdyoda açılmaz
         self.assertNotEqual(self.client.get(reverse("parcali_studyo") + "?hazir=IPS-455").status_code, 200)
@@ -4089,10 +4116,10 @@ class UcuncuGuncellemeTesti(TasarimStudyosuTesti):
         biye her zaman çizimden; IPS-457'nin logolu madalyonu sade daire çizilir."""
         from . import foto_temel, parcali
 
-        self.assertEqual(set(parcali.SECILI_FIKIRLER), set(parcali.BAYI_VITRINI))
+        self.assertEqual(set(parcali.SECILI_FIKIRLER), set(parcali.BAYI_VITRINI[:9]))  # yeni modellerde fikir aile renklerinden
         for kod in parcali.BAYI_VITRINI:
             # 2026-12-10: kurala uymayan takım (Rono'dan lazer desenli bordür) gösterilmez, eksik aileden tamamlanır
-            uyanlar = [r for r in parcali.SECILI_FIKIRLER[kod] if parcali.kurala_uyar(parcali.temizle(
+            uyanlar = [r for r in parcali.SECILI_FIKIRLER.get(kod, []) if parcali.kurala_uyar(parcali.temizle(
                 {**parcali.hazir_degerler(kod), "en": 160, "boy": 230, **r, "katalog": kod}))]
             takimlar = [{a: r[a] for a in ("zemin", "kenar_renk")} for r in uyanlar]
             for f in parcali.fikirler(6, None, olcu=(160, 230), katalog=kod):

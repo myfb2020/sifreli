@@ -57,20 +57,20 @@ MALZEMELER = [
     ("pelus_pembe", "Pembe peluş", "#deb4b4"),
     ("pelus_lacivert", "Lacivert peluş", "#283458"),
     ("pelus_siyah", "Siyah peluş", "#262424"),
-    # Bienca – müşteri kartelası BN01–BN04 (2026-11-05, kartla ölçülü numune fotoğraflarından)
-    ("bienca_bn01", "Bienca BN01 Gümüş & altın varak", "#97948a"),
-    ("bienca_bn02", "Bienca BN02 Bakır eskitme / gri", "#90725b"),
-    ("bienca_bn03", "Bienca BN03 Gümüş & gri eskitme", "#9f9390"),
-    ("bienca_bn04", "Bienca BN04 Altın & gümüş eskitme", "#9a7d4f"),
+    # Bienca – müşteri kartelası BN01–BN05 (BN01–04 2026-12-15 yeni varak kartelası, BN05 Süheyla çekimi)
+    ("bienca_bn01", "Bienca BN01 Krem & altın varak", "#b3a792"),
+    ("bienca_bn02", "Bienca BN02 Füme & gümüş varak", "#6f6c67"),
+    ("bienca_bn03", "Bienca BN03 Açık gri & altın varak", "#b0a28d"),
+    ("bienca_bn04", "Bienca BN04 Koyu kahve & krem varak", "#847970"),
     ("bienca_bn05", "Bienca BN05 Siyah & gümüş varak", "#2c2a23"),
-    # Rono (üçlü lamine: süet + keçe + Rono) – müşteri kartelası RN01–RN07 (2026-11-05). Anahtarlar eski kayıtlar için aynı.
-    ("acik_gri_keten", "Rono RN01 Gri / vizon", "#a09489"),
-    ("gri_keten", "Rono RN02 Koyu gri / gümüş", "#676361"),
-    ("krem_keten", "Rono RN03 Krem / bej", "#bfad99"),
-    ("antrasit_keten", "Rono RN04 Antrasit / siyah", "#2b2c30"),
-    ("vizon_keten", "Rono RN05 Vizon / sütlü kahve", "#7c6d5a"),
-    ("kahve_keten", "Rono RN06 Koyu kahve", "#513b32"),
-    ("beyaz_keten", "Rono RN07 Ekru / beyaz", "#d3cbc2"),
+    # Rono (üçlü lamine: süet + keçe + Rono) – müşteri kartelası RN01–RN07 (2026-12-15 yeni simli kartela, kodlar aynı). Anahtarlar eski kayıtlar için aynı.
+    ("acik_gri_keten", "Rono RN01 Taş grisi simli", "#85817d"),
+    ("gri_keten", "Rono RN02 Antrasit simli", "#4e4e4d"),
+    ("krem_keten", "Rono RN03 Açık bej simli", "#c2b3a0"),
+    ("antrasit_keten", "Rono RN04 Siyah simli", "#1c1c1c"),
+    ("vizon_keten", "Rono RN05 Bronz simli", "#826949"),
+    ("kahve_keten", "Rono RN06 Koyu kahve simli", "#413228"),
+    ("beyaz_keten", "Rono RN07 Ekru simli", "#dcd6c9"),
     # varaklı / simli / metalik
     ("varak_altin", "Beyaz-altın varak", "#e9dcbc"),
     ("varak_gumus", "Beyaz-gümüş varak", "#cfd0d1"),
@@ -409,6 +409,9 @@ KATALOG_DEGER = {
     "RNO-005": _k("pelus_krem", ("duz", 16, "pelus_krem", ""), ("desenli", 8, "bienca_gri", "DB013")),
     # kullanıcının çektiği Rono fotoğrafları (2026-11-16; değerler FOTO_RENK'te)
     **{k: _k("beyaz_keten") for k in ("RNO-007", "RNO-009", "RNO-010", "RNO-011", "RNO-012")},
+    # 2026-12-15 yeni modeller (Drive 'Yeni Eklenecek'; değerler FOTO_RENK'te)
+    **{k: _k("beyaz_keten") for k in ("RNO-015", "RNO-016", "RNO-017", "RNO-019", "RNO-020", "RNO-021", "RNO-022",
+                                      "RNO-024", "BNA-030")},
 }
 HAZIRLAR = [(k, dict(KATALOG_SERILERI)[k[:3]], d) for k, d in KATALOG_DEGER.items()]
 HAZIR = {k: d for k, _, d in HAZIRLAR}
@@ -500,6 +503,25 @@ FOTO_RENK.update({
     "RNO-012": _yapi("gri_keten", "gri_keten", ("duz", 10, "gri_keten", ""), ("duz", 13, "antrasit_keten", ""),
                      ("duz", 13, "antrasit_keten", ""), a1_gen=0, a2_gen=15, a3_gen=10),
 })
+# 2026-12-15: Drive 'Yeni Eklenecek' çerçeveli modeller (kullanıcı: yeni modeller de tasarlansın); ölçüler fotoğraftan
+# (160 × 230 cm), renkler yeni kartelaya göre
+FOTO_RENK.update({
+    "RNO-015": _yapi("acik_gri_keten", "acik_gri_keten", ("duz", 19.5, "acik_gri_keten", ""), ("duz", 17.5, "gri_keten", "")),
+    "RNO-016": _yapi("beyaz_keten", "vizon_keten", ("desenli", 19, "vizon_keten", "LZ03"), ("duz", 5.5, "bienca_bn02", ""),
+                     alt="krem"),
+    "RNO-017": _yapi("beyaz_keten", "kahve_keten", ("duz", 14, "kahve_keten", ""), ("duz", 7, "beyaz_keten", ""),
+                     ("duz", 11.5, "kahve_keten", "")),
+    "RNO-019": _yapi("beyaz_keten", "beyaz_keten", ("duz", 7, "beyaz_keten", ""), ("desenli", 16, "antrasit_keten", "LZ05"),
+                     ("duz", 5, "beyaz_keten", ""), ("duz", 7.5, "antrasit_keten", ""), alt="krem"),
+    "RNO-020": _yapi("beyaz_keten", "kahve_keten", ("desenli", 14, "kahve_keten", "LZ04"), ("duz", 7, "beyaz_keten", ""),
+                     ("duz", 11, "kahve_keten", ""), alt="krem"),
+    "RNO-021": _yapi("beyaz_keten", "krem_keten", ("desenli", 19.5, "krem_keten", "LZ02"), alt="krem"),
+    "RNO-022": _yapi("antrasit_keten", "antrasit_keten", ("duz", 7.5, "antrasit_keten", ""), ("duz", 12, "beyaz_keten", ""),
+                     ("duz", 4.5, "antrasit_keten", ""), ("duz", 5, "beyaz_keten", "")),
+    "RNO-024": _yapi("krem_keten", "krem_keten", ("duz", 14.5, "krem_keten", ""), ("duz", 3.5, "kahve_keten", ""),
+                     ("duz", 7.5, "bienca_bn02", ""), ("duz", 3.5, "kahve_keten", "")),
+    "BNA-030": _yapi("bienca_bn01", "kahve_keten", ("desenli", 15.5, "bienca_bn01", "LZ01"), alt="krem"),
+})
 FOTO_RENK.update({
     "PCH-002": _P("pelus_siyah", "altin", ("duz", 20, "pelus_siyah", ""), ("desenli", 13, "altin", "LZ04"),
                   madalyon="duz", madalyon_malzeme="altin", madalyon_cap=22),
@@ -583,7 +605,9 @@ SECILI_MODELLER[:] = [k for k in dict.fromkeys(list(FOTO_RENK) + [k for k in KAT
 
 # Bayinin vitrini (2026-11-23, kullanıcı: "bayiye en iyisini gösterelim"): bayi Suni deri Sipariş ver'de yalnız bu
 # modeller (olduğu gibi + 🎨 Tasarla). Öteki suni deri modelleri bayide gizli (migration 0047); kötü fotoğraflılar pasif.
-BAYI_VITRINI = ["BNA-018", "BNA-019", "IPS-442", "IPS-457", "IPS-476", "RNO-004", "RNO-010", "RNO-011", "RNO-012"]
+BAYI_VITRINI = ["BNA-018", "BNA-019", "IPS-442", "IPS-457", "IPS-476", "RNO-004", "RNO-010", "RNO-011", "RNO-012",
+               # 2026-12-15 yeni çerçeveli modeller (kullanıcı: tasarlansın)
+               "RNO-015", "RNO-016", "RNO-017", "RNO-019", "RNO-020", "RNO-021", "RNO-022", "RNO-024", "BNA-030"]
 
 
 def hazir_degerler(kod):
