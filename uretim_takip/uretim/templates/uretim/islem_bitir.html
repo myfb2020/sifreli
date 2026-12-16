@@ -25,18 +25,19 @@
       {% for alan in form %}{% if alan.name|slice:":6" == "biten_" %}{% include "uretim/_alan.html" %}{% endif %}{% endfor %}
     </div>{% endif %}
     {% if ilk_adim %}
-    <div id="malzemeler-kutu">
+    <div id="malzemeler-kutu"{% if form.deri %} data-deri="1"{% endif %}>
     {% if ek %}
     <h2 style="margin-top:16px">Ek malzeme <span class="soluk" style="font-weight:normal;font-size:14px">(isteğe bağlı)</span></h2>
     <p class="soluk">Bu işin malzemesi daha önce girildi{% if islem.lot.kaynak_listesi %} ({{ islem.lot.kaynak_listesi }}){% endif %}. Kalan halılar için ayrıca malzeme kullandıysanız yazın; kullanmadıysanız boş bırakın.</p>
     {% else %}
-    <h2 style="margin-top:16px">Kullanılan malzeme {% if not form.stok_zorunlu %}<span class="soluk" style="font-weight:normal;font-size:14px">(isteğe bağlı)</span>{% endif %}</h2>
-    <p class="soluk">Bu iş için kullandığınız her malzemeyi ayrı satıra yazın; m²'si stoktan düşülür, fire kendiliğinden hesaplanır.</p>
+    <h2 style="margin-top:16px">Kullanılan {% if form.deri %}deri{% else %}malzeme{% endif %} {% if not form.stok_zorunlu %}<span class="soluk" style="font-weight:normal;font-size:14px">(isteğe bağlı)</span>{% endif %}</h2>
+    {% if form.deri %}<p class="soluk">Kullandığınız her deri çeşidini ayrı satıra yazın: kaç deri ya da kaç m². Stoktan düşülür, fire kendiliğinden hesaplanır.</p>
+    {% else %}<p class="soluk">Bu iş için kullandığınız her malzemeyi ayrı satıra yazın; m²'si stoktan düşülür, fire kendiliğinden hesaplanır.</p>{% endif %}
     {% endif %}
     {% for s in form.satirlar %}
     <div class="kesim-satir kart" data-no="{{ s.no }}" style="background:#faf8f4;margin:8px 0;padding:10px 12px"{% if not s.dolu %} hidden{% endif %}>
       <div style="display:flex;justify-content:space-between;align-items:center">
-        <b>{{ s.no }}. malzeme</b>
+        <b>{{ s.no }}. {% if form.deri %}deri{% else %}malzeme{% endif %}</b>
         {% if s.no > 1 %}<button type="button" class="btn ikincil kucuk satir-sil" aria-label="Bu satırı kaldır">✕ Kaldır</button>{% endif %}
       </div>
       {% include "uretim/_alan.html" with alan=s.cesit %}
@@ -47,7 +48,7 @@
       <p class="soluk satir-m2" style="margin:0"></p>
     </div>
     {% endfor %}
-    <button type="button" class="btn ikincil" id="malzeme-ekle" style="width:100%">+ Malzeme ekle</button>
+    <button type="button" class="btn ikincil" id="malzeme-ekle" style="width:100%">+ {% if form.deri %}Deri{% else %}Malzeme{% endif %} ekle</button>
     <p id="kesim-m2" style="font-weight:600;margin:8px 0"></p>
     </div>
     {% endif %}
@@ -92,15 +93,27 @@
   const metin = (x) => x.toFixed(2).replace(".", ",");
   function hesapla() {
     let toplam = 0, dolu = 0;
+    const deri = !!kutu.dataset.deri;
+    let adetToplam = 0;
     satirlar().forEach((s) => {
+      if (deri) {  // deri hattı: kaç deri ya da m² (adetin m²'si sunucuda stoktaki ortalamadan hesaplanır)
+        const adet = parseInt(s.querySelector("input[name^=deri_adet]").value, 10) || 0;
+        const m2 = sayi(s.querySelector("input[name^=deri_m2]").value) || 0;
+        s.querySelector(".satir-m2").textContent = m2 ? `= ${metin(m2)} m²` : (adet ? `= ${adet} deri` : "");
+        if (m2) { toplam += m2; dolu++; } else if (adet) { adetToplam += adet; dolu++; }
+        return;
+      }
       const k = s.querySelectorAll("input[name^=kesim_]");
       const e = sayi(k[0].value), b = sayi(k[1].value);
       const m2 = e > 0 && b > 0 ? e * b / 10000 : 0;
       s.querySelector(".satir-m2").textContent = m2 ? `= ${metin(m2)} m²` : "";
       if (m2) { toplam += m2; dolu++; }
     });
-    document.getElementById("kesim-m2").textContent = toplam
-      ? (dolu > 1 ? `Toplam ${dolu} malzeme, ${metin(toplam)} m² stoktan düşülecek` : `= ${metin(toplam)} m² stoktan düşülecek`) : "";
+    const parcalar = [];
+    if (adetToplam) parcalar.push(`${adetToplam} deri`);
+    if (toplam) parcalar.push(`${metin(toplam)} m²`);
+    document.getElementById("kesim-m2").textContent = parcalar.length
+      ? (dolu > 1 ? `Toplam ${dolu} satır, ${parcalar.join(" + ")} stoktan düşülecek` : `= ${parcalar.join(" + ")} stoktan düşülecek`) : "";
     const gizli = satirlar().filter((s) => s.hidden);
     document.getElementById("malzeme-ekle").hidden = !gizli.length;
   }

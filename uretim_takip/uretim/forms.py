@@ -178,12 +178,14 @@ class IslemBitirForm(PinliForm):
     biten_adet = forms.IntegerField(label="Kaç halı bitti?", required=False, min_value=1)
 
     @staticmethod
-    def satir_adlari(n):
+    def satir_adlari(n, deri=False):
         ek = "" if n == 1 else f"_{n}"
+        if deri:  # deri hattı: en × boy yerine kaç deri ya da m²
+            return {"cesit": f"cesit{ek}", "rulo_no": f"rulo_no{ek}", "en": f"deri_adet{ek}", "boy": f"deri_m2{ek}"}
         return {"cesit": f"cesit{ek}", "rulo_no": f"rulo_no{ek}", "en": f"kesim_en{ek}", "boy": f"kesim_boy{ek}"}
 
     def __init__(self, *args, ilk_adim=False, stok_zorunlu=False, cesitler=(), lazer=False, adet=1, olculer=(), ek=False,
-                 **kwargs):
+                 deri=False, **kwargs):
         super().__init__(*args, **kwargs)
         self.olcu_alanlari = []
         if len(olculer) > 1:  # bir işte birden çok ölçü: her ölçüden kaç halı bittiği ayrı sorulur
@@ -212,21 +214,30 @@ class IslemBitirForm(PinliForm):
                 del self.fields[alan]
         self.stok_zorunlu = ilk_adim and stok_zorunlu and not self.ek
         self.malzeme_satirlari = []
+        self.deri = deri
         if ilk_adim:
-            secenekler = [("", "— Malzeme seçin —")] + list(cesitler)
+            secenekler = [("", "— Deri seçin —" if deri else "— Malzeme seçin —")] + list(cesitler)
             for n in range(1, self.SATIR_SAYISI + 1):
-                a = self.satir_adlari(n)
-                self.fields[a["cesit"]] = forms.ChoiceField(label="Kullanılan malzeme", required=False,
-                                                            choices=secenekler)
+                a = self.satir_adlari(n, deri)
+                self.fields[a["cesit"]] = forms.ChoiceField(label="Kullanılan deri" if deri else "Kullanılan malzeme",
+                                                            required=False, choices=secenekler)
                 self.fields[a["rulo_no"]] = forms.CharField(
-                    label="veya rulonun etiketi", required=False, max_length=20,
+                    label="veya derinin etiketi" if deri else "veya rulonun etiketi", required=False, max_length=20,
                     widget=forms.TextInput(attrs={"autocapitalize": "characters", "placeholder": "BNN-…",
                                                   "class": "rulo-no"}))
-                self.fields[a["en"]] = ondalik_alan("Kullanılan en (cm)", required=False)
-                self.fields[a["boy"]] = ondalik_alan("Kullanılan boy (cm)", required=False)
-                if n == 1:
-                    self.fields[a["en"]].help_text = "Rulonun eni ya da kestiğiniz parçanın eni."
-                    self.fields[a["boy"]].help_text = "Bu iş için rulodan kullandığınız toplam boy."
+                if deri:
+                    self.fields[a["en"]] = forms.IntegerField(label="Kaç deri (adet)", required=False, min_value=1,
+                                                              widget=forms.NumberInput(attrs={"inputmode": "numeric"}))
+                    self.fields[a["boy"]] = ondalik_alan("veya kullanılan m²", required=False)
+                    if n == 1:
+                        self.fields[a["en"]].help_text = "Adet yazarsanız m²'si o derinin stoktaki ortalamasından hesaplanır."
+                        self.fields[a["boy"]].help_text = "Biliyorsanız m² yazın; adetten önce o kullanılır."
+                else:
+                    self.fields[a["en"]] = ondalik_alan("Kullanılan en (cm)", required=False)
+                    self.fields[a["boy"]] = ondalik_alan("Kullanılan boy (cm)", required=False)
+                    if n == 1:
+                        self.fields[a["en"]].help_text = "Rulonun eni ya da kestiğiniz parçanın eni."
+                        self.fields[a["boy"]].help_text = "Bu iş için rulodan kullandığınız toplam boy."
                 self.malzeme_satirlari.append({"no": n, **a})
 
     def satirlar(self):
@@ -269,6 +280,28 @@ class IslemBitirForm(PinliForm):
             secildi = bool(rulo_no or veri.get(s["cesit"]))
             if not (secildi or en or boy):
                 continue
+            if self.deri:
+                if not secildi:
+                    self.add_error(s["cesit"], "Kullanılan deriyi seçin ya da etiketini okutun.")
+                    hata = True
+                    continue
+                if rulo_no and rulo is None:
+                    hata = True
+                    continue
+                m2 = boy
+                if not m2 and en:
+                    m2 = _deri_m2_hesapla(en, rulo, veri.get(s["cesit"]))
+                    if m2 is None:
+                        self.add_error(s["boy"], "Bu deride adet kayıtlı değil; kullanılan m²'yi yazın.")
+                        hata = True
+                        continue
+                if not m2:
+                    self.add_error(s["en"], "Kaç deri kullandığınızı ya da m²'sini yazın.")
+                    hata = True
+                    continue
+                kesimler.append({"m2": Decimal(m2).quantize(Decimal("0.01")), "rulo": rulo,
+                                 "cesit": None if rulo else veri.get(s["cesit"]), "satir": s["no"], "adet": en})
+                continue
             if not secildi:
                 self.add_error(s["cesit"], "Kullanılan malzemeyi seçin ya da rulonun etiketini okutun.")
             if not en:
@@ -282,12 +315,41 @@ class IslemBitirForm(PinliForm):
                              "cesit": None if rulo else veri.get(s["cesit"]), "satir": s["no"]})
         if not kesimler and not hata and self.stok_zorunlu:
             ilk = self.malzeme_satirlari[0]
-            self.add_error(ilk["cesit"], "Kullanılan malzemeyi seçin ya da rulonun etiketini okutun.")
-            self.add_error(ilk["en"], "Eni yazın.")
-            self.add_error(ilk["boy"], "Boyu yazın.")
+            if self.deri:
+                self.add_error(ilk["cesit"], "Kullanılan deriyi seçin ya da etiketini okutun.")
+                self.add_error(ilk["en"], "Kaç deri kullandığınızı ya da m²'sini yazın.")
+            else:
+                self.add_error(ilk["cesit"], "Kullanılan malzemeyi seçin ya da rulonun etiketini okutun.")
+                self.add_error(ilk["en"], "Eni yazın.")
+                self.add_error(ilk["boy"], "Boyu yazın.")
         if kesimler and not self.errors:
             veri["kesim"] = kesimler
         return veri
+
+
+def _deri_ortalama_m2(stok):
+    """Bir derinin ortalama m²'si (stok kaydının m² / adet); adet kayıtlı değilse None."""
+    if not stok.adet or not stok.m2:
+        return None
+    return Decimal(stok.m2) / stok.adet
+
+
+def _deri_m2_hesapla(adet, rulo, cesit):
+    """Adet → m²: okutulan derinin, yoksa çeşidin stokta kalanı olan en eski kaydının ortalamasıyla (FIFO)."""
+    if rulo is not None:
+        ort = _deri_ortalama_m2(rulo)
+    else:
+        try:
+            tur_id, renk, model = (cesit or "").split("|", 2)
+        except ValueError:
+            return None
+        ort = None
+        for stok in HamDeriGirisi.objects.filter(deri_turu_id=tur_id, renk=renk, model=model).order_by("tarih", "lot_no"):
+            if stok.kalan_m2 > 0 and _deri_ortalama_m2(stok):
+                ort = _deri_ortalama_m2(stok)
+                break
+    return None if ort is None else ort * adet
+
 
 
 class TarihAraligiForm(forms.Form):

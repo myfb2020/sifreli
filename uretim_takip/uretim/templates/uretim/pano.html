@@ -14,21 +14,28 @@
   </div>
 </div>
 
+{% if not istasyon and deri_hatti_var %}
+<nav class="hat-secim" aria-label="Üretim hattı">
+  <a href="?hat=" class="{% if not hat %}etkin{% endif %}">Hepsi</a>
+  {% for kod, ad in hat_secenekleri %}<a href="?hat={{ kod }}" class="{% if hat == kod %}etkin{% endif %}">{{ ad }}</a>{% endfor %}
+</nav>
+{% endif %}
 <div class="ozetler">
   {% if perms.uretim.view_siparis %}<a class="ozet{% if onay_bekleyen %} vurgu{% endif %}" href="{% url 'siparis_listesi' %}?durum=onay"><b>{{ onay_bekleyen|default:0 }}</b><span>Onay bekleyen bayi siparişi</span></a>{% endif %}
   <div class="ozet"><b>{{ acik_islemler|length }}</b><span>Çalışılan iş</span></div>
   <div class="ozet"><b>{% if biten_hali %}{{ biten_hali }} halı · {{ biten_m2|floatformat:"-1" }} m²{% else %}{{ biten_islem }} iş{% endif %}</b><span>Bugün biten</span></div>
   <a class="ozet{% if gecikmeler %} uyarili{% endif %}" href="#dikkat"><b>{{ gecikmeler|length }}</b><span>Süresi aşan iş</span></a>
   {% if perms.uretim.view_siparis %}
-  <a class="ozet{% if geciken_siparisler %} uyarili{% endif %}" href="{% url 'siparis_listesi' %}?teslim=gecen"><b>{{ geciken_siparisler|length }}</b><span>Teslimi geçen sipariş</span></a>
-  <a class="ozet" href="{% url 'siparis_listesi' %}?teslim=7"><b>{{ yaklasan_siparisler|length }}</b><span>7 gün içinde teslim</span></a>
+  <a class="ozet{% if geciken_siparisler %} uyarili{% endif %}" href="{% url 'siparis_listesi' %}?teslim=gecen{% if hat %}&amp;hat={{ hat }}{% endif %}"><b>{{ geciken_siparisler|length }}</b><span>Teslimi geçen sipariş</span></a>
+  <a class="ozet" href="{% url 'siparis_listesi' %}?teslim=7{% if hat %}&amp;hat={{ hat }}{% endif %}"><b>{{ yaklasan_siparisler|length }}</b><span>7 gün içinde teslim</span></a>
   {% endif %}
   {% if user.is_staff %}<a class="ozet{% if azalan_stoklar %} uyarili{% endif %}" href="{% if azalan_stoklar %}#azalan{% else %}{% url 'malzeme_listesi' %}{% endif %}"><b>{{ azalan_stoklar|length }}</b><span>Azalan stok</span></a>{% endif %}
 </div>
 
-<h2 class="bolum">{% if istasyon %}İstasyonum{% else %}İstasyonlar{% endif %}</h2>
+{% for hat_adi, hat_asamalari in hatlar %}
+<h2 class="bolum">{% if istasyon %}İstasyonum{% elif hatlar|length > 1 %}{{ hat_adi }}{% else %}İstasyonlar{% if hat %} · {{ hat_adi }}{% endif %}{% endif %}</h2>
 <div class="ist-kartlar">
-  {% for a in asamalar %}
+  {% for a in hat_asamalari %}
   <a class="ist-kart{% if a.geciken %} gecikmis{% endif %}" href="{% url 'istasyon_ekrani' a.asama.pk %}">
     <h3>{{ a.asama.ad }} ›</h3>
     <div class="ist-sayi"><div><b>{{ a.bekleyen }}</b>gelen</div><div><b>{{ a.islemde }}</b>çalışılan</div><div><b{% if a.geciken %} class="uyari"{% endif %}>{{ a.geciken }}</b>geciken</div></div>
@@ -36,6 +43,7 @@
   </a>
   {% endfor %}
 </div>
+{% endfor %}
 
 {% if gecikmeler or azalan_stoklar %}
 <div class="izgara" id="dikkat">
@@ -88,14 +96,14 @@
     <h2>Bugün kim ne yaptı?</h2>
     {% if bugun_personel %}
     <table>
-      <tr><th>Personel</th><th class="sayi">Bitirdiği iş</th><th class="sayi">Biten halı m²</th><th class="sayi">Lazer firesi m²</th></tr>
+      <tr><th>Personel</th><th class="sayi">Bitirdiği iş</th><th class="sayi">Biten halı m²</th><th class="sayi">Fire m²</th></tr>
       {% for s in bugun_personel %}
       <tr><td>{{ s.personel__ad_soyad }}</td><td class="sayi">{{ s.islem_sayisi }}</td>
           <td class="sayi">{% if s.biten_hali %}{{ s.biten_m2|floatformat:"-2" }} <span class="soluk">({{ s.biten_hali }})</span>{% else %}–{% endif %}</td>
           <td class="sayi">{% if s.fire_m2 %}{{ s.fire_m2|floatformat:"-2" }}{% else %}–{% endif %}</td></tr>
       {% endfor %}
     </table>
-    <p class="soluk" style="font-size:13px">Biten halı yalnız son istasyonu bitirene yazılır; fire yalnız lazerde (kullanılan − halının m²'si).</p>
+    <p class="soluk" style="font-size:13px">Biten halı yalnız son istasyonu bitirene yazılır; fire yalnız ilk istasyonda (lazer ya da kesim: kullanılan − halının m²'si).</p>
     {% else %}<p class="soluk">Bugün henüz tamamlanan işlem yok.</p>{% endif %}
   </div>
 
@@ -141,6 +149,9 @@
   .pano-ust { display:flex; gap:12px; flex-wrap:wrap; align-items:end; justify-content:space-between; margin-bottom:16px; }
   .pano-ust h1 { margin:0; } .pano-ust p { margin:4px 0 0; }
   .pano-hizli { display:flex; gap:10px; flex-wrap:wrap; }
+  .hat-secim { display:flex; gap:6px; flex-wrap:wrap; margin:-6px 0 14px; }
+  .hat-secim a { padding:7px 14px; border-radius:999px; border:1px solid var(--cizgi); background:var(--kart); color:inherit; text-decoration:none; font-size:14px; font-weight:600; }
+  .hat-secim a.etkin { background:var(--koyu, #1e1b18); color:#fff; border-color:transparent; }
   .ozetler { display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:12px; margin-bottom:22px; }
   .ozet { background:var(--kart); border:1px solid var(--cizgi); border-radius:14px; padding:14px 16px; text-decoration:none; color:inherit; display:block; }
   .ozet b { display:block; font:600 26px Georgia,serif; } .ozet span { color:var(--soluk); font-size:14px; }

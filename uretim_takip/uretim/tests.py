@@ -1000,7 +1000,8 @@ class HaliTuruRotaTesti(TemelVeri):
 
     def test_istasyonlar_ve_makineler_yuklendi(self):
         self.assertEqual([a.ad for a in Asama.objects.filter(aktif=True)],
-                         ["Lazer kesim 1", "Lazer kesim 2", "Nakış", "Kaplama", "Zig-zag", "Biye", "Lanfel", "Kenar dikişi"])
+                         ["Lazer kesim 1", "Lazer kesim 2", "Nakış", "Kaplama", "Zig-zag", "Biye", "Lanfel", "Kenar dikişi",
+                          "Kesim ve dikim", "Kaplama ve çakım"])
         self.assertEqual(self.ist("Zig-zag").makineler.count(), 2)
         self.assertEqual([m.ad for m in self.ist("Lazer kesim 1").makineler.all()], ["Lazer 1"])
         self.assertEqual([m.ad for m in self.ist("Lazer kesim 2").makineler.all()], ["Lazer 2"])
@@ -5225,3 +5226,115 @@ class GelistirmePaketiTesti(TemelVeri):
         self.client.force_login(self.bayi)
         self.assertContains(self.client.get(reverse("bayi_siparis") + "?model=RNO-011"), 'id="kartela-rozet"')
         self.assertContains(self.client.get(reverse("parcali_studyo") + "?hazir=BNA-018&showroom=1"), 'id="sabitle"')
+
+
+class DeriHattiTesti(TemelVeri):
+    """2026-12-16: deri hattı (Kesim ve dikim → Kaplama ve çakım), Deri halı / Deniz aslanı halı, panoda hat süzgeci."""
+
+    def setUp(self):
+        from django.contrib.auth.models import User
+
+        from .models import HaliTuru, HesapAyari
+
+        self.kesim = Asama.objects.get(ad="Kesim ve dikim")
+        self.kaplama = Asama.objects.get(ad="Kaplama ve çakım")
+        self.deri_turu = HaliTuru.objects.get(ad="Deri halı")
+        self.tablet = User.objects.create_user("kesimci", password="x")
+        HesapAyari.objects.create(kullanici=self.tablet, personel=self.ahmet, istasyon=self.kesim)
+        self.yonetici = User.objects.create_superuser("yon_deri", password="x")
+        # 10 deri, toplam 20 m² → bir deri ortalama 2 m²
+        self.deriler = HamDeriGirisi.objects.create(tedarikci=self.ham.tedarikci, deri_turu=self.ham.deri_turu, renk="Krem",
+                                                    kg=0, m2=Decimal("20"), adet=10)
+
+    def test_istasyonlar_turler_seriler(self):
+        from .models import HaliTuru, KatalogSerisi
+
+        self.assertEqual((self.kesim.hat, self.kaplama.hat), ("deri", "deri"))
+        self.assertTrue(self.kesim.sira < self.kaplama.sira)
+        for ad in ("Deri halı", "Deniz aslanı halı"):
+            tur = HaliTuru.objects.get(ad=ad)
+            self.assertEqual(tur.rota_metni(), "Kesim ve dikim → Kaplama ve çakım")
+            self.assertEqual(tur.hat, "deri")
+        self.assertEqual(HaliTuru.objects.get(ad="Lazerli halı").hat, "suni")
+        seriler = dict(KatalogSerisi.objects.values_list("ad", "hali_turu__ad"))
+        for ad in ("Toskana", "Hamteks", "Dana Patchwork", "Tilki Kafa", "Tilki Karınaltı", "Rex Tavşan", "SPC"):
+            if ad in seriler:
+                self.assertEqual(seriler[ad], "Deri halı", ad)
+        if "Deniz Aslanı" in seriler:
+            self.assertEqual(seriler["Deniz Aslanı"], "Deniz aslanı halı")
+        self.assertTrue(servisler.tamir_istasyonu_mu(self.kaplama))
+        self.assertTrue(servisler.tamir_istasyonu_mu(self.kesim))
+        self.assertFalse(servisler.tamir_istasyonu_mu(Asama.objects.get(ad="Kaplama")))
+
+    def test_kesimde_deri_adetle_stoktan_duser_sonra_kaplama(self):
+        s = Siparis.objects.create(musteri=self.siparis.musteri, urun="Toskana", hali_turu=self.deri_turu, durum="acik",
+                                   en_cm=Decimal("100"), boy_cm=Decimal("200"), teslim_tarihi=timezone.localdate())
+        self.assertEqual(s.hat, "deri")
+        islem = servisler.yeni_is_baslat(personel=self.ahmet, siparis=s, asama=self.kesim, kaynaklar=[])
+        self.client.force_login(self.tablet)
+        sayfa = self.client.get(reverse("islem_bitir", args=[islem.pk]))
+        self.assertContains(sayfa, 'name="deri_adet"')
+        self.assertContains(sayfa, "Kullanılan deri")
+        self.assertNotContains(sayfa, 'name="kesim_en"')
+        self.assertContains(sayfa, "≈ 10 deri")
+        yanit = self.client.post(reverse("islem_bitir", args=[islem.pk]),
+                                 {"cesit": servisler.cesit_anahtari(self.deriler), "deri_adet": "2"})
+        self.assertRedirects(yanit, reverse("pano"))
+        lot = islem.lot
+        lot.refresh_from_db()
+        self.assertEqual(sum(k.m2 for k in lot.kaynaklar.all()), Decimal("4.00"))
+        self.deriler.refresh_from_db()
+        self.assertEqual(self.deriler.kalan_adet, 8)
+        self.assertEqual([a.ad for a in lot.siradaki_asamalar], ["Kaplama ve çakım"])
+        self.assertTrue(servisler.hizli_bitirilir_mi(lot, self.kaplama))
+        servisler.hizli_bitir(lot=lot, asama=self.kaplama, personel=self.ayse)
+        lot.refresh_from_db()
+        self.assertEqual(lot.durum, "tamamlandi")
+
+    def test_kesimde_m2_ve_adetsiz_deri(self):
+        adetsiz = HamDeriGirisi.objects.create(tedarikci=self.ham.tedarikci, deri_turu=self.ham.deri_turu, renk="Siyah",
+                                               kg=0, m2=Decimal("30"))
+        s = Siparis.objects.create(musteri=self.siparis.musteri, urun="Dana", hali_turu=self.deri_turu, durum="acik",
+                                   en_cm=Decimal("100"), boy_cm=Decimal("100"), teslim_tarihi=timezone.localdate())
+        islem = servisler.yeni_is_baslat(personel=self.ahmet, siparis=s, asama=self.kesim, kaynaklar=[])
+        self.client.force_login(self.tablet)
+        adres = reverse("islem_bitir", args=[islem.pk])
+        sayfa = self.client.post(adres, {"cesit": servisler.cesit_anahtari(adetsiz), "deri_adet": "3"})
+        self.assertContains(sayfa, "adet kayıtlı değil")
+        self.assertRedirects(self.client.post(adres, {"cesit": servisler.cesit_anahtari(adetsiz), "deri_m2": "1,5"}),
+                             reverse("pano"))
+        self.assertEqual(sum(k.m2 for k in islem.lot.kaynaklar.all()), Decimal("1.50"))
+
+    def test_pano_hat_suzgeci_ve_listeler(self):
+        deri = Siparis.objects.create(musteri=self.siparis.musteri, urun="Toskana", hali_turu=self.deri_turu, durum="acik",
+                                      teslim_tarihi=timezone.localdate() - timedelta(days=1))
+        Siparis.objects.filter(pk=self.siparis.pk).update(durum="acik", teslim_tarihi=timezone.localdate() - timedelta(days=1))
+        self.client.force_login(self.yonetici)
+        pano = self.client.get(reverse("pano"))
+        self.assertContains(pano, "Deri hattı")
+        self.assertContains(pano, "Suni deri hattı")
+        self.assertEqual([h for h, _ in pano.context["hatlar"]], ["Suni deri hattı", "Deri hattı"])
+        pano = self.client.get(reverse("pano") + "?hat=deri")
+        self.assertEqual([a["asama"].ad for a in pano.context["asamalar"]], ["Kesim ve dikim", "Kaplama ve çakım"])
+        self.assertEqual([s.pk for s in pano.context["geciken_siparisler"]], [deri.pk])
+        self.assertEqual(self.client.get(reverse("pano")).context["hat"], "deri")  # seçim oturumda kalır
+        self.assertEqual(self.client.get(reverse("pano") + "?hat=").context["hat"], "")
+        nolar = lambda hat: {s.pk for s, _ in self.client.get(reverse("siparis_listesi") + f"?hat={hat}").context["satirlar"]}
+        self.assertIn(deri.pk, nolar("deri"))
+        self.assertNotIn(self.siparis.pk, nolar("deri"))
+        self.assertIn(self.siparis.pk, nolar("suni"))  # türü boş sipariş suni deri hattında
+        self.assertNotIn(deri.pk, nolar("suni"))
+        secim = self.client.get(reverse("istasyon_secimi"))
+        self.assertEqual([h for h, _ in secim.context["hatlar"]], ["Suni deri hattı", "Deri hattı"])
+        # tablet panoda yalnız kendi istasyonunu görür
+        self.client.force_login(self.tablet)
+        pano = self.client.get(reverse("pano") + "?hat=suni")
+        self.assertEqual([a["asama"].ad for a in pano.context["asamalar"]], ["Kesim ve dikim"])
+
+    def test_bayi_asama_cizgisi_deri(self):
+        from .bayi_views import _asama_cizgisi
+
+        cizgi = _asama_cizgisi({"kod": "uretimde", "istasyonlar": ["Kaplama ve çakım"]}, deri=True)
+        self.assertEqual(cizgi, [("Onay", "dolu"), ("Kesim · dikim", "dolu"), ("Kaplama · çakım", "simdi"), ("Sevk", "")])
+        self.assertEqual(_asama_cizgisi({"kod": "tamamlandi", "istasyonlar": []}, deri=True)[-1], ("Sevk", "simdi"))
+        self.assertEqual(len(_asama_cizgisi({"kod": "acik", "istasyonlar": []})), 5)

@@ -27,7 +27,11 @@ def istasyon_secimi(request):
         c = [k for k in calisilan if k.asama.pk == asama.pk]
         satirlar.append({"asama": asama, "gelen": len(g), "calisilan": len(c),
                          "geciken": sum(1 for k in g + c if k.gecikti)})
-    return render(request, "uretim/istasyon_secimi.html", {"satirlar": satirlar})
+    hatlar = {}  # 2026-12-16: suni deri hattı / deri hattı ayrı başlık altında
+    adlar = dict(Asama.HATLAR)
+    for s in satirlar:
+        hatlar.setdefault(adlar.get(s["asama"].hat, ""), []).append(s)
+    return render(request, "uretim/istasyon_secimi.html", {"satirlar": satirlar, "hatlar": list(hatlar.items())})
 
 
 def _baglam(asama, sekme=None, kullanici=None):

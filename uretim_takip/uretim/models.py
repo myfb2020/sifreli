@@ -38,7 +38,11 @@ def sonraki_numara(model, alan, onek):
 class Asama(models.Model):
     """Üretim aşaması; her aşama bir istasyondur."""
 
+    HATLAR = [("suni", "Suni deri hattı"), ("deri", "Deri hattı")]
+
     ad = models.CharField("aşama adı", max_length=60, unique=True)
+    hat = models.CharField("üretim hattı", max_length=5, choices=HATLAR, default="suni",
+                           help_text="Panoda ve listelerde istasyon bu hattın altında görünür.")
     sira = models.PositiveSmallIntegerField(
         "liste sırası", unique=True, help_text="İstasyonların listelerde hangi sırayla görüneceği (küçük olan önce).",
     )
@@ -103,6 +107,14 @@ class HaliTuru(models.Model):
     def __str__(self):
         return self.ad
 
+    @property
+    def hat(self):
+        """Rotanın ilk istasyonunun hattı ('suni' / 'deri'); rotasız tür suni deri hattında sayılır."""
+        if not hasattr(self, "_hat"):
+            ilk = self.adimlar.select_related("asama").order_by("sira", "asama__sira").first()
+            self._hat = ilk.asama.hat if ilk else "suni"
+        return self._hat
+
     def rota_metni(self):
         """Ör. 'Lazer kesim → Zig-zag → Biye / Lanfel'."""
         gruplar = {}
@@ -126,6 +138,20 @@ class RotaAdimi(models.Model):
 
     def __str__(self):
         return f"{self.hali_turu}: {self.sira}. {self.asama.ad}"
+
+
+def hat_turleri(hat):
+    """Bu hattaki halı türlerinin pk'leri (rotasının ilk istasyonu bu hatta olanlar)."""
+    return [t.pk for t in HaliTuru.objects.prefetch_related("adimlar__asama") if t.hat == hat]
+
+
+def hat_siparis_q(hat, onek=""):
+    """Siparişleri hatta süzen Q: deri → türü deri hattında; suni → öteki (türü boş olanlar da)."""
+    from django.db.models import Q
+
+    deri = hat_turleri("deri")
+    q = Q(**{f"{onek}hali_turu_id__in": deri})
+    return q if hat == "deri" else ~q
 
 
 def sonraki_asamalar(adimlar, son_asama):
@@ -753,6 +779,11 @@ class Siparis(models.Model):
     @property
     def gecikme_gun(self):
         return max(0, -self.kalan_gun)
+
+    @property
+    def hat(self):
+        """'deri' (Deri / Deniz aslanı halı) ya da 'suni'."""
+        return self.hali_turu.hat if self.hali_turu_id else "suni"
 
     def bayi_durumu(self):
         """Bayinin gördüğü sade durum: istasyon adı olur ama 'bekliyor / çalışılıyor', personel, gecikme ve tamir olmaz.

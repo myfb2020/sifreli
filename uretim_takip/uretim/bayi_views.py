@@ -59,12 +59,15 @@ def bayi_ana(request):
         .order_by("-tarih", "-pk")
     )
     satirlar = []
+    from .models import hat_turleri
+
+    deri_turleri = set(hat_turleri("deri"))
     for s in siparisler[:150]:
         tasarim = getattr(s, "tasarim", None)
         if s.durum == "iptal" and not (tasarim and tasarim.durum == "reddedildi"):
             continue
         d = s.bayi_durumu()
-        satirlar.append({"s": s, "t": tasarim, "d": d, "adimlar": _asama_cizgisi(d),
+        satirlar.append({"s": s, "t": tasarim, "d": d, "adimlar": _asama_cizgisi(d, deri=s.hali_turu_id in deri_turleri),
                          "reddedildi": bool(tasarim and tasarim.durum == "reddedildi")})
     acik = [r for r in satirlar if not r["reddedildi"]]
     teslimler = [r["s"].teslim_tarihi for r in acik if r["d"]["kod"] in ("acik", "uretimde") and r["s"].teslim_tarihi]
@@ -271,6 +274,7 @@ def son_bakilan(request):
 
 
 ADIMLAR = ["Onay", "Lazer", "Dikiş", "Kenar", "Sevk"]
+DERI_ADIMLARI = ["Onay", "Kesim · dikim", "Kaplama · çakım", "Sevk"]  # deri hattı (2026-12-16)
 
 
 def _tur_ornekleri():
@@ -280,9 +284,11 @@ def _tur_ornekleri():
     return {"suni": bul(("BNA-009", "IPS-457")), "deri": bul(("TOS-035", "HMK-165"))}
 
 
-def _asama_cizgisi(d):
-    """Bayiye sade aşama çizgisi: [(ad, 'dolu' | 'simdi' | '')]. Üretimdeyken en gerideki halının istasyonu esas."""
+def _asama_cizgisi(d, deri=False):
+    """Bayiye sade aşama çizgisi: [(ad, 'dolu' | 'simdi' | '')]. Üretimdeyken en gerideki halının istasyonu esas.
+    Deri hattında: Onay → Kesim · dikim → Kaplama · çakım → Sevk."""
     kod = d["kod"]
+    adimlar = DERI_ADIMLARI if deri else ADIMLAR
     if kod == "onay":
         simdi = 0
     elif kod == "acik":
@@ -290,15 +296,17 @@ def _asama_cizgisi(d):
     elif kod == "uretimde":
         def sira(ad):
             ad = ad.lower()
+            if deri:
+                return 2 if "kaplama" in ad else 1
             return 2 if "zig" in ad else 3 if any(k in ad for k in ("biye", "lanfel", "kenar")) else 1
         simdi = min((sira(a) for a in d["istasyonlar"]), default=1)
     elif kod == "tamamlandi":
-        simdi = 4
+        simdi = len(adimlar) - 1
     elif kod == "sevk":
-        simdi = 5
+        simdi = len(adimlar)
     else:
         return []
-    return [(ad, "dolu" if i < simdi else "simdi" if i == simdi else "") for i, ad in enumerate(ADIMLAR)]
+    return [(ad, "dolu" if i < simdi else "simdi" if i == simdi else "") for i, ad in enumerate(adimlar)]
 
 
 # --- Bayi: katalogdan basit sipariş -------------------------------------------------

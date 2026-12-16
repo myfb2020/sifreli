@@ -1,0 +1,5 @@
+{% comment %}Üretim hattı süzgeci (2026-12-16): yalnız ofis / yönetici listelerinde, deri hattı varsa.{% endcomment %}
+{% if deri_hatti_var %}<select name="hat" onchange="this.form.submit()" aria-label="Üretim hattı">
+  <option value="">Bütün hatlar</option>
+  {% for kod, ad in hat_secenekleri %}<option value="{{ kod }}"{% if hat == kod %} selected{% endif %}>{{ ad }}</option>{% endfor %}
+</select>{% endif %}

@@ -9,11 +9,13 @@
 </div>
 
 <div class="sekmeler">
-  {% for kod, ad in sekmeler %}<a class="sekme{% if sekme == kod %} secili{% endif %}" href="?durum={{ kod }}">{{ ad }}{% if kod == "onay" and onay_sayisi %} <span class="rozet bekliyor">{{ onay_sayisi }}</span>{% endif %}</a>{% endfor %}
+  {% for kod, ad in sekmeler %}<a class="sekme{% if sekme == kod %} secili{% endif %}" href="?durum={{ kod }}{% if hat %}&amp;hat={{ hat }}{% endif %}">{{ ad }}{% if kod == "onay" and onay_sayisi %} <span class="rozet bekliyor">{{ onay_sayisi }}</span>{% endif %}</a>{% endfor %}
 </div>
 <form class="filtre" method="get">
   <input type="hidden" name="durum" value="{{ sekme }}">
+  {% if teslim %}<input type="hidden" name="teslim" value="{{ teslim }}">{% endif %}
   <input name="ara" value="{{ ara }}" placeholder="Sipariş no, müşteri veya ürün">
+  {% include "uretim/_hat_secim.html" %}
   <label class="girildi-kutu">Girildiği gün
     <input type="date" name="girildi" value="{{ girildi|date:'Y-m-d' }}" max="{{ bugun|date:'Y-m-d' }}" onchange="this.form.submit()"></label>
   <a class="btn kucuk{% if girildi != bugun %} ikincil{% endif %}" href="?durum={{ sekme }}&amp;girildi={{ bugun|date:'Y-m-d' }}{% if ara %}&amp;ara={{ ara|urlencode }}{% endif %}">Bugün</a>

@@ -8,8 +8,10 @@
 {% else %}
 <a id="son-istasyon" class="btn buyuk" hidden style="margin-bottom:16px"></a>
 {% endif %}
+{% for hat_adi, hat_satirlari in hatlar %}
+{% if hatlar|length > 1 %}<h2 style="margin:18px 0 8px">{{ hat_adi }}</h2>{% endif %}
 <div class="istasyon-izgara">
-  {% for s in satirlar %}
+  {% for s in hat_satirlari %}
   <a class="kart istasyon-kart{% if s.geciken %} gecikmis{% endif %}" href="{% url 'istasyon_ekrani' s.asama.pk %}" data-istasyon="{{ s.asama.pk }}">
     <div class="istasyon-ad">{{ s.asama.ad }}</div>
     <div class="soluk">{% if s.gelen %}<b>{{ s.gelen }}</b> iş bekliyor{% else %}Bekleyen iş yok{% endif %}{% if s.calisilan %} · <b>{{ s.calisilan }}</b> çalışılıyor{% endif %}</div>
@@ -17,6 +19,7 @@
   </a>
   {% endfor %}
 </div>
+{% endfor %}
 <script>
   // Sayfa açık kalır; tabletin son kullandığı istasyon üstte kısayol olarak gösterilir.
   try {

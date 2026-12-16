@@ -161,17 +161,25 @@ def cesit_anahtari(stok):
     return f"{stok.deri_turu_id}|{stok.renk}|{stok.model}"
 
 
-def stoktaki_cesitler():
-    """Kalanı olan malzeme çeşitleri: [(anahtar, 'Suni deri · Beyaz · Rono – 42 m²'), ...] (FIFO seçimi için)."""
-    toplam, ad = {}, {}
-    for stok in HamDeriGirisi.objects.select_related("deri_turu").order_by("deri_turu__ad", "renk", "model"):
+def stoktaki_cesitler(deri=False):
+    """Kalanı olan malzeme çeşitleri: [(anahtar, 'Suni deri · Beyaz · Rono – 42 m²'), ...] (FIFO seçimi için).
+
+    deri=True (deri hattı): yalnız tek tek tutulan deriler (toplu stok türleri değil), adetliyse 'yaklaşık N deri'."""
+    toplam, ad, adet = {}, {}, {}
+    stoklar = HamDeriGirisi.objects.select_related("deri_turu").order_by("deri_turu__ad", "renk", "model")
+    if deri:
+        stoklar = stoklar.filter(deri_turu__toplu=False)
+    for stok in stoklar:
         kalan = stok.kalan_m2
         if kalan <= 0:
             continue
         k = cesit_anahtari(stok)
         toplam[k] = toplam.get(k, Decimal(0)) + kalan
         ad[k] = stok.cesit_metni
-    return [(k, f"{ad[k]} – stokta {sayi_metni(toplam[k].quantize(Decimal('0.01')))} m²") for k in ad]
+        if stok.kalan_adet is not None:
+            adet[k] = adet.get(k, 0) + stok.kalan_adet
+    return [(k, f"{ad[k]} – stokta {sayi_metni(toplam[k].quantize(Decimal('0.01')))} m²"
+                + (f" (≈ {adet[k]} deri)" if deri and adet.get(k) else "")) for k in ad]
 
 
 def malzeme_dus(*, lot, m2, rulo=None, cesit=None):
@@ -542,11 +550,12 @@ def tamir_ac(*, siparis, istasyonlar, neden, kaynak_lot=None, aciklama="", foto=
     return kayit
 
 
-TAMIR_ISTASYONLARI = ("zig", "biye", "lanfel", "kenar")
+TAMIR_ISTASYONLARI = ("zig", "biye", "lanfel", "kenar", "kesim ve", "kaplama ve")  # + deri hattı (2026-12-16)
 
 
 def tamir_istasyonu_mu(asama):
-    """İstasyonda 🔧 Tamir düğmesi olan istasyonlar: Zig-zag, Biye, Lanfel, Kenar dikişi (2026-11-23)."""
+    """İstasyonda 🔧 Tamir düğmesi olan istasyonlar: Zig-zag, Biye, Lanfel, Kenar dikişi (2026-11-23); deri hattında
+    Kesim ve dikim, Kaplama ve çakım (2026-12-16)."""
     ad = asama.ad.replace("İ", "i").replace("I", "ı").lower()
     return any(ad.startswith(on) for on in TAMIR_ISTASYONLARI)
 

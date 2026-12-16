@@ -69,10 +69,18 @@ def siparis_listesi(request):
         teslim = ""
     if teslim:
         siparisler = siparisler.order_by("teslim_tarihi", "-acil")
+    hat = request.GET.get("hat", "")
+    if hat in dict(Asama.HATLAR):
+        from .models import hat_siparis_q
+
+        siparisler = siparisler.filter(hat_siparis_q(hat))
+    else:
+        hat = ""
     satirlar = [(s, s.ilerleme()) for s in siparisler[:200]]
     return render(request, "uretim/siparis_listesi.html", {
         "satirlar": satirlar, "sekme": sekme, "sekmeler": SEKMELER, "ara": ara,
-        "girildi": girildi, "bugun": bugun, "teslim": teslim, "dun": bugun - datetime.timedelta(days=1),
+        "girildi": girildi, "bugun": bugun, "teslim": teslim, "hat": hat, "hat_secenekleri": Asama.HATLAR,
+        "deri_hatti_var": Asama.objects.filter(aktif=True, hat="deri").exists(), "dun": bugun - datetime.timedelta(days=1),
         "geciken": sum(1 for s, _ in satirlar if s.gecikti_mi),
         "onay_sayisi": Siparis.objects.filter(durum="onay").count(),
     })

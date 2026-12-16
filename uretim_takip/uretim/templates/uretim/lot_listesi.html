@@ -19,6 +19,7 @@
     <option value="hepsi" {% if durum == "hepsi" %}selected{% endif %}>Hepsi</option>
   </select>
   <input name="ara" value="{{ ara }}" placeholder="İş / stok lotu / sipariş no">
+  {% include "uretim/_hat_secim.html" %}
   <button class="btn kucuk" type="submit">Filtrele</button>
 </form>
 <div class="kart tablo-kap">

@@ -55,15 +55,36 @@ def pano(request):
     gelen, calisilan = uyarilar.gelenler(istasyon), uyarilar.calisilanlar(istasyon)
     acik = IslemKaydi.objects.filter(bitis__isnull=True).select_related("lot", "asama", "personel")
     asama_qs = Asama.objects.filter(aktif=True).order_by("sira")
+    # Üretim hattı (2026-12-16): ofis / yönetici panoda Hepsi · Suni deri · Deri seçer (bu cihazın oturumunda kalır);
+    # tablet yalnız kendi istasyonunu görür.
+    hat = ""
     if istasyon is not None:
         acik, asama_qs = acik.filter(asama=istasyon), asama_qs.filter(pk=istasyon.pk)
+    else:
+        if "hat" in request.GET:
+            request.session["pano_hat"] = request.GET["hat"] if request.GET["hat"] in dict(Asama.HATLAR) else ""
+        hat = request.session.get("pano_hat", "")
+        if hat:
+            acik, asama_qs = acik.filter(asama__hat=hat), asama_qs.filter(hat=hat)
+            gelen = [k for k in gelen if k.asama.hat == hat]
+            calisilan = [k for k in calisilan if k.asama.hat == hat]
     asamalar = []
     for asama in asama_qs:
         g = [k for k in gelen if k.asama.pk == asama.pk]
         c = [k for k in calisilan if k.asama.pk == asama.pk]
         asamalar.append({"asama": asama, "bekleyen": len(g), "islemde": len(c),
                          "geciken": sum(1 for k in g + c if k.gecikti)})
+    hat_adlari = dict(Asama.HATLAR)
+    hatlar = {}  # {hat adı: [istasyon kutuları]}: iki hat varsa iki başlık
+    for a in asamalar:
+        hatlar.setdefault(hat_adlari.get(a["asama"].hat, ""), []).append(a)
+    hatlar = list(hatlar.items())
     kim = raporlar.bugun_kim_ne_yapti(bugun)
+    siparis_q = Q()
+    if hat:
+        from .models import hat_siparis_q
+
+        siparis_q = hat_siparis_q(hat)
     baglam = {
         "bugun": bugun,
         "calisan_kisi": len({i.personel_id for i in acik}),
@@ -71,16 +92,20 @@ def pano(request):
         "biten_m2": sum((k.get("biten_m2") or 0) for k in kim),
         "biten_islem": sum(k.get("islem_sayisi") or 0 for k in kim),
         "asamalar": asamalar,
+        "hatlar": hatlar,
+        "hat": hat,
+        "hat_secenekleri": Asama.HATLAR,
+        "deri_hatti_var": Asama.objects.filter(aktif=True, hat="deri").exists(),
         "acik_islemler": acik,
         "istasyon": istasyon,
         "bugun_personel": kim,  # herkes bütün atölyeyi görür (bayi panoya giremez)
-        "geciken_siparisler": Siparis.objects.filter(
+        "geciken_siparisler": Siparis.objects.filter(siparis_q,
             durum__in=["acik", "uretimde"], teslim_tarihi__lt=bugun
         ).select_related("musteri"),
-        "yaklasan_siparisler": Siparis.objects.filter(
+        "yaklasan_siparisler": Siparis.objects.filter(siparis_q,
             durum__in=["acik", "uretimde"], teslim_tarihi__gte=bugun, teslim_tarihi__lte=bugun + timedelta(days=7)
         ).select_related("musteri"),
-        "gecikmeler": [k for k in gelen + calisilan if k.gecikti] if istasyon else uyarilar.gecikmeler(),
+        "gecikmeler": [k for k in gelen + calisilan if k.gecikti] if (istasyon or hat) else uyarilar.gecikmeler(),
         "gecis_modu": SistemAyari.yukle().gecis_modu,
         "stok_zorunlu": SistemAyari.yukle().stok_zorunlu,
         "azalan_stoklar": uyarilar.azalan_stoklar() if request.user.is_staff else [],
@@ -146,7 +171,8 @@ def islem_bitir(request, pk):
     form = IslemBitirForm(
         request.POST if request.method == "POST" else None, initial={"personel": islem.personel}, personel=hesap_personeli(request.user),
         ilk_adim=ilk_adim, ek=ek, stok_zorunlu=SistemAyari.yukle().stok_zorunlu,
-        cesitler=servisler.stoktaki_cesitler() if ilk_adim else (), lazer=islem.asama.lazer_mi, adet=islem.lot.adet,
+        cesitler=servisler.stoktaki_cesitler(deri=islem.asama.hat == "deri") if ilk_adim else (), lazer=islem.asama.lazer_mi,
+        adet=islem.lot.adet, deri=islem.asama.hat == "deri",
         olculer=islem.lot.olcu_satirlari(),
     )
     # Malzeme bölümü gönderilmediyse (eski açık sayfa) malzeme kullanılmadı sayılır.
@@ -205,6 +231,13 @@ def lot_listesi(request):
         lotlar = lotlar.filter(
             Q(lot_no__icontains=ara) | Q(kaynaklar__ham_deri__lot_no__icontains=ara) | Q(siparis__siparis_no__icontains=ara)
         )
+    hat = request.GET.get("hat", "") if istasyon is None else ""
+    if hat in dict(Asama.HATLAR):
+        from .models import hat_siparis_q
+
+        lotlar = lotlar.filter(hat_siparis_q(hat, "siparis__"))
+    else:
+        hat = ""
     # son bitirilen işlemin saati: tamamlanan işler bitiş tarihine göre (en yeni üstte)
     lotlar = lotlar.annotate(son_bitis=Subquery(IslemKaydi.objects.filter(lot=OuterRef("pk"), bitis__isnull=False)
                                                 .order_by("-bitis").values("bitis")[:1]))
@@ -213,7 +246,8 @@ def lot_listesi(request):
     return render(
         request, "uretim/lot_listesi.html",
         {"lotlar": lotlar.distinct()[:300], "durum": durum, "ara": ara, "durumlar": UretimLotu.DURUM, "istasyon": istasyon,
-         "kapsam": kapsam},
+         "kapsam": kapsam, "hat": hat, "hat_secenekleri": Asama.HATLAR,
+         "deri_hatti_var": istasyon is None and Asama.objects.filter(aktif=True, hat="deri").exists()},
     )
 
 
