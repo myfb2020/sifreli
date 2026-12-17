@@ -162,15 +162,23 @@ def foto_mu(kod):
                                        or (foto_temel.DUZ_KLASORU / f"{kod}.jpg").exists())
 
 
+def yuvarlak_mi(kod):
+    """Fotoğraf kutusu yuvarlak işaretli model (TOS-064, SPC-734… gibi): ölçü tek çap, boy = en (2026-12-17)."""
+    from . import foto_temel
+    k = foto_temel.KUTU.get((kod or "").upper())
+    return bool(k) and k[4] == "yuvarlak"
+
+
 def foto_olcusu(kod, en=None, boy=None):
     """(en, boy, şekil): yazılan ölçü; yoksa fotoğrafın oranında, kısa kenar 160 cm (yuvarlakta çap 150)."""
     from . import foto_temel
     x0, y0, x1, y1, sekil_adi = foto_temel.KUTU[kod]
     sekil_ = "dikdortgen" if sekil_adi == "dikdortgen" else "oval"
+    if sekil_adi == "yuvarlak":  # yuvarlak halı hep daire: yazılan ölçünün eni çaptır (2026-12-17; 160×230 oval çıkıyordu)
+        cap = float(en or boy or 150.0)
+        return cap, cap, sekil_
     if en and boy:
         return float(en), float(boy), sekil_
-    if sekil_adi == "yuvarlak":
-        return 150.0, 150.0, sekil_
     w, h = max(1, x1 - x0), max(1, y1 - y0)
     kisa = 160.0
     if w <= h:

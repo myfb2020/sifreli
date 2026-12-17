@@ -5380,3 +5380,47 @@ class BayiPanelTasarlaTesti(TemelVeri):
         self.assertIn('class="by-ust"', odamda)
         self.assertIn(reverse("bayi_secimim"), odamda)
         self.assertNotIn(reverse("showroom_model", args=["IPS-476"]), odamda)
+
+
+class YuvarlakHaliTesti(TemelVeri):
+    """2026-12-17: yuvarlak modellerde (TOS-064…) ölçü tek çap; Salonda gör / 3B / sipariş hep daire."""
+
+    def setUp(self):
+        from django.contrib.auth.models import User
+
+        from .models import HesapAyari
+
+        self.musteri = Musteri.objects.create(ad="Yuvarlak Bayi", telefon="05321110018")
+        self.bayi = User.objects.create_user("yuvarlakbayi", password="Deneme.1234")
+        HesapAyari.objects.create(kullanici=self.bayi, musteri=self.musteri)
+        self.client.force_login(self.bayi)
+
+    def test_yuvarlak_cap(self):
+        import json
+
+        from . import ucboyut
+
+        self.assertTrue(ucboyut.yuvarlak_mi("TOS-064"))
+        self.assertFalse(ucboyut.yuvarlak_mi("TOS-035"))
+        self.assertEqual(ucboyut.foto_olcusu("TOS-064", 160, 230), (160.0, 160.0, "oval"))
+        self.assertEqual(ucboyut.foto_olcusu("TOS-064"), (150.0, 150.0, "oval"))
+        # 3B / Salonda gör: 160×230 istense de daire
+        y = self.client.get(reverse("model_olcu_3b", args=["TOS-064", "yuzey"]) + "?en=160&boy=230")
+        self.assertEqual(y.status_code, 200)
+        b = json.loads(y["X-Bilgi"])
+        self.assertEqual((b["en"], b["boy"], b["sekil"]), (160, 160, "oval"))
+        # Showroom model sayfası: yalnız çap seçenekleri, Ø150 seçili
+        s = self.client.get(reverse("showroom_model", args=["TOS-064"])).content.decode()
+        self.assertIn("Ø150", s)
+        self.assertNotIn("160 × 230", s)
+        self.assertIn('data-en="150" data-boy="150" class="etkin"', s)
+        self.assertIn("160 × 230", self.client.get(reverse("showroom_model", args=["TOS-035"])).content.decode())
+        # bayi sipariş sayfası: çap sütunu; yanlış boy yazılsa da kalem daire olur
+        sayfa = self.client.get(reverse("bayi_siparis") + "?model=TOS-064").content.decode()
+        self.assertIn("Çap (Ø)", sayfa)
+        self.assertIn('id="olcu-satirlari" class="yuvarlak"', sayfa)
+        v = {"olcu-TOTAL_FORMS": "1", "olcu-INITIAL_FORMS": "0", "olcu-0-en_cm": "200", "olcu-0-boy_cm": "300",
+             "olcu-0-adet": "1", "model": "TOS-064", "bolgeler": "{}", "renk_notu": "Krem"}
+        self.assertRedirects(self.client.post(reverse("bayi_siparis"), v), reverse("bayi_ana"))
+        k = Siparis.objects.get(musteri=self.musteri, katalog_modeli__kod="TOS-064").kalemler.get()
+        self.assertEqual((float(k.en_cm), float(k.boy_cm)), (200.0, 200.0))

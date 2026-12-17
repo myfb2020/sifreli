@@ -40,8 +40,9 @@
   <div class="kart">
     <h2>2. Ölçüler (cm)</h2>
     {{ olculer.management_form }}
-    <div class="olcu-baslik soluk"><span>En</span><span>Boy</span><span>Adet</span><span></span></div>
-    <div id="olcu-satirlari">{% for f in olculer %}<div class="olcu-satir">{{ f.kalem }}{{ f.en_cm }}{{ f.boy_cm }}{{ f.adet }}<button type="button" class="btn kucuk ikincil olcu-sil" aria-label="Satırı sil">✕</button>{% for e in f.non_field_errors %}<div class="errorlist" style="grid-column:1/-1">{{ e }}</div>{% endfor %}</div>{% endfor %}</div>
+    {% if yuvarlak %}<p class="soluk" style="margin:0 0 6px;font-size:13px">Yuvarlak halı: yalnız çapı yazın.</p>{% endif %}
+    <div class="olcu-baslik soluk{% if yuvarlak %} yuvarlak{% endif %}">{% if yuvarlak %}<span>Çap (Ø)</span>{% else %}<span>En</span><span>Boy</span>{% endif %}<span>Adet</span><span></span></div>
+    <div id="olcu-satirlari"{% if yuvarlak %} class="yuvarlak"{% endif %}>{% for f in olculer %}<div class="olcu-satir">{{ f.kalem }}{{ f.en_cm }}{{ f.boy_cm }}{{ f.adet }}<button type="button" class="btn kucuk ikincil olcu-sil" aria-label="Satırı sil">✕</button>{% for e in f.non_field_errors %}<div class="errorlist" style="grid-column:1/-1">{{ e }}</div>{% endfor %}</div>{% endfor %}</div>
     <button type="button" class="btn kucuk ikincil" id="olcu-ekle">+ Ölçü ekle</button>
     <div id="olcu-toplam" class="soluk"></div>
   </div>
@@ -292,7 +293,11 @@
     if (kap.querySelectorAll(".olcu-satir:not([hidden])").length > 1) satir.hidden = true;
     toplamYaz();
   });
-  kap.addEventListener("input", (e) => { toplamYaz(); olcuSatir = e.target.closest(".olcu-satir"); olcuGoster(); });
+  // yuvarlak halı (2026-12-17): boy kutusu gizli, çap (en) yazılınca boy aynı olur
+  const yuvarlak = kap.classList.contains("yuvarlak");
+  const capEsitle = (s) => { if (!yuvarlak || !s) return; const e = s.querySelector('[name$="-en_cm"]'), b = s.querySelector('[name$="-boy_cm"]'); if (e && b) b.value = e.value; };
+  if (yuvarlak) kap.querySelectorAll(".olcu-satir").forEach(capEsitle);
+  kap.addEventListener("input", (e) => { capEsitle(e.target.closest(".olcu-satir")); toplamYaz(); olcuSatir = e.target.closest(".olcu-satir"); olcuGoster(); });
   kap.addEventListener("focusin", (e) => { const s_ = e.target.closest(".olcu-satir"); if (s_ && s_ !== olcuSatir) { olcuSatir = s_; olcuGoster(); } });
   toplamYaz();
 })();
@@ -358,6 +363,8 @@
   .fikir img { width:100%; aspect-ratio:2/3; object-fit:cover; border-radius:7px; background:#efece8; }
   .olcu-baslik, .olcu-satir { display:grid; grid-template-columns:1fr 1fr 70px 40px; gap:6px; align-items:center; }
   .olcu-satir { margin-bottom:6px; } .olcu-satir input { width:100%; min-width:0; }
+  .olcu-baslik.yuvarlak, #olcu-satirlari.yuvarlak .olcu-satir { grid-template-columns:1fr 70px 40px; }
+  #olcu-satirlari.yuvarlak [name$="-boy_cm"] { display:none; }
 </style>
 {% include "uretim/_odamda_gor.html" %}
 {% endblock %}

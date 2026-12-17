@@ -24,6 +24,8 @@ from . import parcali
 from .models import KatalogModeli, KatalogSerisi, Renk, ShowroomSecimi
 
 OLCULER = [(160, 230), (200, 290), (250, 350), (300, 400)]
+YUVARLAK_OLCULER = [100, 150, 200, 250]
+YUVARLAK_ILK = 150
 SON_BAKILAN = 12
 TASARIM_ALANLARI_EN_COK = 4000  # seçimde saklanan tasarım değerlerinin en uzun hâli (karakter)
 SIPARIS_ALANLARI = {"adet", "istenen_tarih", "notlar", "csrfmiddlewaretoken", "ek_en", "ek_boy", "ek_adet"}
@@ -142,8 +144,13 @@ def model(request, kod):
     hd = parcali.hazir_degerler(m.kod) if olcuye_gore_mu(m.kod) else {}
     kendi = (int(float(hd["en"])), int(float(hd["boy"]))) if hd else None
     olculer = list(dict.fromkeys(([kendi] if kendi else []) + OLCULER))
+    from . import ucboyut
+    yuvarlak = ucboyut.yuvarlak_mi(m.kod)
+    if yuvarlak:  # yuvarlak halı: yalnız çap (2026-12-17; 160×230 seçilince Salonda gör / 3B oval çıkıyordu)
+        olculer = [(c, c) for c in YUVARLAK_OLCULER]
     return render(request, "uretim/showroom_model.html", baglam(
         request, m=m, renkler=renkler, olculer=olculer, olculu=olcuye_gore_mu(m.kod), tasarlanir=tasarlanir,
+        yuvarlak=yuvarlak, ilk_olcu=YUVARLAK_ILK,
         uc3=uc3_var(m.kod),
         deri=seri_turu(m.seri) == "deri", benzerler=[x for x in m.seri.modeller.filter(aktif=True, bayiye_acik=True)
                                                     .exclude(resim="").exclude(pk=m.pk).order_by("kod")[:8]]))

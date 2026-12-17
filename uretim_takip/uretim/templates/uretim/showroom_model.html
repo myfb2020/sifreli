@@ -28,12 +28,13 @@
 
     <div class="sr-bolum"><b>Ölçü</b><span class="soluk" id="olcu-yazi"></span></div>
     <div class="secim-cipler" id="olculer">
-      {% for en, boy in olculer %}<button type="button" data-en="{{ en }}" data-boy="{{ boy }}"{% if forloop.first %} class="etkin"{% endif %}>{{ en }} × {{ boy }}</button>{% endfor %}
+      {% for en, boy in olculer %}<button type="button" data-en="{{ en }}" data-boy="{{ boy }}"{% if yuvarlak and en == ilk_olcu or not yuvarlak and forloop.first %} class="etkin" data-ilk="1"{% endif %}>{% if yuvarlak %}Ø{{ en }}{% else %}{{ en }} × {{ boy }}{% endif %}</button>{% endfor %}
       <button type="button" data-ozel="1">Özel ölçü</button>
     </div>
     <div class="sr-ozel" id="ozel" hidden>
-      <label>En <input type="number" id="ozel-en" min="40" max="600" inputmode="numeric"></label> ×
-      <label>Boy <input type="number" id="ozel-boy" min="40" max="1000" inputmode="numeric"></label> cm
+      {% if yuvarlak %}<label>Çap (Ø) <input type="number" id="ozel-en" min="40" max="600" inputmode="numeric"></label><input type="hidden" id="ozel-boy"> cm
+      {% else %}<label>En <input type="number" id="ozel-en" min="40" max="600" inputmode="numeric"></label> ×
+      <label>Boy <input type="number" id="ozel-boy" min="40" max="1000" inputmode="numeric"></label> cm{% endif %}
     </div>
 
     {% if renkler %}
@@ -83,15 +84,15 @@
 </style>
 <script>
 (function () {
-  const KOD = "{{ m.kod }}", OLCULU = {{ olculu|yesno:"true,false" }}, GERCEK = {{ m.gercek_foto|yesno:"true,false" }};
+  const KOD = "{{ m.kod }}", OLCULU = {{ olculu|yesno:"true,false" }}, GERCEK = {{ m.gercek_foto|yesno:"true,false" }}, YUVARLAK = {{ yuvarlak|yesno:"true,false" }};
   const resim = document.getElementById("model-resim"), sahne = document.getElementById("sahne");
   const olcuAdres = "{% url 'model_olcu_resmi' m.kod %}", kesik = "{{ m.kesik_buyuk|escapejs }}";
   let en = null, boy = null, renk = "", renkAd = "Fotoğraftaki renklerle", istek = 0;
   const parametre = new URLSearchParams(location.search);
   function olcuYaz() {
     const r = document.getElementById("olcu-rozet");
-    r.hidden = !(en && boy); r.textContent = en && boy ? `${en} × ${boy} cm` : "";
-    document.getElementById("olcu-yazi").textContent = en && boy ? `${(en * boy / 10000).toLocaleString("tr-TR", { maximumFractionDigits: 2 })} m²` : "";
+    r.hidden = !(en && boy); r.textContent = en && boy ? (YUVARLAK ? `Ø${en} cm` : `${en} × ${boy} cm`) : "";
+    document.getElementById("olcu-yazi").textContent = YUVARLAK ? "" : en && boy ? `${(en * boy / 10000).toLocaleString("tr-TR", { maximumFractionDigits: 2 })} m²` : "";
   }
   async function ciz() {
     olcuYaz();
@@ -115,7 +116,7 @@
   cipler.forEach((b) => b.addEventListener("click", () => olcuSec(b)));
   let z = null;
   ["ozel-en", "ozel-boy"].forEach((id) => document.getElementById(id).addEventListener("input", () => {
-    const e = parseInt(document.getElementById("ozel-en").value, 10), b = parseInt(document.getElementById("ozel-boy").value, 10);
+    const e = parseInt(document.getElementById("ozel-en").value, 10), b = YUVARLAK ? e : parseInt(document.getElementById("ozel-boy").value, 10);
     if (e >= 40 && b >= 40) { en = e; boy = b; clearTimeout(z); z = setTimeout(ciz, 450); }
   }));
   document.querySelectorAll(".sr-renk").forEach((b) => b.addEventListener("click", () => {
@@ -124,14 +125,15 @@
   }));
   // Seçimim'den açıldıysa o ölçü
   const ilkEn = parseInt(parametre.get("en"), 10), ilkBoy = parseInt(parametre.get("boy"), 10);
-  const ilk = [...cipler].find((b) => Number(b.dataset.en) === ilkEn && Number(b.dataset.boy) === ilkBoy);
+  const ilk = [...cipler].find((b) => Number(b.dataset.en) === ilkEn && (YUVARLAK || Number(b.dataset.boy) === ilkBoy));
+  const varsayilan = document.querySelector("#olculer [data-ilk]") || cipler[0];
   if (ilk) olcuSec(ilk);
   else if (ilkEn >= 40 && ilkBoy >= 40) { const o = [...cipler].find((b) => b.dataset.ozel); olcuSec(o);
-    document.getElementById("ozel-en").value = ilkEn; document.getElementById("ozel-boy").value = ilkBoy; en = ilkEn; boy = ilkBoy; ciz(); }
+    document.getElementById("ozel-en").value = ilkEn; document.getElementById("ozel-boy").value = YUVARLAK ? ilkEn : ilkBoy; en = ilkEn; boy = YUVARLAK ? ilkEn : ilkBoy; ciz(); }
   else if (GERCEK) {  // gerçek fotoğraf açılışta kalır; ölçüye dokununca o ölçüde çizilir (2026-12-11)
-    cipler[0].classList.add("etkin"); en = Number(cipler[0].dataset.en); boy = Number(cipler[0].dataset.boy);
+    varsayilan.classList.add("etkin"); en = Number(varsayilan.dataset.en); boy = Number(varsayilan.dataset.boy);
     olcuYaz(); document.getElementById("olcu-rozet").hidden = true;
-  } else olcuSec(cipler[0]);
+  } else olcuSec(varsayilan);
 
   window.odamdaGorVerisi = () => ({ tur: "model", kod: KOD, en: en || "", boy: boy || "" });
   const csrf = () => (document.cookie.split("; ").find((c) => c.startsWith("csrftoken=")) || "=").split("=")[1];
@@ -153,7 +155,7 @@
   salon.addEventListener("click", async () => {
     const taban = "{% url 'model_olcu_3b' m.kod 'TUR' %}";
     const hali = (olcu) => {
-      if (olcu) { en = olcu.en; boy = olcu.boy; ciz(); }
+      if (olcu) { en = olcu.en; boy = YUVARLAK ? olcu.en : olcu.boy; ciz(); }
       const q = en && boy ? `?en=${en}&boy=${boy}` : "";
       return { yuzey: taban.replace("TUR", "yuzey") + q, kabartma: taban.replace("TUR", "kabartma") + q };
     };

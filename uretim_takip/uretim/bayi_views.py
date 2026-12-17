@@ -427,6 +427,8 @@ def bayi_siparis(request):
         olculer.gonderildi = True
     if request.method == "POST" and form.is_valid() and olculer.is_valid():
         satirlar = olculer.satirlar()
+        if secili_model is not None and _yuvarlak(secili_model.kod):  # yuvarlak halı: çap = en = boy
+            satirlar = [(k, e, e, a) for k, e, b, a in satirlar]
         if not satirlar:
             form.add_error(None, "En az bir ölçü (en × boy) yazın.")
         else:
@@ -460,7 +462,8 @@ def bayi_siparis(request):
         "foto_modeller": {}, "duzenlenir": set(),
         "olculu": {secili_model.kod} if olcuye_gore_mu(secili_model.kod) else set(),
         "uc3yok": set() if uc3_var(secili_model.kod) else {secili_model.kod},
-        "tasarlanir": tasarlanir & {secili_model.kod}, "favoriler": _favoriler(bayi)})
+        "tasarlanir": tasarlanir & {secili_model.kod}, "favoriler": _favoriler(bayi),
+        "yuvarlak": _yuvarlak(secili_model.kod)})
 
 
 # --- Bayi: kendi fotoğrafıyla sipariş (2026-12-03, kullanıcı) ----------------------------
@@ -583,6 +586,12 @@ GENISLIKLER = {"k": 260, "o": 520, "b": None}
 # Bayi "olduğu gibi" siparişte ölçüyü yazınca model o ölçüde gösterilir: bordürler gerçek genişliğinde kalır,
 # orta uzar / kısalır (katalog fotoğrafı parça parça esnetilir, `foto_temel.bilesik`).
 OVAL_EN_AZ = 120  # bundan dar ovalde fotoğraf bozuluyor: katalog fotoğrafı gösterilir
+
+
+def _yuvarlak(kod):
+    from . import ucboyut
+
+    return ucboyut.yuvarlak_mi(kod)
 
 
 def uc3_var(kod):
