@@ -41,9 +41,16 @@ def secim_sayisi(bayi):
     return ShowroomSecimi.objects.filter(musteri=bayi).count() if bayi else 0
 
 
+def panel_modu(request):
+    """?panel=1: Kartela / Odamda gör bayi panelinin içinde açılır (bayi menüsüyle, Showroom'a geçmeden; 2026-12-17)."""
+    return request.GET.get("panel") == "1" and getattr(request, "bayi", None) is not None
+
+
 def baglam(request, **ek):
     bayi = getattr(request, "bayi", None)
-    return {"showroom": True, "secim_sayisi": secim_sayisi(bayi), "studyo_acik": _studyo_acik(bayi), **ek}
+    panel = panel_modu(request)
+    return {"showroom": not panel, "panel": panel, "vizon": panel, "secim_sayisi": secim_sayisi(bayi),
+            "studyo_acik": _studyo_acik(bayi), **ek}
 
 
 def _studyo_acik(bayi):
@@ -147,32 +154,34 @@ def kartela(request):
     _bayi_ya_da_yonetici(request)
     vitrin_kod = {"RNO": "RNO-011", "BNA": "BNA-018", "IPS": "IPS-442"}
     gruplar = []
+    panel = panel_modu(request)
     for grup, ad, on in (("rono", "Rono", "RNO"), ("bienca", "Bienca varak", "BNA")):
         renkler = list(Renk.objects.filter(grup=grup, aktif=True))
         kartlar = []
         for r in renkler:
             mal = parcali.kartela_malzemesi(r.kod)  # koda göre (sıraya göre değil)
-            kartlar.append({"ad": f"{r.kod} · {r.ad}", "resim": r.resim_adresi, "dene": _dene(vitrin_kod[on], "zemin", mal)})
+            kartlar.append({"ad": f"{r.kod} · {r.ad}", "resim": r.resim_adresi, "dene": _dene(vitrin_kod[on], "zemin", mal, panel)})
         gruplar.append({"ad": ad, "not": "Süet görünümlü, mat; zeminde ve bordürde" if on == "RNO" else
                         "Desenli varak baskı; ışıkta parlar", "kartlar": kartlar})
-    pelus = [{"ad": parcali.MALZEME_AD[k], "resim": reverse("parcali_malzeme", args=[k]), "dene": _dene("IPS-442", "zemin", k)}
+    pelus = [{"ad": parcali.MALZEME_AD[k], "resim": reverse("parcali_malzeme", args=[k]), "dene": _dene("IPS-442", "zemin", k, panel)}
              for k in parcali.PELUS]
     gruplar.append({"ad": "İpek peluş", "not": "Yumuşak, tüylü; zeminde", "kartlar": pelus})
     metal = [{"ad": parcali.MALZEME_AD.get(k, parcali.KENAR_AD.get(k, k)), "resim": reverse("parcali_malzeme", args=[k]),
-              "dene": _dene("BNA-018", "kenar_renk", k)} for k in parcali.METALIK if k in parcali.MALZEME_AD]
+              "dene": _dene("BNA-018", "kenar_renk", k, panel)} for k in parcali.METALIK if k in parcali.MALZEME_AD]
     gruplar.append({"ad": "Altın ve gümüş", "not": "Biye ve ince çerçevelerde", "kartlar": metal})
     return render(request, "uretim/showroom_kartela.html", baglam(request, gruplar=gruplar))
 
 
-def _dene(kod, alan, deger):
+def _dene(kod, alan, deger, panel=False):
     if not deger or kod not in tasarlanir_kodlar():
         return ""
-    return f"{reverse('parcali_studyo')}?{urlencode({'hazir': kod, 'showroom': 1, alan: deger})}"
+    q = {"hazir": kod, alan: deger} if panel else {"hazir": kod, "showroom": 1, alan: deger}  # panelden: bayinin Tasarla'sı
+    return f"{reverse('parcali_studyo')}?{urlencode(q)}"
 
 
 # --- Seçimim -------------------------------------------------------------------------------------------------------
-def _secim_satiri(s):
-    """Listede gösterilecek: resim, başlık, ölçü, bağlantılar."""
+def _secim_satiri(s, panel=False):
+    """Listede gösterilecek: resim, başlık, ölçü, bağlantılar. panel=True: bayi panelinden açılır (Showroom'a geçmez)."""
     v = s.veri or {}
     model = KatalogModeli.objects.filter(kod=s.kod).select_related("seri").first() if s.kod else None
     if s.tur == "tasarim":
@@ -181,14 +190,17 @@ def _secim_satiri(s):
         baslik = f"Size özel · {s.kod}" if s.kod else "Size özel tasarım"
         en, boy = v.get("en"), v.get("boy")
         gor = {"tur": "tasarim", "sorgu": q}
-        ac = f"{reverse('parcali_studyo')}?{urlencode({'hazir': s.kod, 'showroom': 1, 'secim': s.pk})}"
+        ac = f"{reverse('parcali_studyo')}?{urlencode({'hazir': s.kod, 'secim': s.pk} if panel else {'hazir': s.kod, 'showroom': 1, 'secim': s.pk})}"
     else:
         en, boy = v.get("en"), v.get("boy")
         resim = (f"{reverse('model_olcu_resmi', args=[s.kod])}?{urlencode({'en': en, 'boy': boy, 'sz': 1})}"
                  if en and boy else (model.kesik_kucuk if model else ""))
         baslik = model.gorunen_ad if model else s.kod
         gor = {"tur": "model", "kod": s.kod, "en": en or "", "boy": boy or ""}
-        ac = reverse("showroom_model", args=[s.kod]) + (f"?{urlencode({'en': en, 'boy': boy})}" if en and boy else "")
+        if panel:
+            ac = reverse("bayi_siparis") + "?" + urlencode({"model": s.kod, **({"en": en, "boy": boy} if en and boy else {})})
+        else:
+            ac = reverse("showroom_model", args=[s.kod]) + (f"?{urlencode({'en': en, 'boy': boy})}" if en and boy else "")
     olcu = f"{float(en):g} × {float(boy):g} cm" if en and boy else ""
     renk = v.get("renk_ad") or ""
     return {"s": s, "resim": resim, "baslik": baslik, "olcu": olcu, "renk": renk, "gor": gor, "gor_json": json.dumps(gor), "ac": ac,
@@ -206,7 +218,8 @@ def secimim(request):
 @login_required
 def odamda(request):
     bayi = _bayi_ya_da_yonetici(request)
-    satirlar = [_secim_satiri(s) for s in ShowroomSecimi.objects.filter(musteri=bayi)[:12]] if bayi else []
+    panel = panel_modu(request)
+    satirlar = [_secim_satiri(s, panel) for s in ShowroomSecimi.objects.filter(musteri=bayi)[:12]] if bayi else []
     return render(request, "uretim/showroom_odamda.html", baglam(request, satirlar=satirlar, son=son_bakilanlar(request)[:6]))
 
 

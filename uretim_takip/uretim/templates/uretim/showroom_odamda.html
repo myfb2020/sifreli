@@ -10,15 +10,15 @@
   <span>3</span><p>Halıyı müşterinize göndermek için stüdyoda ya da model sayfasında <b>Müşteriye gönder</b>'i kullanın (bağlantı 1 gün açık kalır).</p>
 </div>
 {% if satirlar %}
-<div class="bolum-bas"><h2>Seçimim</h2><a href="{% url 'showroom_secimim' %}">Tümü ›</a></div>
-{% include "uretim/_secim_listesi.html" with bayi_modu=False %}
+<div class="bolum-bas"><h2>Seçimim</h2><a href="{% if panel %}{% url 'bayi_secimim' %}{% else %}{% url 'showroom_secimim' %}{% endif %}">Tümü ›</a></div>
+{% include "uretim/_secim_listesi.html" with bayi_modu=panel %}
 {% endif %}
 {% if son %}
 <div class="bolum-bas"><h2>Son baktıklarınız</h2></div>
-<div class="hali-izgara">{% for m in son %}{% url 'showroom_model' m.kod as madres %}{% include "uretim/_hali_kart.html" with adres=madres %}{% endfor %}</div>
+<div class="hali-izgara">{% for m in son %}{% if panel %}{% url 'bayi_siparis' as bsadres %}{% with madres=bsadres|add:"?model="|add:m.kod %}{% include "uretim/_hali_kart.html" with adres=madres %}{% endwith %}{% else %}{% url 'showroom_model' m.kod as madres %}{% include "uretim/_hali_kart.html" with adres=madres %}{% endif %}{% endfor %}</div>
 {% endif %}
 {% if not satirlar and not son %}
-<div class="bos-durum"><b>Önce bir halı seçin</b><a href="{% url 'showroom_vitrin' %}">Vitrine dönün</a>, beğendiğiniz halının sayfasında “Odamda gör”e dokunun.</div>
+<div class="bos-durum"><b>Önce bir halı seçin</b>{% if panel %}<a href="{% url 'bayi_siparis' %}?tur=suni">Kataloğa gidin</a>{% else %}<a href="{% url 'showroom_vitrin' %}">Vitrine dönün</a>{% endif %}, beğendiğiniz halının sayfasında “Odamda gör”e dokunun.</div>
 {% endif %}
 <style>
   .odamda-adim { display:grid; grid-template-columns:28px 1fr; gap:8px 10px; align-items:start; }

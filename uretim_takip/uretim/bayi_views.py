@@ -88,7 +88,7 @@ def bayi_ana(request):
                    key=lambda r: r["s"].teslim_tarihi, default=None)
     return render(request, "uretim/bayi_ana.html", {
         "satirlar": satirlar, "ozet": ozet, "ornek": _tur_ornekleri(), "yeni_mesajlar": yeni, "genel_yeni": genel_yeni, "istek_sayisi": istek_sayisi, "istek_yeni": istek_yeni, "en_yakin": en_yakin,
-        "secimler": [_secim_satiri(x) for x in ShowroomSecimi.objects.filter(musteri=bayi)[:6]],
+        "secimler": [_secim_satiri(x, panel=True) for x in ShowroomSecimi.objects.filter(musteri=bayi)[:6]],
         "secim_toplam": ShowroomSecimi.objects.filter(musteri=bayi).count(),
         "son": son_bakilanlar(request)[:8],
         "kahraman": KatalogModeli.objects.filter(kod__in=["IPS-476", "BNA-019"]).exclude(resim="").order_by("-kod").first()})
@@ -101,7 +101,7 @@ def bayi_secimim(request):
     from .models import ShowroomSecimi
     bayi = _bayi(request)
     return render(request, "uretim/bayi_secimim.html", {
-        "satirlar": [_secim_satiri(x) for x in ShowroomSecimi.objects.filter(musteri=bayi)],
+        "satirlar": [_secim_satiri(x, panel=True) for x in ShowroomSecimi.objects.filter(musteri=bayi)],
         "saklama": ShowroomSecimi.SAKLAMA_GUN})
 
 

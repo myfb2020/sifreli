@@ -56,7 +56,8 @@ body.bayili header.by-ust .menu a { color: var(--soluk); }
 body.bayili header.by-ust .menu a.etkin { background: var(--altin-acik); color: var(--yazi); }
 body.bayili header.by-ust .menu .tasarla-orta { background: var(--koyu); color: #F1E4C4 !important; }
 body.bayili header.by-ust .menu i.ikon { font-style: normal; }
-@media (max-width: 760px) {
+/* Telefonda ve tablette (dokunmatik, ≤1400 px) bayi menüsü altta sabit: iki cihazda aynı düzen (2026-12-17) */
+@media (max-width: 760px), (pointer: coarse) and (max-width: 1400px) {
   body.bayili header.by-ust { flex-direction: row; flex-wrap: nowrap; align-items: center; padding: env(safe-area-inset-top) 12px 0; }
   body.bayili header.by-ust .marka { margin-right: auto; }
   body.bayili header.by-ust .menu { position: fixed; left: 0; right: 0; bottom: 0; top: auto; z-index: 50; background: rgba(255,255,255,.97);
@@ -88,8 +89,8 @@ body.showroom header.sr-ust { position: sticky; top: 0; z-index: 40; display: fl
   display: flex; gap: 6px; align-items: center; text-decoration: none; background: var(--kart); white-space: nowrap; }
 .sr-secimim em { font-style: normal; background: var(--altin); color: #fff; border-radius: 50%; min-width: 18px; height: 18px;
   display: grid; place-items: center; font-size: 10.5px; padding: 0 3px; }
-.sr-kilit { width: 36px; height: 36px; border-radius: 50%; border: 1px solid var(--cizgi); background: var(--kart); color: var(--yazi);
-  display: grid; place-items: center; cursor: pointer; flex: none; padding: 0; }
+.sr-kilit { height: 36px; border-radius: 999px; border: 1px solid var(--altin); background: var(--kart); color: var(--yazi);
+  display: grid; place-items: center; cursor: pointer; flex: none; padding: 0 12px; font: 700 13px var(--sans); white-space: nowrap; }
 nav.sr-alt { position: fixed; left: 0; right: 0; bottom: 0; z-index: 50; display: flex; justify-content: space-around;
   background: rgba(243,236,228,.97); border-top: 1px solid var(--cizgi); padding: 6px 4px calc(8px + env(safe-area-inset-bottom));
   backdrop-filter: blur(8px); }
@@ -176,4 +177,6 @@ body.showroom main { padding: 16px 16px 110px; max-width: 1100px; }
 .ince-adim span.simdi { border-top-color: var(--altin); color: var(--yazi); font-weight: 700; }
 .ince-adim span.simdi::before { content: "● "; color: var(--altin); }
 body.showroom #kur-bandi { display: none !important; }
-@media (max-width: 380px) { .sr-marka i { display: none; } .sr-marka b { font-size: 11.5px; letter-spacing: .16em; } }
+@media (max-width: 480px) { .sr-marka i { display: none; } .sr-marka b { font-size: 11.5px; letter-spacing: .14em; white-space: nowrap; }
+  .sr-secimim, .sr-kilit { padding-left: 10px; padding-right: 10px; } }
+@media (max-width: 420px) { .sr-marka > span:last-child { display: none; } }

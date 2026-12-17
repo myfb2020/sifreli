@@ -5338,3 +5338,45 @@ class DeriHattiTesti(TemelVeri):
         self.assertEqual(cizgi, [("Onay", "dolu"), ("Kesim · dikim", "dolu"), ("Kaplama · çakım", "simdi"), ("Sevk", "")])
         self.assertEqual(_asama_cizgisi({"kod": "tamamlandi", "istasyonlar": []}, deri=True)[-1], ("Sevk", "simdi"))
         self.assertEqual(len(_asama_cizgisi({"kod": "acik", "istasyonlar": []})), 5)
+
+
+class BayiPanelTasarlaTesti(TemelVeri):
+    """2026-12-17: Tasarla bayi panelinde kalır; Showroom yalnız sunumda; Showroom'dan 'Panele dön'."""
+
+    def setUp(self):
+        from django.contrib.auth.models import User
+
+        from .models import HesapAyari, ShowroomSecimi
+
+        self.musteri = Musteri.objects.create(ad="Bayi Panel", telefon="05321110017")
+        self.bayi = User.objects.create_user("bayipanel", password="Deneme.1234")
+        HesapAyari.objects.create(kullanici=self.bayi, musteri=self.musteri)
+        ShowroomSecimi.objects.create(musteri=self.musteri, tur="model", kod="IPS-476", veri={"en": 200, "boy": 290})
+        self.client.force_login(self.bayi)
+
+    def test_tasarla_ve_kisayollar_panelde(self):
+        ana = self.client.get(reverse("bayi_ana")).content.decode()
+        self.assertIn(reverse("bayi_siparis") + "?tur=suni#seri-tasarla", ana)
+        self.assertNotIn(f'href="{reverse("showroom_vitrin")}" class="tasarla-orta"', ana)
+        self.assertIn(reverse("showroom_kartela") + "?panel=1", ana)
+        self.assertIn(reverse("showroom_odamda") + "?panel=1", ana)
+        secimim = self.client.get(reverse("bayi_secimim")).content.decode()
+        self.assertIn(reverse("bayi_siparis") + "?model=IPS-476", secimim)  # seçimdeki model panelde açılır
+        self.assertNotIn(reverse("showroom_model", args=["IPS-476"]), secimim)
+        self.assertIn(reverse("showroom_vitrin"), ana)  # Showroom'u aç düğmesi duruyor
+
+    def test_kartela_ve_odamda_panel_modu(self):
+        sayfa = self.client.get(reverse("showroom_kartela") + "?panel=1")
+        self.assertFalse(sayfa.context["showroom"])
+        icerik = sayfa.content.decode()
+        self.assertIn('class="by-ust"', icerik)
+        self.assertNotIn('class="sr-ust"', icerik)
+        self.assertNotIn("showroom=1", icerik)
+        sayfa = self.client.get(reverse("showroom_kartela"))
+        self.assertTrue(sayfa.context["showroom"])
+        self.assertContains(sayfa, "showroom=1")
+        self.assertContains(sayfa, "Panele dön")
+        odamda = self.client.get(reverse("showroom_odamda") + "?panel=1").content.decode()
+        self.assertIn('class="by-ust"', odamda)
+        self.assertIn(reverse("bayi_secimim"), odamda)
+        self.assertNotIn(reverse("showroom_model", args=["IPS-476"]), odamda)
