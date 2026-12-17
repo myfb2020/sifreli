@@ -350,7 +350,7 @@ class Renk(models.Model):
         if self.resim:
             return self.resim.url
         from django.templatetags.static import static
-        return static(f"uretim/kartela/{self.kod}.jpg") + "?v=2"  # 2026-12-15 yeni kartela: telefonlardaki eski kart görünmesin
+        return static(f"uretim/kartela/{self.kod}.jpg") + "?v=3"  # 2026-12-17 kartela kartları (Rono gerçek çekim, BN01/02 bütün desen): eski kart görünmesin
 
 
 class KatalogModeli(models.Model):
