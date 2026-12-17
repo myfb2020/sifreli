@@ -758,6 +758,7 @@ export async function ac(o) {
   let kutular = null;
   const kutulariBoz = () => { kutular = null; };
   const isinK = new THREE.Ray(), kNokta = new THREE.Vector3(), kYon = new THREE.Vector3();
+  const SAYDAMLASIR = new Set(["kanepe", "koltuk", "dolap"]);
   // eşya saydamlığı: malzemelerin asıl ayarı saklanır, opaklık yumuşakça değişir
   function saydamYap(e, o) {
     if (!e.userData.mats) {
@@ -777,6 +778,8 @@ export async function ac(o) {
     kYon.subVectors(K.position, C.target); const d = kYon.length(); if (d < 0.01) return;
     kYon.divideScalar(d); isinK.set(C.target, kYon);
     esyalar.forEach((e, i) => {
+      // 2026-12-17 (kullanıcı): yalnız büyük eşyalar (kanepe, deri koltuk, dolap) saydamlaşır; sehpa, bitki, lambader… hep görünür
+      if (!SAYDAMLASIR.has(e.userData.id)) return;
       const b = kutular[i];
       const engel = !b.containsPoint(C.target) && (b.containsPoint(K.position)
         || (isinK.intersectBox(b, kNokta) && kNokta.distanceTo(C.target) < d));
