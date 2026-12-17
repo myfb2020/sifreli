@@ -525,7 +525,7 @@ def tamir_ac(*, siparis, istasyonlar, neden, kaynak_lot=None, aciklama="", foto=
              kullanici=None):
     """Biten / sevk edilen siparişe tamir işi açar: seçilen istasyonlardan geçer, bitince sipariş eski durumuna döner.
     Bayi görmez; stoğa giriş yapılmaz."""
-    if siparis.durum in ("onay", "iptal"):  # 2026-11-23: üretimdeki siparişte de (üretimde fark edilen hata) açılır
+    if siparis.durum in ("onay", "odeme", "iptal"):  # 2026-11-23: üretimdeki siparişte de (üretimde fark edilen hata) açılır
         raise ValidationError("Onay bekleyen ya da iptal edilen siparişe tamir açılmaz.")
     istasyonlar = list(istasyonlar)
     if not istasyonlar:

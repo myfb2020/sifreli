@@ -1485,7 +1485,8 @@ class TasarimStudyosuTesti(TemelVeri):
         self.client.force_login(self.ofis)
         self.assertContains(self.client.get(reverse("siparis_listesi"), {"durum": "onay"}), sp.siparis_no)
         detay = self.client.get(reverse("siparis_detay", args=[sp.pk]))
-        self.assertContains(detay, "Onayla, üretime al")
+        self.assertContains(detay, "Ödemesiz onayla, üretime al")
+        self.assertContains(detay, "Sipariş formunu gönder")
         self.assertContains(detay, reverse("tasarim_resim", args=[t.pk]))
         dxf = self.client.get(reverse("tasarim_lazer", args=[t.pk, "dxf"]))
         self.assertIn(b"POLYLINE", dxf.content)
@@ -2623,6 +2624,125 @@ class IkinciGuncellemeTesti(TasarimStudyosuTesti):
         self.assertIn("Bu ölçüde yapılamaz", m.metin)
         # bayisi olmayan (ofisin girdiği) müşteride mesaj açılmaz
         self.assertFalse(SiparisMesaji.objects.filter(siparis__musteri__bayi_hesaplari__isnull=True).exists())
+
+    def test_odeme_akisi_siparis_formu_sevk_ve_termin(self):
+        """2026-12-17: ofis tutarı yazar → 'Ödeme bekleniyor' + bayiye sipariş formu; ödeme gelince kendiliğinden
+        üretime + teşekkür mesajı (termin + temsilci telefonu); ödemesiz onay; sevkte eksik ödeme uyarısı ve
+        'yola çıktı' mesajı; termin −2 gün ofise bir kez hatırlatma."""
+        import datetime
+        from django.utils import timezone
+        from .models import AtolyeMesaji, HaliTuru, Musteri, SiparisMesaji, SistemAyari
+        from .odeme_views import termin_hatirlat
+        ayar = SistemAyari.yukle()
+        ayar.temsilci_telefon, ayar.banka_bilgisi = "0530 716 91 95", "Örnek Bank\nIBAN: TR00 0000"
+        ayar.save()
+        bayi = Musteri.objects.get(ad="Ankara Bayi")
+        self.client.force_login(self.bayi_hesap)
+        self.client.post(reverse("bayi_siparis"), self._olcu(("160", "230", "1"), model="RNO-004", bolgeler='{"orta": "RN06"}'))
+        sp = Siparis.objects.get(musteri=bayi, katalog_modeli__kod="RNO-004")
+        suni = HaliTuru.objects.get(ad="Suni deri halı").pk
+        self.client.force_login(self.yonetici)
+        # tutarsız sipariş formu gönderilemez
+        self.client.post(reverse("siparis_onay", args=[sp.pk]), {"islem": "odeme", "onay-hali_turu": suni,
+                                                                  "onay-teslim_tarihi": "2026-12-30", "onay-para_birimi": "TL"})
+        sp.refresh_from_db()
+        self.assertEqual(sp.durum, "onay")
+        # ön ödeme tutardan büyük olamaz
+        self.client.post(reverse("siparis_onay", args=[sp.pk]), {"islem": "odeme", "onay-hali_turu": suni,
+                                                                  "onay-teslim_tarihi": "2026-12-30", "onay-para_birimi": "TL",
+                                                                  "onay-tutar": "1000", "onay-on_odeme": "2000"})
+        sp.refresh_from_db()
+        self.assertEqual(sp.durum, "onay")
+        self.client.post(reverse("siparis_onay", args=[sp.pk]), {"islem": "odeme", "onay-hali_turu": suni,
+                                                                  "onay-teslim_tarihi": "2026-12-30", "onay-para_birimi": "TL",
+                                                                  "onay-tutar": "12500", "onay-on_odeme": "5000"})
+        sp.refresh_from_db()
+        self.assertEqual(sp.durum, "odeme")
+        self.assertFalse(sp.lotlar.exists())  # ödeme gelmeden iş açılmaz
+        m = SiparisMesaji.objects.filter(siparis=sp, bayiden=False).latest("pk")
+        self.assertIn("12.500 TL", m.metin)
+        self.assertIn("5.000 TL", m.metin)
+        self.assertIn("IBAN: TR00 0000", m.metin)
+        self.assertIn(reverse("siparis_formu", args=[sp.pk]), m.metin)
+        detay = self.client.get(reverse("siparis_detay", args=[sp.pk]))
+        self.assertContains(detay, "Ödeme bekleniyor")
+        self.assertContains(detay, reverse("odeme_ekle", args=[sp.pk]))
+        self.assertContains(self.client.get(reverse("siparis_listesi") + "?durum=odeme"), sp.siparis_no)
+        # bayi: kartta ödeme bekleniyor + sipariş formu
+        self.client.force_login(self.bayi_hesap)
+        ana = self.client.get(reverse("bayi_ana"))
+        self.assertContains(ana, "Ödemeniz bekleniyor")
+        form = self.client.get(reverse("siparis_formu", args=[sp.pk]))
+        self.assertContains(form, "12.500 TL")
+        self.assertContains(form, "IBAN: TR00 0000")
+        # başka bayinin formu görülemez
+        baska = Siparis.objects.create(musteri=Musteri.objects.create(ad="Başka"), urun="x", teslim_tarihi=timezone.localdate(),
+                                       tutar=10)
+        self.assertEqual(self.client.get(reverse("siparis_formu", args=[baska.pk])).status_code, 404)
+        self.client.post(reverse("odeme_ekle", args=[sp.pk]), {"odeme-tutar": "5000", "odeme-yontem": "havale",
+                                                               "odeme-tarih": "2026-12-17"})
+        self.assertFalse(sp.odemeler.exists())  # bayi ödeme giremez
+        # kısmi ödeme: üretime geçmez
+        self.client.force_login(self.yonetici)
+        self.client.post(reverse("odeme_ekle", args=[sp.pk]), {"odeme-tutar": "2000", "odeme-yontem": "havale",
+                                                               "odeme-tarih": "2026-12-17"})
+        sp.refresh_from_db()
+        self.assertEqual(sp.durum, "odeme")
+        self.assertIn("kalan: 3.000 TL", SiparisMesaji.objects.filter(siparis=sp, bayiden=False).latest("pk").metin)
+        # ön ödeme tamam → üretime + teşekkür
+        self.client.post(reverse("odeme_ekle", args=[sp.pk]), {"odeme-tutar": "3000", "odeme-yontem": "nakit",
+                                                               "odeme-tarih": "2026-12-17"})
+        sp.refresh_from_db()
+        self.assertEqual(sp.durum, "acik")
+        self.assertTrue(sp.lotlar.exists())
+        tesekkur = SiparisMesaji.objects.filter(siparis=sp, bayiden=False).latest("pk").metin
+        self.assertIn("Bizi tercih ettiğiniz için teşekkür ederiz", tesekkur)
+        self.assertIn("30.12.2026", tesekkur)
+        self.assertIn("0530 716 91 95", tesekkur)
+        self.assertEqual(sp.kalan, 7500)
+        # sevk: ödeme eksikse kutu işaretlenmeden olmaz
+        self.client.post(reverse("siparis_durum", args=[sp.pk]), {"durum": "sevk", "sevk_bilgisi": "Yurtiçi 123"})
+        sp.refresh_from_db()
+        self.assertEqual(sp.durum, "acik")
+        self.client.post(reverse("siparis_durum", args=[sp.pk]), {"durum": "sevk", "sevk_bilgisi": "Yurtiçi 123",
+                                                                  "eksik_tamam": "1"})
+        sp.refresh_from_db()
+        self.assertEqual(sp.durum, "sevk")
+        self.assertEqual(sp.sevk_bilgisi, "Yurtiçi 123")
+        sevk = SiparisMesaji.objects.filter(siparis=sp, bayiden=False).latest("pk").metin
+        self.assertIn("yola çıktı", sevk)
+        self.assertIn("Yurtiçi 123", sevk)
+        self.assertIn("7.500 TL", sevk)
+        # ödemesiz onay
+        self.client.force_login(self.bayi_hesap)
+        self.client.post(reverse("bayi_siparis"), self._olcu(("100", "100", "1"), model="IPS-442", renk_notu="Krem"))
+        sp2 = Siparis.objects.get(musteri=bayi, renk_notu="Krem")
+        self.client.force_login(self.yonetici)
+        self.client.post(reverse("siparis_onay", args=[sp2.pk]), {"islem": "odeme", "onay-hali_turu": suni,
+                                                                   "onay-teslim_tarihi": "2026-12-28", "onay-para_birimi": "USD",
+                                                                   "onay-tutar": "400"})
+        sp2.refresh_from_db()
+        self.assertEqual(sp2.durum, "odeme")
+        self.assertIn("$400", SiparisMesaji.objects.filter(siparis=sp2, bayiden=False).latest("pk").metin)
+        self.client.post(reverse("odemesiz_onay", args=[sp2.pk]))
+        sp2.refresh_from_db()
+        self.assertEqual(sp2.durum, "acik")
+        self.assertIn("teşekkür ederiz", SiparisMesaji.objects.filter(siparis=sp2, bayiden=False).latest("pk").metin)
+        # termin hatırlatması: günde bir, sipariş başına bir kez
+        bugun = timezone.localdate()
+        Siparis.objects.filter(pk=sp2.pk).update(teslim_tarihi=bugun + datetime.timedelta(days=2))
+        self.assertGreaterEqual(termin_hatirlat(), 1)
+        hatirlatma = AtolyeMesaji.objects.get(siparis=sp2)
+        self.assertEqual(hatirlatma.hedef, "ofis")
+        self.assertIn("2 gün sonra", hatirlatma.metin)
+        self.assertEqual(termin_hatirlat(), 0)  # aynı gün ikinci kez çalışmaz
+        SistemAyari.objects.update(son_termin_hatirlatma=None)
+        self.assertEqual(termin_hatirlat(), 0)  # aynı sipariş ikinci kez hatırlatılmaz
+        self.assertContains(self.client.get(reverse("mesajlar")), "Termin hatırlatması")
+        # ödeme ayarları yalnız yönetici
+        self.assertEqual(self.client.get(reverse("odeme_ayarlari")).status_code, 200)
+        self.client.force_login(self.ofis)
+        self.assertEqual(self.client.get(reverse("odeme_ayarlari")).status_code, 403)
 
     def test_bayiler_sayfasi_ve_davet(self):
         """2026-12-11: davet mesajı = mağaza bağlantıları + 6 haneli kod; bayi kendi kullanıcı adını ve şifresini koyar."""

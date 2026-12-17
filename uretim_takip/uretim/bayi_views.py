@@ -55,7 +55,7 @@ def bayi_ana(request):
         Siparis.objects.filter(musteri=bayi, bayide_gizli=False)
         .select_related("katalog_modeli", "renk", "tasarim")
         .prefetch_related(Prefetch("lotlar", queryset=UretimLotu.objects.select_related("son_asama", "kalem").prefetch_related("olculer__kalem")),
-                          "kalemler", "tamirler", "fotograflar", "mesajlar")
+                          "kalemler", "tamirler", "fotograflar", "mesajlar", "odemeler")
         .order_by("-tarih", "-pk")
     )
     satirlar = []
@@ -71,7 +71,7 @@ def bayi_ana(request):
                          "reddedildi": bool(tasarim and tasarim.durum == "reddedildi")})
     acik = [r for r in satirlar if not r["reddedildi"]]
     teslimler = [r["s"].teslim_tarihi for r in acik if r["d"]["kod"] in ("acik", "uretimde") and r["s"].teslim_tarihi]
-    ozet = {"onay": sum(1 for r in acik if r["d"]["kod"] == "onay"),
+    ozet = {"onay": sum(1 for r in acik if r["d"]["kod"] in ("onay", "odeme")),
             "uretimde": sum(1 for r in acik if r["d"]["kod"] in ("acik", "uretimde")),
             "hazir": sum(1 for r in acik if r["d"]["kod"] == "tamamlandi"),
             "teslim": min(teslimler) if teslimler else None}
@@ -138,25 +138,31 @@ def bayiye_bildir(musteri, baslik, metin, adres=None):
         pass
 
 
-def onay_haberi(request, siparis, *, onaylandi, not_=""):
-    """Ofis bayi siparişini onaylayınca / onaylamayınca (2026-12-14): siparişin mesajlarına atölyeden yazı
-    (bayide 🔔 + sipariş kartında 'yeni'), telefonuna bildirim; ofise 'WhatsApp'tan da haber ver' bağlantısı."""
+def bayiye_haber(request, siparis, baslik, metin):
+    """Ofisten bayiye siparişle ilgili haber (onay, sipariş formu, ödeme, sevk): siparişin mesajlarına atölyeden yazı
+    (bayide 🔔 + sipariş kartında 'yeni'), telefonuna bildirim; ofise bir kez 'WhatsApp'tan da haber ver' bağlantısı."""
     musteri = siparis.musteri
     if not musteri.bayi_hesaplari.exists():
         return
-    not_ = (not_ or "").strip()
-    if onaylandi:
-        baslik = f"✅ {siparis.siparis_no} onaylandı"
-        metin = (f"✅ Siparişiniz onaylandı ve üretime alındı. Teslim tarihi: {siparis.teslim_tarihi:%d.%m.%Y}."
-                 + (f"\nAtölyenin notu: {not_}" if not_ else ""))
-    else:
-        baslik = f"❌ {siparis.siparis_no} onaylanmadı"
-        metin = ("❌ Siparişiniz onaylanmadı." + (f"\nAtölyenin notu: {not_}" if not_ else "")
-                 + "\nSorunuz varsa bu siparişin altından atölyeye yazabilirsiniz.")
     SiparisMesaji.objects.create(siparis=siparis, musteri=musteri, yazan=request.user, bayiden=False, metin=metin[:1000])
     bayiye_bildir(musteri, baslik, metin.split("\n", 1)[0][2:].strip()[:120], reverse("bayi_ana") + "#siparislerim")
     request.session["wa_haber"] = {"pk": siparis.pk, "adres": _whatsapp(
         musteri.telefon, f"Merhaba, {siparis.siparis_no} ({siparis.urun}):\n{metin}\nBienna Fur")}
+
+
+def onay_haberi(request, siparis, *, onaylandi, not_=""):
+    """Ofis bayi siparişini onaylayınca / onaylamayınca (2026-12-14). Onayda 2026-12-17'den teşekkür yazısı."""
+    not_ = (not_ or "").strip()
+    if onaylandi:
+        from .odeme_views import tesekkur_metni
+
+        baslik = f"✅ {siparis.siparis_no} onaylandı"
+        metin = tesekkur_metni(siparis) + (f"\nAtölyenin notu: {not_}" if not_ else "")
+    else:
+        baslik = f"❌ {siparis.siparis_no} onaylanmadı"
+        metin = ("❌ Siparişiniz onaylanmadı." + (f"\nAtölyenin notu: {not_}" if not_ else "")
+                 + "\nSorunuz varsa bu siparişin altından atölyeye yazabilirsiniz.")
+    bayiye_haber(request, siparis, baslik, metin)
 
 
 def _ofis_cevabi(request, musteri, siparis):
@@ -289,7 +295,7 @@ def _asama_cizgisi(d, deri=False):
     Deri hattında: Onay → Kesim · dikim → Kaplama · çakım → Sevk."""
     kod = d["kod"]
     adimlar = DERI_ADIMLARI if deri else ADIMLAR
-    if kod == "onay":
+    if kod in ("onay", "odeme"):
         simdi = 0
     elif kod == "acik":
         simdi = 1
@@ -1068,6 +1074,10 @@ def demo_hesap(request):
 @sadece_ofis
 def bildirim_durum(request):
     """Ofis ekranı her dakika sorar: onay bekleyen bayi siparişi sayısı ve en yenisi."""
+    if request.user.is_staff:
+        from .odeme_views import termin_hatirlat
+
+        termin_hatirlat()  # günde bir kez: teslimi yaklaşan siparişler için ofise hatırlatma
     bekleyen = Siparis.objects.filter(durum="onay").select_related("musteri").order_by("-pk")
     son = bekleyen.first()
     return JsonResponse({"sayi": bekleyen.count(), "son": son.pk if son else 0,

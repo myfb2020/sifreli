@@ -638,6 +638,7 @@ class StokGelisi(models.Model):
 class Siparis(models.Model):
     DURUM = [
         ("onay", "Onay bekliyor"),
+        ("odeme", "Ödeme bekleniyor"),
         ("acik", "Açık"),
         ("uretimde", "Üretimde"),
         ("tamamlandi", "Tamamlandı"),
@@ -683,6 +684,15 @@ class Siparis(models.Model):
         "bayide gizli", default=False,
         help_text="Sisteme sonradan girilen kayıt (ör. kaydı yokken tamir için gelen halı); bayinin Siparişlerim'inde görünmez.")
     notlar = models.TextField(blank=True)
+    # 💰 Ödeme (2026-12-17, kullanıcı): ofis tutarı yazar, bayiye sipariş formu gider; istenen ödeme (ön ödeme ya da
+    # tamamı) gelince sipariş kendiliğinden üretime geçer. Kartla internetten ödeme (AHL Pay, taksit + vade farkı) SONRA.
+    PARA_BIRIMLERI = [("TL", "TL"), ("USD", "$"), ("EUR", "€")]
+    tutar = models.DecimalField("tutar", max_digits=12, decimal_places=2, null=True, blank=True, validators=pozitif)
+    para_birimi = models.CharField("para birimi", max_length=3, choices=PARA_BIRIMLERI, default="TL")
+    on_odeme = models.DecimalField("istenen ön ödeme", max_digits=12, decimal_places=2, null=True, blank=True,
+                                   validators=pozitif, help_text="Boşsa tutarın tamamı istenir.")
+    sevk_bilgisi = models.CharField("kargo / plaka", max_length=200, blank=True)
+    termin_hatirlatma = models.DateField("termin hatırlatması", null=True, blank=True, editable=False)
 
     class Meta:
         ordering = ["teslim_tarihi"]
@@ -722,6 +732,54 @@ class Siparis(models.Model):
     @property
     def renk_metni(self):
         return str(self.renk) if self.renk_id else self.renk_notu
+
+    # --- 💰 ödeme ---
+    @property
+    def odenen(self):
+        return sum((o.tutar for o in self.odemeler.all()), SIFIR) if self.pk else SIFIR
+
+    @property
+    def istenen_odeme(self):
+        """Üretime geçmek için istenen: ön ödeme yazılmışsa o, yoksa tutarın tamamı (tutar yoksa None)."""
+        if not self.tutar:
+            return None
+        return min(self.on_odeme, self.tutar) if self.on_odeme else self.tutar
+
+    @property
+    def kalan(self):
+        """Tutardan kalan (tutar yoksa None; fazla ödemede 0)."""
+        if not self.tutar:
+            return None
+        return max(SIFIR, self.tutar - self.odenen)
+
+    @property
+    def odeme_tamam(self):
+        istenen = self.istenen_odeme
+        return istenen is not None and self.odenen >= istenen
+
+    def para(self, deger):
+        return para_metni(deger, self.para_birimi)
+
+    # şablonda kolaylık
+    @property
+    def para_tutar(self):
+        return self.para(self.tutar)
+
+    @property
+    def para_on_odeme(self):
+        return self.para(self.on_odeme)
+
+    @property
+    def para_odenen(self):
+        return self.para(self.odenen)
+
+    @property
+    def para_kalan(self):
+        return self.para(self.kalan)
+
+    @property
+    def para_istenen(self):
+        return self.para(self.istenen_odeme)
 
     @property
     def olcu_metni(self):
@@ -797,7 +855,7 @@ class Siparis(models.Model):
         lotlar = [l for l in self.lotlar.all() if l.durum != "iptal" and l.tur != "tamir"]
         hazir = sum(l.adet or 1 for l in lotlar if l.durum == "tamamlandi")  # halı sayısı (bir işte birden çok halı)
         toplam = sum(l.adet or 1 for l in lotlar)
-        etiketler = {"onay": "Onay bekliyor", "acik": "Sipariş alındı", "uretimde": "Üretimde", "tamamlandi": "Hazır",
+        etiketler = {"onay": "Onay bekliyor", "odeme": "Ödeme bekleniyor", "acik": "Sipariş alındı", "uretimde": "Üretimde", "tamamlandi": "Hazır",
                      "sevk": "Sevk edildi", "iptal": "İptal"}
         istasyonlar = []
         if durum == "uretimde":
@@ -876,6 +934,43 @@ class SiparisKalemi(models.Model):
     def olcu_metni(self, cm=True):
         metin = f"{sayi_metni(self.en_cm)} × {sayi_metni(self.boy_cm)}" + (" cm" if cm else "")
         return metin + (f" ×{self.adet}" if self.adet > 1 else "")
+
+
+class SiparisOdemesi(models.Model):
+    """Siparişe alınan ödeme (2026-12-17). Ofis '💰 Ödeme alındı' ile girer; kartla ödeme gelince de buraya yazılacak."""
+
+    YONTEMLER = [("havale", "Havale / EFT"), ("nakit", "Nakit"), ("kart", "Kredi kartı"), ("cek", "Çek / senet"),
+                 ("diger", "Diğer")]
+    siparis = models.ForeignKey(Siparis, on_delete=models.CASCADE, related_name="odemeler", verbose_name="sipariş")
+    tutar = models.DecimalField("tutar", max_digits=12, decimal_places=2, validators=pozitif)
+    yontem = models.CharField("ödeme şekli", max_length=8, choices=YONTEMLER, default="havale")
+    tarih = models.DateField("tarih", default=timezone.localdate)
+    aciklama = models.CharField("not", max_length=200, blank=True)
+    giren = models.ForeignKey("auth.User", on_delete=models.SET_NULL, null=True, blank=True, related_name="+")
+    olusturma = models.DateTimeField(default=timezone.now, editable=False)
+
+    class Meta:
+        ordering = ["tarih", "pk"]
+        verbose_name = "sipariş ödemesi"
+        verbose_name_plural = "sipariş ödemeleri"
+
+    def __str__(self):
+        return f"{self.siparis.siparis_no} – {self.tutar}"
+
+    @property
+    def para_metni(self):
+        return para_metni(self.tutar, self.siparis.para_birimi)
+
+
+def para_metni(deger, birim="TL"):
+    """12500 → '12.500 TL', 12500.5 → '12.500,50 TL', $ ve € önde."""
+    if deger is None:
+        return ""
+    deger = Decimal(deger)
+    yazi = f"{deger:,.2f}".replace(",", " ").replace(".", ",").replace(" ", ".")
+    if yazi.endswith(",00"):
+        yazi = yazi[:-3]
+    return {"USD": f"${yazi}", "EUR": f"€{yazi}"}.get(birim, f"{yazi} TL")
 
 
 # --- Üretim -------------------------------------------------------------------
@@ -1749,6 +1844,12 @@ class SistemAyari(models.Model):
     )
     son_foto_kucultme = models.DateField("son fotoğraf küçültme", null=True, blank=True, editable=False)
     son_imha = models.DateField("son KVKK silme", null=True, blank=True, editable=False)
+    # 💰 ödeme (2026-12-17): bayiye giden sipariş formu ve teşekkür mesajında
+    temsilci_telefon = models.CharField("müşteri temsilcisi telefonu", max_length=30, blank=True,
+                                        help_text="Onay mesajında 'müşteri temsilcimizi arayabilirsiniz' cümlesine yazılır.")
+    banka_bilgisi = models.TextField("havale bilgisi", blank=True,
+                                     help_text="Sipariş formunda görünür. Ör. banka adı, hesap adı, IBAN (her biri bir satır).")
+    son_termin_hatirlatma = models.DateField(null=True, blank=True, editable=False)
     vapid_ozel = models.TextField(blank=True, editable=False)
     vapid_acik = models.CharField(max_length=200, blank=True, editable=False)
     # her veri değişikliğinde bir artar (`degisiklik.py`); istasyon ekranı yenilenirken bakılır (2026-11-24, hız)

@@ -1,0 +1,63 @@
+{# 💰 Ödeme (2026-12-17): tutar, istenen ödeme, alınanlar; ofis '💰 Ödeme alındı' girer. Ödeme bekleyen siparişte belirgin. #}
+<div class="kart odeme-kart{% if siparis.durum == 'odeme' %} bekliyor{% endif %}" id="odeme">
+  <h2 style="margin-top:0">💰 {% if siparis.durum == "odeme" %}Ödeme bekleniyor{% else %}Ödeme{% endif %}</h2>
+  {% if siparis.tutar %}
+  <div class="odeme-ozet">
+    <div><small>Tutar</small><b>{{ siparis.para_tutar }}</b></div>
+    {% if siparis.on_odeme and siparis.on_odeme < siparis.tutar %}<div><small>İstenen ön ödeme</small><b>{{ siparis.para_on_odeme }}</b></div>{% endif %}
+    <div><small>Alınan</small><b>{{ siparis.para_odenen }}</b></div>
+    <div class="{% if siparis.kalan %}kalan{% else %}tamam{% endif %}"><small>Kalan</small><b>{% if siparis.kalan %}{{ siparis.para_kalan }}{% else %}✓ Ödendi{% endif %}</b></div>
+  </div>
+  {% else %}<p class="soluk" style="margin:0 0 8px">Tutar yazılmamış.</p>{% endif %}
+  {% with odemeler=siparis.odemeler.all %}{% if odemeler %}
+  <table class="odeme-liste">
+    {% for o in odemeler %}<tr><td>{{ o.tarih|date:"d.m.Y" }}</td><td class="sayi"><b>{{ o.para_metni }}</b></td><td>{{ o.get_yontem_display }}{% if o.aciklama %} · <span class="soluk">{{ o.aciklama }}</span>{% endif %}</td>
+      <td>{% if user.is_superuser %}<form method="post" action="{% url 'odeme_sil' o.pk %}" onsubmit="return confirm('Bu ödeme kaydı silinsin mi?')">{% csrf_token %}<button class="btn kucuk ikincil" title="Yanlış girildiyse sil">🗑</button></form>{% endif %}</td></tr>{% endfor %}
+  </table>{% endif %}{% endwith %}
+  {% if odeme_formu %}
+  {% if siparis.tutar %}<form method="post" action="{% url 'odeme_ekle' siparis.pk %}" class="odeme-form">{% csrf_token %}
+    <label>Tutar{{ odeme_formu.tutar }}</label>
+    <label>Ödeme şekli{{ odeme_formu.yontem }}</label>
+    <label>Tarih{{ odeme_formu.tarih }}</label>
+    <label class="genis">Not{{ odeme_formu.aciklama }}</label>
+    <button class="btn altin" type="submit">💰 Ödeme alındı</button>
+  </form>
+  {% if siparis.durum == "odeme" %}<p class="soluk" style="margin:4px 0 0">İstenen ödeme ({{ siparis.para_istenen }}) tamamlanınca sipariş kendiliğinden üretime geçer ve bayiye teşekkür mesajı gider.</p>{% endif %}
+  {% endif %}
+  <div class="odeme-alt">
+    {% if siparis.durum == "odeme" %}
+    <form method="post" action="{% url 'odemesiz_onay' siparis.pk %}" onsubmit="return confirm('Ödeme beklenmeden üretime alınsın mı? Bayiye teşekkür mesajı gider.')">{% csrf_token %}
+      <button class="btn" type="submit">✓ Ödemesiz onayla, üretime al</button></form>
+    {% endif %}
+    {% if siparis.tutar %}<a class="btn ikincil" href="{% url 'siparis_formu' siparis.pk %}" target="_blank">📄 Sipariş formu</a>{% endif %}
+    <details class="tutar-duzen"{% if not siparis.tutar %} open{% endif %}><summary>{% if siparis.tutar %}✏️ Tutarı değiştir{% else %}Tutar yaz{% endif %}</summary>
+      <form method="post" action="{% url 'tutar_kaydet' siparis.pk %}" class="odeme-form">{% csrf_token %}
+        <label>Tutar{{ tutar_formu.tutar }}</label>
+        <label>Para birimi{{ tutar_formu.para_birimi }}</label>
+        <label>İstenen ön ödeme{{ tutar_formu.on_odeme }}</label>
+        <button class="btn ikincil" type="submit">Kaydet</button>
+      </form>
+    </details>
+  </div>
+  {% if odeme_ayari_eksik %}<p class="soluk" style="margin:8px 0 0">ℹ️ Müşteri temsilcisi telefonu ya da havale bilgisi yazılmamış{% if user.is_superuser %} — <a href="{% url 'odeme_ayarlari' %}">Ödeme ayarları</a>{% else %} (yönetici Ödeme ayarlarından yazar){% endif %}.</p>{% endif %}
+  {% endif %}
+</div>
+<style>
+  .odeme-kart { margin-bottom:16px; }
+  .odeme-kart.bekliyor { border:2px solid var(--altin, #b8924a); }
+  .odeme-ozet { display:flex; gap:10px; flex-wrap:wrap; margin-bottom:10px; }
+  .odeme-ozet > div { background:#f7f3ee; border-radius:10px; padding:8px 12px; min-width:110px; }
+  .odeme-ozet small { display:block; color:#7a6e62; font-size:.8em; }
+  .odeme-ozet b { font-size:1.15em; }
+  .odeme-ozet .kalan b { color:#a5481f; }
+  .odeme-ozet .tamam b { color:#2e7d32; }
+  .odeme-liste td { padding:4px 8px 4px 0; }
+  .odeme-liste form { margin:0; }
+  .odeme-form { display:flex; gap:8px; flex-wrap:wrap; align-items:flex-end; margin:6px 0; }
+  .odeme-form label { display:flex; flex-direction:column; font-size:.85em; gap:2px; min-width:120px; flex:1; }
+  .odeme-form label.genis { flex:2; min-width:180px; }
+  .odeme-alt { display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-top:10px; }
+  .odeme-alt form { margin:0; }
+  .tutar-duzen { flex-basis:100%; }
+  .tutar-duzen summary { cursor:pointer; color:#7a6e62; }
+</style>

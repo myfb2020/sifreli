@@ -3,7 +3,7 @@
 {% block icerik %}
 <p style="margin:0 0 8px"><a href="{% url 'siparis_listesi' %}">← Siparişler</a></p>
 <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-bottom:16px">
-  <h1 style="margin:0;margin-right:auto">{{ siparis.siparis_no }} <span class="rozet {% if siparis.durum == 'uretimde' %}islemde{% elif siparis.durum == 'acik' or siparis.durum == 'onay' %}bekliyor{% elif siparis.durum == 'sevk' %}tamamlandi{% else %}{{ siparis.durum }}{% endif %}">{{ siparis.get_durum_display }}</span></h1>
+  <h1 style="margin:0;margin-right:auto">{{ siparis.siparis_no }} <span class="rozet {% if siparis.durum == 'uretimde' %}islemde{% elif siparis.durum == 'acik' or siparis.durum == 'onay' or siparis.durum == 'odeme' %}bekliyor{% elif siparis.durum == 'sevk' %}tamamlandi{% else %}{{ siparis.durum }}{% endif %}">{{ siparis.get_durum_display }}</span></h1>
   {% if perms.uretim.change_siparis and duzenlenir %}<a class="btn ikincil" href="{% url 'siparis_duzenle' siparis.pk %}">✏️ Düzenle</a>{% endif %}
 </div>
 
@@ -33,10 +33,11 @@
 {% if onay_formu and not siparis.tasarim %}
 <div class="kart onay-kart">
   <h2 style="margin-top:0">✓ Bayi siparişi onay bekliyor</h2>
-  <p class="soluk" style="margin:0 0 6px">Halı türünü ve teslim tarihini yazıp onaylayın; iş istasyonlara düşer.</p>
+  <p class="soluk" style="margin:0 0 6px">Halı türünü, teslim tarihini ve tutarı yazıp sipariş formunu gönderin; ödeme gelince iş istasyonlara düşer. Güvendiğiniz bayide ödemesiz onaylayabilirsiniz.</p>
   {% include "uretim/_onay_formu.html" %}
 </div>
 {% endif %}
+{% if odeme_karti %}{% include "uretim/_odeme_karti.html" %}{% endif %}
 {% if wa_haber %}
 <div class="mesaj info">📲 Bayiye bildirim gitti. <a class="btn kucuk" href="{{ wa_haber }}" target="_blank" rel="noopener">WhatsApp'tan da haber ver</a></div>
 {% endif %}
@@ -48,6 +49,12 @@
   .sp-foto-dugme { display:flex; gap:4px; margin-top:4px; }
   .sp-foto-dugme form { margin:0; }
   .foto-ekle { margin-top:6px; }
+  .sevk-ac { flex-basis:100%; }
+  .sevk-ac > summary { list-style:none; display:inline-block; }
+  .sevk-ac > summary::-webkit-details-marker { display:none; }
+  .sevk-form { display:flex; flex-direction:column; gap:8px; margin-top:8px; padding:10px; background:#f7f3ee; border-radius:10px; }
+  .sevk-form label { display:flex; flex-direction:column; gap:4px; }
+  .sevk-form label.eksik { flex-direction:row; align-items:center; color:#a5481f; font-weight:600; }
 </style>
 
 <div class="izgara">
@@ -76,6 +83,7 @@
       {% if siparis.kalemler.all|length > 1 %}<tr><th>Ölçüler</th><td>{% for k in siparis.kalemler.all %}{{ k.olcu_metni }}{% if not forloop.last %}<br>{% endif %}{% endfor %}</td></tr>{% endif %}
       <tr><th>Adet / m²</th><td>{{ siparis.adet }} adet{% if siparis.toplam_m2 %} · {{ siparis.toplam_m2|floatformat:"-2" }} m²{% endif %}</td></tr>
       <tr><th>Sipariş tarihi</th><td>{{ siparis.tarih|date:"d.m.Y" }}</td></tr>
+      {% if siparis.sevk_bilgisi %}<tr><th>Kargo / araç</th><td>{{ siparis.sevk_bilgisi }}</td></tr>{% endif %}
       <tr><th>Teslim tarihi</th><td>{{ siparis.teslim_tarihi|date:"d.m.Y" }}
         {% if siparis.gecikti_mi %}<span class="uyari"> · {{ siparis.gecikme_gun }} gün gecikti</span>
         {% elif siparis.durum == "acik" or siparis.durum == "uretimde" %}<span class="soluk"> · {{ siparis.kalan_gun }} gün kaldı</span>{% endif %}</td></tr>
@@ -88,18 +96,24 @@
     {% if perms.uretim.change_siparis %}
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:16px">
       {% if siparis.durum == "tamamlandi" or siparis.durum == "uretimde" or siparis.durum == "acik" %}
-      <form method="post" action="{% url 'siparis_durum' siparis.pk %}" onsubmit="return confirm('Sipariş sevk edildi olarak işaretlensin mi?')">
-        {% csrf_token %}<button class="btn" name="durum" value="sevk">🚚 Sevk edildi</button></form>
+      <details class="sevk-ac" id="sevk"><summary class="btn">🚚 Sevk edildi</summary>
+      <form method="post" action="{% url 'siparis_durum' siparis.pk %}" class="sevk-form">
+        {% csrf_token %}
+        <label>Kargo firması ve takip no ya da araç plakası (isteğe bağlı)<input name="sevk_bilgisi" maxlength="200" placeholder="Ör. Yurtiçi Kargo 123456 / 34 ABC 123"></label>
+        {% if siparis.kalan %}<label class="eksik"><input type="checkbox" name="eksik_tamam" value="1"> ⚠ Ödeme eksik (kalan {{ siparis.para_kalan }}), yine de sevk et</label>{% endif %}
+        <button class="btn" name="durum" value="sevk">🚚 Sevk edildi olarak işaretle</button>
+        <span class="soluk">Bayiye 'Siparişiniz yola çıktı' mesajı gider.</span>
+      </form></details>
       {% endif %}
       {% if siparis.durum == "acik" or siparis.durum == "uretimde" or siparis.durum == "onay" %}
       <form method="post" action="{% url 'siparis_acil' siparis.pk %}">
         {% csrf_token %}<button class="btn {% if not siparis.acil %}ikincil{% endif %}">{% if siparis.acil %}⚡ Acili kaldır{% else %}⚡ Acil yap{% endif %}</button></form>
       {% endif %}
-      {% if siparis.durum == "acik" or siparis.durum == "uretimde" %}
+      {% if siparis.durum == "acik" or siparis.durum == "uretimde" or siparis.durum == "odeme" %}
       <form method="post" action="{% url 'siparis_durum' siparis.pk %}" onsubmit="return confirm('Sipariş iptal edilsin mi?')">
         {% csrf_token %}<button class="btn ikincil" name="durum" value="iptal">İptal et</button></form>
       {% endif %}
-      {% if siparis.durum != "onay" and siparis.durum != "iptal" %}
+      {% if siparis.durum != "onay" and siparis.durum != "iptal" and siparis.durum != "odeme" %}
       <a class="btn ikincil" href="{% url 'tamir_ac' siparis.pk %}">↩ Tamir / iade aç</a>
       {% endif %}
       {% if siparis.durum == "acik" or siparis.durum == "uretimde" or siparis.durum == "tamirde" %}

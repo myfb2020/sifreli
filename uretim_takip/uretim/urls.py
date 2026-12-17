@@ -1,6 +1,6 @@
 from django.urls import path
 
-from . import istek_views, mesaj_views, aktarim_views, ar_views, showroom_views, kvkk, bayi_views, parcali_views, saglik, fason_views, katalog_views, tasarim_views, hesaplar, istasyon_views, malzeme_views, pwa, qr, satis_views, siparis_views, stok_views, temizlik, views, yedek
+from . import istek_views, odeme_views, mesaj_views, aktarim_views, ar_views, showroom_views, kvkk, bayi_views, parcali_views, saglik, fason_views, katalog_views, tasarim_views, hesaplar, istasyon_views, malzeme_views, pwa, qr, satis_views, siparis_views, stok_views, temizlik, views, yedek
 
 urlpatterns = [
     path("", views.pano, name="pano"),
@@ -130,6 +130,12 @@ urlpatterns = [
     path("siparisler/yeni/", siparis_views.siparis_yeni, name="siparis_yeni"),
     path("siparisler/<int:pk>/", siparis_views.siparis_detay, name="siparis_detay"),
     path("siparisler/<int:pk>/durum/", siparis_views.siparis_durum, name="siparis_durum"),
+    path("siparisler/<int:pk>/odeme/", odeme_views.odeme_ekle, name="odeme_ekle"),
+    path("siparisler/<int:pk>/tutar/", odeme_views.tutar_kaydet, name="tutar_kaydet"),
+    path("siparisler/<int:pk>/odemesiz-onay/", odeme_views.odemesiz_onay, name="odemesiz_onay"),
+    path("odemeler/<int:pk>/sil/", odeme_views.odeme_sil, name="odeme_sil"),
+    path("odeme-ayarlari/", odeme_views.odeme_ayarlari, name="odeme_ayarlari"),
+    path("bayi/siparis-formu/<int:pk>/", odeme_views.siparis_formu, name="siparis_formu"),
     path("siparisler/<int:pk>/acil/", siparis_views.siparis_acil, name="siparis_acil"),
     path("siparisler/<int:pk>/duzenle/", siparis_views.siparis_duzenle, name="siparis_duzenle"),
     path("siparisler/<int:pk>/tamir/", siparis_views.tamir_ac, name="tamir_ac"),

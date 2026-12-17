@@ -2,6 +2,7 @@
 {% block baslik %}Bayiler{% endblock %}
 {% block icerik %}
 <h1 id="ust">🤝 Bayiler</h1>
+{% if user.is_superuser %}<p><a class="btn kucuk ikincil" href="{% url 'odeme_ayarlari' %}">💰 Ödeme ayarları</a> <span class="soluk">müşteri temsilcisi telefonu ve havale bilgisi</span></p>{% endif %}
 <p class="soluk">👁 <b>Bayi gözüyle</b>: bayinin ana sayfasını, katalogunu, Showroom'unu ve siparişlerini onun gördüğü gibi açar; verdiğiniz sipariş o bayi adına girer. 📱 <b>Müşteri sayfası</b>: bayinin müşterisine gönderdiği "Odamda gör" sayfasının örneği.</p>
 {% if davet %}
 <div class="kart davet-kart">

@@ -214,7 +214,7 @@ def mesajlar(request):
     en_son = gorunen(request).aggregate(e=Max("pk"))["e"] or 0
     for m in satirlar:
         m.yeni = m.pk > son and m.gonderen_id != request.user.pk
-        m.kimden = kisi_adi(m.gonderen) + (f" · {m.gonderen_istasyon.ad}" if m.gonderen_istasyon else "")
+        m.kimden = ("⏰ Program" if m.gonderen_id is None else kisi_adi(m.gonderen)) + (f" · {m.gonderen_istasyon.ad}" if m.gonderen_istasyon else "")
         m.kime = (m.hedef_istasyon.ad if m.hedef == "istasyon" and m.hedef_istasyon else
                   kisi_adi(m.hedef_kisi) if m.hedef == "kisi" else m.get_hedef_display())
         m.okuyan_adi = kisi_adi(m.okuyan) if m.okuyan_id else ""

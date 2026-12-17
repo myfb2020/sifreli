@@ -41,7 +41,7 @@
           {% if siparis.gecikti_mi %}<span class="uyari">{{ siparis.gecikme_gun }} gün gecikti</span>
           {% elif siparis.kalan_gun == 0 %}<span class="uyari">Bugün teslim</span>
           {% else %}<span{% if siparis.kalan_gun <= 3 %} class="uyari-sari"{% endif %}>{{ siparis.kalan_gun }} gün kaldı</span>{% endif %}
-        {% else %}<span class="rozet {% if siparis.durum == 'onay' %}bekliyor{% else %}{{ siparis.durum }}{% endif %}">{{ siparis.get_durum_display }}</span>{% endif %}
+        {% else %}<span class="rozet {% if siparis.durum == 'onay' or siparis.durum == 'odeme' %}bekliyor{% else %}{{ siparis.durum }}{% endif %}">{{ siparis.get_durum_display }}</span>{% endif %}
         <div class="soluk">Teslim {{ siparis.teslim_tarihi|date:"d.m.Y" }}</div>
       </div>
     </div>
@@ -49,7 +49,8 @@
     {% with foto=siparis.fotograflar.all|first %}{% if foto %}<img class="sp-kucuk" src="{{ foto.resim.url }}" alt="Müşteri fotoğrafı" loading="lazy">
     {% elif siparis.tasarim %}<img class="sp-kucuk" src="{% url 'tasarim_resim' siparis.tasarim.pk %}?b=260" alt="Bayi tasarımı" loading="lazy">
     {% elif siparis.katalog_modeli and siparis.katalog_modeli.resim %}<img class="sp-kucuk" src="{{ siparis.katalog_modeli.resim.url }}" alt="{{ siparis.katalog_modeli.kod }}" loading="lazy">{% endif %}{% endwith %}
-    {% if siparis.durum != "onay" %}{% include "uretim/_ilerleme.html" %}{% endif %}
+    {% if siparis.durum == "odeme" %}<span class="soluk">💰 {{ siparis.para_tutar }}{% if siparis.odenen %} · alınan {{ siparis.para_odenen }}{% endif %}</span>
+    {% elif siparis.durum != "onay" %}{% include "uretim/_ilerleme.html" %}{% endif %}
   </a>
   {% empty %}
   <div class="kart soluk">Bu listede sipariş yok.</div>

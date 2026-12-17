@@ -65,10 +65,12 @@
   <div style="min-width:0">
     <div class="bayi-satir"><b>{{ s.siparis_no }}</b>
       {% if r.reddedildi %}<span class="rozet iptal">Reddedildi</span>
-      {% else %}<span class="rozet {% if d.kod == 'onay' %}bekliyor{% elif d.kod == 'tamamlandi' or d.kod == 'sevk' %}tamamlandi{% else %}islemde{% endif %}">{{ d.etiket }}{% if d.istasyonlar %} · {{ d.istasyonlar|join:", " }}{% endif %}</span>{% endif %}
+      {% else %}<span class="rozet {% if d.kod == 'onay' or d.kod == 'odeme' %}bekliyor{% elif d.kod == 'tamamlandi' or d.kod == 'sevk' %}tamamlandi{% else %}islemde{% endif %}">{{ d.etiket }}{% if d.istasyonlar %} · {{ d.istasyonlar|join:", " }}{% endif %}</span>{% endif %}
     </div>
     <div class="soluk bayi-ayrinti">{{ s.urun }}{% if s.olcu_metni %} · {{ s.olcu_metni }}{% endif %}{% if d.kod == "onay" %} · teslim tarihi onayda yazılır{% elif d.kod != "iptal" %} · teslim {{ s.teslim_tarihi|date:"d.m.Y" }}{% endif %}
       {% if d.kod == "uretimde" and d.toplam > 1 %} · {{ d.toplam }} halıdan {{ d.hazir }}'i hazır{% endif %}</div>
+    {% if s.tutar and d.kod != "iptal" %}<div class="bayi-odeme{% if d.kod == 'odeme' %} bekliyor{% endif %}">💰 {% if d.kod == "odeme" %}<b>Ödemeniz bekleniyor</b> · {{ s.para_istenen }}{% if s.odenen %} (alınan {{ s.para_odenen }}){% endif %}{% else %}Tutar {{ s.para_tutar }}{% if s.kalan %} · kalan {{ s.para_kalan }}{% else %} · ödendi{% endif %}{% endif %}
+      · <a href="{% url 'siparis_formu' s.pk %}">📄 Sipariş formu</a></div>{% endif %}
     {% if r.adimlar and not r.reddedildi %}<div class="ince-adim">{% for ad, durum in r.adimlar %}<span class="{{ durum }}">{{ ad }}</span>{% endfor %}</div>{% endif %}
     {% if t and t.ofis_notu %}<div class="atolye-notu"><b>Bienna atölye notu:</b> {{ t.ofis_notu|linebreaksbr }}</div>{% endif %}
     {% with mesajlar=s.mesajlar.all %}
@@ -120,6 +122,8 @@
   .en-yakin .tarih { border:1px solid #6b5a3a; border-radius:10px; padding:4px 10px; text-align:center; font-size:11px; text-transform:uppercase; color:#CFC5B4; }
   .en-yakin .tarih b { display:block; font:600 24px var(--serif); color:#E2C992; }
   .en-yakin small { display:block; font-size:10.5px; letter-spacing:.16em; text-transform:uppercase; color:#CFC5B4; }
+  .bayi-odeme { margin-top:6px; font-size:.9em; }
+  .bayi-odeme.bekliyor { background:#fbf3e2; border:1px solid #e6cf9f; border-radius:8px; padding:6px 10px; }
   .sp-izgara { display:grid; grid-template-columns:repeat(auto-fill,minmax(420px,1fr)); gap:12px; }
   .sp-izgara .kart { margin:0; }
   .bayi-kart { display:grid; grid-template-columns:86px minmax(0,1fr); gap:14px; align-items:start; padding:14px; scroll-margin-top:80px; }

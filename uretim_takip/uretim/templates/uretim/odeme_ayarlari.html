@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block baslik %}Ödeme ayarları{% endblock %}
+{% block icerik %}
+<p style="margin:0 0 8px"><a href="{% url 'bayi_listesi' %}">← Bayiler</a></p>
+<h1>💰 Ödeme ayarları</h1>
+<div class="kart" style="max-width:640px">
+  <form method="post" class="dikey">
+    {% include "uretim/_form.html" %}
+    <button class="btn" type="submit">Kaydet</button>
+  </form>
+  <p class="soluk">Havale bilgisi bayiye giden sipariş formunda ve mesajında görünür. Telefon, sipariş üretime alınınca giden teşekkür mesajına yazılır.</p>
+  <h2>Teşekkür mesajı örneği</h2>
+  <p style="white-space:pre-line;background:#f7f3ee;border-radius:10px;padding:10px">{{ ornek }}</p>
+</div>
+{% endblock %}

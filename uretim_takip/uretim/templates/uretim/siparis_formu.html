@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block baslik %}Sipariş formu {{ siparis.siparis_no }}{% endblock %}
+{% block icerik %}
+{# 💰 Sipariş formu (2026-12-17): ofis tutarı yazınca bayiye gider; yazdırılabilir / PDF. Fiyat yalnız bu siparişin tutarı. #}
+<div class="sf-ust yazdirma">
+  <a href="{% if bayi_ekrani %}{% url 'bayi_ana' %}#sp-{{ siparis.pk }}{% else %}{% url 'siparis_detay' siparis.pk %}{% endif %}">← Geri</a>
+  <button type="button" class="btn kucuk" onclick="window.print()">🖨 Yazdır / PDF</button>
+</div>
+<article class="sf">
+  <div class="sf-bas">
+    <div><b class="sf-marka">{{ marka_adi|default:"BIENNA FUR" }}</b><br><span class="soluk">Bienna Halı Dekorasyon İç ve Dış Ticaret Ltd. Şti.</span></div>
+    <div class="sf-no"><small>Sipariş formu</small><b>{{ siparis.siparis_no }}</b><small>{{ siparis.tarih|date:"d.m.Y" }}</small></div>
+  </div>
+  <div class="sf-govde">
+    <div class="sf-resim">{% include "uretim/_siparis_resim.html" with s=siparis boy=220 %}</div>
+    <table class="sf-tablo">
+      <tr><th>Bayi</th><td><b>{{ siparis.musteri }}</b></td></tr>
+      <tr><th>Ürün</th><td>{{ siparis.urun }}</td></tr>
+      {% if siparis.katalog_modeli %}<tr><th>Model</th><td>{{ siparis.katalog_modeli.kod }}</td></tr>{% endif %}
+      {% if siparis.renk_metni %}<tr><th>Renk</th><td>{{ siparis.renk_metni }}</td></tr>{% endif %}
+      {% if tasarim %}<tr><th>Tasarım</th><td>{{ tasarim.ozet }}</td></tr>{% endif %}
+      {% with kalemler=siparis.kalemler.all %}{% if kalemler %}<tr><th>Ölçüler</th><td>{% for k in kalemler %}{{ k.olcu_metni }}{% if not forloop.last %}<br>{% endif %}{% endfor %}</td></tr>
+      {% elif siparis.olcu_metni %}<tr><th>Ölçü</th><td>{{ siparis.olcu_metni }}</td></tr>{% endif %}{% endwith %}
+      <tr><th>Adet / m²</th><td>{{ siparis.adet }} adet{% if siparis.toplam_m2 %} · {{ siparis.toplam_m2|floatformat:"-2" }} m²{% endif %}</td></tr>
+      <tr><th>Termin tarihi</th><td><b>{{ siparis.teslim_tarihi|date:"d.m.Y" }}</b>{% if siparis.durum == "odeme" %} <span class="soluk">(ödemeden sonra)</span>{% endif %}</td></tr>
+    </table>
+  </div>
+  {% if siparis.tutar %}
+  <div class="sf-para">
+    <div><small>Tutar</small><b>{{ siparis.para_tutar }}</b></div>
+    {% if siparis.on_odeme and siparis.on_odeme < siparis.tutar %}<div><small>Ön ödeme</small><b>{{ siparis.para_on_odeme }}</b></div>{% endif %}
+    {% if siparis.odenen %}<div><small>Alınan</small><b>{{ siparis.para_odenen }}</b></div>{% endif %}
+    <div class="vurgu"><small>Kalan</small><b>{% if siparis.kalan %}{{ siparis.para_kalan }}{% else %}✓ Ödendi{% endif %}</b></div>
+  </div>
+  {% if siparis.durum == "odeme" %}<p class="sf-not">Ödemeniz ulaşınca siparişiniz üretime alınır{% if siparis.on_odeme and siparis.on_odeme < siparis.tutar %}; kalan tutar sevkte ödenir{% endif %}.</p>{% endif %}
+  {% endif %}
+  {% if ayar.banka_bilgisi %}<div class="sf-banka"><small>Havale / EFT bilgisi</small><div>{{ ayar.banka_bilgisi|linebreaksbr }}</div>
+    <small>Açıklamaya sipariş numarasını ({{ siparis.siparis_no }}) yazınız.</small></div>{% endif %}
+  {% if ayar.temsilci_telefon %}<p class="soluk">Müşteri temsilcisi: {{ ayar.temsilci_telefon }}</p>{% endif %}
+</article>
+<style>
+  .sf-ust { display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; }
+  .sf { background:#fff; border:1px solid #e6dccf; border-radius:14px; padding:22px; max-width:820px; margin:0 auto; color:#1e1b18; }
+  .sf-bas { display:flex; justify-content:space-between; gap:12px; border-bottom:2px solid #b8924a; padding-bottom:12px; margin-bottom:14px; }
+  .sf-marka { font-family:"Cormorant Garamond", Georgia, serif; font-size:1.6em; letter-spacing:.08em; }
+  .sf-no { text-align:right; display:flex; flex-direction:column; }
+  .sf-no b { font-size:1.3em; }
+  .sf-govde { display:grid; grid-template-columns:minmax(0,240px) minmax(0,1fr); gap:18px; align-items:start; }
+  .sf-resim img { max-width:100%; border-radius:8px; }
+  .sf-tablo th { text-align:left; color:#7a6e62; font-weight:500; padding:4px 12px 4px 0; vertical-align:top; white-space:nowrap; }
+  .sf-para { display:flex; gap:10px; flex-wrap:wrap; margin:18px 0 8px; }
+  .sf-para > div { border:1px solid #e6dccf; border-radius:10px; padding:8px 14px; min-width:120px; }
+  .sf-para .vurgu { border-color:#b8924a; background:#fbf6ec; }
+  .sf-para small, .sf-banka small { display:block; color:#7a6e62; font-size:.8em; }
+  .sf-para b { font-size:1.25em; }
+  .sf-not { font-weight:600; }
+  .sf-banka { background:#f7f3ee; border-radius:10px; padding:10px 14px; margin:10px 0; }
+  @media (max-width:640px) { .sf-govde { grid-template-columns:1fr; } .sf { padding:14px; } }
+  @media print {
+    header, nav, footer, .yazdirma, .goz-bant, #kur-bandi { display:none !important; }
+    body { background:#fff !important; }
+    main { padding:0 !important; margin:0 !important; }
+    .sf { border:0; max-width:none; }
+  }
+</style>
+{% endblock %}

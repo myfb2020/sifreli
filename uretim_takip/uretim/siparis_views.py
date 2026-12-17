@@ -6,6 +6,7 @@ from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.db.models import Prefetch, Q
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
@@ -16,6 +17,7 @@ from .models import Asama, IsNotu, Siparis, SiparisFotografi, UretimLotu
 
 SEKMELER = [
     ("onay", "Onay bekleyen"),
+    ("odeme", "💰 Ödeme bekleyen"),
     ("aktif", "Devam eden"),
     ("tamamlandi", "Tamamlanan"),
     ("sevk", "Sevk edilen"),
@@ -27,7 +29,7 @@ SEKMELER = [
 
 def _lotlu(qs):
     return qs.select_related("musteri", "deri_turu", "hali_turu", "katalog_modeli__seri", "lazer_deseni", "tasarim").prefetch_related(
-        Prefetch("lotlar", queryset=UretimLotu.objects.select_related("son_asama", "kalem").prefetch_related("olculer__kalem")), "fotograflar", "kalemler"
+        Prefetch("lotlar", queryset=UretimLotu.objects.select_related("son_asama", "kalem").prefetch_related("olculer__kalem")), "fotograflar", "kalemler", "odemeler"
     )
 
 
@@ -110,7 +112,26 @@ def siparis_detay(request, pk):
         "mesajlar": _mesajlar_okundu(siparis, request.user.is_staff),
         "istasyonlar": Asama.objects.filter(aktif=True).order_by("sira") if request.user.is_staff else [],
         "bayili": siparis.musteri.bayi_hesaplari.exists(),
+        **_odeme_baglami(request, siparis),
     })
+
+
+def _odeme_baglami(request, siparis):
+    """💰 Ödeme kartı (2026-12-17): tutar, ödemeler, 'Ödeme alındı' formu."""
+    from .models import SistemAyari
+    from .odeme_views import OdemeForm, TutarForm
+
+    if siparis.durum in ("onay", "iptal") or not request.user.has_perm("uretim.change_siparis"):
+        return {"odeme_karti": siparis.durum not in ("onay", "iptal") and bool(siparis.tutar)}
+    kalan = siparis.kalan
+    istenen = siparis.istenen_odeme
+    varsayilan = (istenen - siparis.odenen) if siparis.durum == "odeme" and istenen else kalan
+    ayar = SistemAyari.yukle()
+    return {"odeme_karti": True,
+            "odeme_formu": OdemeForm(prefix="odeme", initial={"tarih": timezone.localdate(),
+                                                              "tutar": varsayilan if varsayilan and varsayilan > 0 else None}),
+            "tutar_formu": TutarForm(instance=siparis, prefix="tutar"),
+            "odeme_ayari_eksik": not (ayar.temsilci_telefon.strip() and ayar.banka_bilgisi.strip())}
 
 
 def _mesajlar_okundu(siparis, ofis):
@@ -186,14 +207,29 @@ def siparis_duzenle(request, pk):
 def siparis_durum(request, pk):
     siparis = get_object_or_404(Siparis, pk=pk)
     yeni = request.POST.get("durum")
-    izinli = {"sevk": ("tamamlandi", "uretimde", "acik"), "iptal": ("acik", "uretimde"), "uretimde": ("sevk",)}
+    izinli = {"sevk": ("tamamlandi", "uretimde", "acik"), "iptal": ("acik", "uretimde", "odeme"), "uretimde": ("sevk",)}
     if yeni not in izinli or siparis.durum not in izinli[yeni]:
         messages.error(request, "Bu durum değişikliği yapılamaz.")
-    else:
-        siparis.durum = yeni
-        siparis.sevk_tarihi = timezone.localdate() if yeni == "sevk" else None
-        siparis.save(update_fields=["durum", "sevk_tarihi"])
-        messages.success(request, f"{siparis.siparis_no}: durum “{siparis.get_durum_display()}” olarak güncellendi.")
+        return redirect("siparis_detay", pk=siparis.pk)
+    if yeni == "sevk":
+        # 💰 2026-12-17: ödemesi eksik siparişte uyarı (kutu işaretlenmeden sevk edilmez); kargo / plaka bayiye gider
+        kalan = siparis.kalan
+        if kalan and not request.POST.get("eksik_tamam"):
+            messages.error(request, f"{siparis.siparis_no}: ödemesi eksik (kalan {siparis.para(kalan)}). Yine de sevk "
+                                    "etmek için 'Ödeme eksik, yine de sevk et' kutusunu işaretleyin.")
+            return redirect(reverse("siparis_detay", args=[siparis.pk]) + "#sevk")
+        siparis.sevk_bilgisi = (request.POST.get("sevk_bilgisi") or "").strip()[:200]
+    siparis.durum = yeni
+    siparis.sevk_tarihi = timezone.localdate() if yeni == "sevk" else None
+    siparis.save(update_fields=["durum", "sevk_tarihi", "sevk_bilgisi"])
+    if yeni == "sevk":
+        from .bayi_views import bayiye_haber
+
+        metin = "🚚 Siparişiniz yola çıktı." + (f"\nKargo / araç: {siparis.sevk_bilgisi}" if siparis.sevk_bilgisi else "")
+        if siparis.kalan:
+            metin += f"\nKalan ödeme: {siparis.para(siparis.kalan)}."
+        bayiye_haber(request, siparis, f"🚚 {siparis.siparis_no} yola çıktı", metin + "\nTeşekkürler.")
+    messages.success(request, f"{siparis.siparis_no}: durum “{siparis.get_durum_display()}” olarak güncellendi.")
     return redirect("siparis_detay", pk=siparis.pk)
 
 
@@ -254,7 +290,7 @@ def siparis_acil(request, pk):
 def tamir_ac(request, pk):
     """İade / tamir / düzeltme kaydı ve tamir işi (yalnız ofis; bayi görmez; stoğa giriş yok)."""
     siparis = get_object_or_404(Siparis, pk=pk)
-    if siparis.durum in ("onay", "iptal"):
+    if siparis.durum in ("onay", "odeme", "iptal"):
         messages.error(request, "Onay bekleyen ya da iptal edilen siparişe tamir açılmaz.")
         return redirect("siparis_detay", pk=pk)
     form = TamirForm(request.POST or None, request.FILES or None, siparis=siparis)

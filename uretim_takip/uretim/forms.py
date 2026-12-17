@@ -838,7 +838,7 @@ class IstasyonTamirForm(forms.Form):
         siparis = Siparis.objects.filter(siparis_no=no).first()
         if siparis is None:
             raise forms.ValidationError(f"“{no}” numaralı sipariş bulunamadı.")
-        if siparis.durum in ("onay", "iptal"):
+        if siparis.durum in ("onay", "odeme", "iptal"):
             raise forms.ValidationError("Onay bekleyen ya da iptal edilen siparişe tamir açılmaz.")
         self.siparis = siparis
         return no

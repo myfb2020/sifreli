@@ -78,7 +78,7 @@ def paylas(request):
 
     Service worker yoksa (uygulama kurulmamış) POST doğrudan buraya gelir; o zaman kullanıcı yeniden denemeye yönlendirilir.
     """
-    siparisler = (Siparis.objects.filter(durum__in=["onay", "acik", "uretimde"]).select_related("musteri")
+    siparisler = (Siparis.objects.filter(durum__in=["onay", "odeme", "acik", "uretimde"]).select_related("musteri")
                   .order_by("-tarih", "-siparis_no")[:60])
     return render(request, "uretim/paylas.html", {"siparisler": siparisler, "en_cok": SiparisFotografi.EN_COK,
                                                   "dogrudan": request.method == "POST"})
