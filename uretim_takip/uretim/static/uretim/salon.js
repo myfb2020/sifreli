@@ -591,18 +591,58 @@ export async function ac(o) {
   // kaydırmak odayı çevirir. Taşıma parmağın ekrandaki hareketine göre, eşyanın uzaklığıyla orantılı (zemine bakış
   // açısı yatıkken bile sıçramaz; abajurdan tutulan lambader karşı köşeye gitmez).
   const seciliMi = (m) => isaretli && (m.userData.hali ? secili.tur === "hali" : secili.tur === "esya" && secili.id === m.userData.id);
+  const seciliNesne = () => !isaretli ? null : secili.tur === "hali" ? haliM
+    : secili.tur === "esya" ? esyalar.find((e) => e.userData.id === secili.id) || null : null;
+  // seçili eşya / halı tutulabilir mi (2026-12-17, iPhone): parmak EKRANDA seçili şeyin üstündeyse tutulur — halının
+  // üstünde sehpa olsa da halı, ince ayaklı koltukta boşluğa denk gelse de koltuk. Halıda dört köşesinin ekrandaki
+  // dörtgeni (10 cm pay), eşyada kutusunun ekrandaki dikdörtgeni (14 px pay).
+  const kutuB = new THREE.Box3(), _v = new THREE.Vector3(), Y_EKSEN = new THREE.Vector3(0, 1, 0);
+  const ekranda = (v) => { v.project(K); const r = cv.getBoundingClientRect(); return [r.left + (v.x + 1) / 2 * r.width, r.top + (1 - v.y) / 2 * r.height]; };
+  const dortgenIci = (x, y, k) => {  // k: ekranda dışbükey dörtgen köşeleri (sırayla)
+    let isaret = 0;
+    for (let i = 0; i < k.length; i++) {
+      const [x1, y1] = k[i], [x2, y2] = k[(i + 1) % k.length], c = (x2 - x1) * (y - y1) - (y2 - y1) * (x - x1);
+      if (c !== 0) { if (isaret && Math.sign(c) !== isaret) return false; isaret = Math.sign(c); }
+    }
+    return true;
+  };
+  const seciliTut = (e) => {
+    const m = seciliNesne(); if (!m) return null;
+    const vur = ray.intersectObjects([m], true)[0];
+    if (vur) return { m, nokta: vur.point };
+    if (m.userData.hali) {
+      if (!haliBilgi) return null;
+      const yen = haliBilgi.en / 200 + 0.1, yboy = haliBilgi.boy / 200 + 0.1;
+      const kose = [[-yen, -yboy], [yen, -yboy], [yen, yboy], [-yen, yboy]].map(([a, c]) =>
+        ekranda(_v.set(a, 0, -c).applyAxisAngle(Y_EKSEN, m.rotation.y).add(m.position).setY(0)));
+      return dortgenIci(e.clientX, e.clientY, kose) ? { m, nokta: m.position.clone().setY(0) } : null;
+    }
+    kutuB.setFromObject(m);
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    for (const xx of [kutuB.min.x, kutuB.max.x]) for (const yy of [kutuB.min.y, kutuB.max.y]) for (const zz of [kutuB.min.z, kutuB.max.z]) {
+      const [sx, sy] = ekranda(_v.set(xx, yy, zz)); x0 = Math.min(x0, sx); x1 = Math.max(x1, sx); y0 = Math.min(y0, sy); y1 = Math.max(y1, sy);
+    }
+    const pay = 14;
+    return e.clientX >= x0 - pay && e.clientX <= x1 + pay && e.clientY >= y0 - pay && e.clientY <= y1 + pay
+      ? { m, nokta: m.position.clone() } : null;
+  };
   const sagY = new THREE.Vector3(), ileriY = new THREE.Vector3();
-  let parmaklar = 0;
+  // ekrandaki parmaklar tek tek izlenir (2026-12-17): eskiden sayaçtı; iPhone'da bir parmağın kalkışı kaçınca sayaç takılı
+  // kalıyor, sonraki her dokunuş 'iki parmak' sayılıp taşıma hiç başlamıyordu. İlk parmak (isPrimary) eski kayıtları siler.
+  const parmaklar = new Set();
+  const parmakBirak = (e) => { if (e) parmaklar.delete(e.pointerId); };
   cv.addEventListener("pointerdown", (e) => {
-    parmaklar++;
-    basla = parmaklar === 1 ? { x: e.clientX, y: e.clientY } : null;
-    if (parmaklar > 1) { if (surukle) { surukle = null; C.enabled = true; } return; }  // iki parmak: yakınlaştırma
-    isin(e); const h = esyaVur(); if (!h || !seciliMi(h.m)) return;
+    if (e.isPrimary) parmaklar.clear();
+    parmaklar.add(e.pointerId);
+    basla = parmaklar.size === 1 ? { x: e.clientX, y: e.clientY } : null;
+    if (parmaklar.size > 1) { if (surukle) { surukle = null; C.enabled = true; } return; }  // iki parmak: yakınlaştırma
+    isin(e); const h = seciliTut(e); if (!h) return;
     K.getWorldDirection(ileriY); ileriY.y = 0; ileriY.normalize(); sagY.set(-ileriY.z, 0, ileriY.x);
     // 1 piksel ≈ eşyanın uzaklığında ekranın kapsadığı yükseklik / ekran yüksekliği
     const uzak = K.position.distanceTo(h.nokta), olcek = uzak * 2 * Math.tan(K.fov * Math.PI / 360) / cv.clientHeight;
     surukle = { m: h.m, x0: e.clientX, y0: e.clientY, px: h.m.position.x, pz: h.m.position.z, olcek };
-    C.enabled = false; cv.setPointerCapture(e.pointerId);
+    C.enabled = false;
+    try { cv.setPointerCapture(e.pointerId); } catch (_) { /* bazı tarayıcılar dokunmada yakalamayı kendisi yapar */ }
   }, true);
   cv.addEventListener("pointermove", (e) => {
     if (!surukle) return;
@@ -613,7 +653,7 @@ export async function ac(o) {
     m.position.x = x; m.position.z = z; if (m.userData.hali) { haliDur.x = x; haliDur.z = z; } halka();
   });
   const birak = (e) => {
-    parmaklar = Math.max(0, parmaklar - 1);
+    parmakBirak(e);
     if (surukle) { surukle = null; C.enabled = true; kutulariBoz(); ortamSonra(); }
     else if (basla && e && Math.hypot(e.clientX - basla.x, e.clientY - basla.y) < 8) {
       isin(e); const h = esyaVur();
@@ -626,7 +666,9 @@ export async function ac(o) {
     basla = null;
   };
   cv.addEventListener("pointerup", birak);
-  cv.addEventListener("pointercancel", () => { parmaklar = Math.max(0, parmaklar - 1); surukle = null; C.enabled = true; basla = null; });
+  const iptal = (e) => { parmakBirak(e); if (surukle) { surukle = null; C.enabled = true; kutulariBoz(); } basla = null; };
+  cv.addEventListener("pointercancel", iptal);
+  cv.addEventListener("lostpointercapture", (e) => { if (surukle) iptal(e); });
 
   // ---- panel
   const BOLGE = { duvar: { ad: "Duvar", k: DUVAR, ort: 0.716 }, zemin: { ad: "Parke", k: PARKE, ort: ORT }, perde: { ad: "Perde", k: KUMAS, ort: ORT } };
@@ -839,6 +881,7 @@ export async function ac(o) {
     if (durdu) return;
     zamanSec("gun"); gorus("karsi"); boyutla(); ortamYenile(); panelCiz(); bekle.remove(); dongu();
     window.SALON_HAZIR = true;
+    window.SALON_HALI = () => [haliDur.x, haliDur.z];  // denemeler için
     window.SALON_ESYA = (id) => { const m = esyalar.find((e) => e.userData.id === id); return m ? [m.position.x, m.position.z] : null; };  // denemeler için
     window.SALON_EKRAN = (id, y) => {  // denemeler için: eşyanın y yüksekliğindeki noktasının ekrandaki yeri
       const m = esyalar.find((e) => e.userData.id === id), v = new THREE.Vector3(m.position.x, y, m.position.z).project(K), r = cv.getBoundingClientRect();
