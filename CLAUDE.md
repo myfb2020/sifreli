@@ -10,6 +10,8 @@ Yalnızca işin ilgili olduğu **dala** in ve orada adı geçen dosyaları aç. 
 - **Kullanıcının hedefi:** programı kendi atölyesinde oturtup başka atölyelere satılabilir hâle getirmek (yeni iş kolu).
 
 ## Çalışma kuralları
+- **KULLANICININ EN TEMEL KURALI (2026-12-17): İŞLER SIRAYLA, KARIŞTIRILMAZ.** Kullanıcı ilk ne söylediyse o önce, ikinci söylediği ikinci, üçüncüsü üçüncü yapılır. Bir iş bitmeden (yazıldı, denendi, yüklendi, kullanıcıya bitti dendi) yenisine geçilmez; iş ortasında gelen yeni istek **kaydedilir** (aşağıdaki 'İş sırası' listesine) ve sırası gelince yapılır. Her cevapta hangi işin bittiğini, sıradakinin ne olduğunu açıkça söyle.
+- **İş sırası (güncel tut):** 1) Bayi paneli (tablet/telefon farkı, Tasarla'dan dönüş) — BİTTİ, canlıda 4666b90, kullanıcı denemesi bekleniyor. 2) Kartela (Bienca kötü, Rono simi görünsün) — karşılaştırma gönderildi `is_belgeleri/kartela_2026-12-17/`, kullanıcı seçimi bekleniyor, program değişmedi. (Araya giren: Salonda gör ekran kaydı, başka sohbetten, bitti.)
 - **Kullanıcının kuralı (2026-10-29):** Her isteğinden önce önce düşün ve planı yaz; kullanıcı onaylamadan program yazmaya başlama.
 - Test: `cd uretim_takip && ../.venv/bin/python manage.py test uretim` (235 test, ~4,5 dk; `--parallel` bu ortamda çalışmaz) + `manage.py makemigrations --check --dry-run`.
 - Teslim: zip → `SendUserFile`. Komut (`/home/user/sifreli`'de):
