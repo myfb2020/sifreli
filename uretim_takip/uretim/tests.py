@@ -5600,6 +5600,19 @@ class DesenKutusuVe3BTesti(TemelVeri):
         resim = Image.open(io.BytesIO(r.content))
         self.assertLessEqual(max(resim.size), 700)  # 1100'de yeniden çizilmedi, hazır 700'lük çizimden
         self.assertTrue(ucboyut.UZUN_KENAR > 700)
+        # 2026-12-18 (11. iş): desen kutuları ayrı klasörde; Salonda gör halısı ?b=700 ile hazır çizim yoksa da 700'de
+        self.assertTrue(list((Path(settings.MEDIA_ROOT) / "onizleme" / "desen").glob("*.jpg")))
+        v2 = dict(v, zemin="bienca_bn04")
+        q2 = urlencode({k: ("" if d is None else d) for k, d in v2.items()})
+        self.assertIsNone(parcali_gorsel.hazir_cizim_boyu(parcali.temizle(v2, _desen_kodlari())))
+        r2 = self.client.get(reverse("parcali_3b", args=["yuzey"]) + "?b=700&" + q2)
+        self.assertEqual(r2.status_code, 200)
+        self.assertLessEqual(max(Image.open(io.BytesIO(r2.content)).size), 700)
+        self.assertEqual(parcali_gorsel.hazir_cizim_boyu(parcali.temizle(v2, _desen_kodlari())), 700)  # Tasarla da kullanır
+        self.assertEqual(ucboyut.boy_sec("9999"), ucboyut.UZUN_KENAR)  # izinsiz boy olağan boya döner
+        from .management.commands.onizleme_hazirla import desen_kutulari
+        yeni, toplam = desen_kutulari(_desen_kodlari() - parcali.GIZLI_DESENLER)
+        self.assertGreater(toplam, 20)
         # bildirim düğmesi: App Store uygulamasında Safari talimatı yok
         ana = self.client.get(reverse("bayi_ana")).content.decode()
         self.assertIn("iPhone uygulamasında bildirimler bir sonraki güncellemede açılacak", ana)

@@ -69,8 +69,11 @@ ONIZLEME_SINIR = 4000  # diskte en çok bu kadar hazır önizleme tutulur (Fikir
 ONIZLEME_SURUM = 16  # çizim değişince artır: eski hazır resimler kullanılmaz
 
 
-def _hazir_onizleme(veri, boyut, ciz):
-    """Aynı tasarım + boyut ikinci kez istenirse yeniden çizilmez (ücretsiz sunucuda çizim pahalı): medya/onizleme."""
+DESEN_SINIR = 12000  # desen kutuları ayrı klasörde (2026-12-18, 11. iş: gece önceden hazırlanır, önizlemeleri itmesin)
+
+
+def _hazir_onizleme(veri, boyut, ciz, alt="", sinir=None):
+    """Aynı tasarım + boyut ikinci kez istenirse yeniden çizilmez (çizim pahalı): medya/onizleme[/alt]."""
     import hashlib
     import json
     import os
@@ -78,6 +81,8 @@ def _hazir_onizleme(veri, boyut, ciz):
     from pathlib import Path
 
     klasor = Path(settings.MEDIA_ROOT) / "onizleme"
+    if alt:
+        klasor = klasor / alt
     yol = klasor / f"{anahtar}.jpg"
     try:
         if yol.exists():
@@ -86,9 +91,13 @@ def _hazir_onizleme(veri, boyut, ciz):
         icerik = ciz()
         klasor.mkdir(parents=True, exist_ok=True)
         yol.write_bytes(icerik)
-        dosyalar = sorted(klasor.glob("*.jpg"), key=lambda d: d.stat().st_mtime)
-        for eski in dosyalar[:-ONIZLEME_SINIR]:
-            eski.unlink(missing_ok=True)
+        # eskileri silmek bütün klasörü taramayı gerektirir: her yazışta değil, ortalama 25'te bir (gece binlerce
+        # desen kutusu yazılıyor; 2026-12-18)
+        import random
+        if random.random() < 0.04:
+            dosyalar = sorted(klasor.glob("*.jpg"), key=lambda d: d.stat().st_mtime)
+            for eski in dosyalar[:-(sinir or ONIZLEME_SINIR)]:
+                eski.unlink(missing_ok=True)
         return icerik
     except OSError:
         return ciz()
@@ -276,7 +285,7 @@ def desen_onizleme(request, kod):
         k = "altin"
     if m in parcali.MALZEME_AD and z in parcali.MALZEME_AD:
         veri = _hazir_onizleme({"desen_ornek": kod, "m": m, "z": z, "k": k, "c": 3}, 240,
-                               lambda: parcali_gorsel.desen_ornegi(kod, m, z, k))
+                               lambda: parcali_gorsel.desen_ornegi(kod, m, z, k), alt="desen", sinir=DESEN_SINIR)
         yanit = HttpResponse(veri, content_type="image/jpeg")
         yanit["Cache-Control"] = "private, max-age=604800"
         return yanit

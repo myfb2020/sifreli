@@ -76,7 +76,16 @@ rm -rf "$HOME/.cache/pip"
   || "$VENV/bin/python" manage.py check --deploy --fail-level ERROR
 
 if [ -n "${URETIM_SUNUCU:-}" ] || [ -f /etc/uretim/alan ]; then
-  # Türkiye sunucusu (sunucu/kur.sh ile kurulan): kapı programı yeniden başlatır, başka adım yok.
+  # Türkiye sunucusu (sunucu/kur.sh ile kurulan): kapı programı yeniden başlatır.
+  # 2026-12-18 (11. iş, hız): desen kutuları her gece 03:40'ta düşük öncelikle önceden çizilir (uretim hesabının
+  # cron'u) ve bu kurulumdan sonra bir kez de şimdi arkada; olmazsa program yine çalışır (kutu ilk istenişte çizilir)
+  GUNLUK="${HOME:-/tmp}/desen_hazirlik.log"
+  if command -v crontab >/dev/null 2>&1; then
+    SATIR="40 3 * * * cd $(pwd) && nice -n 19 $VENV/bin/python manage.py onizleme_hazirla --desenler >> $GUNLUK 2>&1"
+    { { crontab -l 2>/dev/null | grep -v 'onizleme_hazirla --desenler' || true; echo "$SATIR"; } | crontab - ; } \
+      && echo "Gece desen hazırlığı kuruldu (03:40)." || echo "(gece desen hazırlığı kurulamadı)"
+  fi
+  nohup setsid nice -n 19 "$VENV/bin/python" manage.py onizleme_hazirla --desenler >> "$GUNLUK" 2>&1 < /dev/null &
   echo
   echo "==> Kurulum tamam."
   exit 0

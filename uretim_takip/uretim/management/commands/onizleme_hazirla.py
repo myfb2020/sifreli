@@ -26,13 +26,68 @@ def _js_yazi(d):
     return str(d)
 
 
+def desen_kutulari(desenler, genis=False, yaz=None):
+    """Vitrin modellerinin bordür desen kutuları (ekranın istediği anahtarla: desen + bordür malzemesi + modelin
+    AÇILIŞ zemini + biye). genis=False (kurulum): açılış rengiyle ilk 8 desen + kendi deseni, öteki renklerle yalnız
+    kendi deseni. genis=True (gece, 2026-12-18 11. iş): seçilebilen her renkle bütün desenler; hazır olan atlanır.
+    (yeni çizilen, toplam) döner."""
+    from uretim import parcali_gorsel
+    from uretim.models import LazerDeseni
+    from uretim.tasarim_views import DESEN_SINIR, _hazir_onizleme
+
+    sirali = list(LazerDeseni.objects.filter(kod__in=desenler).values_list("kod", flat=True))
+    yeni = toplam = 0
+    for kod in parcali.BAYI_VITRINI:
+        v = parcali.temizle(parcali.hazir_degerler(kod), desenler)
+        k = v.get("kenar_renk") if v.get("kenar_renk") in parcali.KENAR_AD else "altin"
+        z = v.get("zemin")
+        if z not in parcali.MALZEME_AD:
+            continue
+        isler = []
+        for i in range(1, int(v.get("halka_sayisi") or 0) + 1):
+            # yalnız açılış rengi değil, bu bordüre seçilebilen BÜTÜN renklerle (peluşa desen kesilmez)
+            renkler = [v.get(f"h{i}_malzeme")] + [m for m in parcali.MALZEME_AD if not m.startswith("pelus_")
+                                                  and parcali.izinli_mi(kod, f"h{i}_malzeme", m, v)]
+            for j, m in enumerate(dict.fromkeys(renkler)):
+                if m not in parcali.MALZEME_AD:
+                    continue
+                kendi = [v.get(f"h{i}_desen")]
+                secim = sirali if genis else ((sirali[:8] if j == 0 else []) + kendi)
+                isler += [(d, m) for d in dict.fromkeys(kendi + list(secim)) if d in sirali]
+        for d, m in dict.fromkeys(isler):
+            toplam += 1
+            cizildi = []
+
+            def ciz(d=d, m=m):
+                cizildi.append(1)
+                return parcali_gorsel.desen_ornegi(d, m, z, k)
+            try:
+                _hazir_onizleme({"desen_ornek": d, "m": m, "z": z, "k": k, "c": 3}, 240, ciz, alt="desen", sinir=DESEN_SINIR)
+                yeni += len(cizildi)
+            except Exception as hata:  # noqa: BLE001 — bir kutu yüzünden hazırlık durmasın
+                if yaz:
+                    yaz(f"{kod} {d}: {hata}")
+    return yeni, toplam
+
+
 class Command(BaseCommand):
     help = "Fikir ver küçük resimlerini önceden hazırlar (medya/onizleme)."
+
+    def add_arguments(self, parser):
+        parser.add_argument("--desenler", action="store_true",
+                            help="yalnız desen kutuları, seçilebilen her renkle (gece görevi; uzun sürer)")
 
     def handle(self, *args, **kw):
         from uretim.tasarim_views import _desen_kodlari
 
         desenler = _desen_kodlari() - parcali.GIZLI_DESENLER  # parcali_views.fikir ile aynı
+        if kw.get("desenler"):
+            import datetime
+            bas = time.time()
+            yeni, toplam = desen_kutulari(desenler, genis=True, yaz=self.stderr.write)
+            self.stdout.write(f"{datetime.datetime.now():%Y-%m-%d %H:%M} desen kutuları: {toplam} kutu, "
+                              f"{yeni} yeni çizildi ({time.time() - bas:.0f} sn)")
+            return
         bas, sayi = time.time(), 0
         for kod in parcali.BAYI_VITRINI:
             kendi = parcali.hazir_degerler(kod)
@@ -65,36 +120,10 @@ class Command(BaseCommand):
             except Exception as hata:  # noqa: BLE001 — kurulum 3B yüzünden durmasın
                 self.stderr.write(f"{kod} 3B: {hata}")
         self.stdout.write(f"{sayi} 3B görünüm hazır ({time.time() - bas:.0f} sn)")
-        # desen kutuları (2026-12-01): vitrin modellerinin açılıştaki bordür malzemesiyle ilk görünen 6 desen + kendi deseni
-        from uretim import parcali_gorsel
-        from uretim.models import LazerDeseni
-        from uretim.tasarim_views import _hazir_onizleme
-
-        sirali = list(LazerDeseni.objects.filter(kod__in=desenler).values_list("kod", flat=True))
-        bas, sayi = time.time(), 0
-        for kod in parcali.BAYI_VITRINI:
-            v = parcali.temizle(parcali.hazir_degerler(kod), desenler)
-            k = v.get("kenar_renk") if v.get("kenar_renk") in parcali.KENAR_AD else "altin"
-            for i in range(1, int(v.get("halka_sayisi") or 0) + 1):
-                z = v.get("zemin")
-                # 2026-12-02 (hız): yalnız açılış rengi değil, bu bordüre seçilebilen BÜTÜN renklerle (peluşa desen kesilmez)
-                renkler = [v.get(f"h{i}_malzeme")] + [m for m in parcali.MALZEME_AD if not m.startswith("pelus_")
-                                                      and parcali.izinli_mi(kod, f"h{i}_malzeme", m, v)]
-                for j, m in enumerate(dict.fromkeys(renkler)):
-                    if m not in parcali.MALZEME_AD or z not in parcali.MALZEME_AD:
-                        continue
-                    # 2026-12-18: açılış rengiyle ekranda önce görünen 8 desen + kendi deseni, öteki renklerle yalnız
-                    # kendi deseni (kurulum uzamasın; öteki kutular ekranda arkada hazırlanıp hazır olunca yerine konur)
-                    for d in dict.fromkeys((sirali[:8] if j == 0 else []) + [v.get(f"h{i}_desen")]):
-                        if d not in sirali:
-                            continue
-                        try:
-                            _hazir_onizleme({"desen_ornek": d, "m": m, "z": z, "k": k, "c": 3}, 240,
-                                            lambda d=d, m=m, z=z: parcali_gorsel.desen_ornegi(d, m, z, k))
-                            sayi += 1
-                        except Exception as hata:  # noqa: BLE001
-                            self.stderr.write(f"{kod} {d}: {hata}")
-        self.stdout.write(f"{sayi} desen kutusu hazır ({time.time() - bas:.0f} sn)")
+        # desen kutuları (2026-12-01; 2026-12-18 desen_kutulari işlevine taşındı)
+        bas = time.time()
+        yeni, toplam = desen_kutulari(desenler, yaz=self.stderr.write)
+        self.stdout.write(f"{toplam} desen kutusu hazır, {yeni} yeni ({time.time() - bas:.0f} sn)")
         # saydam katalog resimleri (2026-12-02, hız): bayiye açık bütün modeller, kart (360) ve büyük (1000) boyda
         from uretim.katalog_views import KESIK_BOYLAR, kesik_yanit
         from uretim.models import KatalogModeli

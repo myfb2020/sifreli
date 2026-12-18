@@ -477,17 +477,22 @@ export async function ac(o) {
   const haliDur = { x: 0, z: -0.45, a: 0 };
   const haliYan = new THREE.MeshStandardMaterial({ color: 0x3a322b, roughness: 0.9 });
   temizlikler.push(() => { if (haliM) { haliM.geometry.dispose(); haliM.material[0].map?.dispose(); haliM.material[0].normalMap?.dispose(); haliM.material[0].bumpMap?.dispose(); } });
+  // salonda halı Tasarla önizlemesiyle aynı boyda (700) istenir: sunucuda çizim ortak, 1200'e göre ~3,5× hızlı
+  // (2026-12-18, 11. iş; b'yi tanımayan adresler yok sayar)
+  const boyla = (u) => u ? u + (u.includes("?") ? "&" : "?") + "b=700" : u;
   async function haliYukle(olcu) {
     const benim = ++haliIstek;
     const kaynak = o.hali(olcu);
     if (haliM) bilgi("Halı çiziliyor…", 0);
+    haliMesgul = true;
     let y, k = null;
     try {
       // sırayla: yüzey çizilince kabartma sunucuda hazırdan gelir (aynı anda istenince halı iki kez çiziliyordu)
-      y = await resimAl(kaynak.yuzey);
+      y = await resimAl(boyla(kaynak.yuzey));
       if (durdu || benim !== haliIstek) return;
-      k = kaynak.kabartma ? await resimAl(kaynak.kabartma).catch(() => null) : null;
+      k = kaynak.kabartma ? await resimAl(boyla(kaynak.kabartma)).catch(() => null) : null;
     } catch (e) { if (benim === haliIstek) bilgi("Halı resmi alınamadı. Bağlantıyı kontrol edin."); throw e; }
+    finally { if (benim === haliIstek) { haliMesgul = false; setTimeout(desenIlerle, 0); } }
     if (durdu || benim !== haliIstek) return;
     const b = Object.assign({ en: 160, boy: 230, sekil: "dikdortgen" }, ilkBilgi || {}, y.bilgi || {}, olcu && !y.bilgi ? olcu : {});
     if (b.sekil !== "oval") b.sekil = "dikdortgen";
@@ -705,6 +710,26 @@ export async function ac(o) {
     h += `<h3>Döndür</h3><div class="sln-satir"><button type="button" class="sln-cip" data-a="-15">↺ 15°</button><button type="button" class="sln-cip" data-a="15">↻ 15°</button><button type="button" class="sln-cip" data-a="90">↻ 90°</button><button type="button" class="sln-cip" data-a="0">Düz</button></div>`;
     return h;
   }
+  // desen kutuları sırayla (aynı anda 2) ve halı çizilirken beklerler: halıyla aynı işlemciyi paylaşıp onu
+  // geciktiriyorlardı (2026-12-18, 11. iş; sunucuda 12 kutu aynı anda iniyordu)
+  let haliMesgul = false, desenKuyruk = [], desenCalisan = 0;
+  function desenSirala(im, hedef) {
+    im.dataset.hedef = hedef;
+    desenKuyruk = desenKuyruk.filter((x) => x.im !== im);
+    desenKuyruk.push({ im, hedef });
+    desenIlerle();
+  }
+  function desenIlerle() {
+    while (!durdu && !haliMesgul && desenCalisan < 2 && desenKuyruk.length) {
+      const { im, hedef } = desenKuyruk.shift();
+      if (im.dataset.hedef !== hedef || !im.isConnected) continue;
+      desenCalisan++;
+      const on = new Image();
+      const bitti = (tamam) => { desenCalisan--; if (tamam && im.dataset.hedef === hedef) im.src = hedef; desenIlerle(); };
+      on.onload = () => bitti(true); on.onerror = () => bitti(false);
+      on.src = hedef;
+    }
+  }
   function panelCiz() {
     el(".sln-bolumler").innerHTML = [["hali", "Halı"], ...esyalar.map((m) => ["esya:" + m.userData.id, m.userData.ad]), ...Object.entries(BOLGE).map(([k, b]) => ["bolge:" + k, b.ad])]
       .map(([k, a]) => { const [t, id] = k.split(":"); return `<button type="button" class="sln-cip" data-sec="${k}" aria-pressed="${secili.tur === t && (!id || secili.id === id)}">${esc(a)}</button>`; }).join("");
@@ -724,13 +749,10 @@ export async function ac(o) {
     el(".sln-secim").innerHTML = h;
     el(".sln-secim").querySelectorAll("[data-desen] img[data-src]").forEach((yeni) => {
       const hedef = yeni.dataset.src, eski = eskiler[yeni.closest("[data-desen]").dataset.desen];
-      if (!eski) { yeni.src = hedef; return; }
+      if (!eski) { desenSirala(yeni, hedef); return; }
       yeni.replaceWith(eski);
       if (eski.dataset.hedef === hedef || eski.src === hedef) return;
-      eski.dataset.hedef = hedef;
-      const on = new Image();
-      on.onload = () => { if (eski.dataset.hedef === hedef) eski.src = hedef; };
-      on.src = hedef;
+      desenSirala(eski, hedef);
     });
   }
   function renkUygula(anahtar, hex) {
@@ -766,7 +788,8 @@ export async function ac(o) {
       const [gi, i] = d.secim.split(":").map(Number), s = secimListesi[gi] && secimListesi[gi].liste[i];
       if (!s) return;
       s.sec();
-      if (secimListesi[gi].yenidenCiz) { panelCiz(); return; }  // ör. Dış / İç bordür: halı değişmez, seçimler o bordüre göre kurulur
+      if (secimListesi[gi].yenidenCiz) { panelCiz(); return; }
+      haliMesgul = true;  // 300 ms sonra halı çizilecek: desen kutuları o bitince  // ör. Dış / İç bordür: halı değişmez, seçimler o bordüre göre kurulur
       t.parentElement.querySelectorAll("button").forEach((x) => x.setAttribute("aria-pressed", x === t));
       clearTimeout(secimZaman); secimZaman = setTimeout(() => { haliYukle(null).catch(() => {}); }, 300);
       return;

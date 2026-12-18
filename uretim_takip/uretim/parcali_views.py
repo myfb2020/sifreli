@@ -209,7 +209,7 @@ def onizleme_resmi(request):
 def ucb_resmi(request, tur):
     """🧊 3B görünüm: halının yüzey resmi (yuzey.jpg) ve kabartma haritası (kabartma.png); ölçü/şekil X-Bilgi'de."""
     from . import ucboyut
-    return ucboyut.yanit(_temizle(request.GET), tur)
+    return ucboyut.yanit(_temizle(request.GET), tur, ucboyut.boy_sec(request.GET.get("b")))
 
 @login_required
 def motif_ornegi(request, kod):

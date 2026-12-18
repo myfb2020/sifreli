@@ -695,7 +695,7 @@ def model_olcu_3b(request, kod, tur):
         hd = parcali.hazir_degerler(kod)
         v = olcu_degerleri(kod, en or int(float(hd["en"])), boy or int(float(hd["boy"])))[0]
         if v is not None:
-            return ucboyut.yanit(v, tur)
+            return ucboyut.yanit(v, tur, ucboyut.boy_sec(request.GET.get("b")))
     kalin = ucboyut.KURK_KALINLIK_CM if seri_turu(model.seri) == "deri" else ucboyut.KALINLIK_CM
     return ucboyut.foto_yanit(kod, en, boy, tur, kalin)
 

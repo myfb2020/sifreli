@@ -139,14 +139,27 @@ def onbellekli(v, tur, uzun_kenar=UZUN_KENAR, uret=None):
     return yuzey_b if tur == "yuzey" else kabartma_b
 
 
-def yanit(v, tur):
+SALON_BOYU = 700  # 2026-12-18 (11. iş): Salonda gör halısı; Tasarla önizlemesiyle aynı boy → çizim ortak, 1200'e göre ~3,5× hızlı
+BOYLAR = (SALON_BOYU, UZUN_KENAR)
+
+
+def boy_sec(deger):
+    """İstekteki ?b= yalnız izinli boylardan biri olabilir (yoksa olağan 3B boyu)."""
+    try:
+        b = int(deger)
+    except (TypeError, ValueError):
+        return UZUN_KENAR
+    return b if b in BOYLAR else UZUN_KENAR
+
+
+def yanit(v, tur, uzun_kenar=UZUN_KENAR):
     import json
 
     from django.http import Http404, HttpResponse
 
     if tur not in ("yuzey", "kabartma") or v.get("duzen") != "halkali":
         raise Http404
-    r = HttpResponse(onbellekli(v, tur), content_type="image/jpeg" if tur == "yuzey" else "image/png")
+    r = HttpResponse(onbellekli(v, tur, uzun_kenar), content_type="image/jpeg" if tur == "yuzey" else "image/png")
     r["X-Bilgi"] = json.dumps(bilgi(v))
     r["Cache-Control"] = "private, max-age=86400"
     return r

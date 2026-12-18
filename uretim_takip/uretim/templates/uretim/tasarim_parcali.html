@@ -867,7 +867,7 @@
     d.addEventListener("click", async () => {
       d.disabled = true;
       try {
-        const m = await import("{% static 'uretim/salon.js' %}?v=9");
+        const m = await import("{% static 'uretim/salon.js' %}?v=10");
         salonAcik = true;
         await m.ac({ hali, secimler, olcuDegisir: true, donus: "← Tasarıma dön",
           siparis: SHOWROOM ? null : () => document.getElementById("siparise-gec")?.click(),
@@ -1068,8 +1068,12 @@
   // desen kutuları seçili bordür malzemesi + zemin + biye ile (2026-11-30); 2026-12-01 hız: yalnız görünen kutular
   // (açık bordür, "Tümünü göster" kapalıysa ilk 6), aynı anda en çok 2 istek, asıl önizleme resmi sırada beklemesin
   const desenSira = { calisan: 0 };
+  // desen kutusunun altındaki ince zemin şeridi modelin AÇILIŞ zeminiyle çizilir: zemin değişince 12 kutu yeniden
+  // çizilmesin, gece önceden hazırlanan kutular da kullanılsın (2026-12-18, 11. iş)
+  let ilkZemin = null;
   function desenKutulari() {
-    const z = (form.querySelector('[name="zemin"]:checked') || form.querySelector('[name="zemin"]') || {}).value || "";
+    if (ilkZemin === null) ilkZemin = (form.querySelector('[name="zemin"]:checked') || form.querySelector('[name="zemin"]') || {}).value || "";
+    const z = ilkZemin;
     const k = (form.querySelector('[name="kenar_renk"]:checked') || {}).value || "altin";
     // bordürler kendi malzemesiyle; ortadaki desenli şerit şerit malzemesiyle
     const kaplar = [...document.querySelectorAll(".halka[data-halka]")].map((h) => [h, `h${h.dataset.halka}_malzeme`]);
@@ -1125,7 +1129,7 @@
   // renk seçerken her dokunuşta değil, seçim bitince (0,9 sn sonra) kutular yeniden çizilir
   let desenZaman = null;
   form.addEventListener("change", (e) => {
-    if (/^(h\d_malzeme|serit_malzeme|zemin|kenar_renk)$/.test(e.target.name || "")) { clearTimeout(desenZaman); if (salonAcik) desenKutulari(); else desenZaman = setTimeout(desenKutulari, 600); }  // salonda hemen: paneli yeni renkle kursun
+    if (/^(h\d_malzeme|serit_malzeme|kenar_renk)$/.test(e.target.name || "")) { clearTimeout(desenZaman); if (salonAcik) desenKutulari(); else desenZaman = setTimeout(desenKutulari, 600); }  // salonda hemen: paneli yeni renkle kursun
   });
   // adım değişince ya da "Tümünü göster" açılınca yeni görünen kutular yüklensin
   document.addEventListener("click", (e) => { if (e.target.closest(".parca-sekme button, .bordur-secim button, #halka-arti, #halka-eksi, .halka-ekle, [data-git]")) setTimeout(desenYukle, 50); });
