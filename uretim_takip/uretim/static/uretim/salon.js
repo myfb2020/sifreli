@@ -5,7 +5,7 @@
 //   hali: (olcu) => ({ yuzey, kabartma }),   // olcu {en, boy} ya da null (o anki ölçü); kabartma isteğe bağlı
 //   bilgi: { en, boy, sekil },               // yüzey resminde X-Bilgi başlığı yoksa
 //   olcuDegisir: true,                       // ölçü düğmeleri
-//   secimler: () => [ { baslik, ad, tur: "renk"|"desen", liste: [ { ad, arka, resim, secili, sec } ] } ],
+//   secimler: () => [ { baslik, ad, tur: "renk"|"desen"|"secici", yenidenCiz?, liste: [ { ad, arka, resim, secili, sec } ] } ],
 //   siparis: (olcu) => {}, siparisYazisi: "✓ Bu hâliyle sipariş ver", not: "" }))
 // Eşya modelleri: Poly Haven (CC0), static/uretim/salon/.
 import * as THREE from "./vendor/three/three.module.min.js";
@@ -689,7 +689,8 @@ export async function ac(o) {
     secimListesi = o.secimler ? (o.secimler() || []) : [];
     secimListesi.forEach((g, gi) => {
       h += `<h3>${esc(g.baslik)}<small>${esc(g.ad || "")}</small></h3>`;
-      if (g.tur === "desen") h += `<div class="sln-desen">${g.liste.map((s, i) => `<button type="button" data-secim="${gi}:${i}" data-desen="${esc(s.ad)}" aria-pressed="${!!s.secili}">${s.resim ? `<img data-src="${esc(s.resim)}" alt="">` : ""}<span>${esc(s.ad)}</span></button>`).join("")}</div>`;
+      if (g.tur === "secici") h += `<div class="sln-satir">${g.liste.map((s, i) => `<button type="button" class="sln-cip" data-secim="${gi}:${i}" aria-pressed="${!!s.secili}">${esc(s.ad)}</button>`).join("")}</div>`;
+      else if (g.tur === "desen") h += `<div class="sln-desen">${g.liste.map((s, i) => `<button type="button" data-secim="${gi}:${i}" data-desen="${esc(s.ad)}" aria-pressed="${!!s.secili}">${s.resim ? `<img data-src="${esc(s.resim)}" alt="">` : ""}<span>${esc(s.ad)}</span></button>`).join("")}</div>`;
       else h += `<div class="sln-yuvarlak">${g.liste.map((s, i) => `<button type="button" data-secim="${gi}:${i}" aria-pressed="${!!s.secili}" title="${esc(s.ad)}" aria-label="${esc(s.ad)}" style="background-image:${esc(s.arka || "none")}"></button>`).join("")}</div>`;
     });
     if (o.olcuDegisir) {
@@ -765,6 +766,7 @@ export async function ac(o) {
       const [gi, i] = d.secim.split(":").map(Number), s = secimListesi[gi] && secimListesi[gi].liste[i];
       if (!s) return;
       s.sec();
+      if (secimListesi[gi].yenidenCiz) { panelCiz(); return; }  // ör. Dış / İç bordür: halı değişmez, seçimler o bordüre göre kurulur
       t.parentElement.querySelectorAll("button").forEach((x) => x.setAttribute("aria-pressed", x === t));
       clearTimeout(secimZaman); secimZaman = setTimeout(() => { haliYukle(null).catch(() => {}); }, 300);
       return;

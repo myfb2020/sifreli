@@ -61,9 +61,11 @@
       <h2 style="margin:4px 0 8px">{{ model_adi|default:"Size özel halı" }}</h2>
       <div id="sade-icerik">
       <div class="sade-grup"><div class="sade-bolum"><b>Zemin</b><span class="soluk" data-ad></span></div><div class="sade-cip" data-ayna="zemin"></div></div>
-      <div class="sade-grup"><div class="sade-bolum"><b id="sade-bordur-ad">Bordür</b><span class="soluk" data-ad></span></div><div class="sade-cip" data-ayna="h1_malzeme"></div></div>
-      <div class="sade-grup"><div class="sade-bolum"><b>Bordür zemini</b><span class="soluk" data-ad></span></div><div class="sade-cip" data-ayna="desen_alti"></div></div>
-      <div class="sade-grup" id="sade-desen"><div class="sade-bolum"><b>Desen</b><span class="soluk" data-ad></span></div><div class="sade-desen" data-ayna-desen="h1_desen"></div></div>
+      {# iki ya da daha çok bordürde renk ve desen hangi bordüre: Dış / İç (2026-12-18, kullanıcı) #}
+      <div class="sade-grup" id="sade-bordur-grup" hidden><div class="sade-bolum"><b>Bordür</b><span class="soluk" id="sade-bordur-sec-ad"></span></div><div class="secim-cipler" id="sade-bordur-sec"></div></div>
+      <div class="sade-grup"><div class="sade-bolum"><b id="sade-bordur-ad">Bordür</b><span class="soluk" data-ad></span></div><div class="sade-cip" data-ayna="hK_malzeme"></div></div>
+      <div class="sade-grup"><div class="sade-bolum"><b>Bordür zemini</b><small class="soluk" id="sade-zemin-ortak"></small><span class="soluk" data-ad></span></div><div class="sade-cip" data-ayna="desen_alti"></div></div>
+      <div class="sade-grup" id="sade-desen"><div class="sade-bolum"><b id="sade-desen-ad">Desen</b><span class="soluk" data-ad></span></div><div class="sade-desen" data-ayna-desen></div></div>
       <div class="sade-grup"><div class="sade-bolum"><b>Ölçü</b><span class="soluk" id="sade-olcu-ad"></span></div>
         <div class="secim-cipler" id="sade-olcu">{% for en, boy in showroom_olculer %}<button type="button" data-en="{{ en }}" data-boy="{{ boy }}">{{ en }} × {{ boy }}</button>{% endfor %}<button type="button" data-ozel="1">Özel ölçü</button></div></div>
       <div id="sade-fikir"></div>
@@ -535,6 +537,16 @@
   }
   // bordür adları: 1 → "Bordür", 2 → Dış / İç, 3 → Dış / Orta / İç, 4 → 1. (dış) … 4. (iç)
   let seciliBordur = 1;
+  // Salonda gör + Showroom kısa seçimleri hangi bordürü değiştirir (Dış / İç seçici; 2026-12-18, kullanıcı)
+  let kisaBordur = 1;
+  const kisaSayi = () => parseInt(document.getElementById("halka_sayisi").value, 10) || 0;
+  const kisaK = () => Math.max(1, Math.min(kisaBordur, kisaSayi()));
+  // bordür zemini (desen altı) bütün desenli bordürlerde ortak: kaç desenli bordür varsa söylenir
+  function zeminiOrtakYazi() {
+    let d = 0;
+    for (let i = 1; i <= kisaSayi(); i++) if (deger(`h${i}_tur`) === "desenli") d++;
+    return d === 2 ? "iki bordürde ortak" : d > 2 ? "bütün desenli bordürlerde ortak" : "";
+  }
   function bordurAdi(i, n, kisa) {
     if (n <= 1) return "Bordür";
     if (n === 2) return (i === 1 ? "Dış" : "İç") + (kisa ? "" : " bordür");
@@ -671,7 +683,10 @@
       if (b) b.textContent = pelus && deger(`h${h.dataset.halka}_tur`) === "desenli" ? "Desen rengi" : "Malzeme";
     });
     const sb = document.getElementById("sade-bordur-ad");
-    if (sb) sb.textContent = pelus && n >= 1 && deger("h1_tur") === "desenli" ? "Desen rengi" : "Bordür";
+    if (sb) {
+      const k = kisaK(), desenRengi = pelus && n >= 1 && deger(`h${k}_tur`) === "desenli";
+      sb.textContent = n > 1 ? bordurAdi(k, n) + (desenRengi ? " · desen rengi" : " rengi") : (desenRengi ? "Desen rengi" : "Bordür");
+    }
   }
   function kartelaFiltre() {
     const katalog = form.querySelector('[name="katalog"]').value || "";
@@ -809,15 +824,22 @@
       const n = parseInt(document.getElementById("halka_sayisi").value, 10) || 0, gruplar = [];
       gruplar.push(malzemeGrubu("zemin", "Zemin"));
       if (n >= 1) {
-        const desenli = deger("h1_tur") === "desenli";
-        const sb = document.getElementById("sade-bordur-ad");
+        // iki ya da daha çok bordürde önce hangisi: Dış / İç (renk ve desen yalnız o bordüre)
+        const k = kisaK();
+        if (n > 1) gruplar.push({ baslik: "Bordür", ad: bordurAdi(k, n), tur: "secici", yenidenCiz: true,
+          liste: Array.from({ length: n }, (_, i) => ({ ad: bordurAdi(i + 1, n, true), secili: i + 1 === k, sec: () => { kisaBordur = i + 1; } })) });
+        const desenli = deger(`h${k}_tur`) === "desenli";
         const pelus = [...document.querySelectorAll(".halka .mal-baslik")].some((b) => b.textContent === "Desen rengi");
-        gruplar.push(malzemeGrubu("h1_malzeme", sb ? sb.textContent : (pelus && desenli ? "Desen rengi" : (n > 1 ? "Dış bordür" : "Bordür"))));
-        if (!document.getElementById("desen-alti-kap").hidden) gruplar.push(malzemeGrubu("desen_alti", "Bordür zemini"));
+        const desenRengi = pelus && desenli;
+        gruplar.push(malzemeGrubu(`h${k}_malzeme`, n > 1 ? bordurAdi(k, n) + (desenRengi ? " · desen rengi" : " rengi") : (desenRengi ? "Desen rengi" : "Bordür")));
+        if (!document.getElementById("desen-alti-kap").hidden) {
+          const ortak = zeminiOrtakYazi();
+          gruplar.push(malzemeGrubu("desen_alti", "Bordür zemini" + (ortak ? " · " + ortak : "")));
+        }
         if (desenli) {
-          const etiketler = [...form.querySelectorAll('.halka[data-halka="1"] .desen-izgara label.desen')].filter((l) => !l.hidden && l.querySelector("img"));
+          const etiketler = [...form.querySelectorAll(`.halka[data-halka="${k}"] .desen-izgara label.desen`)].filter((l) => !l.hidden && l.querySelector("img"));
           const secili = etiketler.find((l) => l.querySelector("input").checked);
-          if (etiketler.length) gruplar.push({ baslik: "Desen", ad: secili ? secili.querySelector("input").value : "", tur: "desen", liste: etiketler.slice(0, 12).map((l) => {
+          if (etiketler.length) gruplar.push({ baslik: n > 1 ? bordurAdi(k, n) + " · desen" : "Desen", ad: secili ? secili.querySelector("input").value : "", tur: "desen", liste: etiketler.slice(0, 12).map((l) => {
             const g = l.querySelector("input"), im = l.querySelector("img");
             return { ad: g.value, resim: im.dataset.hedef || im.src, secili: g.checked, sec: () => isaretle(g) };
           }) });
@@ -845,7 +867,7 @@
     d.addEventListener("click", async () => {
       d.disabled = true;
       try {
-        const m = await import("{% static 'uretim/salon.js' %}?v=8");
+        const m = await import("{% static 'uretim/salon.js' %}?v=9");
         salonAcik = true;
         await m.ac({ hali, secimler, olcuDegisir: true, donus: "← Tasarıma dön",
           siparis: SHOWROOM ? null : () => document.getElementById("siparise-gec")?.click(),
@@ -1064,7 +1086,7 @@
   }
   // görünen kutular + Showroom kısa seçimlerinde aynası olan (asıl kutu gizli bölümde olsa da) desenler
   const aynadaVar = (im) => {
-    const l = im.closest(".halka[data-halka='1'] label.desen");
+    const l = im.closest(`.halka[data-halka='${kisaK()}'] label.desen`);
     return !!l && !!document.querySelector(`[data-ayna-desen] button[data-kod="${CSS.escape(l.querySelector("input").value)}"]`);
   };
   const gorunur = (im) => (im.offsetParent !== null && !(im.closest(".halka") || {}).hidden) || aynadaVar(im);
@@ -1095,7 +1117,7 @@
   }
   // Showroom kısa seçimlerindeki desen kutusu da aynı resmi gösterir
   function aynaDesen(im) {
-    const l = im.closest(".halka[data-halka='1'] label.desen");
+    const l = im.closest(`.halka[data-halka='${kisaK()}'] label.desen`);
     if (!l) return;
     const kod = l.querySelector("input").value;
     document.querySelectorAll(`[data-ayna-desen] button[data-kod="${CSS.escape(kod)}"] img`).forEach((x) => { x.src = im.src; });
@@ -1121,14 +1143,14 @@
     const ad = (l) => (l.getAttribute("title") || l.textContent || "").trim();
     aynaKur = function () {
       document.querySelectorAll("[data-ayna]").forEach((kap) => {
-        const alan = kap.dataset.ayna, grup = kap.closest(".sade-grup");
+        const alan = kap.dataset.ayna.replace(/^hK_/, `h${kisaK()}_`), grup = kap.closest(".sade-grup");
         const izgara = form.querySelector(`.mal-izgara[data-alan="${alan}"]`);
         const n = parseInt(document.getElementById("halka_sayisi").value, 10) || 0;
-        grup.hidden = !izgara || (alan.startsWith("h1_") && n < 1) || (alan === "desen_alti" && document.getElementById("desen-alti-kap").hidden);
+        grup.hidden = !izgara || (/^h\d_/.test(alan) && n < 1) || (alan === "desen_alti" && document.getElementById("desen-alti-kap").hidden);
         if (grup.hidden) return;
         const etiketler = [...izgara.querySelectorAll("label.mal")].filter((l) => !l.hidden);
         // liste aynıysa düğmeler yeniden kurulmaz, yalnız seçili işaret değişir (2026-12-18: her seçimde kapanıp açılıyordu)
-        const anahtar = etiketler.map((l) => l.querySelector("input").value).join(",");
+        const anahtar = alan + ":" + etiketler.map((l) => l.querySelector("input").value).join(",");
         if (kap.dataset.anahtar === anahtar) {
           [...kap.children].forEach((b, i) => b.classList.toggle("secili", etiketler[i].querySelector("input").checked));
           const s_ = etiketler.find((l) => l.querySelector("input").checked);
@@ -1148,17 +1170,35 @@
         grup.querySelector("[data-ad]").textContent = secili ? ad(secili) : "";
       });
       const dkap = document.querySelector("[data-ayna-desen]"), dgrup = document.getElementById("sade-desen");
-      const n = parseInt(document.getElementById("halka_sayisi").value, 10) || 0;
-      dgrup.hidden = !(n >= 1 && deger("h1_tur") === "desenli");
+      const n = parseInt(document.getElementById("halka_sayisi").value, 10) || 0, k = kisaK();
+      const bgrup = document.getElementById("sade-bordur-grup"), bsec = document.getElementById("sade-bordur-sec");
+      bgrup.hidden = n < 2;
+      if (n >= 2) {
+        if (bsec.dataset.anahtar !== String(n)) {
+          bsec.dataset.anahtar = String(n); bsec.innerHTML = "";
+          for (let i = 1; i <= n; i++) {
+            const b = document.createElement("button");
+            b.type = "button"; b.dataset.bordur = i; b.textContent = bordurAdi(i, n, true);
+            b.addEventListener("click", () => { kisaBordur = i; desenAltiGuncelle(form.querySelector('[name="katalog"]').value || ""); aynaKur(); });
+            bsec.appendChild(b);
+          }
+        }
+        bsec.querySelectorAll("button").forEach((b) => b.classList.toggle("etkin", +b.dataset.bordur === k));
+        document.getElementById("sade-bordur-sec-ad").textContent = bordurAdi(k, n);
+      }
+      const ortak = zeminiOrtakYazi();
+      document.getElementById("sade-zemin-ortak").textContent = ortak ? " · " + ortak : "";
+      document.getElementById("sade-desen-ad").textContent = n > 1 ? bordurAdi(k, n) + " · desen" : "Desen";
+      dgrup.hidden = !(n >= 1 && deger(`h${k}_tur`) === "desenli");
       if (!dgrup.hidden) {
-        const etiketler = [...form.querySelectorAll('.halka[data-halka="1"] .desen-izgara label.desen')]
+        const etiketler = [...form.querySelectorAll(`.halka[data-halka="${k}"] .desen-izgara label.desen`)]
           .filter((l) => !l.hidden && l.querySelector("img"));
         const secili = etiketler.find((l) => l.querySelector("input").checked);
         // sıra sabit: ilk 6 desen; seçili olan bunların dışındaysa 6.'nın yerine (seçince kutular yeniden kurulmasın)
         let gosterilen = etiketler.slice(0, 6);
         if (secili && !gosterilen.includes(secili)) gosterilen = [...gosterilen.slice(0, 5), secili];
         // aynı desenler zaten görünüyorsa kutular yeniden kurulmaz (resimler yerinde kalır), yalnız seçili işaret
-        const anahtar = gosterilen.map((l) => l.querySelector("input").value).join(",");
+        const anahtar = k + ":" + gosterilen.map((l) => l.querySelector("input").value).join(",");
         if (dkap.dataset.anahtar === anahtar) {
           dkap.querySelectorAll("button[data-kod]").forEach((b) => {
             const l = gosterilen.find((x) => x.querySelector("input").value === b.dataset.kod);
@@ -1176,7 +1216,7 @@
         });
         const tum = document.createElement("button");
         tum.type = "button"; tum.innerHTML = "<span style='display:grid;place-items:center;aspect-ratio:264/184'>Tümü ›</span>";
-        tum.addEventListener("click", () => { document.getElementById("ayrinti").hidden = false; adimaGit(2); });
+        tum.addEventListener("click", () => { document.getElementById("ayrinti").hidden = false; seciliBordur = kisaK(); parcaGoster("h" + kisaK()); });
         dkap.appendChild(tum);
         setTimeout(desenYukle, 60);  // aynadaki desenlerin resmi (asıl kutular gizli bölümde)
         }
