@@ -581,8 +581,15 @@
   (function () {
     window.bildirimleriAc = async function (dugme) {
       const anahtar = "{{ bildirim_anahtari }}";
+      // App Store uygulaması (Capacitor iOS kabuğu) tarayıcı bildirimini desteklemez; Apple bildirimi sonraki sürümde
+      const iosUygulama = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()
+        && window.Capacitor.getPlatform && window.Capacitor.getPlatform() === "ios");
+      if (iosUygulama) {
+        alert("iPhone uygulamasında bildirimler bir sonraki güncellemede açılacak. O zamana kadar yeni mesajlar ve haberler 🔔 zilde görünür.");
+        return;
+      }
       if (!anahtar || !("serviceWorker" in navigator) || !("PushManager" in window)) {
-        alert("Bu telefonda bildirim açılamıyor. iPhone'da önce Safari → Paylaş → Ana Ekrana Ekle ile kurun, sonra oradan açın.");
+        alert("Bu tarayıcıda bildirim açılamıyor. iPhone'da App Store'daki Bienna Fur uygulamasını kullanın.");
         return;
       }
       if (await Notification.requestPermission() !== "granted") { alert("Bildirim izni verilmedi."); return; }

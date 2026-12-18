@@ -378,9 +378,9 @@
   .mal span { width:54px; height:54px; border-radius:50%; display:block; background-size:cover; background-position:center; box-shadow:inset 0 0 0 1px rgba(0,0,0,.12), 0 1px 3px rgba(60,40,20,.2); }
   .mal input:checked + span { box-shadow:0 0 0 2.5px var(--vz-kart), 0 0 0 4.5px var(--vz-altin); }
   .mal:has(input:checked) { color:var(--vz-yazi); font-weight:700 !important; }
-  .desen { flex:none; width:70px; border:0; padding:0; text-align:center; cursor:pointer; background:none; font-size:10.5px; font-weight:normal !important; color:#5b5047; scroll-snap-align:start; }
-  .desen img { width:66px; height:66px; object-fit:cover; display:block; border-radius:12px; margin:0 auto 3px; }
-  .desen .desen-yok { display:grid; place-items:center; width:66px; height:66px; border-radius:12px; border:1px dashed var(--vz-cizgi); margin:0 auto 3px; background:#fff; }
+  .desen { flex:none; width:96px; border:0; padding:0; text-align:center; cursor:pointer; background:none; font-size:10.5px; font-weight:normal !important; color:#5b5047; scroll-snap-align:start; }
+  .desen img { width:92px; height:64px; object-fit:cover; display:block; border-radius:10px; margin:0 auto 3px; background:#e6ddd2; }
+  .desen .desen-yok { display:grid; place-items:center; width:92px; height:64px; border-radius:10px; border:1px dashed var(--vz-cizgi); margin:0 auto 3px; background:#fff; }
   .desen:has(input:checked) img, .desen:has(input:checked) .desen-yok { outline:2.5px solid var(--vz-altin); outline-offset:2px; }
   .desen:has(input:checked) { color:var(--vz-yazi); font-weight:700 !important; }
   .motif { flex:none; width:92px; position:relative; border:2px solid #e6ddd3; border-radius:10px; padding:3px; text-align:center; cursor:pointer; background:#fff; font-size:11px; font-weight:normal !important; line-height:1.15; }
@@ -460,9 +460,9 @@
   .sade-cip { display:flex; flex-wrap:wrap; gap:8px; }
   .sade-mal { width:42px; height:42px; border-radius:50%; border:1px solid var(--cizgi); background-size:cover; background-position:center; cursor:pointer; padding:0; }
   .sade-mal.secili { outline:2px solid var(--altin); outline-offset:2px; }
-  .sade-desen { display:grid; grid-template-columns:repeat(auto-fill,minmax(64px,1fr)); gap:6px; }
+  .sade-desen { display:grid; grid-template-columns:repeat(auto-fill,minmax(84px,1fr)); gap:6px; }
   .sade-desen button { border:1px solid var(--cizgi); border-radius:10px; background:var(--kart); padding:2px; cursor:pointer; font:inherit; font-size:10px; color:var(--soluk); }
-  .sade-desen button img { width:100%; aspect-ratio:1; object-fit:cover; border-radius:8px; display:block; }
+  .sade-desen button img { width:100%; aspect-ratio:264/184; object-fit:cover; border-radius:8px; display:block; background:#e6ddd2; }
   .sade-desen button.secili { outline:2px solid var(--altin); outline-offset:1px; color:var(--yazi); }
   #sade-fikir .fikir-kap { margin:14px 0 6px; }
   .sr-sabit { position:fixed; left:0; right:0; bottom:calc(64px + env(safe-area-inset-bottom)); z-index:45; display:flex; gap:8px; padding:10px 14px;
@@ -817,7 +817,7 @@
           const secili = etiketler.find((l) => l.querySelector("input").checked);
           if (etiketler.length) gruplar.push({ baslik: "Desen", ad: secili ? secili.querySelector("input").value : "", tur: "desen", liste: etiketler.slice(0, 12).map((l) => {
             const g = l.querySelector("input"), im = l.querySelector("img");
-            return { ad: g.value, resim: im.dataset.hedef || im.src, secili: g.checked, sec: () => isaretle(g) };
+            return { ad: g.value, resim: im.dataset.yuklu ? im.src : (im.dataset.hedef || im.src), secili: g.checked, sec: () => isaretle(g) };
           }) });
         }
       }
@@ -1047,35 +1047,61 @@
   function desenKutulari() {
     const z = (form.querySelector('[name="zemin"]:checked') || form.querySelector('[name="zemin"]') || {}).value || "";
     const k = (form.querySelector('[name="kenar_renk"]:checked') || {}).value || "altin";
-    document.querySelectorAll(".halka[data-halka]").forEach((h) => {
-      const sec = form.querySelector(`[name="h${h.dataset.halka}_malzeme"]:checked`);
+    // bordürler kendi malzemesiyle; ortadaki desenli şerit şerit malzemesiyle
+    const kaplar = [...document.querySelectorAll(".halka[data-halka]")].map((h) => [h, `h${h.dataset.halka}_malzeme`]);
+    document.querySelectorAll(".desen-izgara").forEach((iz) => { if (!iz.closest(".halka")) kaplar.push([iz, "serit_malzeme"]); });
+    kaplar.forEach(([h, alan]) => {
+      const sec = form.querySelector(`[name="${alan}"]:checked`) || form.querySelector(`[name="${alan}"]`);
       if (!sec) return;
       h.querySelectorAll(".desen-izgara img").forEach((im) => {
         im.dataset.hedef = (im.dataset.taban || (im.dataset.taban = im.src.split("?")[0]))
-          + `?m=${encodeURIComponent(sec.value)}&z=${encodeURIComponent(z)}&k=${encodeURIComponent(k)}`;
+          + `?c=3&m=${encodeURIComponent(sec.value)}&z=${encodeURIComponent(z)}&k=${encodeURIComponent(k)}`;
       });
     });
     desenYukle();
   }
-  const gorunur = (im) => im.offsetParent !== null && !im.closest(".halka").hidden;
+  // görünen kutular + Showroom kısa seçimlerinde aynası olan (asıl kutu gizli bölümde olsa da) desenler
+  const aynadaVar = (im) => {
+    const l = im.closest(".halka[data-halka='1'] label.desen");
+    return !!l && !!document.querySelector(`[data-ayna-desen] button[data-kod="${CSS.escape(l.querySelector("input").value)}"]`);
+  };
+  const gorunur = (im) => (im.offsetParent !== null && !(im.closest(".halka") || {}).hidden) || aynadaVar(im);
   function desenYukle() {
     // halı resmi çizilirken desen kutusu istenmez (2026-12-02, hız: sunucuda kutular halı resmini bekletiyordu)
     if (salonAcik) return;
     if (yukleniyor) { clearTimeout(desenSira.z); desenSira.z = setTimeout(desenYukle, 400); return; }
-    while (desenSira.calisan < 1) {
+    // 2026-12-18: yeni resim ARKADA indirilir, hazır olunca kutuya konur (renk değişince kutular boşalıp
+    // birer birer dolmuyordu → 'kapanıp açılıyor'); aynı anda 2 istek
+    while (desenSira.calisan < 2) {
       const im = [...document.querySelectorAll(".desen-izgara img[data-hedef]")]
-        .find((x) => gorunur(x) && x.src !== x.dataset.hedef && !x.dataset.yukleniyor);
+        .find((x) => gorunur(x) && x.dataset.yuklu !== x.dataset.hedef && !x.dataset.yukleniyor);
       if (!im) return;
+      const hedef = im.dataset.hedef, on = new Image();
       desenSira.calisan++; im.dataset.yukleniyor = "1";
-      const bitti = () => { delete im.dataset.yukleniyor; desenSira.calisan--; setTimeout(desenYukle, yukleniyor ? 300 : 0); };
-      im.addEventListener("load", bitti, { once: true }); im.addEventListener("error", bitti, { once: true });
-      im.src = im.dataset.hedef;
+      const bitti = (tamam) => {
+        delete im.dataset.yukleniyor; desenSira.calisan--;
+        if (im.dataset.hedef === hedef) {  // beklerken renk yine değiştiyse eskisi konmaz, yenisi sıraya girer
+          if (tamam) { im.src = hedef; aynaDesen(im); }
+          im.dataset.yuklu = hedef;  // hata verdiyse de yeniden yeniden istenmesin
+        }
+        setTimeout(desenYukle, yukleniyor ? 300 : 0);
+      };
+      on.onload = () => (on.decode ? on.decode().catch(() => {}) : Promise.resolve()).then(() => bitti(true));
+      on.onerror = () => bitti(false);
+      on.src = hedef;
     }
+  }
+  // Showroom kısa seçimlerindeki desen kutusu da aynı resmi gösterir
+  function aynaDesen(im) {
+    const l = im.closest(".halka[data-halka='1'] label.desen");
+    if (!l) return;
+    const kod = l.querySelector("input").value;
+    document.querySelectorAll(`[data-ayna-desen] button[data-kod="${CSS.escape(kod)}"] img`).forEach((x) => { x.src = im.src; });
   }
   // renk seçerken her dokunuşta değil, seçim bitince (0,9 sn sonra) kutular yeniden çizilir
   let desenZaman = null;
   form.addEventListener("change", (e) => {
-    if (/^(h\d_malzeme|zemin|kenar_renk)$/.test(e.target.name || "")) { clearTimeout(desenZaman); desenZaman = setTimeout(desenKutulari, 900); }
+    if (/^(h\d_malzeme|serit_malzeme|zemin|kenar_renk)$/.test(e.target.name || "")) { clearTimeout(desenZaman); desenZaman = setTimeout(desenKutulari, 600); }
   });
   // adım değişince ya da "Tümünü göster" açılınca yeni görünen kutular yüklensin
   document.addEventListener("click", (e) => { if (e.target.closest(".parca-sekme button, .bordur-secim button, #halka-arti, #halka-eksi, .halka-ekle, [data-git]")) setTimeout(desenYukle, 50); });
@@ -1098,8 +1124,16 @@
         const n = parseInt(document.getElementById("halka_sayisi").value, 10) || 0;
         grup.hidden = !izgara || (alan.startsWith("h1_") && n < 1) || (alan === "desen_alti" && document.getElementById("desen-alti-kap").hidden);
         if (grup.hidden) return;
-        kap.innerHTML = "";
         const etiketler = [...izgara.querySelectorAll("label.mal")].filter((l) => !l.hidden);
+        // liste aynıysa düğmeler yeniden kurulmaz, yalnız seçili işaret değişir (2026-12-18: her seçimde kapanıp açılıyordu)
+        const anahtar = etiketler.map((l) => l.querySelector("input").value).join(",");
+        if (kap.dataset.anahtar === anahtar) {
+          [...kap.children].forEach((b, i) => b.classList.toggle("secili", etiketler[i].querySelector("input").checked));
+          const s_ = etiketler.find((l) => l.querySelector("input").checked);
+          grup.querySelector("[data-ad]").textContent = s_ ? ad(s_) : "";
+          return;
+        }
+        kap.dataset.anahtar = anahtar; kap.innerHTML = "";
         etiketler.forEach((l) => {
           const g = l.querySelector("input"), sp = l.querySelector("span");
           const b = document.createElement("button");
@@ -1115,23 +1149,35 @@
       const n = parseInt(document.getElementById("halka_sayisi").value, 10) || 0;
       dgrup.hidden = !(n >= 1 && deger("h1_tur") === "desenli");
       if (!dgrup.hidden) {
-        dkap.innerHTML = "";
         const etiketler = [...form.querySelectorAll('.halka[data-halka="1"] .desen-izgara label.desen')]
           .filter((l) => !l.hidden && l.querySelector("img"));
         const secili = etiketler.find((l) => l.querySelector("input").checked);
-        const gosterilen = [...new Set([secili, ...etiketler].filter(Boolean))].slice(0, 6);
+        // sıra sabit: ilk 6 desen; seçili olan bunların dışındaysa 6.'nın yerine (seçince kutular yeniden kurulmasın)
+        let gosterilen = etiketler.slice(0, 6);
+        if (secili && !gosterilen.includes(secili)) gosterilen = [...gosterilen.slice(0, 5), secili];
+        // aynı desenler zaten görünüyorsa kutular yeniden kurulmaz (resimler yerinde kalır), yalnız seçili işaret
+        const anahtar = gosterilen.map((l) => l.querySelector("input").value).join(",");
+        if (dkap.dataset.anahtar === anahtar) {
+          dkap.querySelectorAll("button[data-kod]").forEach((b) => {
+            const l = gosterilen.find((x) => x.querySelector("input").value === b.dataset.kod);
+            b.classList.toggle("secili", !!l && l.querySelector("input").checked);
+          });
+        } else {
+        dkap.dataset.anahtar = anahtar; dkap.innerHTML = "";
         gosterilen.forEach((l) => {
           const g = l.querySelector("input"), im = l.querySelector("img");
           const b = document.createElement("button");
-          b.type = "button"; b.className = g.checked ? "secili" : "";
-          b.innerHTML = `<img src="${im.dataset.hedef || im.src}" alt="" loading="lazy"><span>${kac(g.value)}</span>`;
+          b.type = "button"; b.className = g.checked ? "secili" : ""; b.dataset.kod = g.value;
+          b.innerHTML = `<img src="${im.src}" alt=""><span>${kac(g.value)}</span>`;
           b.addEventListener("click", () => { fotoKalsin = false; g.checked = true; g.dispatchEvent(new Event("change", { bubbles: true })); });
           dkap.appendChild(b);
         });
         const tum = document.createElement("button");
-        tum.type = "button"; tum.innerHTML = "<span style='display:grid;place-items:center;aspect-ratio:1'>Tümü ›</span>";
+        tum.type = "button"; tum.innerHTML = "<span style='display:grid;place-items:center;aspect-ratio:264/184'>Tümü ›</span>";
         tum.addEventListener("click", () => { document.getElementById("ayrinti").hidden = false; adimaGit(2); });
         dkap.appendChild(tum);
+        setTimeout(desenYukle, 60);  // aynadaki desenlerin resmi (asıl kutular gizli bölümde)
+        }
         dgrup.querySelector("[data-ad]").textContent = secili ? secili.querySelector("input").value : "";
       }
       const e_ = deger("en"), b_ = deger("boy");
@@ -1214,6 +1260,7 @@
   });
   function parcaGoster(p, sadece) {
     parca = p || "zemin";
+    setTimeout(desenYukle, 60);  // yeni görünen desen kutuları yüklensin (düğmeler basınca yeniden kurulduğu için tıklama olayı yetmiyordu)
     if (/^h[1-9]/.test(parca)) seciliBordur = parseInt(parca.slice(1), 10);
     if (!sadece) { goster(); return; }
     const tur = parca.startsWith("h") ? "halka" : parca;

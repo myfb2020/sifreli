@@ -711,10 +711,64 @@ def ornek(ad, boy=240):
     return t.getvalue()
 
 
-def jpeg(v, uzun_kenar=900):
+CIZIM_SINIR = 600      # medya/onizleme/cizim'de en çok bu kadar halı çizimi tutulur
+CIZIM_BOYLARI = (1200, 700)  # 3B bu boylarda hazır çizim varsa onu kullanır (Tasarla 700, büyük görünüm 1200)
+
+
+def _cizim_yolu(v, uzun_kenar):
+    import hashlib
+    import json
+    from pathlib import Path
+
+    from django.conf import settings
+
+    from .tasarim_views import ONIZLEME_SURUM
+    anahtar = hashlib.sha1(json.dumps([ONIZLEME_SURUM, "cizim", uzun_kenar, v], sort_keys=True, default=str).encode()).hexdigest()
+    return Path(settings.MEDIA_ROOT) / "onizleme" / "cizim" / f"{anahtar}.jpg"
+
+
+def hazir_cizim_boyu(v):
+    """Bu tasarımın diskte hazır duran en büyük çiziminin boyu (yoksa None)."""
+    for boy in CIZIM_BOYLARI:
+        try:
+            if _cizim_yolu(v, boy).exists():
+                return boy
+        except (OSError, TypeError, ValueError):
+            return None
+    return None
+
+
+def hali_cizimi(v, uzun_kenar=900, _kaydet=True):
+    """Halının çizimi (fotoğraf esaslı ya da parça parça). 2026-12-18 (hız, 9. iş): diskte saklanır; 3B görünüm
+    Tasarla'nın az önce çizdiği resmi yeniden çizmeden kullanır."""
     from . import foto_temel  # katalog modelinde değişmeyen parçalar katalog fotoğrafından (2026-11-16)
+    import os
+    try:
+        yol = _cizim_yolu(v, uzun_kenar)
+    except (TypeError, ValueError):
+        yol = None
+    if yol is not None:
+        try:
+            if yol.exists():
+                os.utime(yol)
+                return Image.open(yol).convert("RGB")
+        except OSError:
+            pass
+    resim = foto_temel.bilesik(v, uzun_kenar) or ciz(v, uzun_kenar)
+    if yol is not None and _kaydet:
+        try:
+            yol.parent.mkdir(parents=True, exist_ok=True)
+            resim.convert("RGB").save(yol, "JPEG", quality=92)
+            for eski in sorted(yol.parent.glob("*.jpg"), key=lambda d: d.stat().st_mtime)[:-CIZIM_SINIR]:
+                eski.unlink(missing_ok=True)
+        except OSError:
+            pass
+    return resim
+
+
+def jpeg(v, uzun_kenar=900):
     t = io.BytesIO()
-    (foto_temel.bilesik(v, uzun_kenar) or ciz(v, uzun_kenar)).save(t, "JPEG", quality=85)
+    hali_cizimi(v, uzun_kenar).convert("RGB").save(t, "JPEG", quality=85)
     return t.getvalue()
 
 
@@ -724,21 +778,32 @@ def plan_png(v, uzun_kenar=700):
     return t.getvalue()
 
 
-def desen_ornegi(kod, malzeme, zemin, kenar_renk="altin", boy=240):
-    """Desen seçim kutusu: seçili bordür malzemesinden kesilmiş desen, halının köşesinde (zemin + biye ile)."""
+DESEN_KUTU = (264, 184)  # desen seçim kutusu (yatay: bordür boyunca desenin tekrarı görünsün)
+
+
+def desen_ornegi(kod, malzeme, zemin, kenar_renk="altin", boy=None):
+    """Desen seçim kutusu: bordürün DÜZ bir parçası yakından — üstte biye, ortada seçili malzemeden kesilmiş desen,
+    altta biraz zemin (2026-12-18, kullanıcı: köşe görünüşünde desen küçük kalıyordu, zemin kutuyu kaplıyordu)."""
     from . import parcali as pc
     b = hg.desen_bilgisi().get(kod, {})
     gen = max(8.0, min(24.0, float(b.get("en_cm") or 14)))
-    # yalnız köşe görünür: koca halı yerine köşeyi kapsayan küçük kare halı çizilir (2026-12-01, hız: 160×230 halı
-    # dar desende ~2600 px çiziliyordu, sunucuda kutu başı 3–14 sn; böyle 0,1–0,2 sn, köşe görünüşü aynı)
-    yan = round(gen * 3.2 + 10)
-    v = pc.temizle({"duzen": "halkali", "sekil": "dikdortgen", "en": yan, "boy": yan, "halka_sayisi": 1,
+    G, Y = DESEN_KUTU
+    zemin_cm = 1.8
+    yuk = gen + zemin_cm                      # biye bandın içinde (dış 2,2 cm) + bant + biraz zemin
+    gen_cm = yuk * G / Y                      # kutunun cm genişliği
+    # kutu, köşelere değmeyen üst bandın ortasından kesilir: köşeler (gen) + kutu + pay sığacak kadar halı
+    # kısa, yatay halı: yalnız üst bant + biraz zemin çizilir (alan küçük → hızlı)
+    yan, kisa = round(gen_cm + 2 * gen + 8), round(2 * gen + 24)
+    v = pc.temizle({"duzen": "halkali", "sekil": "dikdortgen", "en": yan, "boy": kisa, "halka_sayisi": 1,
                     "h1_tur": "desenli", "h1_gen": gen, "h1_malzeme": malzeme, "h1_desen": kod, "zemin": zemin,
                     "orta": "duz", "madalyon": "yok", "kenar": "biye", "kenar_renk": kenar_renk, "desen_alti": "yok"}, {kod})
-    px = boy / (gen * 2.6)
-    tam = ciz(v, int(yan * px))
-    pay = int(int(yan * px) * 0.05)
-    kesit = tam.crop((pay - int(px * 2), pay - int(px * 2), pay - int(px * 2) + boy, pay - int(px * 2) + boy))
+    px = min(Y / yuk, 12.0)                   # dar bantta çok büyük çizilmesin (biye çizimi pahalı), sonra büyütülür
+    tam = ciz(v, int(yan * px)).convert("RGB")
+    W = int(yan * px)
+    pay = (tam.width - W) // 2
+    x0 = int(tam.width / 2 - gen_cm * px / 2)
+    y0 = pay                                  # halının üst kenarından (biye en üstte)
+    kesit = tam.crop((x0, y0, x0 + int(gen_cm * px), y0 + int(yuk * px))).resize((G, Y), Image.LANCZOS)
     t = io.BytesIO()
-    kesit.convert("RGB").save(t, "JPEG", quality=86)
+    kesit.save(t, "JPEG", quality=86)
     return t.getvalue()

@@ -5544,3 +5544,63 @@ class YuvarlakHaliTesti(TemelVeri):
         self.assertRedirects(self.client.post(reverse("bayi_siparis"), v), reverse("bayi_ana"))
         k = Siparis.objects.get(musteri=self.musteri, katalog_modeli__kod="TOS-064").kalemler.get()
         self.assertEqual((float(k.en_cm), float(k.boy_cm)), (200.0, 200.0))
+
+
+class DesenKutusuVe3BTesti(TemelVeri):
+    """2026-12-18: desen kutusu bordürün düz parçası (yatay), halı çizimi diskte saklanır ve 3B onu kullanır,
+    iPhone uygulamasında bildirim düğmesi doğru bilgiyi verir."""
+
+    def setUp(self):
+        import tempfile
+
+        from django.contrib.auth.models import User
+        from django.test import override_settings
+
+        from .models import HesapAyari
+
+        self.medya = tempfile.TemporaryDirectory()
+        self.ayar = override_settings(MEDIA_ROOT=self.medya.name)
+        self.ayar.enable()
+        self.musteri = Musteri.objects.create(ad="Desen Bayi", telefon="05321110019")
+        self.bayi = User.objects.create_user("desenbayi", password="Deneme.1234")
+        HesapAyari.objects.create(kullanici=self.bayi, musteri=self.musteri)
+        self.client.force_login(self.bayi)
+
+    def tearDown(self):
+        self.ayar.disable()
+        self.medya.cleanup()
+
+    def test_desen_kutusu_hali_cizimi_ve_3b(self):
+        import io
+        from pathlib import Path
+        from urllib.parse import urlencode
+
+        from django.conf import settings
+        from PIL import Image
+
+        from . import parcali, parcali_gorsel, ucboyut
+        from .parcali_views import _desen_kodlari
+
+        # desen kutusu: yatay, seçili malzemeyle; adreste c=3 olmasa da çizilir
+        y = self.client.get(reverse("tasarim_desen_onizleme", args=["FD01"]) + "?c=3&m=bienca_bn02&z=bienca_bn01&k=altin")
+        self.assertEqual(y.status_code, 200)
+        self.assertEqual(Image.open(io.BytesIO(y.content)).size, parcali_gorsel.DESEN_KUTU)
+        # Tasarla sayfası: kutular resmi kendisi yükler (yer tutucu + data-taban), eski köşe resmi doğrudan istenmez
+        sayfa = self.client.get(reverse("parcali_studyo") + "?hazir=BNA-019").content.decode()
+        self.assertIn('data-taban="/tasarim/desen/FD01.jpg"', sayfa)
+        self.assertNotIn('<img src="/tasarim/desen/FD01.jpg"', sayfa)
+        # halı çizimi: önizleme çizince diskte kalır, 3B aynı boydaki çizimi kullanır
+        v = parcali.temizle(parcali.hazir_degerler("BNA-019"), _desen_kodlari())
+        q = urlencode({k: ("" if d is None else d) for k, d in v.items()})
+        self.assertEqual(self.client.get(reverse("parcali_onizleme_resmi") + "?b=700&sz=1&" + q).status_code, 200)
+        self.assertEqual(parcali_gorsel.hazir_cizim_boyu(parcali.temizle(v, _desen_kodlari())), 700)
+        self.assertTrue(list((Path(settings.MEDIA_ROOT) / "onizleme" / "cizim").glob("*.jpg")))
+        r = self.client.get(reverse("parcali_3b", args=["yuzey"]) + "?" + q)
+        self.assertEqual(r.status_code, 200)
+        resim = Image.open(io.BytesIO(r.content))
+        self.assertLessEqual(max(resim.size), 700)  # 1100'de yeniden çizilmedi, hazır 700'lük çizimden
+        self.assertTrue(ucboyut.UZUN_KENAR > 700)
+        # bildirim düğmesi: App Store uygulamasında Safari talimatı yok
+        ana = self.client.get(reverse("bayi_ana")).content.decode()
+        self.assertIn("iPhone uygulamasında bildirimler bir sonraki güncellemede açılacak", ana)
+        self.assertNotIn("Safari → Paylaş → Ana Ekrana Ekle ile kurun", ana)

@@ -20,8 +20,7 @@ KOSE_CM = 3
 
 
 def _resim(v, uzun_kenar):
-    from . import foto_temel
-    return foto_temel.bilesik(v, uzun_kenar) or pg.ciz(v, uzun_kenar)
+    return pg.hali_cizimi(v, uzun_kenar)  # diskte hazırsa yeniden çizilmez (2026-12-18)
 
 
 def _olcek(v, uzun_kenar):
@@ -91,7 +90,9 @@ def kabartma(v, resim, uzun_kenar=UZUN_KENAR):
 
 
 def dosyalar(v, uzun_kenar=UZUN_KENAR):
-    """(yüzey JPEG, kabartma PNG) baytları."""
+    """(yüzey JPEG, kabartma PNG) baytları. Tasarla bu halıyı az önce çizdiyse (700 / 1200) o çizim kullanılır
+    (2026-12-18, 9. iş: 3B açılınca halı ikinci kez çiziliyordu, sunucuda ort. 2,7 sn)."""
+    uzun_kenar = pg.hazir_cizim_boyu(v) or uzun_kenar
     resim = yuzey(v, uzun_kenar)
     t1, t2 = io.BytesIO(), io.BytesIO()
     resim.save(t1, "JPEG", quality=86)

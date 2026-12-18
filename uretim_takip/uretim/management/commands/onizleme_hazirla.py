@@ -80,14 +80,16 @@ class Command(BaseCommand):
                 # 2026-12-02 (hız): yalnız açılış rengi değil, bu bordüre seçilebilen BÜTÜN renklerle (peluşa desen kesilmez)
                 renkler = [v.get(f"h{i}_malzeme")] + [m for m in parcali.MALZEME_AD if not m.startswith("pelus_")
                                                       and parcali.izinli_mi(kod, f"h{i}_malzeme", m, v)]
-                for m in dict.fromkeys(renkler):
+                for j, m in enumerate(dict.fromkeys(renkler)):
                     if m not in parcali.MALZEME_AD or z not in parcali.MALZEME_AD:
                         continue
-                    for d in dict.fromkeys(sirali[:6] + [v.get(f"h{i}_desen")]):
+                    # 2026-12-18: açılış rengiyle ekranda önce görünen 8 desen + kendi deseni, öteki renklerle yalnız
+                    # kendi deseni (kurulum uzamasın; öteki kutular ekranda arkada hazırlanıp hazır olunca yerine konur)
+                    for d in dict.fromkeys((sirali[:8] if j == 0 else []) + [v.get(f"h{i}_desen")]):
                         if d not in sirali:
                             continue
                         try:
-                            _hazir_onizleme({"desen_ornek": d, "m": m, "z": z, "k": k, "c": 2}, 240,
+                            _hazir_onizleme({"desen_ornek": d, "m": m, "z": z, "k": k, "c": 3}, 240,
                                             lambda d=d, m=m, z=z: parcali_gorsel.desen_ornegi(d, m, z, k))
                             sayi += 1
                         except Exception as hata:  # noqa: BLE001
