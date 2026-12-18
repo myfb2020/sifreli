@@ -114,9 +114,9 @@ function kabuk(o) {
     .sln-yuvarlak { display:flex; flex-wrap:wrap; gap:8px; }
     .sln-yuvarlak button { width:42px; height:42px; border-radius:50%; border:1px solid #e3d9cc; background-size:cover; background-position:center; cursor:pointer; padding:0; }
     .sln-yuvarlak button[aria-pressed=true] { outline:2px solid #b08a3e; outline-offset:2px; }
-    .sln-desen { display:grid; grid-template-columns:repeat(auto-fill,minmax(60px,1fr)); gap:6px; }
+    .sln-desen { display:grid; grid-template-columns:repeat(auto-fill,minmax(84px,1fr)); gap:6px; }
     .sln-desen button { border:1px solid #e3d9cc; border-radius:10px; background:#fffdf9; padding:2px; cursor:pointer; font:10px inherit; font-family:inherit; color:#6d6256; }
-    .sln-desen button img { width:100%; aspect-ratio:1; object-fit:cover; border-radius:8px; display:block; }
+    .sln-desen button img { width:100%; aspect-ratio:264/184; object-fit:cover; border-radius:8px; display:block; background:#e6ddd2; }
     .sln-desen button[aria-pressed=true] { outline:2px solid #b08a3e; outline-offset:1px; color:#1d1915; }
     .sln-sifirla { margin-top:18px; width:100%; }
     .sln-alt { display:flex; flex-direction:column; gap:8px; margin-top:14px; }
@@ -689,7 +689,7 @@ export async function ac(o) {
     secimListesi = o.secimler ? (o.secimler() || []) : [];
     secimListesi.forEach((g, gi) => {
       h += `<h3>${esc(g.baslik)}<small>${esc(g.ad || "")}</small></h3>`;
-      if (g.tur === "desen") h += `<div class="sln-desen">${g.liste.map((s, i) => `<button type="button" data-secim="${gi}:${i}" aria-pressed="${!!s.secili}">${s.resim ? `<img src="${esc(s.resim)}" alt="" loading="lazy">` : ""}<span>${esc(s.ad)}</span></button>`).join("")}</div>`;
+      if (g.tur === "desen") h += `<div class="sln-desen">${g.liste.map((s, i) => `<button type="button" data-secim="${gi}:${i}" data-desen="${esc(s.ad)}" aria-pressed="${!!s.secili}">${s.resim ? `<img data-src="${esc(s.resim)}" alt="">` : ""}<span>${esc(s.ad)}</span></button>`).join("")}</div>`;
       else h += `<div class="sln-yuvarlak">${g.liste.map((s, i) => `<button type="button" data-secim="${gi}:${i}" aria-pressed="${!!s.secili}" title="${esc(s.ad)}" aria-label="${esc(s.ad)}" style="background-image:${esc(s.arka || "none")}"></button>`).join("")}</div>`;
     });
     if (o.olcuDegisir) {
@@ -716,7 +716,21 @@ export async function ac(o) {
       u.parcalar.forEach((p, i) => { h += `<h3>${esc(p.ad)}</h3>${kartela(p.k, "p:" + u.id + ":" + i)}`; });
       h += `<div class="sln-satir" style="margin-top:12px"><button type="button" class="sln-cip" data-yer="${u.id}">Yerine koy</button></div>`;
     } else { const b = BOLGE[secili.id]; h = `<h2>${esc(b.ad)}</h2><p class="sln-alt-yazi">Rengi seçin; dokusu ve ışığı kalır.</p>${kartela(b.k, "b:" + secili.id)}`; }
+    // desen kutuları yeniden kurulurken resimler sıfırdan inmesin (2026-12-18): eski <img> aynı desenin yerine geri
+    // konur; renk değiştiyse yeni resim arkada indirilir, hazır olunca yerine geçer (Tasarla'daki gibi)
+    const eskiler = {};
+    el(".sln-secim").querySelectorAll("[data-desen] img").forEach((im) => { eskiler[im.closest("[data-desen]").dataset.desen] = im; });
     el(".sln-secim").innerHTML = h;
+    el(".sln-secim").querySelectorAll("[data-desen] img[data-src]").forEach((yeni) => {
+      const hedef = yeni.dataset.src, eski = eskiler[yeni.closest("[data-desen]").dataset.desen];
+      if (!eski) { yeni.src = hedef; return; }
+      yeni.replaceWith(eski);
+      if (eski.dataset.hedef === hedef || eski.src === hedef) return;
+      eski.dataset.hedef = hedef;
+      const on = new Image();
+      on.onload = () => { if (eski.dataset.hedef === hedef) eski.src = hedef; };
+      on.src = hedef;
+    });
   }
   function renkUygula(anahtar, hex) {
     renkler[anahtar] = hex || null; const p = anahtar.split(":");

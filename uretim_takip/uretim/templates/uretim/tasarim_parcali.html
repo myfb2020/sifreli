@@ -371,10 +371,12 @@
   .aile-cip button { border:1px solid var(--vz-cizgi); background:none; border-radius:999px; padding:4px 11px; font:inherit; font-size:12px; color:#5b5047; cursor:pointer; }
   .aile-cip button.etkin { border-color:var(--vz-altin); background:#fff; color:var(--vz-yazi); font-weight:600; }
   .mal-izgara, .desen-izgara, .motif-izgara { display:flex; gap:10px; overflow-x:auto; padding:4px 2px 8px; margin-bottom:2px; scroll-snap-type:x proximity; scrollbar-width:thin; }
-  .mal { flex:none; width:62px; display:flex; flex-direction:column; align-items:center; gap:4px; cursor:pointer; font-weight:normal !important; font-size:10.5px;
-         text-align:center; line-height:1.15; color:#5b5047; scroll-snap-align:start; }
+  .mal { flex:none; width:74px; display:flex; flex-direction:column; align-items:center; gap:3px; cursor:pointer; font-weight:normal !important; font-size:10.5px;
+         text-align:center; line-height:1.18; color:#5b5047; scroll-snap-align:start; }
   .mal[hidden] { display:none; }
-  .mal { max-height:86px; overflow:hidden; }
+  /* ad: üstte kod (BN01), altında en çok 2 satır ad; aile adı (Bienca/Rono) üstteki düğmelerde yazdığı için yazılmaz */
+  .mal .mal-kod { font-weight:700; font-size:11px; color:var(--vz-yazi); }
+  .mal .mal-ad { display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; max-width:74px; }
   .mal span { width:54px; height:54px; border-radius:50%; display:block; background-size:cover; background-position:center; box-shadow:inset 0 0 0 1px rgba(0,0,0,.12), 0 1px 3px rgba(60,40,20,.2); }
   .mal input:checked + span { box-shadow:0 0 0 2.5px var(--vz-kart), 0 0 0 4.5px var(--vz-altin); }
   .mal:has(input:checked) { color:var(--vz-yazi); font-weight:700 !important; }
@@ -817,7 +819,7 @@
           const secili = etiketler.find((l) => l.querySelector("input").checked);
           if (etiketler.length) gruplar.push({ baslik: "Desen", ad: secili ? secili.querySelector("input").value : "", tur: "desen", liste: etiketler.slice(0, 12).map((l) => {
             const g = l.querySelector("input"), im = l.querySelector("img");
-            return { ad: g.value, resim: im.dataset.yuklu ? im.src : (im.dataset.hedef || im.src), secili: g.checked, sec: () => isaretle(g) };
+            return { ad: g.value, resim: im.dataset.hedef || im.src, secili: g.checked, sec: () => isaretle(g) };
           }) });
         }
       }
@@ -843,7 +845,7 @@
     d.addEventListener("click", async () => {
       d.disabled = true;
       try {
-        const m = await import("{% static 'uretim/salon.js' %}?v=7");
+        const m = await import("{% static 'uretim/salon.js' %}?v=8");
         salonAcik = true;
         await m.ac({ hali, secimler, olcuDegisir: true, donus: "← Tasarıma dön",
           siparis: SHOWROOM ? null : () => document.getElementById("siparise-gec")?.click(),
@@ -1101,7 +1103,7 @@
   // renk seçerken her dokunuşta değil, seçim bitince (0,9 sn sonra) kutular yeniden çizilir
   let desenZaman = null;
   form.addEventListener("change", (e) => {
-    if (/^(h\d_malzeme|serit_malzeme|zemin|kenar_renk)$/.test(e.target.name || "")) { clearTimeout(desenZaman); desenZaman = setTimeout(desenKutulari, 600); }
+    if (/^(h\d_malzeme|serit_malzeme|zemin|kenar_renk)$/.test(e.target.name || "")) { clearTimeout(desenZaman); if (salonAcik) desenKutulari(); else desenZaman = setTimeout(desenKutulari, 600); }  // salonda hemen: paneli yeni renkle kursun
   });
   // adım değişince ya da "Tümünü göster" açılınca yeni görünen kutular yüklensin
   document.addEventListener("click", (e) => { if (e.target.closest(".parca-sekme button, .bordur-secim button, #halka-arti, #halka-eksi, .halka-ekle, [data-git]")) setTimeout(desenYukle, 50); });
@@ -1230,6 +1232,13 @@
   const vurgu1 = document.getElementById("vurgu1"), vurgu2 = document.getElementById("vurgu2");
   const seciliEtiket = (ad) => { const g = form.querySelector(`[name="${ad}"]:checked`); return g ? g.closest("label") : null; };
   const etiketAdi = (l) => l ? ((l.getAttribute("title") || l.textContent || "").trim()) : "";
+  // renk kutusu yazısı: "Bienca BN01 Krem & altın varak" → kod + ad (iki satır); tam ad title'da kalır (2026-12-18)
+  document.querySelectorAll("label.mal").forEach((l) => {
+    const tam = (l.getAttribute("title") || "").trim(), m = tam.match(/^(?:Bienca|Rono)\s+((?:BN|RN)\d{2})\s*(.*)$/);
+    [...l.childNodes].forEach((n) => { if (n.nodeType === 3) n.remove(); });
+    if (m) l.insertAdjacentHTML("beforeend", `<b class="mal-kod">${kac(m[1])}</b><small class="mal-ad">${kac(m[2])}</small>`);
+    else l.insertAdjacentHTML("beforeend", `<small class="mal-ad">${kac(tam)}</small>`);
+  });
   const numune = (ad) => { const g = form.querySelector(`[name="${ad}"]:checked`); const sp = g && g.nextElementSibling; return sp && sp.style ? sp.style.backgroundImage : ""; };
   function parcaListesi() {
     const n = parseInt(document.getElementById("halka_sayisi").value, 10) || 0;

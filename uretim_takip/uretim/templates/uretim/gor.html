@@ -115,7 +115,7 @@
         salon.addEventListener("click", async () => {
           salon.disabled = true;
           try {
-            const m = await import("{% static 'uretim/salon.js' %}?v=7");
+            const m = await import("{% static 'uretim/salon.js' %}?v=8");
             await m.ac({ hali: () => ({ yuzey: "{{ resim }}", kabartma: "{{ kabartma }}" }),
               bilgi: JSON.parse(document.getElementById("salon-bilgi").textContent), olcuDegisir: false, donus: "← Geri dön" });
           } catch (e) { alert("Salon açılamadı. Sayfayı yenileyip yeniden deneyin."); }

@@ -645,7 +645,9 @@ def olcu_jpeg(kod, en, boy, boyut):
         return None
 
     def ciz():
-        resim = foto_temel.bilesik(v, boyut)
+        # ortak çizim deposundan (3B / Salonda gör / Odamda gör aynı çizimi yeniden çizmeden kullanır, 2026-12-18)
+        from . import parcali_gorsel
+        resim = parcali_gorsel.hali_cizimi(v, boyut, foto_sart=True)
         if resim is None:
             return b""
         tampon = io.BytesIO()

@@ -738,7 +738,7 @@ def hazir_cizim_boyu(v):
     return None
 
 
-def hali_cizimi(v, uzun_kenar=900, _kaydet=True):
+def hali_cizimi(v, uzun_kenar=900, _kaydet=True, foto_sart=False):
     """Halının çizimi (fotoğraf esaslı ya da parça parça). 2026-12-18 (hız, 9. iş): diskte saklanır; 3B görünüm
     Tasarla'nın az önce çizdiği resmi yeniden çizmeden kullanır."""
     from . import foto_temel  # katalog modelinde değişmeyen parçalar katalog fotoğrafından (2026-11-16)
@@ -754,7 +754,11 @@ def hali_cizimi(v, uzun_kenar=900, _kaydet=True):
                 return Image.open(yol).convert("RGB")
         except OSError:
             pass
-    resim = foto_temel.bilesik(v, uzun_kenar) or ciz(v, uzun_kenar)
+    resim = foto_temel.bilesik(v, uzun_kenar)
+    if resim is None:
+        if foto_sart:  # yalnız katalog fotoğrafından çizilebilen (ölçüye göre resim) istendi
+            return None
+        resim = ciz(v, uzun_kenar)
     if yol is not None and _kaydet:
         try:
             yol.parent.mkdir(parents=True, exist_ok=True)
