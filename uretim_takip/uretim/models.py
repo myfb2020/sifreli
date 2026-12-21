@@ -354,6 +354,12 @@ class Renk(models.Model):
         return static(f"uretim/kartela/{self.kod}.jpg") + "?v=3"  # 2026-12-17 kartela kartları (Rono gerçek çekim, BN01/02 bütün desen): eski kart görünmesin
 
 
+def _filigran_surumu():
+    """Resim adresine logo sürümü: telefondaki eski (logosuz) resim önbellekten gösterilmesin."""
+    from .filigran import SURUM
+    return SURUM
+
+
 class KatalogModeli(models.Model):
     kod = models.CharField("model kodu", max_length=20, unique=True, help_text="Ör. TOS-034")
     seri = models.ForeignKey(KatalogSerisi, on_delete=models.PROTECT, related_name="modeller")
@@ -394,7 +400,7 @@ class KatalogModeli(models.Model):
         from django.urls import reverse
         if not self.resim:
             return ""
-        return f"{reverse('model_ortali_resim', args=[self.kod])}?b={b}&v={self.resim_surumu()}"
+        return f"{reverse('model_ortali_resim', args=[self.kod])}?b={b}&v={self.resim_surumu()}f{_filigran_surumu()}"
 
     @property
     def ortali_kucuk(self):
@@ -409,7 +415,7 @@ class KatalogModeli(models.Model):
         from django.urls import reverse
         if not self.resim:
             return ""
-        return f"{reverse('model_kesik_resim', args=[self.kod])}?b={b}&v={self.resim_surumu()}"
+        return f"{reverse('model_kesik_resim', args=[self.kod])}?b={b}&v={self.resim_surumu()}f{_filigran_surumu()}"
 
     @property
     def kesik_kucuk(self):
