@@ -647,13 +647,15 @@ def olcu_jpeg(kod, en, boy, boyut):
     def ciz():
         # ortak çizim deposundan (3B / Salonda gör / Odamda gör aynı çizimi yeniden çizmeden kullanır, 2026-12-18)
         from . import parcali_gorsel
+        from . import filigran
         resim = parcali_gorsel.hali_cizimi(v, boyut, foto_sart=True)
         if resim is None:
             return b""
         tampon = io.BytesIO()
-        resim.convert("RGB").save(tampon, "JPEG", quality=85)
+        filigran.ekle(resim.convert("RGB")).save(tampon, "JPEG", quality=85)  # ortada yarı saydam logo (2026-12-21)
         return tampon.getvalue()
-    return _hazir_onizleme({"olcu_modeli": kod, **v}, boyut, ciz) or None
+    from . import filigran
+    return _hazir_onizleme({"olcu_modeli": kod, "_f": filigran.SURUM, **v}, boyut, ciz) or None
 
 
 def _olcu_sayisi(deger, en_az, en_cok):
@@ -718,16 +720,20 @@ def model_olcu_resmi(request, kod):
         if saydam_mi:
             from . import saydam
             from .tasarim_views import _hazir_onizleme
-            yanit = HttpResponse(_hazir_onizleme({"kesik": kod, "resim": model.resim.name}, boyut,
-                                                 lambda: saydam.katalog_kesik(model, boyut)), content_type="image/webp")
+            yanit = HttpResponse(_hazir_onizleme({"kesik": kod, "resim": model.resim.name, "_f": saydam.filigran.SURUM},
+                                                 boyut, lambda: saydam.katalog_kesik(model, boyut)), content_type="image/webp")
         else:
-            yanit = HttpResponse(model.resim.open("rb").read(), content_type="image/jpeg")
+            from . import filigran
+            from .tasarim_views import _hazir_onizleme
+            yanit = HttpResponse(_hazir_onizleme({"model_foto": kod, "resim": model.resim.name, "_f": filigran.SURUM}, 0,
+                                                 lambda: filigran.jpeg(model.resim.open("rb").read())),
+                                 content_type="image/jpeg")
         yanit["X-Olcu"] = "yok"
     else:
         if saydam_mi:
             from . import saydam
             from .tasarim_views import _hazir_onizleme
-            yanit = HttpResponse(_hazir_onizleme({"olcu_saydam": kod, "en": en, "boy": boy}, boyut,
+            yanit = HttpResponse(_hazir_onizleme({"olcu_saydam": kod, "en": en, "boy": boy, "_f": saydam.filigran.SURUM}, boyut,
                                                  lambda: saydam.jpeg_saydam(icerik)), content_type="image/webp")
         else:
             yanit = HttpResponse(icerik, content_type="image/jpeg")

@@ -104,8 +104,10 @@ def _hazir_onizleme(veri, boyut, ciz, alt="", sinir=None):
 
 
 def _jpeg(veri, boyut):
+    from . import filigran  # 2026-12-21: gösterilen tasarım resmine ortada yarı saydam logo
+
     ciz = (lambda: parcali_gorsel.jpeg(veri, boyut)) if parcali_mi(veri) else (lambda: hali_gorsel.jpeg(veri, boyut))
-    icerik = _hazir_onizleme(veri, boyut, ciz)
+    icerik = _hazir_onizleme({**veri, "_f": filigran.SURUM}, boyut, lambda: filigran.jpeg(ciz()))
     yanit = HttpResponse(icerik, content_type="image/jpeg")
     yanit["Cache-Control"] = "private, max-age=86400"
     return yanit

@@ -5687,3 +5687,28 @@ class DesenKutusuVe3BTesti(TemelVeri):
         ana = self.client.get(reverse("bayi_ana")).content.decode()
         self.assertIn("iPhone uygulamasında bildirimler bir sonraki güncellemede açılacak", ana)
         self.assertNotIn("Safari → Paylaş → Ana Ekrana Ekle ile kurun", ana)
+
+
+class FiligranTesti(TestCase):
+    """2026-12-21: gösterilen katalog / tasarım resimlerinin ortasında yarı saydam Bienna Fur logosu; 3B temiz."""
+
+    def test_logo_ortada_yari_saydam(self):
+        from PIL import Image
+
+        from . import filigran
+        duz = Image.new("RGB", (400, 600), (240, 235, 225))
+        sonuc = filigran.ekle(duz.copy())
+        orta = sonuc.getpixel((200, 300))
+        self.assertNotEqual(orta, (240, 235, 225))  # ortada logo var
+        self.assertTrue(any(abs(a - b) > 20 for a, b in zip(orta, (0, 0, 0))))  # tam siyah değil: yarı saydam
+        self.assertEqual(sonuc.getpixel((10, 10)), (240, 235, 225))  # kenarlara dokunmaz
+        # saydam (Showroom) resimde halının dışı saydam kalır
+        saydam = Image.new("RGBA", (400, 600), (240, 235, 225, 0))
+        saydam.paste((240, 235, 225, 255), (40, 40, 360, 560))
+        s2 = filigran.ekle(saydam)
+        self.assertEqual(s2.getpixel((5, 5))[3], 0)
+        self.assertEqual(s2.getpixel((200, 300))[3], 255)
+        # çok küçük resme konmaz
+        kucuk = Image.new("RGB", (60, 80), (240, 235, 225))
+        self.assertEqual(filigran.ekle(kucuk).getpixel((30, 40)), (240, 235, 225))
+        self.assertEqual(filigran.jpeg(b""), b"")

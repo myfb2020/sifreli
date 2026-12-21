@@ -22,7 +22,7 @@ from . import parcali
 KLASOR = Path(__file__).resolve().parent / "tasarim_varlik" / "foto_model"
 DOKU = Path(__file__).resolve().parent / "tasarim_varlik" / "doku"
 ONBELLEK_SINIR = 600
-SURUM = 12  # boyama yöntemi değişince önbellek yenilensin  # önbellekte en çok bu kadar boyanmış resim kalır
+SURUM = 13  # boyama yöntemi değişince önbellek yenilensin  # önbellekte en çok bu kadar boyanmış resim kalır
 
 # bölge türleri: hangi renkler seçilebilir
 MALZEME, DESEN, IPLIK = "malzeme", "desen", "iplik"
@@ -556,7 +556,8 @@ def jpeg(kod, secim, genislik=None):
     if yol.exists():
         return yol.read_bytes()
     tampon = io.BytesIO()
-    boya(kod, secim, genislik).save(tampon, "JPEG", quality=84, optimize=True)
+    from . import filigran  # ortada yarı saydam logo (2026-12-21)
+    filigran.ekle(boya(kod, secim, genislik)).save(tampon, "JPEG", quality=84, optimize=True)
     veri = tampon.getvalue()
     try:
         klasor.mkdir(parents=True, exist_ok=True)

@@ -10,6 +10,8 @@ from functools import lru_cache
 
 from PIL import Image, ImageChops, ImageDraw, ImageFilter
 
+from . import filigran
+
 KAYDET = {"format": "WEBP", "quality": 86, "method": 4}
 
 
@@ -59,6 +61,9 @@ def webp(resim, uzun_kenar=None):
     return tampon.getvalue()
 
 
+_webp = webp  # katalog_kesik içindeki logolu webp bunu kullanır
+
+
 def jpeg_saydam(icerik):
     """Çizilmiş önizleme (JPEG baytları) → zemini saydam WebP baytları."""
     return webp(zemin_kes(Image.open(io.BytesIO(icerik))))
@@ -71,7 +76,15 @@ def destekli():
 
 
 def katalog_kesik(model, uzun_kenar):
-    """Katalog fotoğrafından yalnız halı: ölçülmüş kutusu varsa ondan (köşe / elips maske), yoksa zemin kesilir."""
+    """Katalog fotoğrafından yalnız halı: ölçülmüş kutusu varsa ondan (köşe / elips maske), yoksa zemin kesilir.
+    Ortada yarı saydam logo (2026-12-21)."""
+    def webp(resim, kenar):
+        return _webp(filigran.ekle(resim.convert("RGBA") if resim.mode != "RGB" else resim), kenar)
+
+    return _katalog_kesik(model, uzun_kenar, webp)
+
+
+def _katalog_kesik(model, uzun_kenar, webp):
     from pathlib import Path
 
     from . import foto_temel

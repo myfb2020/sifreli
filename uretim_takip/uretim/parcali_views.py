@@ -198,7 +198,9 @@ def onizleme_resmi(request):
         from . import saydam
         from .tasarim_views import _hazir_onizleme
         boyut = _boyut(request)
-        icerik = _hazir_onizleme({"saydam": 1, **v}, boyut, lambda: saydam.jpeg_saydam(parcali_gorsel.jpeg(v, boyut)))
+        from . import filigran
+        icerik = _hazir_onizleme({"saydam": 1, "_f": filigran.SURUM, **v}, boyut,
+                                 lambda: saydam.jpeg_saydam(filigran.jpeg(parcali_gorsel.jpeg(v, boyut))))
         yanit = HttpResponse(icerik, content_type="image/webp")
         yanit["Cache-Control"] = "private, max-age=86400"
         return yanit

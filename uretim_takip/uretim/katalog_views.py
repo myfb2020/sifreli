@@ -100,6 +100,11 @@ ORTALI_BOYLAR = (320, 1000)
 GERCEK_BOY = {320: 640, 360: 720, 1000: 2400}  # gerçek fotoğraf: kartta 2 kat, büyük görünümde asıl boyu
 
 
+def _filigran_surumu():
+    from . import filigran
+    return filigran.SURUM
+
+
 def ortali_jpeg(model, boy):
     """Katalog fotoğrafındaki halı kesilir (açık zeminden ayrılan bölge), her yanına eşit beyaz pay konur."""
     import io
@@ -108,13 +113,13 @@ def ortali_jpeg(model, boy):
 
     from pathlib import Path
 
-    from . import foto_temel
+    from . import filigran, foto_temel
     gercek = model.gercek_foto
     if gercek:  # gerçek görünüm fotoğrafı olduğu gibi (kesilmez, pay konmaz), daha büyük: dokununca yakından bakılır
         resim = Image.open(gercek).convert("RGB")
         resim.thumbnail((GERCEK_BOY[boy], GERCEK_BOY[boy]), Image.LANCZOS)
         tampon = io.BytesIO()
-        resim.save(tampon, "JPEG", quality=90, progressive=True)
+        filigran.ekle(resim).save(tampon, "JPEG", quality=90, progressive=True)
         return tampon.getvalue()
     yol = Path(model.resim.path)
     if not yol.exists():  # medyada yoksa programın içindeki katalog fotoğrafı
@@ -133,7 +138,7 @@ def ortali_jpeg(model, boy):
     if max(tuval.size) > boy:
         tuval.thumbnail((boy, boy), Image.LANCZOS)
     tampon = io.BytesIO()
-    tuval.save(tampon, "JPEG", quality=86)
+    filigran.ekle(tuval).save(tampon, "JPEG", quality=86)  # ortada yarı saydam logo (2026-12-21)
     return tampon.getvalue()
 
 
@@ -152,7 +157,7 @@ def model_ortali_resim(request, kod):
     except ValueError:
         boy = ORTALI_BOYLAR[0]
     surum = model.resim_surumu()
-    yol = Path(settings.MEDIA_ROOT) / "onizleme" / "ortali" / f"{model.kod}-{surum}-{boy}.jpg"
+    yol = Path(settings.MEDIA_ROOT) / "onizleme" / "ortali" / f"{model.kod}-{surum}-{boy}-f{_filigran_surumu()}.jpg"
     try:
         icerik = yol.read_bytes()
     except OSError:
@@ -204,7 +209,7 @@ def kesik_yanit(model, b):
     except (TypeError, ValueError):
         boy = KESIK_BOYLAR[0]
     surum = model.resim_surumu()
-    yol = Path(settings.MEDIA_ROOT) / "onizleme" / "kesik" / f"{model.kod}-{surum}-{boy}.webp"
+    yol = Path(settings.MEDIA_ROOT) / "onizleme" / "kesik" / f"{model.kod}-{surum}-{boy}-f{_filigran_surumu()}.webp"
     try:
         icerik = yol.read_bytes()
     except OSError:
