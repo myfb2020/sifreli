@@ -91,6 +91,12 @@ def siparis_listesi(request):
 @login_required
 @permission_required("uretim.view_siparis", raise_exception=True)
 def siparis_detay(request, pk):
+    if request.user.has_perm("uretim.change_siparis"):  # 📄 m² fiyatı yazılabilsin diye ölçü satırı
+        from .odeme_views import kalemleri_hazirla
+
+        ham = get_object_or_404(Siparis.objects.select_related("tasarim"), pk=pk)
+        if ham.durum not in ("iptal", "sevk"):
+            kalemleri_hazirla(ham)
     siparis = get_object_or_404(_lotlu(Siparis.objects.all()), pk=pk)
     lotlar = siparis.lotlar.select_related("son_asama", "kalem").prefetch_related("kaynaklar__ham_deri__deri_turu", "olculer__kalem").order_by("lot_no")
     from .tasarim_views import onay_formu

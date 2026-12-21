@@ -1,0 +1,57 @@
+{% load l10n %}{# 📄 Satır satır m² fiyatı (2026-12-21). onek: formun öneki (onay / tutar). Tutar kutusu kendiliğinden dolar. #}
+{% with kalemler=siparis.kalemler.all %}{% if kalemler %}
+<div class="fiyat-satirlari" data-onek="{{ onek }}">
+  <div class="fs-baslik">m² fiyatı <span class="soluk">— yazınca satır tutarı ve toplam kendiliğinden hesaplanır</span></div>
+  <table>
+    <tr><th>Ölçü</th><th class="sayi">m²</th><th>m² fiyatı</th><th class="sayi">Tutar</th></tr>
+    {% for k in kalemler %}<tr>
+      <td>{{ k.olcu_metni }}</td>
+      <td class="sayi">{{ k.m2|floatformat:2 }}</td>
+      <td><input type="text" inputmode="decimal" name="{{ onek }}-fiyat_{{ k.pk }}" value="{{ k.birim_fiyat|default_if_none:''|unlocalize }}"
+                 data-m2="{{ k.m2|unlocalize }}" placeholder="Ör. 45" autocomplete="off"></td>
+      <td class="sayi fs-tutar"></td>
+    </tr>{% endfor %}
+    <tr class="fs-toplam"><td colspan="3"><b>Toplam</b></td><td class="sayi"><b class="fs-hepsi"></b></td></tr>
+  </table>
+</div>
+<script>
+(function () {
+  const kap = document.currentScript.previousElementSibling, onek = kap.dataset.onek, form = kap.closest("form");
+  const tutar = form.querySelector(`[name="${onek}-tutar"]`), birim = form.querySelector(`[name="${onek}-para_birimi"]`);
+  const isaret = () => ({USD: "$", EUR: "€", TL: "TL"})[birim ? birim.value : "USD"] || "";
+  const oku = (v) => { v = (v || "").trim().replace(/\s/g, ""); if (!v) return null; if (v.includes(",")) v = v.replace(/\./g, "").replace(",", "."); const n = Number(v); return isFinite(n) && n > 0 ? n : NaN; };
+  const yaz = (n) => n.toLocaleString("tr-TR", {minimumFractionDigits: 2, maximumFractionDigits: 2}) + " " + isaret();
+  function hesapla() {
+    let toplam = 0, dolu = 0, satir = 0, bozuk = false;
+    kap.querySelectorAll("input[data-m2]").forEach((g) => {
+      satir++; const f = oku(g.value), hucre = g.closest("tr").querySelector(".fs-tutar");
+      if (f === null) { hucre.textContent = ""; return; }
+      if (isNaN(f)) { hucre.textContent = "?"; bozuk = true; return; }
+      const t = Math.round(Number(g.dataset.m2) * f * 100) / 100; toplam += t; dolu++; hucre.textContent = yaz(t);
+    });
+    const hepsi = kap.querySelector(".fs-hepsi");
+    if (dolu && dolu === satir && !bozuk) {
+      hepsi.textContent = yaz(toplam);
+      if (tutar) { tutar.value = toplam.toFixed(2); tutar.readOnly = true; }
+    } else {
+      hepsi.textContent = dolu ? "Bütün satırlara fiyat yazın" : "";
+      if (tutar) tutar.readOnly = false;
+    }
+  }
+  kap.addEventListener("input", hesapla);
+  if (birim) birim.addEventListener("change", hesapla);
+  hesapla();
+})();
+</script>
+<style>
+  .fiyat-satirlari { background:#f7f3ee; border-radius:10px; padding:10px 12px; margin:6px 0; }
+  .fiyat-satirlari .fs-baslik { font-weight:600; margin-bottom:6px; }
+  .fiyat-satirlari table { width:100%; border-collapse:collapse; }
+  .fiyat-satirlari th { text-align:left; font-weight:500; color:#7a6e62; font-size:.85em; }
+  .fiyat-satirlari td, .fiyat-satirlari th { padding:4px 6px; }
+  .fiyat-satirlari .sayi { text-align:right; white-space:nowrap; }
+  .fiyat-satirlari input { width:100%; max-width:120px; }
+  .fiyat-satirlari .fs-toplam td { border-top:1px solid #e0d6c8; }
+  [readonly] { background:#f2ede6; }
+</style>
+{% endif %}{% endwith %}

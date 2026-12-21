@@ -29,12 +29,15 @@
     <form method="post" action="{% url 'odemesiz_onay' siparis.pk %}" onsubmit="return confirm('Ödeme beklenmeden üretime alınsın mı? Bayiye teşekkür mesajı gider.')">{% csrf_token %}
       <button class="btn" type="submit">✓ Ödemesiz onayla, üretime al</button></form>
     {% endif %}
-    {% if siparis.tutar %}<a class="btn ikincil" href="{% url 'siparis_formu' siparis.pk %}" target="_blank">📄 Sipariş formu</a>{% endif %}
+    {% if siparis.tutar %}<a class="btn ikincil" href="{% url 'siparis_formu' siparis.pk %}" target="_blank">📄 Sipariş formu</a>
+    <a class="btn ikincil" href="{% url 'siparis_formu_dosya' siparis.pk 'pdf' %}" download>⬇ PDF indir</a>{% endif %}
     <details class="tutar-duzen"{% if not siparis.tutar %} open{% endif %}><summary>{% if siparis.tutar %}✏️ Tutarı değiştir{% else %}Tutar yaz{% endif %}</summary>
       <form method="post" action="{% url 'tutar_kaydet' siparis.pk %}" class="odeme-form">{% csrf_token %}
+        <div style="flex-basis:100%">{% include "uretim/_fiyat_satirlari.html" with onek="tutar" %}</div>
         <label>Tutar{{ tutar_formu.tutar }}</label>
         <label>Para birimi{{ tutar_formu.para_birimi }}</label>
         <label>İstenen ön ödeme{{ tutar_formu.on_odeme }}</label>
+        <label class="genis">Sipariş formunda açıklama (isteğe bağlı){{ tutar_formu.form_aciklamasi }}</label>
         <button class="btn ikincil" type="submit">Kaydet</button>
       </form>
     </details>

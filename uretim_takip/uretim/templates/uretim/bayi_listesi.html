@@ -29,6 +29,14 @@
         {% if r.k.has_usable_password and r.davet and r.davet.gecerli and r.davet.kod %}· 🔑 yeni kod gönderildi ({{ r.davet.kod_yazisi }}){% endif %}
         · {{ r.m.bekleyen }} onay bekleyen · {{ r.m.aktif }} devam eden
       </span>
+      {% if r.m.adres %}<div class="soluk">📍 {{ r.m.adres }}</div>{% endif %}
+      <details class="bayi-bilgi"><summary>✏️ Telefon / adres</summary>
+        <form method="post" action="{% url 'bayi_bilgi' r.m.pk %}" class="dikey">{% csrf_token %}
+          <label>Telefon (WhatsApp)<input name="telefon" value="{{ r.m.telefon }}" maxlength="30" inputmode="tel"></label>
+          <label>Adres (isteğe bağlı, sipariş formunda görünür)<textarea name="adres" rows="2" maxlength="300">{{ r.m.adres }}</textarea></label>
+          <button class="btn kucuk" type="submit">Kaydet</button>
+        </form>
+      </details>
     </div>
     <div class="bayi-dugmeler">
       <form method="post" action="{% url 'bayi_gozu_ac' r.m.pk %}">{% csrf_token %}<button class="btn kucuk altin">👁 Bayi gözüyle</button></form>

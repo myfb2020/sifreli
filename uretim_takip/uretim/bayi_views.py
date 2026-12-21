@@ -943,6 +943,8 @@ class YeniBayiForm(forms.Form):
     ad = forms.CharField(label="veya yeni bayi adı", required=False, max_length=120)
     telefon = forms.CharField(label="Telefon (WhatsApp)", required=False, max_length=30,
                               widget=forms.TextInput(attrs={"inputmode": "tel", "placeholder": "05xx xxx xx xx"}))
+    adres = forms.CharField(label="Adres (isteğe bağlı, sipariş formunda görünür)", required=False, max_length=300,
+                            widget=forms.Textarea(attrs={"rows": 2}))
 
     def clean(self):
         veri = super().clean()
@@ -971,6 +973,8 @@ def bayi_listesi(request):
             musteri = v["musteri"] or Musteri.objects.create(ad=v["ad"].strip())
             if v.get("telefon"):
                 musteri.telefon = v["telefon"].strip()
+            if (v.get("adres") or "").strip():
+                musteri.adres = " ".join(v["adres"].split())
             musteri.save()
             kullanici = get_user_model().objects.create_user(_kullanici_adi(musteri.ad))
             kullanici.set_unusable_password()
@@ -1030,6 +1034,18 @@ def bayi_studyo(request, pk):
     musteri.save(update_fields=["studyo_acik"])
     messages.success(request, f"{musteri}: tasarım stüdyosu {'açıldı' if musteri.studyo_acik else 'kapatıldı'}.")
     return redirect("bayi_listesi")
+
+
+@require_POST
+@sadece_ofis
+def bayi_bilgi(request, pk):
+    """Bayinin telefonu ve adresi (adres isteğe bağlı; sipariş formunda görünür)."""
+    musteri = get_object_or_404(Musteri, pk=pk, bayi_hesaplari__isnull=False)
+    musteri.telefon = request.POST.get("telefon", "").strip()[:30]
+    musteri.adres = " ".join(request.POST.get("adres", "").split())[:300]
+    musteri.save(update_fields=["telefon", "adres"])
+    messages.success(request, f"{musteri} bilgileri kaydedildi.")
+    return redirect(reverse("bayi_listesi") + "#liste")
 
 
 @require_POST

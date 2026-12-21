@@ -2,6 +2,7 @@
    💰 2026-12-17: tutar yazılırsa 'Sipariş formunu gönder' → ödeme beklenir; güvenilir bayide 'Ödemesiz onayla'.{% endcomment %}
 <form method="post" action="{% url 'siparis_onay' siparis.pk %}" class="dikey onay-kutusu">
   {% with form=onay_formu %}{% include "uretim/_form.html" %}{% endwith %}
+  {% include "uretim/_fiyat_satirlari.html" with onek="onay" %}
   <div style="display:flex;gap:8px;flex-wrap:wrap">
     <button class="btn buyuk altin" type="submit" name="islem" value="odeme" style="flex:1">💰 Sipariş formunu gönder, ödeme bekle</button>
     <button class="btn buyuk" type="submit" name="islem" value="onayla" style="flex:1"

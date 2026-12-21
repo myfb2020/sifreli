@@ -2625,6 +2625,74 @@ class IkinciGuncellemeTesti(TasarimStudyosuTesti):
         # bayisi olmayan (ofisin girdiği) müşteride mesaj açılmaz
         self.assertFalse(SiparisMesaji.objects.filter(siparis__musteri__bayi_hesaplari__isnull=True).exists())
 
+    def test_siparis_formu_m2_fiyati_pdf_ve_adres(self):
+        """2026-12-21: ofis her ölçü satırına m² fiyatı yazar → satır tutarı + toplam; eksik fiyat reddedilir;
+        para birimi varsayılanı dolar; form A4 resim + PDF (ofis ve kendi siparişinde bayi indirir); bayi adresi."""
+        from decimal import Decimal
+        from .models import HaliTuru, Musteri
+        bayi = Musteri.objects.get(ad="Ankara Bayi")
+        self.client.force_login(self.bayi_hesap)
+        self.client.post(reverse("bayi_siparis"), self._olcu(("160", "210", "1"), ("80", "660", "1"), model="RNO-004",
+                                                             bolgeler='{"orta": "RN06"}'))
+        sp = Siparis.objects.get(musteri=bayi, katalog_modeli__kod="RNO-004")
+        k1, k2 = list(sp.kalemler.all())
+        suni = HaliTuru.objects.get(ad="Suni deri halı").pk
+        self.client.force_login(self.yonetici)
+        detay = self.client.get(reverse("siparis_detay", args=[sp.pk]))
+        self.assertContains(detay, f'name="onay-fiyat_{k1.pk}"')
+        self.assertContains(detay, '<option value="USD" selected')
+        temel = {"islem": "odeme", "onay-hali_turu": suni, "onay-teslim_tarihi": "2027-01-20", "onay-para_birimi": "USD",
+                 "onay-form_aciklamasi": "Beyaz Rono dıştan gold bienna lazer + 5 cm varak"}
+        # bir satırda fiyat eksik → kaydedilmez
+        self.client.post(reverse("siparis_onay", args=[sp.pk]), {**temel, f"onay-fiyat_{k1.pk}": "45", f"onay-fiyat_{k2.pk}": ""})
+        sp.refresh_from_db()
+        self.assertEqual(sp.durum, "onay")
+        # ikisi de 45 $ → 3,36 m² × 45 + 5,28 m² × 45 = 388,80 $ (elle yazılan tutar dikkate alınmaz)
+        self.client.post(reverse("siparis_onay", args=[sp.pk]), {**temel, f"onay-fiyat_{k1.pk}": "45",
+                                                                  f"onay-fiyat_{k2.pk}": "45,00", "onay-tutar": "1"})
+        sp.refresh_from_db()
+        self.assertEqual(sp.durum, "odeme")
+        self.assertEqual(sp.tutar, Decimal("388.80"))
+        self.assertEqual(sp.para_birimi, "USD")
+        self.assertEqual(sp.form_aciklama, "Beyaz Rono dıştan gold bienna lazer + 5 cm varak")
+        k1.refresh_from_db()
+        self.assertEqual((k1.birim_fiyat, k1.tutar), (Decimal("45.00"), Decimal("151.20")))
+        # fiyat değişir: tutar kutusundan
+        self.client.post(reverse("tutar_kaydet", args=[sp.pk]), {"tutar-para_birimi": "USD", f"tutar-fiyat_{k1.pk}": "50",
+                                                                 f"tutar-fiyat_{k2.pk}": "45", "tutar-tutar": ""})
+        sp.refresh_from_db()
+        self.assertEqual(sp.tutar, Decimal("405.60"))
+        # PDF ve resim
+        pdf = self.client.get(reverse("siparis_formu_dosya", args=[sp.pk, "pdf"]))
+        self.assertEqual(pdf["Content-Type"], "application/pdf")
+        self.assertIn("attachment", pdf["Content-Disposition"])
+        self.assertTrue(pdf.content.startswith(b"%PDF"))
+        self.assertEqual(self.client.get(reverse("siparis_formu_dosya", args=[sp.pk, "exe"])).status_code, 404)
+        self.assertContains(self.client.get(reverse("siparis_detay", args=[sp.pk])), "PDF indir")
+        from . import siparis_formu_cizim
+        satirlar = siparis_formu_cizim.tablo_satirlari(sp)
+        self.assertEqual([s[2] for s in satirlar], ["160 × 210", "80 × 660"])
+        self.assertEqual(satirlar[1][1], '"')
+        self.assertEqual(siparis_formu_cizim.toplam_satirlari(sp)[0][:2], ("TOPLAM (USD)", "405,60 $"))
+        self.assertEqual(siparis_formu_cizim.ciz(sp).size, (1654, 2339))
+        # bayi adresi (isteğe bağlı)
+        self.client.post(reverse("bayi_bilgi", args=[bayi.pk]), {"telefon": "0555 111 22 33", "adres": "Çankaya  Ankara"})
+        bayi.refresh_from_db()
+        self.assertEqual((bayi.telefon, bayi.adres), ("0555 111 22 33", "Çankaya Ankara"))
+        self.assertContains(self.client.get(reverse("bayi_listesi")), "Çankaya Ankara")
+        # bayi kendi formunu indirir, başkasınınkini indiremez
+        self.client.force_login(self.bayi_hesap)
+        self.assertContains(self.client.get(reverse("siparis_formu", args=[sp.pk])),
+                            reverse("siparis_formu_dosya", args=[sp.pk, "pdf"]))
+        self.assertEqual(self.client.get(reverse("siparis_formu_dosya", args=[sp.pk, "pdf"]))["Content-Type"],
+                         "application/pdf")
+        baska = Siparis.objects.create(musteri=Musteri.objects.create(ad="Başka"), urun="x", tutar=10,
+                                       teslim_tarihi=sp.teslim_tarihi)
+        self.assertEqual(self.client.get(reverse("siparis_formu_dosya", args=[baska.pk, "pdf"])).status_code, 404)
+        self.assertEqual(self.client.post(reverse("bayi_bilgi", args=[bayi.pk]), {"adres": "x"}).status_code, 302)
+        bayi.refresh_from_db()
+        self.assertEqual(bayi.adres, "Çankaya Ankara")  # bayi değiştiremez
+
     def test_odeme_akisi_siparis_formu_sevk_ve_termin(self):
         """2026-12-17: ofis tutarı yazar → 'Ödeme bekleniyor' + bayiye sipariş formu; ödeme gelince kendiliğinden
         üretime + teşekkür mesajı (termin + temsilci telefonu); ödemesiz onay; sevkte eksik ödeme uyarısı ve
@@ -2673,8 +2741,10 @@ class IkinciGuncellemeTesti(TasarimStudyosuTesti):
         ana = self.client.get(reverse("bayi_ana"))
         self.assertContains(ana, "Ödemeniz bekleniyor")
         form = self.client.get(reverse("siparis_formu", args=[sp.pk]))
-        self.assertContains(form, "12.500 TL")
-        self.assertContains(form, "IBAN: TR00 0000")
+        self.assertContains(form, "12.500 TL")  # formun resmi + PDF (2026-12-21)
+        self.assertContains(form, reverse("siparis_formu_dosya", args=[sp.pk, "pdf"]))
+        resim = self.client.get(reverse("siparis_formu_dosya", args=[sp.pk, "jpg"]))
+        self.assertEqual(resim["Content-Type"], "image/jpeg")
         # başka bayinin formu görülemez
         baska = Siparis.objects.create(musteri=Musteri.objects.create(ad="Başka"), urun="x", teslim_tarihi=timezone.localdate(),
                                        tutar=10)

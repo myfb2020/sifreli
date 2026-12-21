@@ -254,6 +254,7 @@ class Tedarikci(models.Model):
 class Musteri(models.Model):
     ad = models.CharField(max_length=120, unique=True)
     telefon = models.CharField(max_length=30, blank=True)
+    adres = models.CharField("adres", max_length=300, blank=True, help_text="Sipariş formunda görünür (isteğe bağlı).")
     notlar = models.TextField(blank=True)
     studyo_acik = models.BooleanField("tasarım stüdyosu açık", default=True,
                                       help_text="Bayi hesabı: kapalıysa yalnız katalog, kartela, sipariş ver ve siparişlerim.")
@@ -688,7 +689,9 @@ class Siparis(models.Model):
     # tamamı) gelince sipariş kendiliğinden üretime geçer. Kartla internetten ödeme (AHL Pay, taksit + vade farkı) SONRA.
     PARA_BIRIMLERI = [("TL", "TL"), ("USD", "$"), ("EUR", "€")]
     tutar = models.DecimalField("tutar", max_digits=12, decimal_places=2, null=True, blank=True, validators=pozitif)
-    para_birimi = models.CharField("para birimi", max_length=3, choices=PARA_BIRIMLERI, default="TL")
+    para_birimi = models.CharField("para birimi", max_length=3, choices=PARA_BIRIMLERI, default="USD")
+    # 📄 Sipariş formu (2026-12-21): tablodaki açıklama; boşsa ürün + model + renkten yazılır
+    form_aciklamasi = models.CharField("formdaki açıklama", max_length=200, blank=True)
     on_odeme = models.DecimalField("istenen ön ödeme", max_digits=12, decimal_places=2, null=True, blank=True,
                                    validators=pozitif, help_text="Boşsa tutarın tamamı istenir.")
     sevk_bilgisi = models.CharField("kargo / plaka", max_length=200, blank=True)
@@ -780,6 +783,25 @@ class Siparis(models.Model):
     @property
     def para_istenen(self):
         return self.para(self.istenen_odeme)
+
+    @property
+    def form_aciklama(self):
+        """Sipariş formundaki açıklama: ofis yazdıysa o, yoksa ürün · model · renk."""
+        if self.form_aciklamasi.strip():
+            return self.form_aciklamasi.strip()
+        parcalar = [self.urun or ""]
+        if self.katalog_modeli_id and self.katalog_modeli.kod not in parcalar[0]:
+            parcalar.append(self.katalog_modeli.kod)
+        renk = getattr(self, "renk_metni", "")
+        if renk:
+            parcalar.append(renk)
+        return " · ".join(p for p in parcalar if p)
+
+    @property
+    def fiyatli(self):
+        """Bütün ölçü satırlarına m² fiyatı yazılmış mı (tutar satırlardan hesaplanır)."""
+        kalemler = list(self.kalemler.all()) if self.pk else []
+        return bool(kalemler) and all(k.birim_fiyat is not None for k in kalemler)
 
     @property
     def olcu_metni(self):
@@ -914,6 +936,9 @@ class SiparisKalemi(models.Model):
     en_cm = models.DecimalField("en (cm)", max_digits=7, decimal_places=1, validators=pozitif)
     boy_cm = models.DecimalField("boy (cm)", max_digits=7, decimal_places=1, validators=pozitif)
     adet = models.PositiveIntegerField(default=1)
+    # 📄 2026-12-21: ofis satıra m² fiyatı yazar; satır tutarı = m² × fiyat, siparişin tutarı satırların toplamı
+    birim_fiyat = models.DecimalField("m² fiyatı", max_digits=10, decimal_places=2, null=True, blank=True,
+                                      validators=pozitif)
 
     class Meta:
         ordering = ["sira", "pk"]
@@ -934,6 +959,13 @@ class SiparisKalemi(models.Model):
     def olcu_metni(self, cm=True):
         metin = f"{sayi_metni(self.en_cm)} × {sayi_metni(self.boy_cm)}" + (" cm" if cm else "")
         return metin + (f" ×{self.adet}" if self.adet > 1 else "")
+
+    @property
+    def tutar(self):
+        """m² × m² fiyatı (fiyat yoksa None)."""
+        if self.birim_fiyat is None:
+            return None
+        return (self.m2 * self.birim_fiyat).quantize(Decimal("0.01"))
 
 
 class SiparisOdemesi(models.Model):

@@ -7,17 +7,20 @@ Termin tarihinden iki gün önce ofise hatırlatma; sevkte bayiye 'yola çıktı
 Kartla internetten ödeme (AHL Pay; taksit + vade farkı) ve Paraşüt bağlantısı SONRAKİ bölüm.
 """
 import datetime
+import zlib
+from decimal import Decimal, InvalidOperation
 
 from django import forms
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required, permission_required
 from django.core.exceptions import PermissionDenied
+from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
-from .models import Siparis, SiparisOdemesi, SistemAyari, para_metni
+from .models import Siparis, SiparisKalemi, SiparisOdemesi, SistemAyari, para_metni
 
 HATIRLATMA_GUN = 2  # termin tarihinden kaç gün önce ofise hatırlatılır
 
@@ -40,7 +43,8 @@ class OdemeForm(forms.ModelForm):
 class TutarForm(forms.ModelForm):
     class Meta:
         model = Siparis
-        fields = ["tutar", "para_birimi", "on_odeme"]
+        fields = ["tutar", "para_birimi", "on_odeme", "form_aciklamasi"]
+        labels = {"form_aciklamasi": "Sipariş formunda açıklama (isteğe bağlı)"}
         widgets = {"tutar": forms.NumberInput(attrs={"step": "0.01", "min": "0", "inputmode": "decimal"}),
                    "on_odeme": forms.NumberInput(attrs={"step": "0.01", "min": "0", "inputmode": "decimal",
                                                         "placeholder": "Boşsa tamamı"})}
@@ -53,6 +57,77 @@ class TutarForm(forms.ModelForm):
         elif on and tutar and on > tutar:
             self.add_error("on_odeme", "Ön ödeme tutardan büyük olamaz.")
         return veri
+
+
+# --- 📄 satır satır m² fiyatı (2026-12-21): ofis her ölçü satırına m² fiyatı yazar, tutar = satırların toplamı ---
+
+
+def kalemleri_hazirla(siparis):
+    """Fiyat yazılabilsin diye ölçüsü siparişte ya da tasarımda yazılı (satırı olmayan) siparişe ölçü satırı açar."""
+    if siparis.kalemler.exists():
+        return
+    en, boy = siparis.en_cm, siparis.boy_cm
+    tasarim = getattr(siparis, "tasarim", None)
+    if not (en and boy) and tasarim is not None:
+        veri = tasarim.veri or {}
+        yuvarlak = veri.get("duzen") == "yuvarlak"
+        en, boy = (veri.get("cap"), veri.get("cap")) if yuvarlak else (veri.get("en"), veri.get("boy"))
+    if en and boy:
+        SiparisKalemi.objects.create(siparis=siparis, en_cm=Decimal(str(en)), boy_cm=Decimal(str(boy)),
+                                     adet=siparis.adet or 1)
+
+
+def _ondalik(yazi):
+    yazi = (yazi or "").strip().replace(" ", "")
+    if not yazi:
+        return None
+    if "," in yazi:  # Türkçe: 1.250,50
+        yazi = yazi.replace(".", "").replace(",", ".")
+    deger = Decimal(yazi)
+    if not deger.is_finite() or deger <= 0 or deger >= Decimal("100000000"):
+        raise InvalidOperation
+    return deger.quantize(Decimal("0.01"))
+
+
+class Fiyatlar:
+    """Formdaki '<önek>-fiyat_<satır>' kutuları. hata: kullanıcıya gösterilecek yazı; toplam: satırların tutarı."""
+
+    def __init__(self, siparis, post, onek):
+        self.kalemler = list(siparis.kalemler.all())
+        self.fiyatlar, self.hata, self.toplam, self.var = {}, "", None, False
+        for k in self.kalemler:
+            ad = f"{onek}-fiyat_{k.pk}"
+            if ad not in post:
+                continue
+            self.var = True
+            try:
+                self.fiyatlar[k.pk] = _ondalik(post.get(ad))
+            except (InvalidOperation, ValueError):
+                self.hata = f"{k.olcu_metni()} satırındaki m² fiyatı anlaşılmadı."
+                return
+        dolu = [f for f in self.fiyatlar.values() if f is not None]
+        if dolu and len(dolu) < len(self.kalemler):
+            self.hata = "Bütün ölçü satırlarına m² fiyatı yazın (ya da hepsini boş bırakıp toplam tutarı yazın)."
+        elif dolu:
+            self.toplam = sum(((k.m2 * self.fiyatlar[k.pk]).quantize(Decimal("0.01")) for k in self.kalemler),
+                              Decimal(0))
+
+    def veri(self, post, alan):
+        """Fiyat yazıldıysa toplam, formun tutar kutusuna yazılır (kutuya elle yazılan dikkate alınmaz)."""
+        if self.toplam is None:
+            return post
+        post = post.copy()
+        post[alan] = str(self.toplam)
+        return post
+
+    def kaydet(self):
+        if not self.var:
+            return
+        for k in self.kalemler:
+            fiyat = self.fiyatlar.get(k.pk)
+            if k.birim_fiyat != fiyat:
+                k.birim_fiyat = fiyat
+                k.save(update_fields=["birim_fiyat"])
 
 
 class OdemeAyarForm(forms.ModelForm):
@@ -166,11 +241,16 @@ def tutar_kaydet(request, pk):
     if siparis.durum in ("onay", "iptal"):
         messages.error(request, "Bu siparişin tutarı burada değiştirilemez.")
         return redirect("siparis_detay", pk=pk)
-    form = TutarForm(request.POST, instance=siparis, prefix="tutar")
+    fiyat = Fiyatlar(siparis, request.POST, "tutar")
+    if fiyat.hata:
+        messages.error(request, "Tutar kaydedilmedi: " + fiyat.hata)
+        return redirect(reverse("siparis_detay", args=[pk]) + "#odeme")
+    form = TutarForm(fiyat.veri(request.POST, "tutar-tutar"), instance=siparis, prefix="tutar")
     if not form.is_valid():
         messages.error(request, "Tutar kaydedilmedi: " + " ".join(e for l in form.errors.values() for e in l))
         return redirect(reverse("siparis_detay", args=[pk]) + "#odeme")
     siparis = form.save()
+    fiyat.kaydet()
     if siparis.durum == "odeme" and siparis.odeme_tamam:
         uretime_gecir(request, siparis)
         messages.success(request, f"{siparis.siparis_no}: istenen ödeme tamam; sipariş üretime alındı.")
@@ -215,8 +295,7 @@ def tesekkur_ornegi():
 # --- sipariş formu (bayi ve ofis) ---
 
 
-@login_required
-def siparis_formu(request, pk):
+def _formun_siparisi(request, pk):
     bayi = getattr(request, "bayi", None)
     qs = Siparis.objects.select_related("musteri", "katalog_modeli", "renk", "tasarim").prefetch_related(
         "kalemler", "fotograflar", "odemeler")
@@ -226,13 +305,43 @@ def siparis_formu(request, pk):
         siparis = get_object_or_404(qs, pk=pk)
     else:
         raise PermissionDenied
-    if not siparis.tutar:
-        if bayi is not None:
-            messages.info(request, "Bu siparişin sipariş formu henüz hazır değil.")
-            return redirect(reverse("bayi_ana") + f"#sp-{siparis.pk}")
+    if not siparis.tutar and bayi is not None:
+        messages.info(request, "Bu siparişin sipariş formu henüz hazır değil.")
+        return None, redirect(reverse("bayi_ana") + f"#sp-{siparis.pk}")
+    return siparis, None
+
+
+@login_required
+def siparis_formu(request, pk):
+    """📄 Teklif / sipariş formu (2026-12-21): A4 resmi ekranda; PDF indir, yazdır, paylaş."""
+    siparis, yonlen = _formun_siparisi(request, pk)
+    if yonlen:
+        return yonlen
+    surum = f"{siparis.tutar}-{siparis.odenen}-{len(siparis.kalemler.all())}-{siparis.durum}"
     return render(request, "uretim/siparis_formu.html", {
-        "siparis": siparis, "ayar": SistemAyari.yukle(), "bayi_ekrani": bayi is not None,
-        "tasarim": getattr(siparis, "tasarim", None)})
+        "siparis": siparis, "bayi_ekrani": getattr(request, "bayi", None) is not None,
+        "surum": zlib.crc32(surum.encode())})
+
+
+@login_required
+def siparis_formu_dosya(request, pk, tur):
+    """Formun kendisi: 'pdf' indirilir, 'jpg' ekranda görünür."""
+    from . import siparis_formu_cizim
+
+    if tur not in ("pdf", "jpg"):
+        raise Http404
+    siparis, yonlen = _formun_siparisi(request, pk)
+    if yonlen:
+        return yonlen
+    ayar = SistemAyari.yukle()
+    if tur == "pdf":
+        yanit = HttpResponse(siparis_formu_cizim.pdf(siparis, ayar), content_type="application/pdf")
+        yer = "inline" if request.GET.get("ac") else "attachment"  # ?ac=1: tarayıcıda / uygulamada açılır
+        yanit["Content-Disposition"] = f'{yer}; filename="{siparis.siparis_no}_siparis_formu.pdf"'
+    else:
+        yanit = HttpResponse(siparis_formu_cizim.jpeg(siparis, ayar), content_type="image/jpeg")
+    yanit["Cache-Control"] = "private, no-cache"
+    return yanit
 
 
 # --- termin hatırlatması (günde bir; pano ve ofis ekranının dakikalık yoklaması çağırır) ---

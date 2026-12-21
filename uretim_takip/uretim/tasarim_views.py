@@ -341,12 +341,13 @@ class OnayForm(forms.Form):
     # 💰 2026-12-17: tutar yazılırsa bayiye sipariş formu gider ve ödeme beklenir; 'Ödemesiz onayla' da olur
     tutar = forms.DecimalField(label="Tutar", required=False, min_value=0, max_digits=12, decimal_places=2,
                                widget=forms.NumberInput(attrs={"step": "0.01", "inputmode": "decimal"}),
-                               help_text="Sipariş formunu göndermek için yazın.")
-    para_birimi = forms.ChoiceField(label="Para birimi", choices=Siparis.PARA_BIRIMLERI, initial="TL", required=False)
+                               help_text="Aşağıda m² fiyatı yazılırsa kendiliğinden hesaplanır.")
+    para_birimi = forms.ChoiceField(label="Para birimi", choices=Siparis.PARA_BIRIMLERI, initial="USD", required=False)
     on_odeme = forms.DecimalField(label="İstenen ön ödeme (isteğe bağlı)", required=False, min_value=0, max_digits=12,
                                   decimal_places=2, help_text="Boşsa tutarın tamamı istenir; kalanı sevkte.",
                                   widget=forms.NumberInput(attrs={"step": "0.01", "inputmode": "decimal",
                                                                   "placeholder": "Boşsa tamamı"}))
+    form_aciklamasi = forms.CharField(label="Sipariş formunda açıklama (isteğe bağlı)", required=False, max_length=200)
     ofis_notu = forms.CharField(label="Bayiye not (isteğe bağlı)", required=False, max_length=1000,
                                 widget=forms.Textarea(attrs={"rows": 2}))
 
@@ -369,9 +370,14 @@ def onay_formu(siparis, data=None):
     tasarim = getattr(siparis, "tasarim", None)
     if hali_turu is None and tasarim and (tasarim.veri.get("model") == "suni" or parcali_mi(tasarim.veri)):
         hali_turu = HaliTuru.objects.filter(ad="Suni deri halı", aktif=True).first()
-    return OnayForm(data, initial={"teslim_tarihi": siparis.teslim_tarihi, "hali_turu": hali_turu.pk if hali_turu else None,
-                                   "tutar": siparis.tutar, "para_birimi": siparis.para_birimi, "on_odeme": siparis.on_odeme},
+    form = OnayForm(data, initial={"teslim_tarihi": siparis.teslim_tarihi, "hali_turu": hali_turu.pk if hali_turu else None,
+                                   "tutar": siparis.tutar, "para_birimi": siparis.para_birimi if siparis.tutar else "USD",
+                                   "on_odeme": siparis.on_odeme, "form_aciklamasi": siparis.form_aciklamasi},
                     prefix="onay")
+    form.fields["form_aciklamasi"].widget.attrs["placeholder"] = Siparis(
+        urun=siparis.urun, katalog_modeli=siparis.katalog_modeli, renk=siparis.renk,
+        renk_notu=siparis.renk_notu).form_aciklama[:200]
+    return form
 
 
 @require_POST
@@ -391,22 +397,30 @@ def siparis_onay(request, pk):
         onay_haberi(request, siparis, onaylandi=False, not_=request.POST.get("onay-ofis_notu", ""))
         messages.info(request, f"{siparis.siparis_no} onaylanmadı; bayiye bildirildi.")
         return redirect("siparis_detay", pk=siparis.pk)
-    form = onay_formu(siparis, request.POST)
+    from . import odeme_views
+
+    fiyat = odeme_views.Fiyatlar(siparis, request.POST, "onay")
+    if fiyat.hata:
+        messages.error(request, fiyat.hata)
+        return redirect("siparis_detay", pk=siparis.pk)
+    form = onay_formu(siparis, fiyat.veri(request.POST, "onay-tutar"))
     if not form.is_valid():
         hatalar = " ".join(e for k, l in form.errors.items() if k in ("tutar", "on_odeme", "__all__") for e in l)
         messages.error(request, hatalar or "Onay için halı türünü ve teslim tarihini girin.")
         return redirect("siparis_detay", pk=siparis.pk)
     v = form.cleaned_data
     siparis.hali_turu, siparis.teslim_tarihi = v["hali_turu"], v["teslim_tarihi"]
-    siparis.tutar, siparis.para_birimi, siparis.on_odeme = v["tutar"] or None, v["para_birimi"] or "TL", v["on_odeme"] or None
-    from . import odeme_views
+    siparis.tutar, siparis.para_birimi, siparis.on_odeme = v["tutar"] or None, v["para_birimi"] or "USD", v["on_odeme"] or None
+    siparis.form_aciklamasi = v["form_aciklamasi"].strip()
+    fiyat.kaydet()
 
     if request.POST.get("islem") == "odeme":  # 💰 sipariş formu gider, ödeme beklenir
         if not siparis.tutar:
             messages.error(request, "Sipariş formunu göndermek için tutarı yazın (ya da 'Ödemesiz onayla').")
             return redirect("siparis_detay", pk=siparis.pk)
         siparis.durum = "odeme"
-        siparis.save(update_fields=["durum", "hali_turu", "teslim_tarihi", "tutar", "para_birimi", "on_odeme"])
+        siparis.save(update_fields=["durum", "hali_turu", "teslim_tarihi", "tutar", "para_birimi", "on_odeme",
+                                    "form_aciklamasi"])
         if tasarim:
             tasarim.ofis_notu = v["ofis_notu"]
             tasarim.save(update_fields=["ofis_notu"])
@@ -415,7 +429,7 @@ def siparis_onay(request, pk):
         bayiye_haber(request, siparis, f"💰 {siparis.siparis_no}: sipariş formu", metin)
         messages.success(request, f"{siparis.siparis_no}: sipariş formu bayiye gönderildi; ödeme bekleniyor.")
         return redirect("siparis_detay", pk=siparis.pk)
-    siparis.save(update_fields=["hali_turu", "teslim_tarihi", "tutar", "para_birimi", "on_odeme"])
+    siparis.save(update_fields=["hali_turu", "teslim_tarihi", "tutar", "para_birimi", "on_odeme", "form_aciklamasi"])
     if tasarim:
         tasarim.ofis_notu = v["ofis_notu"]
         tasarim.save(update_fields=["ofis_notu"])
