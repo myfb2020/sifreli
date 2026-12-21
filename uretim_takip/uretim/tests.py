@@ -5712,3 +5712,25 @@ class FiligranTesti(TestCase):
         kucuk = Image.new("RGB", (60, 80), (240, 235, 225))
         self.assertEqual(filigran.ekle(kucuk).getpixel((30, 40)), (240, 235, 225))
         self.assertEqual(filigran.jpeg(b""), b"")
+
+    def test_logo_halinin_ortasinda_ve_3b_yuzeyinde(self):
+        """Halı resmin ortasında değilse logo halının ortasına gelir; 3B / Salonda gör / Odamda gör yüzeyinde de logo."""
+        import io
+
+        from PIL import Image
+
+        from . import filigran, ucboyut
+        resim = Image.new("RGB", (600, 600), (255, 255, 255))
+        resim.paste((90, 70, 60), (40, 100, 340, 560))  # halı solda
+        self.assertEqual(filigran.halinin_kutusu(resim), (40, 100, 340, 560))
+        sonuc = filigran.ekle(resim)
+        self.assertNotEqual(sonuc.getpixel((190, 330)), (90, 70, 60))  # halının ortası: logo
+        self.assertEqual(sonuc.getpixel((470, 330)), (255, 255, 255))  # resmin sağ boşluğu: logo yok
+        duz = Image.new("RGB", (300, 400), (120, 110, 100))
+        tampon = io.BytesIO()
+        duz.save(tampon, "JPEG")
+        yuzey = ucboyut.onbellekli({"deneme": "filigran"}, "yuzey", uret=lambda: (tampon.getvalue(), b"png"))
+        orta = Image.open(io.BytesIO(yuzey)).convert("RGB").getpixel((150, 200))
+        self.assertGreater(max(abs(a - b) for a, b in zip(orta, (120, 110, 100))), 15)
+        self.assertEqual(ucboyut.onbellekli({"deneme": "filigran"}, "kabartma",
+                                            uret=lambda: (tampon.getvalue(), b"png")), b"png")

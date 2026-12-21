@@ -115,9 +115,11 @@ def onbellekli(v, tur, uzun_kenar=UZUN_KENAR, uret=None):
 
     from django.conf import settings
 
+    from . import filigran
     from .tasarim_views import ONIZLEME_SURUM
 
-    anahtar = hashlib.sha1(json.dumps([ONIZLEME_SURUM, "3b", uzun_kenar, v], sort_keys=True, default=str).encode()).hexdigest()
+    anahtar = hashlib.sha1(json.dumps([ONIZLEME_SURUM, "3b", uzun_kenar, v, filigran.SURUM], sort_keys=True,
+                                      default=str).encode()).hexdigest()
     klasor = Path(settings.MEDIA_ROOT) / "onizleme" / "3b"
     yollar = {"yuzey": klasor / f"{anahtar}.jpg", "kabartma": klasor / f"{anahtar}.png"}
     try:
@@ -126,6 +128,8 @@ def onbellekli(v, tur, uzun_kenar=UZUN_KENAR, uret=None):
     except OSError:
         pass
     yuzey_b, kabartma_b = uret() if uret else dosyalar(v, uzun_kenar)
+    # 3B, Salonda gör ve Odamda gör halının yüzeyinde ortada yarı saydam logo (2026-12-21); kabartma temiz kalır
+    yuzey_b = filigran.jpeg(yuzey_b, kalite=86, ara=False)
     try:
         klasor.mkdir(parents=True, exist_ok=True)
         yollar["yuzey"].write_bytes(yuzey_b)

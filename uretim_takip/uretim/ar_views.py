@@ -193,7 +193,8 @@ def gor_glb(request, anahtar):
     b = _baglanti(anahtar)
     if not b.gecerli:
         raise Http404
-    yol = _klasor() / f"{b.anahtar}.glb"
+    from . import filigran
+    yol = _klasor() / f"{b.anahtar}-f{filigran.SURUM}.glb"  # logo sürümü: eski (logosuz) model yeniden yapılır
     try:
         veri = yol.read_bytes() if yol.exists() else None
     except OSError:
