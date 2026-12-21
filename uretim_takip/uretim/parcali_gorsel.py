@@ -1,5 +1,6 @@
 """Parçalı suni deri halının görseli: her parça kendi malzemesiyle, desen delikleri, nakış ve dikiş izleriyle."""
 
+import hashlib
 import io
 import math
 import re
@@ -385,6 +386,14 @@ def _poli_maske(boyut, poli):
     return m
 
 
+def _poli_kutusu(poli, boyut, pay=2):
+    """Çokgenin resimdeki kutusu (x0, y0, x1, y1), birkaç piksel paylı; resmin dışındaysa None."""
+    xs, ys = [x for x, _ in poli], [y for _, y in poli]
+    x0, y0 = max(0, math.floor(min(xs)) - pay), max(0, math.floor(min(ys)) - pay)
+    x1, y1 = min(boyut[0], math.ceil(max(xs)) + pay + 1), min(boyut[1], math.ceil(max(ys)) + pay + 1)
+    return (x0, y0, x1, y1) if x1 > x0 and y1 > y0 else None
+
+
 def ciz(v, uzun_kenar=900, arka=(252, 251, 249), kose_cm=3):
     px = uzun_kenar / max(v["en"], v["boy"])
     W, H = int(round(v["en"] * px)), int(round(v["boy"] * px))
@@ -423,16 +432,22 @@ def ciz(v, uzun_kenar=900, arka=(252, 251, 249), kose_cm=3):
     for sira, p in enumerate(parcalar):
         poli = olc(p["poli"])
         maske = _poli_maske(boyut, poli)
+        # 2026-12-21 hız: parça yalnız kendi kutusunda işlenir (bütün resim boyunda yapıştırma / karıştırma yerine);
+        # kutunun dışında maske zaten boş, sonuç piksel piksel aynı
+        kt = _poli_kutusu(poli, boyut)
+        if kt is None:
+            continue
+        m_k = maske.crop(kt)
         if p.get("tur") != "zemin" and not p.get("ara"):
             # 2026-11-18: fark eskiden ±6 idi; koyu kadife/antrasit zeminde parçalar kutu kutu görünüyordu.
             # Ara bant zeminle aynı malzeme: zeminle aynı ton (ayrı kutu gibi görünmesin)
             ton.paste(131 if p.get("yon") == "yatay" else 125 if p.get("yon") == "dikey" else 128 + (sira % 3 - 1) * 2,
-                      (0, 0), maske)
+                      kt, m_k)
         ince = p["malzeme"].startswith("bienca") and p.get("tur") != "zemin"
         if (p["malzeme"], ince) not in dokular:
             dokular[p["malzeme"], ince] = (_bienca_ince(p["malzeme"], boyut, round(px, 3)) if ince
                                            else malzeme_dokusu(p["malzeme"], boyut, px))
-        katman = dokular[p["malzeme"], ince]
+        katman = dokular[p["malzeme"], ince].crop(kt)
         if p["desen"]:
             if v["duzen"] == "halkali":
                 delik = desen_maskeleri.get(p.get("desen_anahtar"))
@@ -442,19 +457,19 @@ def ciz(v, uzun_kenar=900, arka=(252, 251, 249), kose_cm=3):
                 delik = next((m for (kod, gen, d), m in desen_maskeleri.items() if kod == p["desen"]
                               and abs(min(p["en"], p["boy"]) - gen) < 0.6), None)
             if delik is not None:
-                delik = ImageChops.multiply(delik, maske)
+                delik = ImageChops.multiply(delik.crop(kt), m_k)
                 kenar = ImageChops.subtract(genislet(delik, 3), delik)
                 if bos_alt:
-                    delikler = ImageChops.lighter(delikler, delik)
+                    delikler.paste(ImageChops.lighter(delikler.crop(kt), delik), kt)
                 else:
-                    katman = Image.composite(alt, katman, delik)
+                    katman = Image.composite(alt.crop(kt), katman, delik)
                 # desen kenarı: açık bantta koyu çizgi, koyu bantta açık çizgi (delik koyu zeminde de okunsun)
-                koyu = _parlaklik(katman, maske) < 95
+                koyu = _parlaklik(katman, m_k) < 95
                 cizgi_renk = (175, 165, 150) if koyu else (25, 20, 15)
-                katman = Image.composite(Image.new("RGB", boyut, cizgi_renk), katman,
+                katman = Image.composite(Image.new("RGB", katman.size, cizgi_renk), katman,
                                          kenar.point(lambda q: int(q * 0.8) if koyu else q // 2))
-            golge_kaynak = ImageChops.lighter(golge_kaynak, maske)
-        resim.paste(katman, (0, 0), maske)
+            golge_kaynak.paste(ImageChops.lighter(golge_kaynak.crop(kt), m_k), kt)
+        resim.paste(katman, kt, m_k)
 
     resim = ImageChops.multiply(resim, Image.merge("RGB", (ton,) * 3)).point(lambda q: min(255, q * 2))
 
@@ -468,39 +483,46 @@ def ciz(v, uzun_kenar=900, arka=(252, 251, 249), kose_cm=3):
 
     # bantların gölgesi ve dikiş (zig-zag) izleri
     if golge_kaynak.getbbox():
-        golge = golge_kaynak.filter(ImageFilter.GaussianBlur(max(2, px * 0.8)))
-        golge = ImageChops.subtract(golge, golge_kaynak).point(lambda q: int(q * 0.2))
+        golge = _hafizada(_BULANIK_HAFIZA, ("bant", _maske_anahtari(golge_kaynak), px), lambda: ImageChops.subtract(
+            golge_kaynak.filter(ImageFilter.GaussianBlur(max(2, px * 0.8))), golge_kaynak).point(lambda q: int(q * 0.2)))
         resim = Image.composite(Image.new("RGB", boyut, (0, 0, 0)), resim, golge)
-    # kabartma: her parça dikiş yerinde hafifçe içe çöker (gölge), ortası ışık alır
-    dikis = Image.new("L", boyut, 0)
-    cizgi = ImageDraw.Draw(dikis)
-    kalin = max(1, int(px * 0.3))
-    egri = v.get("duzen") == "yuvarlak" or v.get("sekil") == "oval"
-    gruplar = {}
-    for p in parcalar:
-        if p.get("tur") == "zemin":  # zemin parçaları arası ek yeri (rulo, madalyon için sol/sağ) görüntüde gösterilmez
-            continue  # 140 cm'lik rulo ek yeri: üretim bilgisi, görüntüde gösterilmez
-        if egri and p.get("halka"):  # ovalde bir bordürün yay parçaları: aralarındaki ek yeri çizilmez
-            gruplar.setdefault(p["halka"], []).append(p)
-            continue
-        bolum = re.match(r"(.*) \d+/\d+$", p.get("ad", ""))
-        if bolum:  # lazer tablasına (300 cm) sığmadığı için bölünen kenar: ek yeri üretim bilgisi, görüntüde çizilmez
-            gruplar.setdefault(("bol", bolum.group(1)), []).append(p)
-            continue
-        poli = olc(p["poli"])
-        cizgi.line(poli + [poli[0]], fill=255, width=kalin)
-    for grup in gruplar.values():  # bordürün yalnız iç ve dış kenarı (2026-11-18: yay ekleri çizgi çizgi görünüyordu)
-        birlesik = Image.new("L", boyut, 0)
-        for p in grup:
-            birlesik.paste(255, (0, 0), _poli_maske(boyut, olc(p["poli"])))
-        birlesik = asindir(genislet(birlesik, 3), 3)  # yay arası boşluk kapanır
-        dikis = ImageChops.lighter(dikis, ImageChops.subtract(birlesik, asindir(birlesik, kalin * 2 + 1)))
-    yumusak = dikis.filter(ImageFilter.GaussianBlur(max(1.5, px * 1.2)))
-    resim = Image.composite(Image.new("RGB", boyut, (20, 16, 12)), resim, yumusak.point(lambda q: int(q * 0.55)))
-    isik_kenar = ImageChops.offset(yumusak, -max(1, int(px * 0.6)), -max(1, int(px * 0.6)))
-    isik_kenar = ImageChops.subtract(isik_kenar, yumusak).point(lambda q: int(q * 0.35))
+    # kabartma: her parça dikiş yerinde hafifçe içe çöker (gölge), ortası ışık alır. Yalnız parçaların yerine
+    # bağlı (renge değil) → işçi hafızasında (2026-12-21)
+    def dikis_katmanlari():
+        dikis = Image.new("L", boyut, 0)
+        cizgi = ImageDraw.Draw(dikis)
+        kalin = max(1, int(px * 0.3))
+        egri = v.get("duzen") == "yuvarlak" or v.get("sekil") == "oval"
+        gruplar = {}
+        for p in parcalar:
+            if p.get("tur") == "zemin":  # zemin parçaları arası ek yeri (rulo, madalyon için sol/sağ) görüntüde gösterilmez
+                continue  # 140 cm'lik rulo ek yeri: üretim bilgisi, görüntüde gösterilmez
+            if egri and p.get("halka"):  # ovalde bir bordürün yay parçaları: aralarındaki ek yeri çizilmez
+                gruplar.setdefault(p["halka"], []).append(p)
+                continue
+            bolum = re.match(r"(.*) \d+/\d+$", p.get("ad", ""))
+            if bolum:  # lazer tablasına (300 cm) sığmadığı için bölünen kenar: ek yeri üretim bilgisi, görüntüde çizilmez
+                gruplar.setdefault(("bol", bolum.group(1)), []).append(p)
+                continue
+            poli = olc(p["poli"])
+            cizgi.line(poli + [poli[0]], fill=255, width=kalin)
+        for grup in gruplar.values():  # bordürün yalnız iç ve dış kenarı (2026-11-18: yay ekleri çizgi çizgi görünüyordu)
+            birlesik = Image.new("L", boyut, 0)
+            for p in grup:
+                birlesik.paste(255, (0, 0), _poli_maske(boyut, olc(p["poli"])))
+            birlesik = asindir(genislet(birlesik, 3), 3)  # yay arası boşluk kapanır
+            dikis = ImageChops.lighter(dikis, ImageChops.subtract(birlesik, asindir(birlesik, kalin * 2 + 1)))
+        yumusak = dikis.filter(ImageFilter.GaussianBlur(max(1.5, px * 1.2)))
+        isik_kenar = ImageChops.offset(yumusak, -max(1, int(px * 0.6)), -max(1, int(px * 0.6)))
+        isik_kenar = ImageChops.subtract(isik_kenar, yumusak).point(lambda q: int(q * 0.35))
+        return yumusak.point(lambda q: int(q * 0.55)), isik_kenar, dikis.point(lambda q: int(q * 0.7))
+    geometri = repr([(p.get("tur"), p.get("halka"), p.get("ad"), p["poli"]) for p in parcalar])
+    dikis_golge, isik_kenar, dikis_iz = _hafizada(_BULANIK_HAFIZA, ("dikis", boyut, px, v.get("duzen"), v.get("sekil"),
+                                                                     hashlib.blake2b(geometri.encode(), digest_size=16).digest()),
+                                                  dikis_katmanlari)
+    resim = Image.composite(Image.new("RGB", boyut, (20, 16, 12)), resim, dikis_golge)
     resim = Image.composite(Image.new("RGB", boyut, (255, 250, 240)), resim, isik_kenar)
-    resim = Image.composite(Image.new("RGB", boyut, (48, 42, 36)), resim, dikis.point(lambda q: int(q * 0.7)))
+    resim = Image.composite(Image.new("RGB", boyut, (48, 42, 36)), resim, dikis_iz)
 
     # kenar (biye / lanfel); dikdörtgen halının köşeleri katalogdaki gibi hafif yuvarlak
     if v.get("duzen") == "yuvarlak" or (v.get("sekil") == "oval"):
@@ -509,9 +531,8 @@ def ciz(v, uzun_kenar=900, arka=(252, 251, 249), kose_cm=3):
         dis = Image.new("L", boyut, 0)
         ImageDraw.Draw(dis).rounded_rectangle((0, 0, W - 1, H - 1), radius=max(3, int(px * kose_cm)), fill=255)
     b = max(3, int(px * 2.2))
-    # resim kenarına dayanan hat süzgeçte aşınmaz (kenar piksel uzatılır): önce siyah pay eklenir
-    genis = asindir(ImageOps.expand(dis, b + 2, 0), b * 2 + 1)
-    serit = ImageChops.subtract(dis, genis.crop((b + 2, b + 2, b + 2 + W, b + 2 + H)))
+    dis_anahtar = _maske_anahtari(dis)
+    serit, ic, biye_golge = _kenar_geometrisi(dis_anahtar, dis, b, px)
     delikler = ImageChops.subtract(delikler, serit)  # biye dış bordürün desen deliklerini kapatır (köşede siyah iz kalıyordu)
     kenar_renk = KENAR_HEX.get(v["kenar_renk"]) or pc.MALZEME_HEX.get(v["kenar_renk"], "#888888")
     kenar = (hg.malzeme(v["kenar_renk"], boyut, px) if v["kenar_renk"] in ("altin", "gumus")
@@ -526,13 +547,10 @@ def ciz(v, uzun_kenar=900, arka=(252, 251, 249), kose_cm=3):
         kenar = ImageChops.multiply(kenar, Image.merge("RGB", (parilti,) * 3)).point(lambda q: min(255, q * 2))
     if v["kenar"] == "biye":
         # biye halının kenarını saran yuvarlak boru: dış ve iç kenarı gölgede, üçte birinde parlak sırt
-        profil = _biye_profili(dis, b, W, H, metal)
+        profil = _biye_profili(dis_anahtar, dis, b, W, H, metal)
         kenar = ImageChops.multiply(kenar, Image.merge("RGB", (profil,) * 3)).point(lambda q: min(255, q * 2))
     resim.paste(kenar, (0, 0), serit)
     # biyenin içteki halıya düşen ince gölgesi (biye kabarık durur)
-    ic = genis.crop((b + 2, b + 2, b + 2 + W, b + 2 + H))
-    biye_golge = ImageChops.subtract(ic, asindir(ic, max(3, int(px * 0.8)) | 1))
-    biye_golge = biye_golge.filter(ImageFilter.GaussianBlur(max(1, px * 0.4))).point(lambda q: int(q * 0.45))
     resim = Image.composite(Image.new("RGB", boyut, (15, 12, 10)), resim, biye_golge)
     if v["kenar"] == "lanfel":
         # Lanfel (overlok): kenar şeridinin iç sınırında kesik kesik iplik izi.
@@ -541,11 +559,9 @@ def ciz(v, uzun_kenar=900, arka=(252, 251, 249), kose_cm=3):
         noktalar = ImageChops.multiply(dikis, kesik)
         resim = Image.composite(Image.new("RGB", boyut, (70, 60, 45)), resim, noktalar)
 
-    isik = Image.radial_gradient("L").resize(boyut).point(lambda q: 255 - q // 7)
-    resim = ImageChops.multiply(resim, Image.merge("RGB", (isik, isik, isik)))
+    isik, egim = _isik_katmanlari(boyut)
+    resim = ImageChops.multiply(resim, isik)
     # sol üstten yumuşak pencere ışığı (fotoğraftaki gibi): parlak alan biraz açılır
-    egim = Image.new("L", (2, 2)); egim.putdata([34, 12, 12, 0])  # sol üst en açık, sağ alt hiç
-    egim = egim.resize((4, 4), Image.NEAREST).resize(boyut, Image.BICUBIC).filter(ImageFilter.GaussianBlur(boyut[0] / 6))
     resim = Image.composite(Image.new("RGB", boyut, (255, 252, 244)), resim, egim)
     # metal / varak parıltısı: ışığın vurduğu çapraz bantta parlak yerler (varak, metal) biraz daha parlar
     resim = _varak_parlat(resim, boyut)
@@ -553,9 +569,11 @@ def ciz(v, uzun_kenar=900, arka=(252, 251, 249), kose_cm=3):
     pay = int(uzun_kenar * 0.05)
     acik = sum(arka) / 3 > 128
     tuval = Image.new("RGB", (W + 2 * pay, H + 2 * pay), arka) if acik else _deri_zemin((W + 2 * pay, H + 2 * pay), arka)
-    golge = Image.new("L", tuval.size, 0)
-    golge.paste(dis, (pay + int(px * 1.2), pay + int(px * 2.2)))
-    golge = golge.filter(ImageFilter.GaussianBlur(pay / 2.5)).point(lambda q: int(q * (0.42 if acik else 0.7)))
+    def hali_golgesi():
+        g = Image.new("L", tuval.size, 0)
+        g.paste(dis, (pay + int(px * 1.2), pay + int(px * 2.2)))
+        return g.filter(ImageFilter.GaussianBlur(pay / 2.5)).point(lambda q: int(q * (0.42 if acik else 0.7)))
+    golge = _hafizada(_BULANIK_HAFIZA, ("hali", dis_anahtar, tuval.size, pay, px, acik), hali_golgesi)
     tuval = Image.composite(Image.new("RGB", tuval.size, (40, 34, 28) if acik else (0, 0, 0)), tuval, golge)
     gorunur = ImageChops.subtract(dis, delikler)
     # lazer deliklerinden halının altı (koyu zemin) görünür; halının kalınlığı deliğin içine (sağ alta) gölge düşürür
@@ -567,9 +585,11 @@ def ciz(v, uzun_kenar=900, arka=(252, 251, 249), kose_cm=3):
         elif acik:
             tuval.paste((58, 52, 47), (pay, pay), dis)
         d = max(2, int(px * 0.5))
-        derin = Image.new("L", tuval.size, 0)
-        derin.paste(gorunur, (pay + d, pay + d))
-        derin = derin.filter(ImageFilter.GaussianBlur(max(1, px * 0.35))).point(lambda q: int(q * 0.75))
+        def derinlik():
+            dr = Image.new("L", tuval.size, 0)
+            dr.paste(gorunur, (pay + d, pay + d))
+            return dr.filter(ImageFilter.GaussianBlur(max(1, px * 0.35))).point(lambda q: int(q * 0.75))
+        derin = _hafizada(_BULANIK_HAFIZA, ("derin", _maske_anahtari(gorunur), tuval.size, pay, d, px), derinlik)
         tuval = Image.composite(Image.new("RGB", tuval.size, (0, 0, 0)), tuval, derin)
     tuval.paste(resim, (pay, pay), gorunur)
     return tuval
@@ -578,8 +598,59 @@ def ciz(v, uzun_kenar=900, arka=(252, 251, 249), kose_cm=3):
 DELIK_GORUNUSU = "golge"  # "koyu": eski düz koyu kahve-gri
 
 
-def _biye_profili(dis, b, W, H, metal):
-    """Biye şeridinde dıştan içe ışık profili (128 = değişmez): kenarlar koyu, dıştan üçte birde parlak sırt."""
+def _hafizada(sozluk, anahtar, hesapla, en_cok=16):
+    """Küçük işçi hafızası (Image anahtar olamadığı için lru_cache yerine): en eski kayıt atılır."""
+    if anahtar in sozluk:
+        sozluk[anahtar] = sozluk.pop(anahtar)
+        return sozluk[anahtar]
+    deger = sozluk[anahtar] = hesapla()
+    while len(sozluk) > en_cok:
+        sozluk.pop(next(iter(sozluk)))
+    return deger
+
+
+_KENAR_HAFIZA, _BIYE_HAFIZA, _BULANIK_HAFIZA = {}, {}, {}
+
+
+@lru_cache(maxsize=8)
+def _isik_katmanlari(boyut):
+    """Halıya düşen ışık: ortası açık yuvarlak geçiş (RGB çarpan) + sol üstten pencere ışığı (maske). Yalnız
+    boya bağlı → hafızada (2026-12-21). Yalnız okunur."""
+    isik = Image.radial_gradient("L").resize(boyut).point(lambda q: 255 - q // 7)
+    egim = Image.new("L", (2, 2)); egim.putdata([34, 12, 12, 0])  # sol üst en açık, sağ alt hiç
+    egim = egim.resize((4, 4), Image.NEAREST).resize(boyut, Image.BICUBIC).filter(ImageFilter.GaussianBlur(boyut[0] / 6))
+    return Image.merge("RGB", (isik, isik, isik)), egim
+
+
+def _maske_anahtari(maske):
+    """Maskenin içeriğine göre kısa anahtar (aynı şekil + ölçü → aynı anahtar)."""
+    return (maske.size, hashlib.blake2b(maske.tobytes(), digest_size=16).digest())
+
+
+def _kenar_geometrisi(anahtar, dis, b, px):
+    return _hafizada(_KENAR_HAFIZA, (anahtar, b, px), lambda: _kenar_geometrisi_hesapla(dis, b, px))
+
+
+def _kenar_geometrisi_hesapla(dis, b, px):
+    """Kenar şeridi (biye / lanfel), içteki halı ve biyenin içe düşen gölgesi: yalnız halının şekli ve ölçüsüne bağlı,
+    renge değil → işçi hafızasında tutulur (2026-12-21). Dönen maskeler değiştirilmez (yalnız okunur)."""
+    W, H = dis.size
+    # resim kenarına dayanan hat süzgeçte aşınmaz (kenar piksel uzatılır): önce siyah pay eklenir
+    genis = asindir(ImageOps.expand(dis, b + 2, 0), b * 2 + 1)
+    ic = genis.crop((b + 2, b + 2, b + 2 + W, b + 2 + H))
+    serit = ImageChops.subtract(dis, ic)
+    biye_golge = ImageChops.subtract(ic, asindir(ic, max(3, int(px * 0.8)) | 1))
+    biye_golge = biye_golge.filter(ImageFilter.GaussianBlur(max(1, px * 0.4))).point(lambda q: int(q * 0.45))
+    return serit, ic, biye_golge
+
+
+def _biye_profili(anahtar, dis, b, W, H, metal):
+    return _hafizada(_BIYE_HAFIZA, (anahtar, b, W, H, metal), lambda: _biye_profili_hesapla(dis, b, W, H, metal))
+
+
+def _biye_profili_hesapla(dis, b, W, H, metal):
+    """Biye şeridinde dıştan içe ışık profili (128 = değişmez): kenarlar koyu, dıştan üçte birde parlak sırt.
+    Yalnız şekil + ölçü + metal mi'ye bağlı: hafızada tutulur (anahtar = maskenin özeti; dis anahtara girmez)."""
     profil = Image.new("L", (W, H), 128)
     onceki = ImageOps.expand(dis, 2, 0)
     for k in range(b):

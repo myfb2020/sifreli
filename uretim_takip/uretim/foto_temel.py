@@ -307,8 +307,26 @@ def _esnet(foto, xk, yk, hedef):
     return foto.transform(hedef, Image.Transform.MESH, veri, Image.BICUBIC)
 
 
+_YERLESIM_HAFIZA = {}
+
+
 def fotograf_yerlesimi(kod, v, px):
-    """Fotoğraftaki halı, çizimin ölçüsünde (W×H): her bordür sınırı çizimdeki yerine oturur; köşe yarıçapı (cm)."""
+    """Fotoğraftaki halı, çizimin ölçüsünde (W×H): her bordür sınırı çizimdeki yerine oturur; köşe yarıçapı (cm).
+    Yalnız ölçüye, bordür / ara bant yerlerine ve madalyona bağlı (renge değil): işçi hafızasında tutulur
+    (2026-12-21; renk değiştikçe fotoğraf her seferinde yeniden esnetiliyordu). Kopyası verilir."""
+    madalyonlu = _madalyonlu(v)
+    anahtar = (kod, v["en"], v["boy"], tuple(_ogeler(v)), madalyonlu, v.get("madalyon_cap") if madalyonlu else None, px)
+    if anahtar in _YERLESIM_HAFIZA:
+        _YERLESIM_HAFIZA[anahtar] = _YERLESIM_HAFIZA.pop(anahtar)
+    else:
+        _YERLESIM_HAFIZA[anahtar] = _fotograf_yerlesimi(kod, v, px)
+        while len(_YERLESIM_HAFIZA) > 8:
+            _YERLESIM_HAFIZA.pop(next(iter(_YERLESIM_HAFIZA)))
+    resim, kose_cm = _YERLESIM_HAFIZA[anahtar]
+    return resim.copy(), kose_cm
+
+
+def _fotograf_yerlesimi(kod, v, px):
     ref = referans(kod)
     foto, kose_px = _foto(kod)
     ref_en, ref_boy = ref["en"], ref["boy"]

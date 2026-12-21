@@ -50,7 +50,14 @@ def _hex(renk):
 
 
 def doku_doldur(ad, boyut, px_cm):
-    """Kürk parçalarını rastgele yer ve yönlerle, kenarları yumuşatarak döşer (tekrar ve ayna izi kalmaz)."""
+    """Kürk parçalarını rastgele yer ve yönlerle, kenarları yumuşatarak döşer (tekrar ve ayna izi kalmaz).
+    Sonuç aynı doku + boy + ölçek için hep aynıdır: işçi hafızasında tutulur (2026-12-21: binlerce yama her
+    çizimde yeniden döşeniyordu, çizim süresinin ~üçte biri). Çağıran resmi değiştirebilir diye kopyası verilir."""
+    return _doku_doldur(ad, tuple(boyut), px_cm).copy()
+
+
+@lru_cache(maxsize=12)
+def _doku_doldur(ad, boyut, px_cm):
     kaynak = _doku(ad)
     oran = DOKU_CM_OZEL.get(ad, DOKU_CM) * px_cm / kaynak.width
     kaynak = kaynak.resize((max(8, int(kaynak.width * oran)), max(8, int(kaynak.height * oran))), Image.LANCZOS)
