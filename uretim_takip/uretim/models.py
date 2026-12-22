@@ -1345,6 +1345,43 @@ class TopluOdeme(models.Model):
         return para_metni(self.tutar, self.toplu.para_birimi)
 
 
+class Duyuru(models.Model):
+    """📣 Bayilere duyuru (2026-12-22, fuar): bütün bayilere mesaj + telefon bildirimi, bayi ana sayfasında bant,
+    ofise bayi bayi WhatsApp bağlantıları. İsteğe bağlı PDF (girişsiz bağlantıyla da açılır) ve resim."""
+
+    BAGLANTILAR = [("", "Bağlantı yok"), ("paketler", "🎁 Fuar paketleri"), ("toplu", "📦 Toplu sipariş"),
+                   ("siparis", "🛒 Sipariş ver")]
+    baslik = models.CharField("başlık", max_length=120)
+    metin = models.TextField("yazı", max_length=1500)
+    baglanti = models.CharField("düğme", max_length=10, choices=BAGLANTILAR, blank=True, default="paketler")
+    dosya = models.FileField("PDF (isteğe bağlı)", upload_to="duyuru/", blank=True,
+                             validators=[FileExtensionValidator(["pdf"], "Yalnız PDF yükleyin.")])
+    resim = models.FileField("resim (isteğe bağlı)", upload_to="duyuru/", blank=True, validators=[resim_dogrulayici])
+    anahtar = models.CharField(max_length=32, unique=True, editable=False)
+    bitis = models.DateField("bantta görünür (son gün)")
+    olusturan = models.ForeignKey("auth.User", on_delete=models.SET_NULL, null=True, blank=True, related_name="+")
+    olusturma = models.DateTimeField(default=timezone.now, editable=False)
+    gonderilen = models.PositiveIntegerField("gönderilen bayi", default=0)
+
+    class Meta:
+        ordering = ["-olusturma"]
+        verbose_name = "duyuru"
+        verbose_name_plural = "duyurular"
+
+    def __str__(self):
+        return self.baslik
+
+    def save(self, *args, **kwargs):
+        if not self.anahtar:
+            import secrets
+            self.anahtar = secrets.token_urlsafe(12)
+        super().save(*args, **kwargs)
+
+    @property
+    def gecerli(self):
+        return self.bitis >= timezone.localdate()
+
+
 # --- Üretim -------------------------------------------------------------------
 
 

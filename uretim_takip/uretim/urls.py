@@ -1,6 +1,6 @@
 from django.urls import path
 
-from . import istek_views, odeme_views, mesaj_views, aktarim_views, ar_views, showroom_views, kvkk, bayi_views, parcali_views, saglik, fason_views, katalog_views, tasarim_views, hesaplar, istasyon_views, malzeme_views, pwa, qr, satis_views, siparis_views, toplu_views, stok_views, temizlik, views, yedek
+from . import istek_views, odeme_views, mesaj_views, aktarim_views, ar_views, showroom_views, kvkk, bayi_views, parcali_views, saglik, fason_views, katalog_views, tasarim_views, hesaplar, istasyon_views, malzeme_views, pwa, qr, satis_views, siparis_views, toplu_views, duyuru_views, stok_views, temizlik, views, yedek
 
 urlpatterns = [
     path("", views.pano, name="pano"),
@@ -140,6 +140,9 @@ urlpatterns = [
     path("siparisler/toplu/satir/<int:pk>/stok/", toplu_views.toplu_stok_dus, name="toplu_stok_dus"),
     path("fiyat-listesi/", toplu_views.fiyat_listesi, name="fiyat_listesi"),
     path("paketler/", toplu_views.paket_listesi, name="paket_listesi"),
+    path("duyurular/", duyuru_views.duyurular, name="duyurular"),
+    path("duyurular/<int:pk>/", duyuru_views.duyuru_detay, name="duyuru_detay"),
+    path("duyuru-dosyasi/<str:anahtar>/", duyuru_views.duyuru_dosyasi, name="duyuru_dosyasi"),
     path("siparisler/paket/<int:pk>/", toplu_views.paket_siparis, name="paket_siparis"),
     path("siparisler/<int:pk>/", siparis_views.siparis_detay, name="siparis_detay"),
     path("siparisler/<int:pk>/durum/", siparis_views.siparis_durum, name="siparis_durum"),

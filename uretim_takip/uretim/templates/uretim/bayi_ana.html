@@ -1,6 +1,30 @@
 {% extends "base.html" %}
 {% block baslik %}Ana sayfa · Bienna Fur{% endblock %}
 {% block icerik %}
+{% if duyuru %}{% with d=duyuru.d %}
+<div class="duyuru-bant" id="duyuru-{{ d.pk }}" hidden>
+  {% if d.resim %}<img src="{{ d.resim.url }}" alt="">{% endif %}
+  <div class="db-yazi"><small>📣 Bienna Fur duyurusu</small><b>{{ d.baslik }}</b><span>{{ d.metin|truncatechars:220|linebreaksbr }}</span>
+    <div class="db-dugme">{% if duyuru.adres %}<a class="btn altin kucuk" href="{{ duyuru.adres }}">{{ d.get_baglanti_display }}</a>{% endif %}
+      {% if d.dosya %}<a class="btn ikincil kucuk" href="{% url 'duyuru_dosyasi' d.anahtar %}" target="_blank">📄 Broşür (PDF)</a>{% endif %}</div></div>
+  <button type="button" class="db-kapat" aria-label="Kapat">✕</button>
+</div>
+<script>(function () {
+  const b = document.getElementById("duyuru-{{ d.pk }}"), k = "duyuru-kapat-{{ d.pk }}";
+  try { if (localStorage.getItem(k)) return; } catch (e) {}
+  b.hidden = false;
+  b.querySelector(".db-kapat").onclick = () => { b.hidden = true; try { localStorage.setItem(k, "1"); } catch (e) {} };
+})();</script>
+<style>
+  .duyuru-bant { position:relative; display:flex; gap:12px; align-items:flex-start; margin:0 0 14px; padding:14px 40px 14px 14px; border-radius:18px;
+                 background:linear-gradient(135deg, #1e1b18, #3a2f22); color:#f5ecdc; border:1px solid #b8924a; }
+  .duyuru-bant img { width:84px; height:110px; object-fit:cover; border-radius:10px; flex:none; }
+  .duyuru-bant small { display:block; color:#E2C992; letter-spacing:.5px; } .duyuru-bant b { display:block; font:600 20px/1.2 var(--serif); margin:2px 0 4px; }
+  .duyuru-bant span { font-size:14px; } .db-dugme { display:flex; gap:8px; flex-wrap:wrap; margin-top:10px; }
+  .duyuru-bant .btn.ikincil { color:#f5ecdc; background:transparent; border:1px solid #b8924a; }
+  .db-kapat { position:absolute; top:8px; right:8px; border:0; background:transparent; color:#f5ecdc; font-size:18px; cursor:pointer; }
+</style>
+{% endwith %}{% endif %}
 <form class="arama" action="{% url 'bayi_siparis' %}" method="get" role="search" style="margin-bottom:14px">
   <span aria-hidden="true">⌕</span><input type="search" name="ara" placeholder="Model, renk kodu ya da seri ara" aria-label="Katalogda ara">
 </form>

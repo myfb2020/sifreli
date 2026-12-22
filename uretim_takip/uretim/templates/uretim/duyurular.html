@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block baslik %}Bayilere duyuru{% endblock %}
+{% block icerik %}
+{# 📣 Bayilere duyuru (2026-12-22): mesaj + telefon bildirimi + ana sayfada bant; WhatsApp bağlantıları sonraki sayfada. #}
+<p><a href="{% url 'bayi_listesi' %}">← Bayiler</a></p>
+<h1>📣 Bayilere duyuru</h1>
+<p class="soluk">Yazdığınız duyuru <b>{{ bayi_sayisi }} bayiye</b> gider: uygulamada atölyeden mesaj, telefonuna bildirim, ana sayfasında bant (son güne kadar). Gönderince her bayi için hazır WhatsApp bağlantısı çıkar.</p>
+<form method="post" enctype="multipart/form-data" class="kart dikey dy-form" onsubmit="return confirm('Duyuru bütün bayilere gönderilsin mi?')">{% csrf_token %}
+  {{ form.as_p }}
+  <button class="btn altin" type="submit">📣 Bütün bayilere gönder</button>
+</form>
+{% if duyurular %}
+<h2>Gönderilenler</h2>
+{% for d in duyurular %}<a class="kart dy-satir" href="{% url 'duyuru_detay' d.pk %}"><b>{{ d.baslik }}</b>
+  <span class="soluk">{{ d.olusturma|date:"d.m.Y H:i" }} · {{ d.gonderilen }} bayi · {% if d.gecerli %}bantta {{ d.bitis|date:"d.m.Y" }}'e kadar{% else %}bant bitti{% endif %}{% if d.dosya %} · 📄 PDF{% endif %}</span></a>{% endfor %}
+{% endif %}
+<style>.dy-satir { display:flex; flex-direction:column; gap:2px; color:inherit; text-decoration:none; margin-bottom:8px; } .dy-form textarea { width:100%; }</style>
+{% endblock %}

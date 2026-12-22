@@ -28,6 +28,7 @@ from .models import (
     TopluSiparis, UretimLotu,
 )
 from .views import sadece_ofis
+from .duyuru_views import bayi_bandi as duyuru_bandi
 
 DAVET_GUN = 7
 
@@ -92,6 +93,7 @@ def bayi_ana(request):
         "secim_toplam": ShowroomSecimi.objects.filter(musteri=bayi).count(),
         "son": son_bakilanlar(request)[:8],
         "kahraman": KatalogModeli.objects.filter(kod__in=["IPS-476", "BNA-019"]).exclude(resim="").order_by("-kod").first(),
+        "duyuru": duyuru_bandi(bayi),
         "topluler": TopluSiparis.objects.filter(musteri=bayi).exclude(durum="iptal").prefetch_related(
             "satirlar__urun", "odemeler")[:20]})
 

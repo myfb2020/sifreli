@@ -5976,6 +5976,35 @@ class TopluSiparisTesti(TemelVeri):
         ex = TopluSiparis.objects.get(paket="Exclusive")
         self.assertEqual((ex.tutar, ex.satirlar.get(urun__ad="Dana post").adet), (Decimal("9137.84"), 10))
 
+    def test_bayilere_duyuru(self):
+        from django.core.files.uploadedfile import SimpleUploadedFile
+        from django.test import Client
+        from .models import Duyuru, Musteri, SiparisMesaji
+        bayi = Musteri.objects.get(ad="Ankara Bayi")
+        self.client.force_login(self.yonetici)
+        self.assertContains(self.client.get(reverse("bayi_listesi")), reverse("duyurular"))
+        pdf = SimpleUploadedFile("brosur.pdf", b"%PDF-1.4\n%deneme\n", content_type="application/pdf")
+        yanit = self.client.post(reverse("duyurular"), {"baslik": "Fuar paketleri", "metin": "Eko, Premium, Exclusive.",
+                                                       "baglanti": "paketler", "dosya": pdf, "bitis": "2099-01-01"})
+        d = Duyuru.objects.get()
+        self.assertRedirects(yanit, reverse("duyuru_detay", args=[d.pk]))
+        self.assertEqual(d.gonderilen, 1)
+        mesaj = SiparisMesaji.objects.get(musteri=bayi, siparis=None)
+        self.assertIn("Fuar paketleri", mesaj.metin)
+        self.assertIn(reverse("duyuru_dosyasi", args=[d.anahtar]), mesaj.metin)
+        detay = self.client.get(reverse("duyuru_detay", args=[d.pk]))
+        self.assertContains(detay, "wa.me")
+        # PDF girişsiz açılır
+        yanit = Client().get(reverse("duyuru_dosyasi", args=[d.anahtar]))
+        self.assertEqual((yanit.status_code, yanit["Content-Type"]), (200, "application/pdf"))
+        self.assertEqual(Client().get(reverse("duyuru_dosyasi", args=["yok"])).status_code, 404)
+        # bayi ana sayfasında bant; bayi duyuru sayfasını açamaz
+        self.client.force_login(self.bayi_hesap)
+        ana = self.client.get(reverse("bayi_ana"))
+        self.assertContains(ana, "duyuru-bant")
+        self.assertContains(ana, reverse("bayi_paketler"))
+        self.assertNotEqual(self.client.get(reverse("duyurular")).status_code, 200)
+
     def test_stokta_deri_adetle_gorunur(self):
         from decimal import Decimal
         tur = DeriTuru.objects.get(ad="Dana post")

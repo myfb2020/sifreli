@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block baslik %}{{ duyuru.baslik }}{% endblock %}
+{% block icerik %}
+<p><a href="{% url 'duyurular' %}">← Duyurular</a></p>
+<h1>📣 {{ duyuru.baslik }}</h1>
+<p class="soluk">{{ duyuru.olusturma|date:"d.m.Y H:i" }} · {{ duyuru.gonderilen }} bayiye mesaj + bildirim gitti · ana sayfa bandı {{ duyuru.bitis|date:"d.m.Y" }}'e kadar</p>
+<div class="kart"><div class="dy-metin">{{ metin|linebreaksbr|urlize }}</div>
+  {% if duyuru.resim %}<img src="{{ duyuru.resim.url }}" alt="" class="dy-resim">{% endif %}
+  <div class="dy-dugmeler">
+    <a class="btn" href="{{ genel_wa }}" target="_blank" rel="noopener">WhatsApp'ta gönder (kişi / grup seç)</a>
+    {% if pdf_adres %}<a class="btn ikincil" href="{{ pdf_adres }}" target="_blank">📄 PDF'i aç</a>
+    <button type="button" class="btn ikincil" id="dy-paylas" hidden>📤 PDF'i paylaş</button>{% endif %}
+  </div>
+</div>
+<div class="kart">
+  <h2 style="margin-top:0">Bayi bayi WhatsApp</h2>
+  <p class="soluk">Her satıra dokunun: WhatsApp o bayinin sohbetini yazı hazır açar, siz gönderirsiniz.</p>
+  {% for r in satirlar %}<div class="dy-bayi"><span><b>{{ r.musteri.ad }}</b>{% if r.telefon %} <span class="soluk">{{ r.telefon }}</span>{% else %} <span class="soluk">(telefon yok — kişiyi WhatsApp'ta siz seçersiniz)</span>{% endif %}</span>
+    <a class="btn kucuk" href="{{ r.wa }}" target="_blank" rel="noopener">WhatsApp</a></div>
+  {% empty %}<p class="soluk">Hesabı olan bayi yok.</p>{% endfor %}
+</div>
+{% if pdf_adres %}<script>
+(function () {
+  const d = document.getElementById("dy-paylas"), adres = "{{ duyuru.dosya.url|escapejs }}";
+  let olur = false;
+  try { olur = !!(navigator.canShare && navigator.canShare({files: [new File([""], "a.pdf", {type: "application/pdf"})]})); } catch (e) {}
+  if (!olur) return;
+  d.hidden = false;
+  d.onclick = async () => {
+    try {
+      const b = await (await fetch(adres, {credentials: "same-origin"})).blob();
+      await navigator.share({files: [new File([b], "Bienna_Fur_fuar_paketleri.pdf", {type: "application/pdf"})], text: "{{ duyuru.baslik|escapejs }}"});
+    } catch (e) {}
+  };
+})();
+</script>{% endif %}
+<style>
+  .dy-metin { white-space:normal; margin-bottom:10px; } .dy-resim { max-width:320px; width:100%; border-radius:10px; display:block; margin:8px 0; }
+  .dy-dugmeler { display:flex; gap:8px; flex-wrap:wrap; }
+  .dy-bayi { display:flex; justify-content:space-between; align-items:center; gap:10px; padding:8px 0; border-bottom:1px solid #eee3d8; }
+</style>
+{% endblock %}
