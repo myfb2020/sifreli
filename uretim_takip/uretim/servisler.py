@@ -8,7 +8,7 @@ from django.utils import timezone
 
 from .models import (
     DuzeltmeKaydi, TamirKaydi, DeriDuzeltme, DeriSatisi, FasonIsi, HamDeriGirisi, IslemKaydi, IsNotu, LotKaynagi, LotOlcusu, MalzemeHareketi, SistemAyari, SiparisKalemi,
-    StokGelisi, UretimLotu, sayi_metni, stok_anahtari,
+    StokGelisi, UretimLotu, rota_adimlari, sayi_metni, stok_anahtari,
 )
 
 
@@ -550,21 +550,50 @@ def tamir_ac(*, siparis, istasyonlar, neden, kaynak_lot=None, aciklama="", foto=
     return kayit
 
 
-TAMIR_ISTASYONLARI = ("zig", "biye", "lanfel", "kenar", "kesim ve", "kaplama ve")  # + deri hattı (2026-12-16)
+TAMIR_ISTASYONLARI = ("zig", "biye", "lanfel", "kenar", "kesim ve", "kaplama ve")  # dikiş tarafı: varsayılan 'yalnız burası'
 
 
 def tamir_istasyonu_mu(asama):
-    """İstasyonda 🔧 Tamir düğmesi olan istasyonlar: Zig-zag, Biye, Lanfel, Kenar dikişi (2026-11-23); deri hattında
-    Kesim ve dikim, Kaplama ve çakım (2026-12-16)."""
+    """🔧 Tamir düğmesi her istasyonda (2026-12-22, kullanıcı: halı çok kötüyse lazerde baştan kesilir)."""
+    return bool(asama and asama.aktif)
+
+
+def dikis_istasyonu_mu(asama):
+    """Zig-zag, Biye, Lanfel, Kenar dikişi, Kesim ve dikim, Kaplama ve çakım: tamir çoğu zaman yalnız orada yapılır."""
     ad = asama.ad.replace("İ", "i").replace("I", "ı").lower()
     return any(ad.startswith(on) for on in TAMIR_ISTASYONLARI)
 
 
+def tamir_adimlari(siparis, asama):
+    """'Buradan sonuna kadar': bu istasyon + siparişin rotasında sonra gelen adımlar [(adım, istasyon)].
+    Aynı adımdaki seçenekler (Biye / Lanfel / Kenar dikişi) siparişin kenarına göre süzülür; rota yoksa ya da bu
+    istasyon rotada değilse yalnız bu istasyon."""
+    from .uyarilar import kenara_gore
+
+    rota = rota_adimlari(siparis.hali_turu_id)
+    siralar = [s for s, a in rota if a.pk == asama.pk]
+    if not siralar:
+        return [(1, asama)]
+    gruplar = {}
+    for s, a in rota:
+        if s > siralar[0]:
+            gruplar.setdefault(s, []).append(a)
+    adimlar = [(1, asama)]
+    for i, s in enumerate(sorted(gruplar), 2):
+        adimlar += [(i, a) for a in kenara_gore(gruplar[s], siparis)]
+    return adimlar
+
+
 @transaction.atomic
-def istasyon_tamiri(*, siparis, asama, neden, aciklama="", foto=None, personel=None, kullanici=None):
-    """İstasyonda açılan tamir: iş yalnız bu istasyondan geçer; personel biliniyorsa hemen başlar."""
-    kayit = tamir_ac(siparis=siparis, istasyonlar=[asama], neden=neden, aciklama=aciklama, foto=foto,
+def istasyon_tamiri(*, siparis, asama, neden, aciklama="", foto=None, personel=None, kullanici=None, kapsam="yalniz"):
+    """İstasyonda açılan tamir. kapsam 'yalniz': iş yalnız bu istasyondan geçer; 'sonrasi': bu istasyondan başlar,
+    rotadaki sonraki istasyonlardan da geçer (lazerde baştan kesim). Personel biliniyorsa hemen başlar."""
+    adimlar = tamir_adimlari(siparis, asama) if kapsam == "sonrasi" else [(1, asama)]
+    kayit = tamir_ac(siparis=siparis, istasyonlar=[a for _, a in adimlar], neden=neden, aciklama=aciklama, foto=foto,
                      kullanici=kullanici)
+    if len(adimlar) > 1:
+        kayit.adimlar = [[s, a.pk] for s, a in adimlar]
+        kayit.save(update_fields=["adimlar"])
     if personel is not None:
         islem_baslat(lot=kayit.lot, asama=asama, personel=personel)
     return kayit

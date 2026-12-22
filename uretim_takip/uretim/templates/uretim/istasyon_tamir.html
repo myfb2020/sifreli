@@ -4,8 +4,9 @@
 <div class="kart" style="max-width:600px;margin:0 auto">
   <p style="margin:0 0 8px"><a href="{% url 'istasyon_ekrani' asama.pk %}">← {{ asama.ad }}</a></p>
   <h1>🔧 Tamir aç</h1>
-  <p class="soluk">Müşteriden dönen ya da üretimde hatası fark edilen halının tamiri <b>yalnız bu istasyonda ({{ asama.ad }})</b> yapılır.
-    Ofis bütün tamirleri <b>Tamirler</b> sayfasında görür. Bayi görmez.</p>
+  <p class="soluk">Müşteriden dönen ya da üretimde hatası fark edilen halı. Küçük düzeltmede tamir <b>yalnız bu istasyonda
+    ({{ asama.ad }})</b> yapılır; halı baştan yapılacaksa <b>buradan sonuna kadar</b> seçin: bu istasyondan sonra siparişin
+    öteki istasyonlarından da sırayla geçer. Ofis bütün tamirleri <b>Tamirler</b> sayfasında görür. Bayi görmez.</p>
   <form method="post" class="dikey" enctype="multipart/form-data">
     {% if kayitsiz %}<input type="hidden" name="kayitsiz" value="1">{% include "uretim/_kayitsiz_hali.html" %}{% endif %}
     {% include "uretim/_form.html" %}
@@ -16,8 +17,9 @@
   </form>
 </div>
 <style>
-  #id_neden { display:flex; gap:10px; flex-wrap:wrap; }
-  #id_neden label { font-weight:normal; display:flex; gap:6px; align-items:center; font-size:18px; padding:10px 14px; border:2px solid #e6ddd3; border-radius:12px; }
-  #id_neden input { width:auto; }
+  #id_neden, #id_kapsam { display:flex; gap:10px; flex-wrap:wrap; }
+  #id_neden label, #id_kapsam label { font-weight:normal; display:flex; gap:6px; align-items:center; font-size:18px; padding:10px 14px; border:2px solid #e6ddd3; border-radius:12px; }
+  #id_kapsam label { font-size:16px; flex:1 1 100%; }
+  #id_neden input, #id_kapsam input { width:auto; }
 </style>
 {% endblock %}

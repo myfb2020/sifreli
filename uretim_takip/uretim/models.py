@@ -1471,7 +1471,11 @@ class UretimLotu(models.Model):
         if self.tur == "tamir":
             kayit = TamirKaydi.objects.filter(lot=self).first()
             if kayit is not None:
-                return [(i, a) for i, a in enumerate(kayit.istasyonlar.order_by("sira"), 1)]
+                istasyonlar = list(kayit.istasyonlar.order_by("sira"))
+                if kayit.adimlar:
+                    bul = {a.pk: a for a in istasyonlar}
+                    return [(s, bul[pk]) for s, pk in kayit.adimlar if pk in bul]
+                return [(i, a) for i, a in enumerate(istasyonlar, 1)]
         hazir = getattr(self, "_rota", None)  # istasyon ekranı bütün rotaları bir kez okur (uyarilar._rota_haritasi)
         if hazir is not None:
             return list(hazir)
@@ -2115,7 +2119,7 @@ class Tasarim(models.Model):
 
 
 class TamirKaydi(models.Model):
-    """İade, tamir, düzeltme: ofis açar (biten / sevk edilen siparişte) ya da istasyon (Zig-zag, Biye, Lanfel, Kenar dikişi)
+    """İade, tamir, düzeltme: ofis açar (biten / sevk edilen siparişte) ya da istasyon (2026-12-22'den her istasyon)
     kendi istasyonunda açar (müşteriden dönen ya da üretimde fark edilen hata). Bayi görmez; stoğa giriş yok."""
 
     NEDENLER = [("iade", "Müşteri iadesi"), ("tamir", "Tamir"), ("duzeltme", "Düzeltme"), ("garanti", "Garanti"),
@@ -2130,6 +2134,9 @@ class TamirKaydi(models.Model):
     aciklama = models.TextField("açıklama", blank=True)
     foto = models.FileField("fotoğraf", upload_to="tamir/%Y/%m/", blank=True, validators=[resim_dogrulayici])
     istasyonlar = models.ManyToManyField(Asama, related_name="tamirler", verbose_name="geçeceği istasyonlar")
+    # 'Buradan sonuna kadar' tamirde rotanın sırası [[adım, istasyon pk], …]: aynı adımdaki istasyonlar (ör. Lazer
+    # kesim 1 / 2) birbirinin yerine geçer. Boşsa istasyonlar sırayla tek tek (ofisin seçtiği tamir) (2026-12-22).
+    adimlar = models.JSONField("rota adımları", default=list, blank=True)
     hata_asama = models.ForeignKey(Asama, on_delete=models.SET_NULL, null=True, blank=True, related_name="+",
                                    verbose_name="hata hangi istasyonda")
     hata_personel = models.ForeignKey(Personel, on_delete=models.SET_NULL, null=True, blank=True, related_name="+",

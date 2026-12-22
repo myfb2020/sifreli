@@ -131,15 +131,16 @@ def oncelik_degistir(request, pk):
 
 @login_required
 def istasyon_tamir(request, pk):
-    """🔧 Tamir (Zig-zag, Biye, Lanfel, Kenar dikişi): müşteriden dönen ya da üretimde fark edilen halının tamiri yalnız
-    bu istasyonda yapılır; kişisel hesapta iş hemen başlar. Ofis Tamirler sayfasında görür."""
+    """🔧 Tamir (her istasyonda, 2026-12-22): müşteriden dönen ya da üretimde fark edilen halının tamiri yalnız bu
+    istasyonda ya da buradan sonuna kadar (lazerde baştan kesim) yapılır; kişisel hesapta iş hemen başlar."""
     asama = get_object_or_404(Asama, pk=pk, aktif=True)
     if not servisler.tamir_istasyonu_mu(asama):
         raise PermissionDenied
     personel = hesap_personeli(request.user)
     kayitsiz = request.GET.get("kayitsiz") == "1" or request.POST.get("kayitsiz") == "1"
     form = IstasyonTamirForm(request.POST or None, request.FILES or None, personel_belli=personel is not None,
-                             kayitsiz=kayitsiz, initial={"siparis_no": request.GET.get("siparis", "")})
+                             kayitsiz=kayitsiz, sonrasi_varsayilan=not servisler.dikis_istasyonu_mu(asama),
+                             initial={"siparis_no": request.GET.get("siparis", "")})
     hali = KayitsizHaliForm(request.POST or None, prefix="h") if kayitsiz else None
     if request.method == "POST" and form.is_valid() and (hali is None or hali.is_valid()):
         v = form.cleaned_data
@@ -156,13 +157,15 @@ def istasyon_tamir(request, pk):
                     siparis = form.siparis
                 kayit = servisler.istasyon_tamiri(siparis=siparis, asama=asama, neden=v["neden"],
                                                   aciklama=v["aciklama"], foto=foto,
-                                                  personel=personel or v.get("personel"), kullanici=request.user)
+                                                  personel=personel or v.get("personel"), kullanici=request.user,
+                                                  kapsam=v.get("kapsam") or "yalniz")
         except (fotograf.FotografHatasi, ValidationError) as e:
             form.add_error(None, str(e) if isinstance(e, fotograf.FotografHatasi) else " ".join(e.messages))
         else:
             kayit.lot.refresh_from_db()
             basladi = kayit.lot.durum == "islemde"
-            messages.success(request, f"{kayit.no} açıldı ({siparis.siparis_no}); tamir işi "
+            yol = " → ".join(a.ad for _, a in kayit.lot.rota()) if kayit.adimlar else asama.ad
+            messages.success(request, f"{kayit.no} açıldı ({siparis.siparis_no}, {yol}); tamir işi "
                                       + ("başladı, bitince ■ Bitir'e basın." if basladi else "Bekleyen listesinde."))
             return redirect(f"{reverse('istasyon_ekrani', args=[asama.pk])}?sekme={'calisilan' if basladi else 'gelen'}")
     adaylar = (Siparis.objects.filter(durum__in=("uretimde", "tamamlandi", "sevk", "tamirde"))

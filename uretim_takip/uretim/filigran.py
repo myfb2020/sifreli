@@ -1,6 +1,10 @@
 """🔒 Halı resimlerine Bienna Fur logosu (2026-12-21, kullanıcı: 'A'yı B gibi ortada, küçük ama görünecek, yarı saydam').
 
-Katalog ve tasarım resimlerinin ortasına siyah-altın daire logo yarı saydam konur (WhatsApp'ta dolaşan resim
+2026-12-22 (kullanıcı, ofis kapısındaki kumlama logo fotoğrafı: 'kapıdaki gibi, desene dokunmasın'): siyah daire ve altın
+renk yok; yalnız iki ince halka + BIENNA FUR + LEATHER CARPET çizgileri BUZLU CAM gibi: çizginin altındaki halı hafif
+bulanık ve mat açık, sağ-altında ince yumuşak gölge (kazınmış gibi; desenli açık zeminde de okunur), halkanın içi boş.
+
+Katalog ve tasarım resimlerinin ortasına logo konur (WhatsApp'ta dolaşan resim
 Bienna Fur'u gösterir). 3B, Salonda gör, Odamda gör, desen kutuları ve atölyenin iş resimleri temiz kalır:
 filigran yalnız gösterilen / paylaşılan düz resimlere, önbelleğe yazılmadan önce eklenir.
 """
@@ -10,25 +14,39 @@ from pathlib import Path
 
 from PIL import Image, ImageChops, ImageDraw, ImageFilter
 
-SURUM = 2  # logo / ölçü / saydamlık değişince artır: önbellek adlarına girer
+SURUM = 3  # logo / ölçü / görünüş değişince artır: önbellek adlarına girer (3: buzlu cam, 2026-12-22)
 ORAN = 0.24  # logonun çapı = resmin kısa kenarının bu kadarı
-SAYDAMLIK = 0.42  # siyah daire (1 = tam görünür)
-YAZI_SAYDAMLIK = 0.9  # altın yazı ve halkalar
-EN_KUCUK = 28  # bundan küçük resme (küçük kart) logo konmaz… çok küçük resimde de en az bu kadar
+BUZ = 0.55  # çizgilerin altındaki halı bu kadar mat açık renge çekilir
+BUZ_RENGI = (248, 247, 243)
+GOLGE = 0.55  # çizginin sağ-altındaki ince gölgenin koyuluğu
+EN_KUCUK = 28  # bundan küçük resme (küçük kart) logo konmaz
 LOGO = Path(__file__).resolve().parent / "static" / "uretim" / "marka" / "logo.png"
 
 
 @lru_cache(maxsize=16)
-def _logo(cap):
-    logo = Image.open(LOGO).convert("RGBA").resize((cap, cap), Image.LANCZOS)
-    daire = Image.new("L", (cap * 4, cap * 4), 0)
-    ImageDraw.Draw(daire).ellipse((6, 6, cap * 4 - 7, cap * 4 - 7), fill=255)
-    daire = daire.resize((cap, cap), Image.LANCZOS)  # yuvarlak dışı tamamen saydam
-    # siyah daire daha saydam, altın yazı ve halkalar daha belirgin: küçük resimde de 'BIENNA FUR' okunur
-    parlak = logo.convert("L").point(lambda v: int(255 * (SAYDAMLIK + (YAZI_SAYDAMLIK - SAYDAMLIK) * min(1, v / 150))))
-    alfa = ImageChops.multiply(ImageChops.darker(logo.getchannel("A"), daire), parlak)
-    logo.putalpha(alfa)
-    return logo
+def _maskeler(cap):
+    """(çizgi maskesi, gölge maskesi) cap×cap 'L': logodaki altın halkalar ve yazılar; siyah daire alınmaz."""
+    logo = Image.open(LOGO).convert("RGBA").resize((cap * 2, cap * 2), Image.LANCZOS)
+    kirmizi, _, _, alfa = logo.split()
+    cizgi = ImageChops.multiply(kirmizi.point(lambda v: max(0, min(255, (v - 70) * 255 // 110))), alfa)
+    cizgi = cizgi.resize((cap, cap), Image.LANCZOS)
+    kay = max(1, cap // 160)
+    golge = Image.new("L", (cap, cap), 0)
+    golge.paste(cizgi, (kay, kay))
+    golge = golge.filter(ImageFilter.GaussianBlur(max(0.8, cap / 260)))
+    golge = ImageChops.subtract(golge, cizgi).point(lambda v: int(v * GOLGE))
+    return cizgi, golge
+
+
+def _buzla(parca, cap):
+    """parca: logonun altındaki cap×cap RGB halı parçası → buzlu cam logolu hâli."""
+    cizgi, golge = _maskeler(cap)
+    parca = parca.copy()
+    parca.paste((25, 22, 18), (0, 0), golge)
+    bulanik = parca.filter(ImageFilter.GaussianBlur(max(1.5, cap / 90)))
+    buz = Image.blend(bulanik, Image.new("RGB", parca.size, BUZ_RENGI), BUZ)
+    parca.paste(buz, (0, 0), cizgi.point(lambda v: int(v * 0.62)))
+    return parca
 
 
 def halinin_kutusu(resim):
@@ -57,23 +75,23 @@ def halinin_kutusu(resim):
 
 
 def ekle(resim, ara=True):
-    """Halının ortasına yarı saydam logo (RGB ya da RGBA döner; RGBA'nın saydamlığı korunur).
+    """Halının ortasına buzlu cam logo (RGB ya da RGBA döner; RGBA'nın saydamlığı korunur).
     ara=False: resim zaten yalnız halı (3B yüzeyi), kutu aranmaz."""
     x0, y0, x1, y1 = halinin_kutusu(resim) if ara else (0, 0, *resim.size)
     cap = round(min(x1 - x0, y1 - y0) * ORAN)
     if cap < EN_KUCUK:
         return resim
-    logo = _logo(cap)
     yer = ((x0 + x1 - cap) // 2, (y0 + y1 - cap) // 2)
+    kutu = (*yer, yer[0] + cap, yer[1] + cap)
     if resim.mode == "RGBA":
-        katman = Image.new("RGBA", resim.size, (0, 0, 0, 0))
-        katman.paste(logo, yer, logo)
         alfa = resim.getchannel("A")
-        sonuc = Image.alpha_composite(resim, katman)
+        sonuc = resim.convert("RGB")
+        sonuc.paste(_buzla(sonuc.crop(kutu), cap), yer)
+        sonuc = sonuc.convert("RGBA")
         sonuc.putalpha(alfa)  # halının dışı saydam kalsın
         return sonuc
     resim = resim.convert("RGB")
-    resim.paste(logo, yer, logo)
+    resim.paste(_buzla(resim.crop(kutu), cap), yer)
     return resim
 
 

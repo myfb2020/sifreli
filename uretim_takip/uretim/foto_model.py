@@ -544,8 +544,13 @@ def _nakisli_bant(sonuc, harita, gri, kod, secim, numara, px_cm):
     return {anahtar_}
 
 
+def filigran_surumu():
+    from . import filigran
+    return filigran.SURUM  # logo değişince boyanmış resimler yeniden yapılır
+
+
 def anahtar(kod, secim, genislik):
-    ozet = hashlib.sha1(json.dumps([kod, sorted(secim.items()), genislik, SURUM]).encode()).hexdigest()[:16]
+    ozet = hashlib.sha1(json.dumps([kod, sorted(secim.items()), genislik, SURUM, filigran_surumu()]).encode()).hexdigest()[:16]
     return f"{kod}_{ozet}_{genislik or 0}.jpg"
 
 

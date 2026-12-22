@@ -821,7 +821,8 @@ class KayitsizHaliForm(forms.Form):
 
 
 class IstasyonTamirForm(forms.Form):
-    """İstasyonda 🔧 Tamir: müşteriden dönen ya da üretimde fark edilen hata; tamir bu istasyonda yapılır."""
+    """İstasyonda 🔧 Tamir: müşteriden dönen ya da üretimde fark edilen hata; tamir yalnız bu istasyonda ya da buradan
+    sonuna kadar (rotadaki sonraki istasyonlar) yapılır."""
 
     siparis_no = forms.CharField(label="Sipariş no", max_length=20,
                                  widget=forms.TextInput(attrs={"list": "tamir-siparisleri", "autocomplete": "off",
@@ -832,11 +833,17 @@ class IstasyonTamirForm(forms.Form):
                                widget=forms.Textarea(attrs={"rows": 3, "placeholder": "Ör. biye söküldü, köşe kalkmış"}))
     foto = forms.FileField(label="📷 Fotoğraf (isteğe bağlı)", required=False,
                            widget=forms.ClearableFileInput(attrs={"accept": "image/*", "capture": "environment"}))
+    kapsam = forms.ChoiceField(label="Tamir nereden geçsin?", widget=forms.RadioSelect, initial="yalniz", required=False,
+                               choices=[("yalniz", "Yalnız bu istasyon (küçük düzeltme)"),
+                                        ("sonrasi", "Buradan sonuna kadar (halı baştan yapılacak: bu istasyon + "
+                                                    "sonraki bütün istasyonlar)")])
     personel = forms.ModelChoiceField(queryset=Personel.objects.filter(aktif=True), required=False, label="Kim yapıyor",
                                       empty_label="— Sonra başlatılacak —")
 
-    def __init__(self, *args, personel_belli=False, kayitsiz=False, **kwargs):
+    def __init__(self, *args, personel_belli=False, kayitsiz=False, sonrasi_varsayilan=False, **kwargs):
         super().__init__(*args, **kwargs)
+        if sonrasi_varsayilan:  # Lazer, Nakış, Kaplama, Dizilim, Pres: tamir çoğu zaman baştan yapım
+            self.fields["kapsam"].initial = "sonrasi"
         if personel_belli:  # kişisel hesapta personel sorulmaz, iş hemen başlar
             del self.fields["personel"]
         if kayitsiz:  # sisteme girilmemiş halı: sipariş kaydı tamirle birlikte açılır

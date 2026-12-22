@@ -4178,8 +4178,9 @@ class UcuncuGuncellemeTesti(TasarimStudyosuTesti):
         self.client.force_login(self.yonetici)
         ekran = self.client.get(reverse("istasyon_ekrani", args=[biye.pk]))
         self.assertContains(ekran, reverse("istasyon_tamir", args=[biye.pk]))
-        self.assertNotContains(self.client.get(reverse("istasyon_ekrani", args=[Asama.objects.get(ad="Lazer kesim 1").pk])),
-                               "/tamir/")
+        lazer = Asama.objects.get(ad="Lazer kesim 1")  # 2026-12-22: her istasyonda 🔧 Tamir
+        self.assertContains(self.client.get(reverse("istasyon_ekrani", args=[lazer.pk])),
+                            reverse("istasyon_tamir", args=[lazer.pk]))
         yanit = self.client.post(reverse("istasyon_tamir", args=[biye.pk]), {
             "siparis_no": self.siparis.siparis_no.lower(), "neden": "uretim", "aciklama": "Biye kaydı", "personel": self.ayse.pk})
         self.assertRedirects(yanit, reverse("istasyon_ekrani", args=[biye.pk]) + "?sekme=calisilan", fetch_redirect_response=False)
@@ -4196,6 +4197,40 @@ class UcuncuGuncellemeTesti(TasarimStudyosuTesti):
         yanit = self.client.post(reverse("istasyon_tamir", args=[biye.pk]), {
             "siparis_no": self.siparis.siparis_no, "neden": "iade", "aciklama": "x"})
         self.assertContains(yanit, "tamir açılmaz")
+
+    def test_lazerde_tamir_buradan_sonuna_kadar(self):
+        """2026-12-22: halı çok kötüyse lazerde baştan kesilir: tamir bu istasyondan başlar, rotadaki sonraki
+        istasyonlardan da geçer; aynı adımdaki seçenekler (Biye / Lanfel) siparişin kenarına göre."""
+        from .models import HaliTuru
+        lazer, zig = Asama.objects.get(ad="Lazer kesim 1"), Asama.objects.get(ad="Zig-zag")
+        Siparis.objects.filter(pk=self.siparis.pk).update(durum="uretimde",
+                                                          hali_turu=HaliTuru.objects.get(ad="Lazerli halı"), kenar="")
+        self.client.force_login(self.yonetici)
+        sayfa = self.client.get(reverse("istasyon_tamir", args=[lazer.pk]))
+        self.assertContains(sayfa, "Buradan sonuna kadar")
+        self.assertContains(sayfa, 'value="sonrasi"')
+        self.assertEqual(sayfa.context["form"].fields["kapsam"].initial, "sonrasi")  # lazerde varsayılan baştan
+        self.assertEqual(self.client.get(reverse("istasyon_tamir", args=[zig.pk])).context["form"]
+                         .fields["kapsam"].initial, "yalniz")  # dikişte varsayılan yalnız burası
+        self.client.post(reverse("istasyon_tamir", args=[lazer.pk]), {
+            "siparis_no": self.siparis.siparis_no, "neden": "uretim", "aciklama": "Halı bozuk, baştan kesilecek",
+            "kapsam": "sonrasi", "personel": self.ayse.pk})
+        tamir = self.siparis.tamirler.get()
+        lot = tamir.lot
+        self.assertEqual([a.ad for _, a in lot.rota()], ["Lazer kesim 1", "Zig-zag", "Biye", "Lanfel"])
+        self.assertEqual([a.ad for a in lot.asama_sonrasi(lazer)], ["Zig-zag"])
+        self.assertEqual({a.ad for a in lot.asama_sonrasi(zig)}, {"Biye", "Lanfel"})  # biri yapar, yeter
+        self.assertEqual(lot.durum, "islemde")
+        # kenarı belli siparişte yalnız o istasyon
+        Siparis.objects.filter(pk=self.siparis.pk).update(kenar="lanfel")
+        self.siparis.refresh_from_db()
+        kayit = servisler.istasyon_tamiri(siparis=self.siparis, asama=lazer, neden="uretim", kapsam="sonrasi")
+        self.assertEqual([a.ad for _, a in kayit.lot.rota()], ["Lazer kesim 1", "Zig-zag", "Lanfel"])
+        # rotası olmayan siparişte yalnız bu istasyon
+        Siparis.objects.filter(pk=self.siparis.pk).update(hali_turu=None)
+        self.siparis.refresh_from_db()
+        kayit = servisler.istasyon_tamiri(siparis=self.siparis, asama=lazer, neden="uretim", kapsam="sonrasi")
+        self.assertEqual([a.ad for _, a in kayit.lot.rota()], ["Lazer kesim 1"])
 
     def test_siparis_numarasi_olmayan_halinin_tamiri(self):
         """2026-11-27: sisteme girilmeden gönderilmiş halı tamire gelince kayıt + tamir birlikte; kayıt bayide görünmez."""
@@ -5454,7 +5489,10 @@ class DeriHattiTesti(TemelVeri):
             self.assertEqual(seriler["Deniz Aslanı"], "Deniz aslanı halı")
         self.assertTrue(servisler.tamir_istasyonu_mu(self.kaplama))
         self.assertTrue(servisler.tamir_istasyonu_mu(self.kesim))
-        self.assertFalse(servisler.tamir_istasyonu_mu(Asama.objects.get(ad="Kaplama")))
+        # 2026-12-22: tamir her istasyonda; dikiş tarafında varsayılan 'yalnız burası', ötekilerinde 'buradan sonuna kadar'
+        self.assertTrue(servisler.tamir_istasyonu_mu(Asama.objects.get(ad="Kaplama")))
+        self.assertTrue(servisler.dikis_istasyonu_mu(self.kesim))
+        self.assertFalse(servisler.dikis_istasyonu_mu(Asama.objects.get(ad="Kaplama")))
 
     def test_kesimde_deri_adetle_stoktan_duser_sonra_kaplama(self):
         s = Siparis.objects.create(musteri=self.siparis.musteri, urun="Toskana", hali_turu=self.deri_turu, durum="acik",
@@ -5696,12 +5734,18 @@ class FiligranTesti(TestCase):
         from PIL import Image
 
         from . import filigran
-        duz = Image.new("RGB", (400, 600), (240, 235, 225))
+        from PIL import ImageChops
+        duz = Image.new("RGB", (400, 600), (120, 110, 100))
         sonuc = filigran.ekle(duz.copy())
-        orta = sonuc.getpixel((200, 300))
-        self.assertNotEqual(orta, (240, 235, 225))  # ortada logo var
-        self.assertTrue(any(abs(a - b) > 20 for a, b in zip(orta, (0, 0, 0))))  # tam siyah değil: yarı saydam
-        self.assertEqual(sonuc.getpixel((10, 10)), (240, 235, 225))  # kenarlara dokunmaz
+        cap = round(400 * filigran.ORAN)
+        kutu = ((400 - cap) // 2, (600 - cap) // 2, (400 + cap) // 2, (600 + cap) // 2)
+        fark = ImageChops.difference(sonuc, duz).crop(kutu).convert("L")
+        degisen = sum(1 for v in fark.getdata() if v > 12)
+        self.assertGreater(degisen, cap * cap * 0.02)  # 2026-12-22 buzlu logo: halkalar + yazı görünür
+        self.assertLess(degisen, cap * cap * 0.4)  # siyah daire yok: halının çoğu (desen) olduğu gibi
+        self.assertEqual(sonuc.getpixel((200, 300 - cap // 4)), (120, 110, 100))  # halkanın içi, yazının üstü boş
+        self.assertGreater(max(sonuc.crop(kutu).convert("L").getdata()), 150)  # buz: koyu halıda açık iz
+        self.assertEqual(sonuc.getpixel((10, 10)), (120, 110, 100))  # kenarlara dokunmaz
         # saydam (Showroom) resimde halının dışı saydam kalır
         saydam = Image.new("RGBA", (400, 600), (240, 235, 225, 0))
         saydam.paste((240, 235, 225, 255), (40, 40, 360, 560))
@@ -5717,21 +5761,23 @@ class FiligranTesti(TestCase):
         """Halı resmin ortasında değilse logo halının ortasına gelir; 3B / Salonda gör / Odamda gör yüzeyinde de logo."""
         import io
 
-        from PIL import Image
+        from PIL import Image, ImageChops
 
         from . import filigran, ucboyut
         resim = Image.new("RGB", (600, 600), (255, 255, 255))
         resim.paste((90, 70, 60), (40, 100, 340, 560))  # halı solda
         self.assertEqual(filigran.halinin_kutusu(resim), (40, 100, 340, 560))
         sonuc = filigran.ekle(resim)
-        self.assertNotEqual(sonuc.getpixel((190, 330)), (90, 70, 60))  # halının ortası: logo
+        cap = round(300 * filigran.ORAN)
+        orta = ImageChops.difference(sonuc, resim).crop((190 - cap // 2, 330 - cap // 2, 190 + cap // 2, 330 + cap // 2))
+        self.assertIsNotNone(orta.getbbox())  # halının ortası: logo
         self.assertEqual(sonuc.getpixel((470, 330)), (255, 255, 255))  # resmin sağ boşluğu: logo yok
         duz = Image.new("RGB", (300, 400), (120, 110, 100))
         tampon = io.BytesIO()
         duz.save(tampon, "JPEG")
         yuzey = ucboyut.onbellekli({"deneme": "filigran"}, "yuzey", uret=lambda: (tampon.getvalue(), b"png"))
-        orta = Image.open(io.BytesIO(yuzey)).convert("RGB").getpixel((150, 200))
-        self.assertGreater(max(abs(a - b) for a, b in zip(orta, (120, 110, 100))), 15)
+        yz = Image.open(io.BytesIO(yuzey)).convert("RGB").crop((110, 160, 190, 240))
+        self.assertGreater(max(max(abs(a - b) for a, b in zip(p, (120, 110, 100))) for p in yz.getdata()), 15)
         self.assertEqual(ucboyut.onbellekli({"deneme": "filigran"}, "kabartma",
                                             uret=lambda: (tampon.getvalue(), b"png")), b"png")
 
