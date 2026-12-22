@@ -399,6 +399,15 @@ def ciz(siparis, ayar=None, resimli=True):
     genislik = 930 - x_metin
     my = ust + 6
     not_yazi = _y("jakarta-400", 26)
+    if getattr(siparis, "paket", ""):  # 🎁 fuar paketi: adı ve şartları (KDV hariç, taksit)
+        from .models import Paket
+        aciklama = Paket.objects.filter(ad=siparis.paket).values_list("aciklama", flat=True).first() or ""
+        d.text((x_metin, my), f"{siparis.paket.upper()} PAKETİ", font=_y("jakarta-700", 29), fill=ALTIN)
+        my += 40
+        for s in _sar(d, aciklama, not_yazi, genislik, 2):
+            d.text((x_metin, my), s, font=not_yazi, fill=KOYU)
+            my += 33
+        my += 8
     if siparis.teslim_tarihi:
         d.text((x_metin, my), f"Termin: {siparis.teslim_tarihi:%d.%m.%Y}", font=_y("jakarta-700", 29), fill=KOYU)
         my += 40

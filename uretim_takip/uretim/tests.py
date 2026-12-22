@@ -5936,6 +5936,46 @@ class TopluSiparisTesti(TemelVeri):
         self.assertEqual(HamDeriGirisi.objects.get(deri_turu=tur, tarih="2026-12-21").kalan_adet, 4)
         self.assertEqual(self.client.get(reverse("toplu_formu_dosya", args=[toplu.pk, "jpg"]))["Content-Type"], "image/jpeg")
 
+    def test_fuar_paketleri_fiyat_renk_ve_siparis(self):
+        from decimal import Decimal
+        from .models import Musteri, Paket, TopluSiparis
+        eko, premium, exclusive = (Paket.objects.get(ad=a) for a in ("Eko", "Premium", "Exclusive"))
+        self.assertEqual((eko.hali_sayisi, eko.liste_tutari, eko.tutar), (21, Decimal("3157.60"), Decimal("2683.96")))
+        self.assertEqual((premium.hali_sayisi, premium.tutar), (32, Decimal("4925.58")))
+        self.assertEqual((exclusive.hali_sayisi, exclusive.tutar), (48, Decimal("9137.84")))
+        # bayi paketleri görür, fiyatıyla
+        self.client.force_login(self.bayi_hesap)
+        self.assertContains(self.client.get(reverse("bayi_siparis")), reverse("bayi_paketler"))
+        sayfa = self.client.get(reverse("bayi_paketler"))
+        self.assertContains(sayfa, "Exclusive")
+        self.assertContains(sayfa, "$2.683,96")
+        rono = eko.kalemler.get(urun__ad="Rono", en_cm=160)
+        sayfa = self.client.get(reverse("bayi_paket_siparis", args=[eko.pk]))
+        self.assertContains(sayfa, f'name="k{rono.pk}-1"')
+        # pakette olmayan renk reddedilir
+        yanit = self.client.post(reverse("bayi_paket_siparis", args=[eko.pk]), {f"k{rono.pk}-1": "Mor"})
+        self.assertContains(yanit, "bu pakette yok")
+        self.assertFalse(TopluSiparis.objects.exists())
+        # iki halı beyaz seçilir (Vizon yerine)
+        self.client.post(reverse("bayi_paket_siparis", args=[eko.pk]), {f"k{rono.pk}-2": "Beyaz", "alici": "Fuar"})
+        toplu = TopluSiparis.objects.get()
+        self.assertEqual((toplu.paket, toplu.indirim, toplu.musteri), ("Eko", Decimal("15.00"), Musteri.objects.get(ad="Ankara Bayi")))
+        self.assertEqual(toplu.tutar, Decimal("2683.96"))
+        self.assertEqual(toplu.hali_sayisi, 21)
+        beyaz = toplu.satirlar.get(urun__ad="Rono", en_cm=160, renk_notu="Beyaz")
+        self.assertEqual(beyaz.adet, 2)
+        self.assertFalse(toplu.satirlar.filter(urun__ad="Rono", en_cm=160, renk_notu="Vizon").exists())
+        self.assertEqual(toplu.satirlar.get(urun__ad="Etali").renk_notu, "")
+        self.assertIn("3 taksit bizden", toplu.notlar)
+        self.assertEqual(self.client.get(reverse("toplu_formu_dosya", args=[toplu.pk, "pdf"]))["Content-Type"], "application/pdf")
+        # ofis müşteri adına Exclusive girer
+        self.client.force_login(self.yonetici)
+        self.assertContains(self.client.get(reverse("siparis_listesi")), reverse("paket_listesi"))
+        self.client.post(reverse("paket_siparis", args=[exclusive.pk]), {"yeni_musteri": "Stand Müşterisi",
+                                                                         "teslim_tarihi": "2027-01-30"})
+        ex = TopluSiparis.objects.get(paket="Exclusive")
+        self.assertEqual((ex.tutar, ex.satirlar.get(urun__ad="Dana post").adet), (Decimal("9137.84"), 10))
+
     def test_stokta_deri_adetle_gorunur(self):
         from decimal import Decimal
         tur = DeriTuru.objects.get(ad="Dana post")

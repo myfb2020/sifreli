@@ -4,7 +4,7 @@ from django.utils.html import format_html
 
 from .models import (
     Asama, DeriDuzeltme, DeriTuru, FasonIsi, KatalogModeli, KatalogSerisi, LazerDeseni, Tasarim, HaliTuru, HamDeriGirisi, IslemKaydi, Makine, OturumKaydi, RotaAdimi, LotKaynagi, Malzeme, MalzemeHareketi, Musteri, Personel,
-    Siparis, StokGelisi, Tedarikci, UretimLotu,
+    Paket, PaketKalemi, Siparis, StokGelisi, Tedarikci, UretimLotu, UrunFiyati,
     pin_dogrulayici,
 )
 
@@ -343,3 +343,23 @@ class OturumKaydiAdmin(admin.ModelAdmin):
 
     def has_change_permission(self, request, obj=None):
         return False
+
+
+class PaketKalemiInline(admin.TabularInline):
+    model = PaketKalemi
+    extra = 1
+    fields = ["sira", "urun", "en_cm", "boy_cm", "adet", "renkler", "katalog_modeli", "resim"]
+    autocomplete_fields = ["katalog_modeli"]
+
+
+@admin.register(Paket)
+class PaketAdmin(admin.ModelAdmin):
+    """🎁 Fuar paketleri: renkleri ve halı resimlerini buradan girin."""
+    list_display = ["ad", "sira", "aktif", "indirim", "aciklama"]
+    inlines = [PaketKalemiInline]
+
+
+@admin.register(UrunFiyati)
+class UrunFiyatiAdmin(admin.ModelAdmin):
+    list_display = ["ad", "fiyat", "birim", "seri", "hali_turu", "stok_turu", "aktif", "sira"]
+    list_editable = ["fiyat", "aktif"]

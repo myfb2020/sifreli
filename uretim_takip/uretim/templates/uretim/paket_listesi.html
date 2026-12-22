@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block baslik %}Fuar paketleri{% endblock %}
+{% block icerik %}
+{# 🎁 Fuar paketleri (2026-12-22): fiyat kalemlerden (fiyat listesi) − paket indirimi; resimler yönetim panelinden. #}
+<div class="pk-ust">
+  <a href="{% if bayi_ekrani %}{% url 'bayi_siparis' %}{% else %}{% url 'siparis_listesi' %}{% endif %}">← Geri</a>
+  <h1>🎁 Fuar paketleri</h1>
+  {% if user.is_superuser and not bayi_ekrani %}<a class="btn ikincil kucuk" href="{% url 'admin:uretim_paket_changelist' %}">✏️ Paketleri düzenle (renk, resim)</a>{% endif %}
+</div>
+<div class="pk-izgara">
+{% for p in paketler %}
+<div class="kart pk-kart">
+  <div class="pk-bas">
+    <h2>{{ p.ad }}</h2>
+    <div class="pk-fiyat"><s class="soluk">{{ p.para_liste }}</s><b>{{ p.para_tutar }}</b><small>%{{ p.indirim|floatformat:"-2" }} indirimli · {{ p.hali_sayisi }} halı</small></div>
+  </div>
+  {% if p.aciklama %}<p class="soluk pk-acik">{{ p.aciklama }}</p>{% endif %}
+  <ul class="pk-kalemler">
+    {% for k in p.kalemler.all %}
+    <li>
+      <span class="pk-resim">{% if k.resim_adresi %}<img src="{{ k.resim_adresi }}" alt="{{ k.urun.ad }}" loading="lazy">{% else %}<span>Resim<br>yüklenecek</span>{% endif %}</span>
+      <span class="pk-yazi"><b>{{ k.adet }} × {{ k.urun.ad }}</b>{% if k.olcu_metni %} · {{ k.olcu_metni }}{% endif %}
+        <small class="soluk">{% if k.renk_listesi %}{{ k.renk_listesi|join:", " }}{% elif k.adetle %}karışık{% else %}renkler sonra belirlenecek{% endif %}</small></span>
+      <span class="pk-tutar">{{ k.tutar|floatformat:"-2" }} $</span>
+    </li>
+    {% endfor %}
+  </ul>
+  <a class="btn altin pk-sec" href="{% if bayi_ekrani %}{% url 'bayi_paket_siparis' p.pk %}{% else %}{% url 'paket_siparis' p.pk %}{% endif %}">Bu paketi sipariş ver</a>
+</div>
+{% empty %}<div class="kart soluk">Şu an açık paket yok.</div>{% endfor %}
+</div>
+<style>
+  .pk-ust { display:flex; align-items:center; gap:12px; flex-wrap:wrap; margin-bottom:10px; } .pk-ust h1 { margin:0; margin-right:auto; }
+  .pk-izgara { display:grid; grid-template-columns:repeat(auto-fit, minmax(300px, 1fr)); gap:16px; align-items:start; }
+  .pk-kart { border:1.5px solid var(--altin, #b8924a); }
+  .pk-bas { display:flex; justify-content:space-between; align-items:flex-start; gap:10px; }
+  .pk-bas h2 { margin:0; font-size:28px; }
+  .pk-fiyat { display:flex; flex-direction:column; align-items:flex-end; } .pk-fiyat b { font-size:26px; } .pk-fiyat small { color:var(--soluk); }
+  .pk-acik { margin:6px 0 0; }
+  .pk-kalemler { list-style:none; padding:0; margin:12px 0; }
+  .pk-kalemler li { display:grid; grid-template-columns:56px minmax(0, 1fr) auto; gap:10px; align-items:center; padding:6px 0; border-bottom:1px solid #eee3d8; }
+  .pk-resim { width:56px; height:64px; border-radius:8px; background:#f6f1ea; display:flex; align-items:center; justify-content:center; overflow:hidden; font-size:10px; text-align:center; color:var(--soluk); }
+  .pk-resim img { width:100%; height:100%; object-fit:cover; }
+  .pk-yazi small { display:block; } .pk-tutar { white-space:nowrap; }
+  .pk-sec { display:block; text-align:center; font-size:17px; padding:12px; }
+</style>
+{% endblock %}

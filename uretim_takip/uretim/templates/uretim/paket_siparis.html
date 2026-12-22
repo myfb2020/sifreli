@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block baslik %}{{ paket.ad }} paketi{% endblock %}
+{% block icerik %}
+{# 🎁 Paket siparişi: renkler yalnız paketin verdiği renklerden seçilir; ölçü ve adet paketteki gibi. #}
+<p><a href="{% if bayi_ekrani %}{% url 'bayi_paketler' %}{% else %}{% url 'paket_listesi' %}{% endif %}">← Paketler</a></p>
+<h1>🎁 {{ paket.ad }} paketi</h1>
+<p><s class="soluk">{{ paket.para_liste }}</s> <b class="ps-tutar">{{ paket.para_tutar }}</b> <span class="soluk">(%{{ paket.indirim|floatformat:"-2" }} indirimli · {{ paket.hali_sayisi }} halı{% if paket.aciklama %} · {{ paket.aciklama }}{% endif %})</span></p>
+{% if hatalar %}<div class="kart ts-hata">{% for h in hatalar %}<div>⚠ {{ h }}</div>{% endfor %}</div>{% endif %}
+<form method="post">{% csrf_token %}
+  <div class="kart ps-bas">
+    {% if not bayi_ekrani %}
+    <label>Müşteri / bayi<select name="musteri"><option value="">— Seçin —</option>{% for m in musteriler %}<option value="{{ m.pk }}"{% if post.musteri == m.pk|stringformat:"s" %} selected{% endif %}>{{ m.ad }}</option>{% endfor %}</select></label>
+    <label>veya yeni müşteri adı<input name="yeni_musteri" maxlength="120" value="{{ post.yeni_musteri }}"></label>
+    <label>Teslim tarihi<input type="date" name="teslim_tarihi" value="{{ post.teslim_tarihi|default:teslim_degeri }}" required></label>
+    {% endif %}
+    <label>Müşteri adı <small>(isteğe bağlı)</small><input name="alici" maxlength="120" value="{{ post.alici }}"></label>
+    <label class="genis">Adres <small>(isteğe bağlı)</small><input name="adres" maxlength="300" value="{{ post.adres }}"></label>
+  </div>
+  {% for k in paket.kalemler.all %}
+  <div class="kart ps-kalem">
+    <span class="pk-resim">{% if k.resim_adresi %}<img src="{{ k.resim_adresi }}" alt="{{ k.urun.ad }}">{% else %}<span>Resim<br>yüklenecek</span>{% endif %}</span>
+    <div>
+      <b>{{ k.adet }} × {{ k.urun.ad }}</b>{% if k.olcu_metni %} · {{ k.olcu_metni }} cm{% endif %} <span class="soluk">· {{ k.tutar|floatformat:"-2" }} $</span>
+      {% if k.adetle %}<div class="soluk">Renk: {% if k.renk_listesi %}{{ k.renk_listesi|join:", " }}{% else %}karışık{% endif %}</div>
+      {% elif k.renk_listesi %}
+      <div class="ps-yuvalar">{% for no, renk in k.yuvalar %}
+        <label>{{ no }}. halı<select name="k{{ k.pk }}-{{ no }}">
+          {% if not renk %}<option value="">Sonra belirlenecek</option>{% endif %}
+          {% for r in k.renk_listesi %}<option value="{{ r }}"{% if r == renk %} selected{% endif %}>{{ r }}</option>{% endfor %}</select></label>
+      {% endfor %}</div>
+      {% else %}<div class="soluk">Renkler sonra belirlenecek.</div>{% endif %}
+    </div>
+  </div>
+  {% endfor %}
+  <div class="kart">
+    <label class="genis" style="display:flex;flex-direction:column;gap:4px">Not <small>(isteğe bağlı)</small><textarea name="notlar" rows="2" maxlength="1000">{{ post.notlar }}</textarea></label>
+    {% if bayi_ekrani %}<p class="soluk">Atölye onaylayınca sipariş formu ve ödeme bilgisi size gelir.</p>{% endif %}
+    <button class="btn altin" style="width:100%;font-size:18px;padding:14px;margin-top:8px" type="submit">{% if bayi_ekrani %}Paketi gönder{% else %}Paketi kaydet{% endif %} · {{ paket.para_tutar }}</button>
+  </div>
+</form>
+<style>
+  .ps-tutar { font-size:26px; }
+  .ts-hata { background:#fdeeee; border-color:#e7b4b4; color:#8a2a2a; }
+  .ps-bas { display:grid; grid-template-columns:repeat(auto-fit, minmax(210px, 1fr)); gap:10px 14px; }
+  .ps-bas label { display:flex; flex-direction:column; gap:4px; } .ps-bas .genis { grid-column:1 / -1; }
+  .ps-kalem { display:grid; grid-template-columns:72px minmax(0, 1fr); gap:12px; align-items:start; margin-top:10px; }
+  .pk-resim { width:72px; height:84px; border-radius:8px; background:#f6f1ea; display:flex; align-items:center; justify-content:center; overflow:hidden; font-size:11px; text-align:center; color:var(--soluk); }
+  .pk-resim img { width:100%; height:100%; object-fit:cover; }
+  .ps-yuvalar { display:flex; flex-wrap:wrap; gap:8px 12px; margin-top:8px; } .ps-yuvalar label { display:flex; flex-direction:column; gap:2px; font-size:13px; }
+</style>
+{% endblock %}

@@ -1058,6 +1058,110 @@ class UrunFiyati(models.Model):
         return para_metni(self.fiyat, "USD") + (" / adet" if self.adetle else " / m²")
 
 
+class Paket(models.Model):
+    """🎁 Fuar paketi (2026-12-22): Eko / Premium / Exclusive. Fiyat kalemlerden (fiyat listesi) − indirim; renkler
+    pakette verilir, bayi bunlardan seçer; her kaleme halı resmi yüklenir."""
+
+    ad = models.CharField("paket", max_length=60, unique=True)
+    sira = models.PositiveIntegerField("sıra", default=0)
+    aktif = models.BooleanField("bayilere açık", default=True)
+    indirim = models.DecimalField("paket indirimi (%)", max_digits=5, decimal_places=2, default=Decimal("15"),
+                                  validators=[MinValueValidator(SIFIR), MaxValueValidator(Decimal("100"))])
+    aciklama = models.CharField("açıklama (formda da yazar)", max_length=200, blank=True,
+                                help_text="Ör. KDV hariç · 3 taksit bizden, üstü müşteriye")
+    resim = models.FileField("kapak resmi", upload_to="paket/", blank=True, validators=[resim_dogrulayici])
+
+    class Meta:
+        ordering = ["sira", "ad"]
+        verbose_name = "paket"
+        verbose_name_plural = "paketler"
+
+    def __str__(self):
+        return self.ad
+
+    @property
+    def liste_tutari(self):
+        return sum((k.tutar for k in self.kalemler.all()), SIFIR)
+
+    @property
+    def indirim_tutari(self):
+        return (self.liste_tutari * self.indirim / 100).quantize(Decimal("0.01"))
+
+    @property
+    def tutar(self):
+        return self.liste_tutari - self.indirim_tutari
+
+    @property
+    def hali_sayisi(self):
+        return sum(k.adet for k in self.kalemler.all())
+
+    para_liste = property(lambda self: para_metni(self.liste_tutari, "USD"))
+    para_tutar = property(lambda self: para_metni(self.tutar, "USD"))
+    para_indirim = property(lambda self: para_metni(self.indirim_tutari, "USD"))
+
+
+class PaketKalemi(models.Model):
+    paket = models.ForeignKey(Paket, on_delete=models.CASCADE, related_name="kalemler", verbose_name="paket")
+    sira = models.PositiveIntegerField("sıra", default=0)
+    urun = models.ForeignKey(UrunFiyati, on_delete=models.PROTECT, related_name="+", verbose_name="ürün")
+    katalog_modeli = models.ForeignKey(KatalogModeli, on_delete=models.SET_NULL, null=True, blank=True, related_name="+",
+                                       verbose_name="model (isteğe bağlı)")
+    en_cm = models.DecimalField("en (cm)", max_digits=7, decimal_places=1, null=True, blank=True, validators=pozitif)
+    boy_cm = models.DecimalField("boy (cm)", max_digits=7, decimal_places=1, null=True, blank=True, validators=pozitif)
+    adet = models.PositiveIntegerField(default=1)
+    renkler = models.CharField("renkler (virgülle)", max_length=300, blank=True,
+                               help_text="Ör. Beyaz, Vizon, Kiremit, Gri. Boşsa renk sonra belirlenir.")
+    resim = models.FileField("halı resmi", upload_to="paket/", blank=True, validators=[resim_dogrulayici])
+
+    class Meta:
+        ordering = ["sira", "pk"]
+        verbose_name = "paket kalemi"
+        verbose_name_plural = "paket kalemleri"
+
+    def __str__(self):
+        return f"{self.paket} · {self.urun}"
+
+    @property
+    def adetle(self):
+        return self.urun.birim == "adet"
+
+    @property
+    def renk_listesi(self):
+        return [r.strip() for r in (self.renkler or "").split(",") if r.strip()]
+
+    @property
+    def olcu_metni(self):
+        if self.adetle or not (self.en_cm and self.boy_cm):
+            return ""
+        return f"{sayi_metni(self.en_cm)} × {sayi_metni(self.boy_cm)}"
+
+    @property
+    def m2(self):
+        if self.adetle or not (self.en_cm and self.boy_cm):
+            return None
+        return (self.en_cm * self.boy_cm * self.adet / 10000).quantize(Decimal("0.01"))
+
+    @property
+    def tutar(self):
+        miktar = Decimal(self.adet) if self.adetle else (self.m2 or SIFIR)
+        return (miktar * self.urun.fiyat).quantize(Decimal("0.01"))
+
+    @property
+    def resim_adresi(self):
+        if self.resim:
+            return self.resim.url
+        if self.katalog_modeli_id and self.katalog_modeli.resim:
+            return self.katalog_modeli.ortali_kucuk
+        return ""
+
+    def yuvalar(self):
+        """Her halı için renk yuvası: [(no, varsayılan renk)] — verilen renkler sırayla, kalanı boş (sonra belirlenir)."""
+        renkler = self.renk_listesi
+        if self.adetle:
+            return [(1, renkler[0] if renkler else "karışık")]
+        return [(i + 1, renkler[i] if i < len(renkler) else "") for i in range(self.adet)]
+
+
 class TopluSiparis(models.Model):
     DURUM = [("onay", "Onay bekliyor"), ("odeme", "Ödeme bekleniyor"), ("acik", "Üretimde"), ("sevk", "Sevk edildi"),
              ("iptal", "İptal")]
@@ -1150,6 +1254,14 @@ class TopluSiparis(models.Model):
     @property
     def hali_sayisi(self):
         return sum(s.adet for s in self.satirlar.all())
+
+    @property
+    def ozet_metni(self):
+        """Ör. 'Rono ×7, Bienca ×7, Dana post ×5'."""
+        sayac = {}
+        for s in self.satirlar.all():
+            sayac[s.urun.ad] = sayac.get(s.urun.ad, 0) + s.adet
+        return ", ".join(f"{ad} ×{n}" if n > 1 else ad for ad, n in sayac.items())
 
     def acik_siparisler(self):
         return [s for s in self.siparisler.all() if s.durum != "iptal"]
