@@ -1103,3 +1103,23 @@ def fason_iptal(*, fason):
     fason.durum = "iptal"
     fason.save(update_fields=["durum"])
     return fason
+
+
+@transaction.atomic
+def stoktan_adet_sat(*, stok_turu, adet, musteri, aciklama="", kullanici=None):
+    """📦 2026-12-22: adetle satılan ürün (dana post) siparişte onaylanınca bu türün stoğundan eskiden yeniye düşülür.
+    (satış fişi ya da None, stokta olmayan adet) döner; stok yetmezse olan kadar düşülür."""
+    kalan, satirlar = adet, []
+    for stok in HamDeriGirisi.objects.filter(deri_turu=stok_turu).exclude(adet__isnull=True).order_by("tarih", "pk"):
+        if kalan <= 0:
+            break
+        var = stok.kalan_adet or 0
+        if var <= 0:
+            continue
+        al = min(var, kalan)
+        satirlar.append((stok, al, None))
+        kalan -= al
+    if not satirlar:
+        return None, adet
+    satis = deri_sat(musteri=musteri, satirlar=satirlar, aciklama=aciklama[:200], kullanici=kullanici)
+    return satis, kalan

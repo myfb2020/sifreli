@@ -116,7 +116,10 @@ def cesit_cesit(satirlar):
         g = gruplar.setdefault(a, {"ad": s.cesit_metni + ("" if s.deri_turu.toplu or s.kalite == "K"
                                                          else f" · {s.get_kalite_display()} kalite"),
                                    "tur": s.deri_turu.ad, "kalan_m2": 0, "kalan_kg": 0, "kalan_adet": 0, "adetli": True,
+                                   "sadece_adet": True,
                                    "satirlar": [], "firmalar": []})
+        if s.giris_birimi != "adet":
+            g["sadece_adet"] = False
         if r.get("kalan_adet") is None:
             g["adetli"] = False
         else:
@@ -158,7 +161,9 @@ def stok_yeni(request):
         else:
             messages.success(request, f"{stok.lot_no} stok lotu kaydedildi. Etiketini basıp malın üzerine yapıştırın.")
         return redirect("stok_detay", pk=stok.pk)
-    return render(request, "uretim/stok_yeni.html", {"form": form, "toplu": toplu_bilgisi(), **cesit_onerileri()})
+    return render(request, "uretim/stok_yeni.html", {"form": form, "toplu": toplu_bilgisi(), **cesit_onerileri(),
+                                                     "adetli_turler": list(DeriTuru.objects.filter(adetle=True)
+                                                                           .values_list("pk", flat=True))})
 
 
 def toplu_bilgisi():

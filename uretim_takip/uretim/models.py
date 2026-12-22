@@ -284,6 +284,9 @@ class DeriTuru(models.Model):
         help_text="Rulo malzemeler (Rono, keçe, süet, lamine…): aynı renk + model + firmadan mal gelince yeni stok "
                   "kaydı açılmaz, eskisinin üstüne eklenir (tek etiket numarası). Deriler parti parti kalır.",
     )
+    adetle = models.BooleanField(
+        "stok adetle tutulur", default=False,
+        help_text="Dana post gibi parça parça satılan malzeme: giriş, stok ve satış adetle.")
     min_kg = models.DecimalField(
         "en az stok (kg)", max_digits=10, decimal_places=2, null=True, blank=True,
         help_text="Bu türün toplam stoğu bunun altına düşünce uyarı verilir.",
@@ -469,6 +472,8 @@ def m2_hesapla(birim, miktar, en_cm=None, adet=None):
             sonuc = sonuc / 100 * (adet or 1)
     elif birim == "ayak":
         sonuc = miktar * AYAK_M2
+    elif birim == "adet":  # 2026-12-22: adetle tutulan stok (dana post): bir adet = bir birim, ekranda adet görünür
+        sonuc = Decimal(int(miktar))
     else:
         sonuc = miktar
     return sonuc.quantize(Decimal("0.01"))
@@ -477,7 +482,7 @@ def m2_hesapla(birim, miktar, en_cm=None, adet=None):
 class HamDeriGirisi(models.Model):
     KALITE = [("A", "A"), ("B", "B"), ("C", "C"), ("K", "Karışık")]
     GIRIS_BIRIMLERI = [("mtul", "Rulo: en (cm) × boy (metre)"), ("plaka", "Plaka / parça: en × boy (cm)"),
-                       ("m2", "m²"), ("ayak", "ayak (ft²)")]
+                       ("m2", "m²"), ("ayak", "ayak (ft²)"), ("adet", "Adet (dana post…)")]
 
     lot_no = models.CharField("stok lot no", max_length=20, unique=True, blank=True)
     tarih = models.DateField(default=timezone.localdate)
@@ -1030,6 +1035,9 @@ class UrunFiyati(models.Model):
     hali_turu = models.ForeignKey(HaliTuru, on_delete=models.SET_NULL, null=True, blank=True, related_name="+",
                                   verbose_name="halı türü (rota)",
                                   help_text="Boşsa istasyondan geçmez (stoktan doğrudan satış, ör. dana post).")
+    stok_turu = models.ForeignKey(DeriTuru, on_delete=models.SET_NULL, null=True, blank=True, related_name="+",
+                                  verbose_name="stoktan düşülen tür",
+                                  help_text="Adetle satılan ürün onaylanınca bu türün stoğundan (eskiden yeniye) düşülür.")
     sira = models.PositiveIntegerField("liste sırası", default=0)
     aktif = models.BooleanField(default=True)
 
@@ -1167,6 +1175,9 @@ class TopluSatir(models.Model):
     adet = models.PositiveIntegerField(default=1)
     birim_fiyat = models.DecimalField("birim fiyat", max_digits=10, decimal_places=2, validators=pozitif)
     siparis = models.OneToOneField(Siparis, on_delete=models.SET_NULL, null=True, blank=True, related_name="toplu_satir")
+    stok_satisi = models.ForeignKey("DeriSatisi", on_delete=models.SET_NULL, null=True, blank=True, related_name="+",
+                                    verbose_name="stoktan satış fişi")
+    stok_eksik = models.PositiveIntegerField("stokta eksik kalan adet", default=0)
 
     class Meta:
         ordering = ["sira", "pk"]

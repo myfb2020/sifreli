@@ -27,11 +27,15 @@
     {% for s in toplu.satirlar.all %}
     <tr>
       <td>{{ s.sira }}</td>
-      <td>{% if s.katalog_modeli and s.katalog_modeli.resim %}<img class="td-resim" src="{{ s.katalog_modeli.ortali_kucuk }}" alt="{{ s.katalog_modeli.kod }}" loading="lazy">{% endif %}</td>
+      <td>{% with f=s.siparis.fotograflar.all|first %}{% if f %}<a href="{{ f.resim.url }}" class="buyut"><img class="td-resim" src="{{ f.resim.url }}" alt="Fotoğraf" loading="lazy"></a>
+        {% elif s.katalog_modeli and s.katalog_modeli.resim %}<img class="td-resim" src="{{ s.katalog_modeli.ortali_kucuk }}" alt="{{ s.katalog_modeli.kod }}" loading="lazy">{% endif %}{% endwith %}</td>
       <td><b>{{ s.urun.ad }}</b>{% if s.katalog_modeli %} · {{ s.katalog_modeli.kod }}{% endif %}{% if s.renk_notu %}<br><span class="soluk">{{ s.renk_notu }}</span>{% endif %}
         {% if toplu.durum == "onay" and degistirir and not s.adetle %}<br><select name="tur_{{ s.pk }}" class="td-tur" title="Rota (halı türü)">
           <option value="">— Rota seçin —</option>{% for t in turler %}<option value="{{ t.pk }}"{% if s.siparis.hali_turu_id == t.pk %} selected{% endif %}>{{ t.ad }}</option>{% endfor %}</select>
-        {% elif s.siparis.hali_turu %}<br><small class="soluk">{{ s.siparis.hali_turu }}</small>{% elif s.adetle %}<br><small class="soluk">Stoktan doğrudan satış</small>{% endif %}</td>
+        {% elif s.siparis.hali_turu %}<br><small class="soluk">{{ s.siparis.hali_turu }}</small>{% elif s.adetle %}<br><small class="soluk">Stoktan doğrudan satış</small>
+          {% if s.stok_satisi %}<br><small>✓ Stoktan düşüldü (<a href="{% url 'satis_detay' s.stok_satisi.pk %}">{{ s.stok_satisi.fis_no }}</a>)</small>{% endif %}
+          {% if s.stok_eksik and toplu.durum != "onay" and toplu.durum != "odeme" %}<br><small class="uyari">⚠ {{ s.stok_eksik }} adet stokta yoktu</small>
+            {% if degistirir %}<form method="post" action="{% url 'toplu_stok_dus' s.pk %}">{% csrf_token %}<button class="btn kucuk ikincil">Stoktan düş</button></form>{% endif %}{% endif %}{% endif %}</td>
       <td>{{ s.olcu_metni|default:"–" }}</td>
       <td class="sayi">{{ s.adet }}</td>
       <td class="sayi">{{ s.m2|default_if_none:"" }}</td>
@@ -104,7 +108,6 @@
   <h2 style="margin-top:0">🚚 Sevk</h2>
   {% if hazir %}<p>Sevke hazır: {% for s in hazir %}<b>{{ s.siparis_no }}</b> ({{ s.urun }}){% if not forloop.last %}, {% endif %}{% endfor %}</p>{% endif %}
   {% if bekleyen %}<p class="soluk">Henüz bitmedi: {% for s in bekleyen %}{{ s.siparis_no }}{% if not forloop.last %}, {% endif %}{% endfor %}. Bunlar sonra ayrıca sevk edilir.</p>{% endif %}
-  {% if dana_post %}<p class="soluk">ℹ️ Dana post stoktan verilir: stoktan düşmek için <a href="{% url 'satis_yeni' %}">Stok → 💰 Satış</a>.</p>{% endif %}
   {% if hazir %}
   <form method="post" action="{% url 'toplu_sevk' toplu.pk %}" class="odeme-form">{% csrf_token %}
     <label class="genis">Kargo / araç plakası<input name="sevk_bilgisi" maxlength="200"></label>

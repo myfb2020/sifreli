@@ -7,8 +7,8 @@
   <h1>📦 Toplu sipariş</h1>
   <p class="soluk">Birden çok ürünü tek siparişte verin: her satıra ürünü, modeli, rengi, ölçüyü ve adedi seçin. Fiyat fiyat listesinden kendiliğinden hesaplanır.</p>
 </div>
-{% if hatalar %}<div class="kart ts-hata">{% for h in hatalar %}<div>⚠ {{ h }}</div>{% endfor %}</div>{% endif %}
-<form method="post" id="ts-form">{% csrf_token %}
+{% if hatalar %}<div class="kart ts-hata">{% for h in hatalar %}<div>⚠ {{ h }}</div>{% endfor %}<div class="soluk">Eklediğiniz fotoğrafları yeniden seçin.</div></div>{% endif %}
+<form method="post" id="ts-form" enctype="multipart/form-data">{% csrf_token %}
   <div class="kart ts-bas">
     {% if not bayi_ekrani %}
     <label>Müşteri / bayi
@@ -34,7 +34,8 @@
 <template id="ts-sablon">
   <div class="kart ts-satir">
     <div class="ts-no"><b></b><button type="button" class="ts-sil" title="Satırı sil">✕</button></div>
-    <div class="ts-resim"><img alt="" hidden><span>Resim</span></div>
+    <div class="ts-resim-kap"><div class="ts-resim"><img alt="" hidden><span>Resim</span></div>
+      <label class="ts-foto">📷 Fotoğraf<input data-a="foto" type="file" accept="image/*" hidden></label></div>
     <div class="ts-alanlar">
       <label>Ürün<select data-a="urun"><option value="">— Ürün seçin —</option></select></label>
       <label>Model <small>(isteğe bağlı)</small><select data-a="model"><option value="">— Model —</option></select></label>
@@ -80,6 +81,8 @@
     cipler.appendChild(elle);
     sec.onchange = () => { modelDoldur(); hesapla(); };
     model.onchange = resimGoster;
+    const foto = el.querySelector("[data-a=foto]");
+    foto.onchange = resimGoster;
     [en, boy, el.querySelector("[data-a=adet]")].forEach(x => x.addEventListener("input", hesapla));
     el.querySelector(".ts-sil").onclick = () => { el.remove(); numarala(); hesapla(); };
 
@@ -101,9 +104,12 @@
     }
     function resimGoster() {
       const u = urunler[sec.value], m = u && u.seri ? (V.modeller[u.seri] || []).find(x => x.kod === model.value) : null;
-      const img = el.querySelector(".ts-resim img");
-      img.hidden = !(m && m.resim);
-      if (m && m.resim) img.src = m.resim;
+      const img = el.querySelector(".ts-resim img"), dosya = foto.files && foto.files[0];
+      // eklenen fotoğraf önce; yoksa seçilen modelin katalog resmi kendiliğinden gelir
+      const adres = dosya ? URL.createObjectURL(dosya) : (m && m.resim) || "";
+      img.hidden = !adres;
+      if (adres) img.src = adres;
+      el.querySelector(".ts-foto").firstChild.textContent = dosya ? "📷 Değiştir" : "📷 Fotoğraf";
       el.querySelector(".ts-resim span").textContent = u ? (m ? "" : u.ad) : "Resim";
       el.querySelector(".ts-resim span").hidden = !img.hidden;
     }
@@ -148,6 +154,7 @@
   .ts-bas label, .ts-alt label, .ts-alanlar label { display:flex; flex-direction:column; gap:4px; font-size:14px; }
   .ts-bas .genis, .ts-alt .genis { grid-column:1 / -1; }
   .ts-satir { display:grid; grid-template-columns:34px 110px minmax(0, 1fr); gap:12px; align-items:start; margin-top:12px; }
+  .ts-foto { display:block; margin-top:6px; text-align:center; font-size:13px; border:1px dashed var(--altin, #b8924a); border-radius:8px; padding:6px 4px; cursor:pointer; }
   .ts-no { display:flex; flex-direction:column; align-items:center; gap:8px; } .ts-no b { font-size:18px; }
   .ts-sil { border:0; background:#f3ece4; border-radius:50%; width:30px; height:30px; cursor:pointer; }
   .ts-resim { width:110px; height:130px; border-radius:10px; background:#f6f1ea; display:flex; align-items:center; justify-content:center; overflow:hidden; text-align:center; font-size:13px; color:var(--soluk); }
@@ -167,7 +174,7 @@
   .ts-gonder { grid-column:1 / -1; font-size:18px; padding:14px; }
   @media (max-width:640px) {
     .ts-satir { grid-template-columns:28px minmax(0, 1fr); }
-    .ts-resim { grid-column:2; width:100%; height:150px; }
+    .ts-resim-kap { grid-column:2; } .ts-resim { width:100%; height:150px; }
     .ts-alanlar { grid-column:1 / -1; }
   }
 </style>

@@ -679,6 +679,15 @@ class StokGirisForm(forms.ModelForm):
             self.add_error("en_cm", "Enini (cm) yazın; m² buna göre hesaplanır.")
         if birim not in ("mtul", "plaka"):
             veri["en_cm"] = None
+        tur = veri.get("deri_turu")
+        if tur is not None and tur.adetle and birim != "adet":
+            self.add_error("giris_birimi", f"{tur.ad} adetle girilir: 'Nasıl geldi?' kutusunda Adet seçin.")
+        if birim == "adet" and miktar is not None:
+            if miktar != int(miktar) or miktar < 1:
+                self.add_error("giris_miktari", "Adedi tam sayı olarak yazın.")
+            else:
+                veri["adet"] = int(miktar)
+                self.instance.adet = int(miktar)
         if veri.get("kg") is None:
             veri["kg"] = 0
         # Stok her zaman m² tutulur.

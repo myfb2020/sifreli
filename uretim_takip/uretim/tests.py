@@ -5896,6 +5896,46 @@ class TopluSiparisTesti(TemelVeri):
         self.assertEqual(toplu.durum, "iptal")
         self.assertFalse(toplu.siparisler.exclude(durum="iptal").exists())
 
+    def test_dana_post_stoktan_otomatik_duser_ve_fotograf(self):
+        import io
+        from PIL import Image
+        from django.core.files.uploadedfile import SimpleUploadedFile
+        from .models import TopluSiparis
+        tur = DeriTuru.objects.get(ad="Dana post")
+        self.assertTrue(tur.adetle)
+        self.client.force_login(self.yonetici)
+        # stok girişi: dana post m² ile girilemez, adetle girilir
+        temel = {"yeni_tedarikci": "Postçu", "tarih": "2026-12-20", "deri_turu": tur.pk, "renk": "Karışık", "kalite": "K"}
+        self.client.post(reverse("stok_yeni"), {**temel, "giris_birimi": "m2", "giris_miktari": "10"})
+        self.assertFalse(HamDeriGirisi.objects.filter(deri_turu=tur).exists())
+        self.client.post(reverse("stok_yeni"), {**temel, "giris_birimi": "adet", "giris_miktari": "2"})
+        ilk = HamDeriGirisi.objects.get(deri_turu=tur)
+        self.assertEqual((ilk.adet, ilk.kalan_adet), (2, 2))
+        sayfa = self.client.get(reverse("stok_listesi"))
+        self.assertContains(sayfa, "2 adet")
+        # satırda fotoğraf
+        tampon = io.BytesIO()
+        Image.new("RGB", (60, 40), (120, 80, 40)).save(tampon, "JPEG")
+        foto = SimpleUploadedFile("post.jpg", tampon.getvalue(), content_type="image/jpeg")
+        self.client.post(reverse("toplu_yeni"), {**self._satirlar(("Dana post", "", "karışık", "", "", "3")),
+                                                 "s-0-foto": foto, "yeni_musteri": "Fuar", "teslim_tarihi": "2027-01-15"})
+        toplu = TopluSiparis.objects.get()
+        satir = toplu.satirlar.get()
+        self.assertEqual(satir.siparis.fotograflar.count(), 1)
+        self.client.post(reverse("toplu_onay", args=[toplu.pk]), {"islem": "onayla", "teslim_tarihi": "2027-01-15",
+                                                                  "indirim": "0", f"fiyat_{satir.pk}": "130"})
+        satir.refresh_from_db()
+        ilk.refresh_from_db()
+        self.assertEqual((satir.siparis.durum, satir.stok_eksik, ilk.kalan_adet), ("tamamlandi", 1, 0))
+        self.assertIsNotNone(satir.stok_satisi)
+        # stoğa yeni post girer → eksik kalan düşülür
+        self.client.post(reverse("stok_yeni"), {**temel, "tarih": "2026-12-21", "giris_birimi": "adet", "giris_miktari": "5"})
+        self.client.post(reverse("toplu_stok_dus", args=[satir.pk]))
+        satir.refresh_from_db()
+        self.assertEqual(satir.stok_eksik, 0)
+        self.assertEqual(HamDeriGirisi.objects.get(deri_turu=tur, tarih="2026-12-21").kalan_adet, 4)
+        self.assertEqual(self.client.get(reverse("toplu_formu_dosya", args=[toplu.pk, "jpg"]))["Content-Type"], "image/jpeg")
+
     def test_stokta_deri_adetle_gorunur(self):
         from decimal import Decimal
         tur = DeriTuru.objects.get(ad="Dana post")

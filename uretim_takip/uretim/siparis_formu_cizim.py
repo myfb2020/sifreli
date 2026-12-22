@@ -206,7 +206,14 @@ def siparis_resmi(siparis):
     """Formdaki halı resmi: müşteri fotoğrafı, bayi tasarımı ya da katalog fotoğrafı (yoksa None).
     Toplu siparişte satırların model resimleri yan yana (en çok 6)."""
     if hasattr(siparis, "form_satirlari"):
-        return _kolaj([s.katalog_modeli for s in siparis.form_satirlari if s.katalog_modeli_id])
+        kaynaklar = []
+        for s in siparis.form_satirlari:
+            foto = s.siparis.fotograflar.first() if s.siparis_id else None
+            if foto is not None:
+                kaynaklar.append((f"f{foto.pk}", foto.resim.path))
+            elif s.katalog_modeli_id and s.katalog_modeli.resim:
+                kaynaklar.append((s.katalog_modeli.kod, s.katalog_modeli.resim.path))
+        return _kolaj(kaynaklar)
     try:
         foto = siparis.fotograflar.first()
         if foto is not None:
@@ -229,13 +236,14 @@ def siparis_resmi(siparis):
     return None
 
 
-def _kolaj(modeller):
+def _kolaj(kaynaklar):
+    """[(anahtar, dosya yolu)] → en çok 6 resim yan yana (aynı model bir kez)."""
     resimler = []
-    for m in modeller:
-        if m.kod in {r[0] for r in resimler} or not m.resim:
+    for anahtar, yol in kaynaklar:
+        if anahtar in {r[0] for r in resimler}:
             continue
         try:
-            resimler.append((m.kod, Image.open(m.resim.path).convert("RGB")))
+            resimler.append((anahtar, Image.open(yol).convert("RGB")))
         except Exception:
             continue
         if len(resimler) == 6:

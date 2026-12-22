@@ -62,8 +62,11 @@ def _ondalik(yazi):
         return None
 
 
-def satirlari_oku(post, bayi=None):
-    """POST'taki s-N-… satırları → ([{urun, model, renk, en, boy, adet}], [hata]). Boş satırlar atlanır."""
+def satirlari_oku(post, bayi=None, dosyalar=None):
+    """POST'taki s-N-… satırları → ([{urun, model, renk, en, boy, adet, foto}], [hata]). Boş satırlar atlanır.
+    s-N-foto: satırın fotoğrafı (isteğe bağlı; küçültülmüş JPEG baytları olarak döner)."""
+    from . import fotograf
+
     sirala = sorted({int(m.group(1)) for k in post.keys() if (m := re.match(r"^s-(\d+)-urun$", k))})
     urunler = {u.pk: u for u in UrunFiyati.objects.filter(aktif=True).select_related("seri")}
     satirlar, hatalar = [], []
@@ -95,7 +98,16 @@ def satirlari_oku(post, bayi=None):
             if not en or not boy or not (20 <= en <= 1500) or not (20 <= boy <= 1500):
                 hatalar.append(f"{no}. satır ({urun.ad}): ölçüyü seçin ya da en ve boyu cm olarak yazın (20–1500).")
                 continue
-        satirlar.append({"urun": urun, "model": model, "renk": g("renk")[:100], "en": en, "boy": boy, "adet": adet})
+        foto = None
+        dosya = (dosyalar or {}).get(f"s-{i}-foto")
+        if dosya:
+            try:
+                foto = fotograf.kucult(dosya)
+            except fotograf.FotografHatasi as e:
+                hatalar.append(f"{no}. satır fotoğrafı: {e}")
+                continue
+        satirlar.append({"urun": urun, "model": model, "renk": g("renk")[:100], "en": en, "boy": boy, "adet": adet,
+                         "foto": foto})
     if len(satirlar) > EN_COK_SATIR:
         hatalar.append(f"Bir toplu siparişte en çok {EN_COK_SATIR} satır olur.")
     if not satirlar and not hatalar:
@@ -133,6 +145,9 @@ def toplu_olustur(*, musteri, satirlar, teslim, olusturan, bayiden, alici="", ad
             SiparisKalemi.objects.create(siparis=siparis, sira=1, en_cm=v["en"], boy_cm=v["boy"], adet=v["adet"],
                                          birim_fiyat=satir.birim_fiyat)
             siparis.kalemleri_yansit()
+        if v.get("foto"):
+            from . import fotograf
+            fotograf.kaydet(siparis, v["foto"])
         satir.siparis = siparis
         satir.save()
     return toplu
@@ -165,7 +180,7 @@ def toplu_yeni(request):
         return redirect("bayi_toplu_yeni")
     if request.method != "POST":
         return _yeni_ekran(request, None)
-    satirlar, hatalar = satirlari_oku(request.POST)
+    satirlar, hatalar = satirlari_oku(request.POST, dosyalar=request.FILES)
     musteri = None
     pk, yeni_ad = request.POST.get("musteri") or "", (request.POST.get("yeni_musteri") or "").strip()[:120]
     if pk.isdigit():
@@ -203,7 +218,7 @@ def bayi_toplu_yeni(request):
     bayi = _bayi(request)
     if request.method != "POST":
         return _yeni_ekran(request, bayi)
-    satirlar, hatalar = satirlari_oku(request.POST, bayi)
+    satirlar, hatalar = satirlari_oku(request.POST, bayi, request.FILES)
     if hatalar:
         eski = {k: request.POST.get(k, "") for k in ("adres", "notlar", "alici")}
         eski["satirlar"] = _eski_satirlar(request.POST)
@@ -228,7 +243,8 @@ def bayi_toplu_yeni(request):
 
 def _toplu_qs():
     return TopluSiparis.objects.select_related("musteri").prefetch_related(
-        "satirlar__urun", "satirlar__katalog_modeli", "satirlar__siparis", "odemeler", "siparisler")
+        "satirlar__urun", "satirlar__katalog_modeli", "satirlar__siparis__fotograflar", "satirlar__stok_satisi",
+        "odemeler", "siparisler")
 
 
 @login_required
@@ -325,26 +341,54 @@ def tesekkur_metni(toplu, odeme=None):
 # --- onay / ödeme / sevk ---
 
 
+def stoktan_dus(satir, kullanici=None):
+    """Adetle satılan satır (dana post): stoktan eskiden yeniye düşer; uyarı yazısı ya da '' döner."""
+    from . import servisler
+
+    tur = satir.urun.stok_turu
+    if tur is None or satir.stok_satisi_id or not satir.adetle:
+        return ""
+    istenen = satir.stok_eksik or satir.adet
+    satis, eksik = servisler.stoktan_adet_sat(
+        stok_turu=tur, adet=istenen, musteri=satir.toplu.musteri, kullanici=kullanici,
+        aciklama=f"{satir.toplu.no} · {satir.siparis.siparis_no if satir.siparis_id else ''} · {satir.aciklama}")
+    if satis is not None and satir.stok_satisi_id is None:
+        satir.stok_satisi = satis
+    satir.stok_eksik = eksik
+    satir.save(update_fields=["stok_satisi", "stok_eksik"])
+    if eksik:
+        return (f"{satir.urun.ad}: stokta {istenen - eksik} adet vardı, düşüldü; {eksik} adet eksik "
+                "(stoğa girince toplu sipariş sayfasından 'Stoktan düş').")
+    return ""
+
+
 @transaction.atomic
-def uretime_al(toplu):
-    """Bütün satırların siparişleri üretime: halılar istasyonlara düşer, dana post (rotasız) 'Tamamlandı' olur."""
+def uretime_al(toplu, kullanici=None):
+    """Bütün satırların siparişleri üretime: halılar istasyonlara düşer, dana post (rotasız) 'Tamamlandı' olur ve
+    stoktan adetle düşülür. Uyarı yazılarını döndürür."""
     from .tasarim_views import uretime_al as siparis_uretime_al
 
+    uyarilar = []
     toplu.durum = "acik"
     toplu.save(update_fields=["durum"])
-    for satir in toplu.satirlar.select_related("urun", "siparis"):
+    for satir in toplu.satirlar.select_related("urun__stok_turu", "siparis", "toplu__musteri"):
         s = satir.siparis
         if s is None or s.durum not in ("onay", "odeme"):
             continue
         if satir.adetle or s.hali_turu_id is None and satir.urun.hali_turu_id is None:
             s.durum = "tamamlandi"
             s.save(update_fields=["durum"])
+            uyari = stoktan_dus(satir, kullanici)
+            if uyari:
+                uyarilar.append(uyari)
         else:
             siparis_uretime_al(s)
+    return uyarilar
 
 
 def _uretime_gecir(request, toplu, odeme=None, not_=""):
-    uretime_al(toplu)
+    for uyari in uretime_al(toplu, request.user):
+        messages.warning(request, "⚠ " + uyari)
     _haber(request, toplu, f"✅ {toplu.no} üretime alındı",
            tesekkur_metni(toplu, odeme) + (f"\nAtölyenin notu: {not_.strip()}" if (not_ or "").strip() else ""))
 
@@ -509,6 +553,25 @@ def toplu_sevk(request, pk):
     _haber(request, toplu, f"🚚 {toplu.no} yola çıktı", metin + "\nTeşekkürler.")
     messages.success(request, f"{toplu.no}: {len(hazir)} sipariş ({hali} ürün) sevk edildi.")
     return redirect("toplu_detay", pk=pk)
+
+
+@require_POST
+@login_required
+@permission_required("uretim.change_siparis", raise_exception=True)
+def toplu_stok_dus(request, pk):
+    """Stok yetmediği için eksik kalan dana post adedini sonradan düşer."""
+    satir = get_object_or_404(TopluSatir.objects.select_related("urun__stok_turu", "toplu__musteri", "siparis"), pk=pk)
+    if satir.toplu.durum in ("onay", "odeme", "iptal") or not (satir.stok_eksik or not satir.stok_satisi_id):
+        return redirect("toplu_detay", pk=satir.toplu_id)
+    onceki = satir.stok_satisi_id
+    if satir.stok_eksik and onceki:  # ikinci fiş: eksik kısım ayrıca düşülür
+        satir.stok_satisi = None
+    uyari = stoktan_dus(satir, request.user)
+    if onceki and satir.stok_satisi_id is None:
+        satir.stok_satisi_id = onceki
+        satir.save(update_fields=["stok_satisi"])
+    (messages.warning if uyari else messages.success)(request, uyari or f"{satir.urun.ad} stoktan düşüldü.")
+    return redirect("toplu_detay", pk=satir.toplu_id)
 
 
 # --- sipariş formu (bayi ve ofis) ---

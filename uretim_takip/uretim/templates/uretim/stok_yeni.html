@@ -12,6 +12,7 @@
   </form>
 </div>
 {{ toplu|json_script:"toplu-bilgi" }}
+{{ adetli_turler|json_script:"adetli-turler" }}
 <datalist id="renk-onerileri">{% for r in renk_onerileri %}<option value="{{ r }}">{% endfor %}</datalist>
 <datalist id="model-onerileri">{% for m in model_onerileri %}<option value="{{ m }}">{% endfor %}</datalist>
 <script>
@@ -23,7 +24,13 @@
   const adet = document.getElementById("id_adet");
   const enKap = en.closest("p");
   const miktarEtiket = miktar.closest("p").querySelector("label");
-  const etiketler = { mtul: "Boy (metre)", plaka: "Boy (cm)", m2: "Gelen miktar (m²)", ayak: "Gelen miktar (ayak)" };
+  const etiketler = { mtul: "Boy (metre)", plaka: "Boy (cm)", m2: "Gelen miktar (m²)", ayak: "Gelen miktar (ayak)", adet: "Kaç adet geldi?" };
+  // 2026-12-22: dana post gibi adetle tutulan türde birim kendiliğinden 'Adet' olur
+  const adetliler = JSON.parse(document.getElementById("adetli-turler").textContent);
+  const turSec = document.getElementById("id_deri_turu");
+  turSec.addEventListener("change", () => {
+    if (adetliler.includes(parseInt(turSec.value, 10))) { birim.value = "adet"; guncelle(); }
+  });
   const sonuc = document.createElement("div");
   sonuc.className = "mesaj info";
   miktar.closest("p").after(sonuc);
@@ -36,8 +43,10 @@
     if (birim.value === "mtul") m2 = m * sayiNokta(en) / 100;
     if (birim.value === "plaka") m2 = m * sayiNokta(en) / 10000 * (sayiNokta(adet) || 1);
     if (birim.value === "ayak") m2 = m * 0.09290304;
+    adet.closest("p").hidden = birim.value === "adet";
     sonuc.hidden = !m;
-    sonuc.innerHTML = "Stoğa girecek: <b>" + m2.toLocaleString("tr-TR", { maximumFractionDigits: 2 }) + " m²</b>";
+    sonuc.innerHTML = birim.value === "adet" ? "Stoğa girecek: <b>" + Math.floor(m) + " adet</b>"
+      : "Stoğa girecek: <b>" + m2.toLocaleString("tr-TR", { maximumFractionDigits: 2 }) + " m²</b>";
   }
   [birim, miktar, en, adet].forEach((g) => g.addEventListener("input", guncelle));
   birim.addEventListener("change", guncelle);
