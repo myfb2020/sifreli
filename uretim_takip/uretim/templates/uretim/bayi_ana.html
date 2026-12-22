@@ -52,7 +52,15 @@
 
 {% if istek_sayisi %}<a class="atolye-yaz" href="{% url 'musteri_istekleri' %}"><span aria-hidden="true">📨</span><span><b>Müşteri istekleri</b><small>Vitrininizden gelen halı ve fotoğraflar</small></span>{% if istek_yeni %}<em>{{ istek_yeni }} yeni</em>{% endif %}<i aria-hidden="true">›</i></a>{% endif %}
 <a class="atolye-yaz" href="{% url 'bayi_mesajlarim' %}"><span aria-hidden="true">💬</span><span><b>Atölyeye yaz</b><small>Siparişe bağlı olmayan sorularınız; fotoğraf da ekleyebilirsiniz</small></span>{% if genel_yeni %}<em>{{ genel_yeni }} yeni</em>{% endif %}<i aria-hidden="true">›</i></a>
-<div class="bolum-bas" id="siparislerim"><div><div class="kucuk-baslik">Atölye takibi</div><h2>Siparişlerim</h2></div><a href="{% url 'bayi_siparis' %}">+ Yeni sipariş</a></div>
+<div class="bolum-bas" id="siparislerim"><div><div class="kucuk-baslik">Atölye takibi</div><h2>Siparişlerim</h2></div><span class="bas-baglanti"><a href="{% url 'bayi_toplu_yeni' %}">📦 Toplu sipariş</a> · <a href="{% url 'bayi_siparis' %}">+ Yeni sipariş</a></span></div>
+{% for t in topluler %}
+<div class="kart toplu-kart" id="ts-{{ t.pk }}">
+  <div class="bayi-satir"><b>📦 {{ t.no }}</b> <span class="rozet {% if t.durum == 'onay' or t.durum == 'odeme' %}bekliyor{% elif t.durum == 'sevk' %}tamamlandi{% else %}islemde{% endif %}">{{ t.get_durum_display }}</span>{% if t.paket %} <span class="rozet">{{ t.paket }}</span>{% endif %}</div>
+  <div class="soluk bayi-ayrinti">{% for s in t.satirlar.all %}{{ s.urun.ad }}{% if s.adet > 1 %} ×{{ s.adet }}{% endif %}{% if not forloop.last %}, {% endif %}{% endfor %}{% if t.alici %} · müşteri: {{ t.alici }}{% endif %}{% if t.durum == "onay" %} · teslim tarihi onayda yazılır{% else %} · teslim {{ t.teslim_tarihi|date:"d.m.Y" }}{% endif %}</div>
+  <div class="bayi-odeme{% if t.durum == 'odeme' %} bekliyor{% endif %}">💰 {% if t.durum == "odeme" %}<b>Ödemeniz bekleniyor</b> · {{ t.para_istenen }}{% if t.odenen %} (alınan {{ t.para_odenen }}){% endif %}{% elif t.durum == "onay" %}Toplam {{ t.para_tutar }} · onay bekliyor{% else %}Toplam {{ t.para_tutar }}{% if t.kalan %} · kalan {{ t.para_kalan }}{% else %} · ödendi{% endif %}{% endif %}
+    · <a href="{% url 'toplu_formu' t.pk %}">📄 Sipariş formu</a></div>
+</div>
+{% endfor %}
 {% if en_yakin %}<div class="en-yakin"><span class="tarih"><b>{{ en_yakin.s.teslim_tarihi|date:"j" }}</b>{{ en_yakin.s.teslim_tarihi|date:"M" }}</span>
   <span><small>En yakın teslim</small><b>{{ en_yakin.s.siparis_no }} · {{ en_yakin.d.etiket }}{% if en_yakin.d.istasyonlar %} · {{ en_yakin.d.istasyonlar|join:", " }}{% endif %}</b></span></div>{% endif %}
 <div class="sp-izgara">
@@ -69,6 +77,7 @@
     </div>
     <div class="soluk bayi-ayrinti">{{ s.urun }}{% if s.olcu_metni %} · {{ s.olcu_metni }}{% endif %}{% if d.kod == "onay" %} · teslim tarihi onayda yazılır{% elif d.kod != "iptal" %} · teslim {{ s.teslim_tarihi|date:"d.m.Y" }}{% endif %}
       {% if d.kod == "uretimde" and d.toplam > 1 %} · {{ d.toplam }} halıdan {{ d.hazir }}'i hazır{% endif %}</div>
+    {% if s.toplu %}<div class="bayi-odeme">📦 <a href="#ts-{{ s.toplu_id }}">Toplu sipariş {{ s.toplu.no }}</a></div>{% endif %}
     {% if s.tutar and d.kod != "iptal" %}<div class="bayi-odeme{% if d.kod == 'odeme' %} bekliyor{% endif %}">💰 {% if d.kod == "odeme" %}<b>Ödemeniz bekleniyor</b> · {{ s.para_istenen }}{% if s.odenen %} (alınan {{ s.para_odenen }}){% endif %}{% else %}Tutar {{ s.para_tutar }}{% if s.kalan %} · kalan {{ s.para_kalan }}{% else %} · ödendi{% endif %}{% endif %}
       · <a href="{% url 'siparis_formu' s.pk %}">📄 Sipariş formu</a></div>{% endif %}
     {% if r.adimlar and not r.reddedildi %}<div class="ince-adim">{% for ad, durum in r.adimlar %}<span class="{{ durum }}">{{ ad }}</span>{% endfor %}</div>{% endif %}
@@ -87,6 +96,7 @@
 {% endfor %}
 </div>
 {% include "uretim/_bayi_mesaj_stil.html" %}
+<style>.toplu-kart { margin-bottom:12px; border:1.5px solid var(--altin); } .bas-baglanti a { white-space:nowrap; }</style>
 <style>
   .atolye-yaz { display:flex; align-items:center; gap:12px; margin:18px 0 4px; padding:12px 16px; border:1px solid var(--cizgi); border-radius:16px;
                 background:var(--kart); color:inherit; text-decoration:none; }

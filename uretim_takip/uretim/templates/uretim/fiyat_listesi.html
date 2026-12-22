@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block baslik %}Fiyat listesi{% endblock %}
+{% block icerik %}
+{# 💲 Fiyat listesi (2026-12-22): toplu siparişte satır fiyatları buradan gelir; yalnız yönetici değiştirir. #}
+<p><a href="{% url 'toplu_listesi' %}">← Toplu siparişler</a></p>
+<h1>💲 Fiyat listesi</h1>
+<p class="soluk">Toplu siparişte fiyatlar buradan kendiliğinden hesaplanır (m² fiyatı × m², dana post adet × fiyat). Değişiklik yeni siparişlerde geçerlidir; verilmiş siparişin fiyatı değişmez.{% if not user.is_superuser %} Fiyatları yönetici değiştirir.{% endif %}</p>
+<form method="post">{% csrf_token %}
+<div class="kart" style="overflow-x:auto">
+<table class="fl-tablo">
+  <thead><tr><th>Ürün</th><th class="sayi">Fiyat ($)</th><th>Birim</th><th>Model serisi</th><th>Rota</th><th>Açık</th></tr></thead>
+  <tbody>
+  {% for u in urunler %}<tr{% if not u.aktif %} class="soluk"{% endif %}>
+    <td><b>{{ u.ad }}</b></td>
+    <td class="sayi">{% if user.is_superuser %}<input name="fiyat_{{ u.pk }}" value="{{ u.fiyat|stringformat:'g' }}" inputmode="decimal" style="width:90px;text-align:right">{% else %}{{ u.fiyat|floatformat:"-2" }}{% endif %}</td>
+    <td>{{ u.get_birim_display }}</td>
+    <td>{{ u.seri|default:"–" }}</td>
+    <td>{% if u.hali_turu %}{{ u.hali_turu }}{% else %}<span class="soluk">İstasyon yok (stoktan satış)</span>{% endif %}</td>
+    <td>{% if user.is_superuser %}<input type="checkbox" name="aktif_{{ u.pk }}" value="1"{% if u.aktif %} checked{% endif %}>{% else %}{{ u.aktif|yesno:"✓,–" }}{% endif %}</td>
+  </tr>{% endfor %}
+  </tbody>
+</table>
+</div>
+{% if user.is_superuser %}<button class="btn altin" type="submit">Kaydet</button>{% endif %}
+</form>
+<style>.fl-tablo { width:100%; border-collapse:collapse; } .fl-tablo th, .fl-tablo td { padding:8px; border-bottom:1px solid #eee3d8; text-align:left; } .fl-tablo .sayi { text-align:right; }</style>
+{% endblock %}

@@ -42,12 +42,12 @@
   <details class="cesit">
     <summary>
       <span class="cesit-ad"><b>{{ c.ad }}</b><br><span class="soluk">{{ c.firmalar|join:", " }} · {{ c.satirlar|length }} kayıt</span></span>
-      <span class="cesit-kalan"><b>{{ c.kalan_m2|floatformat:"-2" }} m²</b>{% if c.kalan_kg %}<br><span class="soluk">{{ c.kalan_kg|floatformat:"-2" }} kg</span>{% endif %}</span>
+      <span class="cesit-kalan">{% if c.adetli %}<b>{{ c.kalan_adet }} adet</b><br><span class="soluk">{{ c.kalan_m2|floatformat:"-2" }} m²</span>{% else %}<b>{{ c.kalan_m2|floatformat:"-2" }} m²</b>{% endif %}{% if c.kalan_kg %}<br><span class="soluk">{{ c.kalan_kg|floatformat:"-2" }} kg</span>{% endif %}</span>
     </summary>
     {% for r in c.satirlar %}
     <a class="cesit-kayit" href="{% url 'stok_detay' r.stok.pk %}">
       <span><b>{{ r.stok.lot_no }}</b> · {{ r.stok.tedarikci }}<br><span class="soluk">{{ r.stok.tarih|date:"d.m.Y" }}{% if r.stok.giris_metni %} · {{ r.stok.giris_metni }}{% endif %}</span></span>
-      <span class="sayi">{{ r.kalan_m2 }} m²</span>
+      <span class="sayi">{% if r.kalan_adet is not None %}<b>{{ r.kalan_adet }} adet</b><br><span class="soluk">{{ r.kalan_m2 }} m²</span>{% else %}{{ r.kalan_m2 }} m²{% endif %}</span>
     </a>
     {% endfor %}
   </details>
@@ -77,7 +77,7 @@
       <td>{{ r.stok.cesit_metni }}{% if r.stok.kalite != 'K' %} · {{ r.stok.get_kalite_display }}{% endif %}</td>
       <td>{{ r.stok.tedarikci }}</td>
       <td class="sayi">{{ r.stok.m2 }} m²{% if r.stok.giris_metni %}<br><span class="soluk">{{ r.stok.giris_metni }}</span>{% endif %}{% if r.stok.kg %}<br>{{ r.stok.kg }} kg{% endif %}</td>
-      <td class="sayi"><b>{{ r.kalan_m2 }} m²</b>{% if r.stok.kg %}<br>{{ r.kalan_kg }} kg{% endif %}</td>
+      <td class="sayi">{% if r.kalan_adet is not None %}<b>{{ r.kalan_adet }} adet</b><br>{{ r.kalan_m2 }} m²{% else %}<b>{{ r.kalan_m2 }} m²</b>{% endif %}{% if r.stok.kg %}<br>{{ r.kalan_kg }} kg{% endif %}</td>
       <td><div class="ilerleme"><div class="ilerleme-dolu" style="width:{{ r.yuzde }}%"></div></div><span class="soluk">%{{ r.yuzde }} kullanıldı</span></td>
     </tr>
     {% empty %}

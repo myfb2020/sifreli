@@ -166,7 +166,12 @@ def _ortala(d, kutu, metin, yazi, renk=KOYU):
 # --- veri ---
 
 def tablo_satirlari(siparis):
-    """[(adet, açıklama, ölçü, m², m² fiyatı, tutar)] — ölçü satırlarından; yoksa siparişin kendisinden tek satır."""
+    """[(adet, açıklama, ölçü, m², m² fiyatı, tutar)] — ölçü satırlarından; yoksa siparişin kendisinden tek satır.
+    📦 Toplu siparişte (2026-12-22) her ürün bir satır; adetle satılanda (dana post) fiyat 'adet' yazılı."""
+    if hasattr(siparis, "form_satirlari"):
+        return [(s.adet, s.aciklama, s.olcu_metni or "–", s.m2,
+                 f"{para(s.birim_fiyat, siparis.para_birimi, kirp=True)}/ad." if s.adetle else s.birim_fiyat, s.tutar)
+                for s in siparis.form_satirlari]
     aciklama = siparis.form_aciklama
     kalemler = list(siparis.kalemler.all())
     satirlar = []
@@ -183,7 +188,12 @@ def tablo_satirlari(siparis):
 
 def toplam_satirlari(siparis):
     birim = BIRIM_KISA.get(siparis.para_birimi, siparis.para_birimi)
-    satirlar = [(f"TOPLAM ({birim})", para(siparis.tutar, siparis.para_birimi), True)]
+    satirlar = []
+    if getattr(siparis, "indirim", None):
+        satirlar.append(("ARA TOPLAM", para(siparis.ara_toplam, siparis.para_birimi), False))
+        satirlar.append((f"İNDİRİM %{Decimal(str(siparis.indirim)).normalize():f}", "−" + para(siparis.indirim_tutari, siparis.para_birimi),
+                         False))
+    satirlar.append((f"TOPLAM ({birim})", para(siparis.tutar, siparis.para_birimi), True))
     if siparis.tutar and siparis.on_odeme and siparis.on_odeme < siparis.tutar:
         satirlar.append(("ÖN ÖDEME", para(siparis.on_odeme, siparis.para_birimi), False))
     if siparis.tutar and siparis.odenen:
@@ -193,7 +203,10 @@ def toplam_satirlari(siparis):
 
 
 def siparis_resmi(siparis):
-    """Formdaki halı resmi: müşteri fotoğrafı, bayi tasarımı ya da katalog fotoğrafı (yoksa None)."""
+    """Formdaki halı resmi: müşteri fotoğrafı, bayi tasarımı ya da katalog fotoğrafı (yoksa None).
+    Toplu siparişte satırların model resimleri yan yana (en çok 6)."""
+    if hasattr(siparis, "form_satirlari"):
+        return _kolaj([s.katalog_modeli for s in siparis.form_satirlari if s.katalog_modeli_id])
     try:
         foto = siparis.fotograflar.first()
         if foto is not None:
@@ -214,6 +227,31 @@ def siparis_resmi(siparis):
     except Exception:  # resim yoksa form resimsiz çizilir
         return None
     return None
+
+
+def _kolaj(modeller):
+    resimler = []
+    for m in modeller:
+        if m.kod in {r[0] for r in resimler} or not m.resim:
+            continue
+        try:
+            resimler.append((m.kod, Image.open(m.resim.path).convert("RGB")))
+        except Exception:
+            continue
+        if len(resimler) == 6:
+            break
+    if not resimler:
+        return None
+    sutun = 1 if len(resimler) == 1 else 2
+    satir = (len(resimler) + sutun - 1) // sutun
+    hucre_g, hucre_y = 290 // sutun, min(330 // satir, 290 // sutun * 4 // 3)
+    im = Image.new("RGB", (hucre_g * sutun, hucre_y * satir), (255, 255, 255))
+    for i, (_, r) in enumerate(resimler):
+        r.thumbnail((hucre_g - 8, hucre_y - 8), Image.LANCZOS)
+        x = (i % sutun) * hucre_g + (hucre_g - r.width) // 2
+        y = (i // sutun) * hucre_y + (hucre_y - r.height) // 2
+        im.paste(r, (x, y))
+    return im
 
 
 # --- çizim ---
@@ -271,7 +309,7 @@ def ciz(siparis, ayar=None, resimli=True):
     d.text((366, 648), musteri.upper(), font=ad_yazi, fill=KOYU, anchor="lm")
     d.text((SOL + 22, 720), "ADRES", font=etiket, fill=KOYU, anchor="lm")
     d.text((312, 720), ":", font=etiket, fill=KOYU, anchor="lm")
-    adres = (getattr(siparis.musteri, "adres", "") or "").strip()
+    adres = (getattr(siparis, "adres", "") or getattr(siparis.musteri, "adres", "") or "").strip()
     if adres:
         adres_yazi = _y("jakarta-400", 28)
         sat = _sar(d, adres, adres_yazi, 830, 2)
@@ -324,7 +362,7 @@ def ciz(siparis, ayar=None, resimli=True):
                     d.text((SUTUN[1] + 18, bas_y + j * adim), s, font=ac_yazi, fill=KOYU, anchor="lm")
             _ortala(d, (SUTUN[2], y0, SUTUN[3], y1), olcu, hucre)
             _ortala(d, (SUTUN[3], y0, SUTUN[4], y1), sayi(m2) if m2 else "", hucre)
-            _ortala(d, (SUTUN[4], y0, SUTUN[5], y1), para(fiyat, birim, kirp=True) if fiyat is not None else "", hucre)
+            _ortala(d, (SUTUN[4], y0, SUTUN[5], y1), (fiyat if isinstance(fiyat, str) else para(fiyat, birim, kirp=True)) if fiyat is not None else "", hucre)
             _ortala(d, (SUTUN[5], y0, SUTUN[6], y1), para(tutar, birim) if tutar is not None else "", hucre_k)
         y0 = y1
 

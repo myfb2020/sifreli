@@ -37,6 +37,9 @@
   {% include "uretim/_onay_formu.html" %}
 </div>
 {% endif %}
+{% if siparis.toplu %}<div class="kart toplu-bant">📦 Bu sipariş <a href="{% url 'toplu_detay' siparis.toplu_id %}"><b>{{ siparis.toplu.no }}</b> toplu siparişin</a> bir satırı.
+  Onay, sipariş formu, ödeme ve toplu sevk oradan yapılır.</div>
+<style>.toplu-bant { background:#fbf6ea; border-color:#e6d3a8; }</style>{% endif %}
 {% if odeme_karti %}{% include "uretim/_odeme_karti.html" %}{% endif %}
 {% if wa_haber %}
 <div class="mesaj info">📲 Bayiye bildirim gitti. <a class="btn kucuk" href="{{ wa_haber }}" target="_blank" rel="noopener">WhatsApp'tan da haber ver</a></div>

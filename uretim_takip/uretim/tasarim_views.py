@@ -387,6 +387,8 @@ def onay_formu(siparis, data=None):
 @permission_required("uretim.change_siparis", raise_exception=True)
 def siparis_onay(request, pk):
     siparis = get_object_or_404(Siparis.objects.select_related("tasarim"), pk=pk, durum="onay")
+    if siparis.toplu_id:  # 📦 toplu siparişin satırı: onay toplu sipariş sayfasında
+        return redirect("toplu_detay", pk=siparis.toplu_id)
     tasarim = getattr(siparis, "tasarim", None)
     if request.POST.get("islem") == "reddet":
         siparis.durum = "iptal"

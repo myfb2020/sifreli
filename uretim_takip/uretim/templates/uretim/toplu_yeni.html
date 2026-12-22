@@ -1,0 +1,174 @@
+{% extends "base.html" %}
+{% block baslik %}Toplu sipariş{% endblock %}
+{% block icerik %}
+{# 📦 Toplu sipariş (2026-12-22): satır satır ürün · model · renk · ölçü · adet; fiyat listeden, toplam kendiliğinden. #}
+<div class="ts-ust">
+  <a href="{% if bayi_ekrani %}{% url 'bayi_siparis' %}{% else %}{% url 'siparis_listesi' %}{% endif %}">← Geri</a>
+  <h1>📦 Toplu sipariş</h1>
+  <p class="soluk">Birden çok ürünü tek siparişte verin: her satıra ürünü, modeli, rengi, ölçüyü ve adedi seçin. Fiyat fiyat listesinden kendiliğinden hesaplanır.</p>
+</div>
+{% if hatalar %}<div class="kart ts-hata">{% for h in hatalar %}<div>⚠ {{ h }}</div>{% endfor %}</div>{% endif %}
+<form method="post" id="ts-form">{% csrf_token %}
+  <div class="kart ts-bas">
+    {% if not bayi_ekrani %}
+    <label>Müşteri / bayi
+      <select name="musteri"><option value="">— Seçin —</option>{% for m in musteriler %}<option value="{{ m.pk }}"{% if eski.musteri == m.pk|stringformat:"s" %} selected{% endif %}>{{ m.ad }}</option>{% endfor %}</select></label>
+    <label>veya yeni müşteri adı<input name="yeni_musteri" maxlength="120" value="{{ eski.yeni_musteri }}" placeholder="Listede yoksa yazın"></label>
+    <label>Teslim tarihi<input type="date" name="teslim_tarihi" value="{{ teslim_degeri }}" required></label>
+    {% endif %}
+    <label>Müşteri adı <small>(isteğe bağlı)</small><input name="alici" maxlength="120" value="{{ eski.alici }}" placeholder="{% if bayi_ekrani %}Sizin müşteriniz{% else %}Bayinin müşterisi{% endif %}"></label>
+    <label class="genis">Adres <small>(isteğe bağlı)</small><input name="adres" maxlength="300" value="{{ eski.adres }}" placeholder="Teslim adresi"></label>
+  </div>
+
+  <div id="ts-satirlar"></div>
+  <button type="button" class="btn ikincil ts-ekle" id="ts-ekle">＋ Ürün ekle</button>
+
+  <div class="kart ts-alt">
+    <label class="genis">Not <small>(isteğe bağlı)</small><textarea name="notlar" rows="2" maxlength="1000">{{ eski.notlar }}</textarea></label>
+    <div class="ts-toplam"><span id="ts-ozet" class="soluk"></span><b>Toplam <span id="ts-toplam">$0</span></b></div>
+    {% if bayi_ekrani %}<p class="soluk ts-bilgi">Atölye onaylayınca sipariş formu ve ödeme bilgisi size gelir; teslim tarihi onayda yazılır.</p>{% endif %}
+    <button type="submit" class="btn altin ts-gonder">{% if bayi_ekrani %}Siparişi gönder{% else %}Toplu siparişi kaydet{% endif %}</button>
+  </div>
+</form>
+
+<template id="ts-sablon">
+  <div class="kart ts-satir">
+    <div class="ts-no"><b></b><button type="button" class="ts-sil" title="Satırı sil">✕</button></div>
+    <div class="ts-resim"><img alt="" hidden><span>Resim</span></div>
+    <div class="ts-alanlar">
+      <label>Ürün<select data-a="urun"><option value="">— Ürün seçin —</option></select></label>
+      <label>Model <small>(isteğe bağlı)</small><select data-a="model"><option value="">— Model —</option></select></label>
+      <label>Renk<input data-a="renk" maxlength="100" placeholder="Ör. RN04 ya da 'karışık'"></label>
+      <div class="ts-olcu">
+        <span class="ts-olcu-ad">Ölçü (cm)</span>
+        <div class="ts-cipler"></div>
+        <div class="ts-elle"><input data-a="en" inputmode="decimal" placeholder="En"><span>×</span><input data-a="boy" inputmode="decimal" placeholder="Boy"></div>
+      </div>
+      <label class="ts-adet">Adet<input data-a="adet" type="number" min="1" max="999" value="1" inputmode="numeric"></label>
+      <div class="ts-fiyat"><small class="soluk ts-birim"></small><b class="ts-tutar"></b></div>
+    </div>
+  </div>
+</template>
+{{ veri|json_script:"ts-veri" }}
+<script>
+(function () {
+  const V = JSON.parse(document.getElementById("ts-veri").textContent);
+  const eski = {{ eski_satirlar|safe }};
+  const kap = document.getElementById("ts-satirlar"), sablon = document.getElementById("ts-sablon");
+  const urunler = {}; V.urunler.forEach(u => urunler[u.id] = u);
+  let sayac = 0;
+  const para = (x) => "$" + x.toLocaleString("tr-TR", {minimumFractionDigits: 0, maximumFractionDigits: 2});
+  const sayi = (y) => parseFloat(String(y || "").replace(",", ".")) || 0;
+
+  function satirEkle(d) {
+    d = d || {};
+    const i = sayac++;
+    const el = sablon.content.firstElementChild.cloneNode(true);
+    el.querySelectorAll("[data-a]").forEach(a => a.name = `s-${i}-${a.dataset.a}`);
+    const sec = el.querySelector("[data-a=urun]"), model = el.querySelector("[data-a=model]");
+    V.urunler.forEach(u => sec.add(new Option(`${u.ad} · ${para(+u.fiyat)}${u.birim === "adet" ? " / adet" : " / m²"}`, u.id)));
+    const cipler = el.querySelector(".ts-cipler"), en = el.querySelector("[data-a=en]"), boy = el.querySelector("[data-a=boy]");
+    V.olculer.forEach(([e, b]) => {
+      const c = document.createElement("button");
+      c.type = "button"; c.className = "cip"; c.textContent = `${e}×${b}`; c.dataset.en = e; c.dataset.boy = b;
+      c.onclick = () => { en.value = e; boy.value = b; hesapla(); };
+      cipler.appendChild(c);
+    });
+    const elle = document.createElement("button");
+    elle.type = "button"; elle.className = "cip"; elle.textContent = "Elle yaz";
+    elle.onclick = () => { en.value = ""; boy.value = ""; en.focus(); hesapla(); };
+    cipler.appendChild(elle);
+    sec.onchange = () => { modelDoldur(); hesapla(); };
+    model.onchange = resimGoster;
+    [en, boy, el.querySelector("[data-a=adet]")].forEach(x => x.addEventListener("input", hesapla));
+    el.querySelector(".ts-sil").onclick = () => { el.remove(); numarala(); hesapla(); };
+
+    function modelDoldur(secili) {
+      const u = urunler[sec.value];
+      model.length = 1;
+      (u && u.seri ? (V.modeller[u.seri] || []) : []).forEach(m => model.add(new Option(m.kod, m.kod)));
+      model.disabled = model.length < 2;
+      if (secili) model.value = secili;
+      const renk = el.querySelector("[data-a=renk]"), liste = `ts-renk-${i}`;
+      let dl = document.getElementById(liste);
+      if (!dl) { dl = document.createElement("datalist"); dl.id = liste; el.appendChild(dl); }
+      dl.innerHTML = "";
+      ((u && V.renkler[u.kartela]) || []).forEach(r => dl.appendChild(new Option(r)));
+      renk.setAttribute("list", liste);
+      if (u && u.birim === "adet" && !renk.value) renk.value = "karışık";
+      el.querySelector(".ts-olcu").hidden = !!(u && u.birim === "adet");
+      resimGoster();
+    }
+    function resimGoster() {
+      const u = urunler[sec.value], m = u && u.seri ? (V.modeller[u.seri] || []).find(x => x.kod === model.value) : null;
+      const img = el.querySelector(".ts-resim img");
+      img.hidden = !(m && m.resim);
+      if (m && m.resim) img.src = m.resim;
+      el.querySelector(".ts-resim span").textContent = u ? (m ? "" : u.ad) : "Resim";
+      el.querySelector(".ts-resim span").hidden = !img.hidden;
+    }
+    el._hesapla = function () {
+      const u = urunler[sec.value], adet = parseInt(el.querySelector("[data-a=adet]").value) || 0;
+      cipler.querySelectorAll(".cip").forEach(c => c.classList.toggle("secili",
+        c.dataset.en ? (sayi(en.value) == +c.dataset.en && sayi(boy.value) == +c.dataset.boy) : false));
+      if (!u) { el.querySelector(".ts-birim").textContent = ""; el.querySelector(".ts-tutar").textContent = ""; return [0, 0]; }
+      let tutar, yazi;
+      if (u.birim === "adet") { tutar = adet * +u.fiyat; yazi = `${adet} adet × ${para(+u.fiyat)}`; }
+      else {
+        const m2 = Math.round(sayi(en.value) * sayi(boy.value) * adet / 100) / 100;
+        tutar = Math.round(m2 * +u.fiyat * 100) / 100;
+        yazi = m2 ? `${m2.toLocaleString("tr-TR")} m² × ${para(+u.fiyat)}` : "ölçü seçin";
+      }
+      el.querySelector(".ts-birim").textContent = yazi;
+      el.querySelector(".ts-tutar").textContent = tutar ? para(tutar) : "";
+      return [tutar, adet];
+    };
+    kap.appendChild(el);
+    if (d.urun) { sec.value = d.urun; modelDoldur(d.model); }
+    else modelDoldur();
+    ["renk", "en", "boy", "adet"].forEach(a => { if (d[a]) el.querySelector(`[data-a=${a}]`).value = d[a]; });
+    numarala(); hesapla();
+    return el;
+  }
+  function numarala() { kap.querySelectorAll(".ts-satir").forEach((s, n) => s.querySelector(".ts-no b").textContent = (n + 1) + "."); }
+  function hesapla() {
+    let toplam = 0, hali = 0, satir = 0;
+    kap.querySelectorAll(".ts-satir").forEach(s => { const [t, a] = s._hesapla(); if (t) { toplam += t; hali += a; satir++; } });
+    document.getElementById("ts-toplam").textContent = para(Math.round(toplam * 100) / 100);
+    document.getElementById("ts-ozet").textContent = satir ? `${satir} ürün · ${hali} adet` : "";
+  }
+  document.getElementById("ts-ekle").onclick = () => satirEkle().querySelector("[data-a=urun]").focus();
+  (eski.length ? eski : [{}]).forEach(satirEkle);
+})();
+</script>
+<style>
+  .ts-ust h1 { margin:6px 0 4px; } .ts-ust p { margin:0 0 12px; }
+  .ts-hata { background:#fdeeee; border-color:#e7b4b4; color:#8a2a2a; }
+  .ts-bas, .ts-alt { display:grid; grid-template-columns:repeat(auto-fit, minmax(210px, 1fr)); gap:10px 14px; }
+  .ts-bas label, .ts-alt label, .ts-alanlar label { display:flex; flex-direction:column; gap:4px; font-size:14px; }
+  .ts-bas .genis, .ts-alt .genis { grid-column:1 / -1; }
+  .ts-satir { display:grid; grid-template-columns:34px 110px minmax(0, 1fr); gap:12px; align-items:start; margin-top:12px; }
+  .ts-no { display:flex; flex-direction:column; align-items:center; gap:8px; } .ts-no b { font-size:18px; }
+  .ts-sil { border:0; background:#f3ece4; border-radius:50%; width:30px; height:30px; cursor:pointer; }
+  .ts-resim { width:110px; height:130px; border-radius:10px; background:#f6f1ea; display:flex; align-items:center; justify-content:center; overflow:hidden; text-align:center; font-size:13px; color:var(--soluk); }
+  .ts-resim img { width:100%; height:100%; object-fit:contain; }
+  .ts-alanlar { display:grid; grid-template-columns:repeat(auto-fit, minmax(170px, 1fr)); gap:8px 12px; }
+  .ts-olcu { grid-column:1 / -1; } .ts-olcu-ad { font-size:14px; }
+  .ts-cipler { display:flex; flex-wrap:wrap; gap:6px; margin:4px 0 6px; }
+  .ts-cipler .cip { border:1px solid var(--cizgi, #ddd); background:#fff; border-radius:999px; padding:6px 12px; font-size:14px; cursor:pointer; }
+  .ts-cipler .cip.secili { background:var(--koyu, #1e1b18); color:#fff; border-color:var(--koyu, #1e1b18); }
+  .ts-elle { display:flex; align-items:center; gap:6px; } .ts-elle input { width:90px; }
+  .ts-adet input { max-width:110px; }
+  .ts-fiyat { display:flex; flex-direction:column; justify-content:flex-end; align-items:flex-end; }
+  .ts-fiyat b { font-size:20px; }
+  .ts-ekle { margin:12px 0; }
+  .ts-toplam { display:flex; justify-content:space-between; align-items:baseline; grid-column:1 / -1; font-size:22px; border-top:1px solid var(--cizgi, #eee); padding-top:10px; }
+  .ts-bilgi { grid-column:1 / -1; margin:0; }
+  .ts-gonder { grid-column:1 / -1; font-size:18px; padding:14px; }
+  @media (max-width:640px) {
+    .ts-satir { grid-template-columns:28px minmax(0, 1fr); }
+    .ts-resim { grid-column:2; width:100%; height:150px; }
+    .ts-alanlar { grid-column:1 / -1; }
+  }
+</style>
+{% endblock %}

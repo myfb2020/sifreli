@@ -5,7 +5,10 @@
 {% block icerik %}
 <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-bottom:12px">
   <h1 style="margin:0;margin-right:auto">Siparişler</h1>
-  {% if perms.uretim.add_siparis %}<a class="btn" href="{% url 'siparis_yeni' %}">+ Yeni sipariş</a>{% endif %}
+  {% if perms.uretim.add_siparis %}<a class="btn" href="{% url 'siparis_yeni' %}">+ Yeni sipariş</a>
+  <a class="btn altin" href="{% url 'toplu_yeni' %}">📦 Toplu sipariş ver</a>{% endif %}
+  <a class="btn ikincil" href="{% url 'toplu_listesi' %}">Toplu siparişler</a>
+  <a class="btn ikincil" href="{% url 'fiyat_listesi' %}">💲 Fiyat listesi</a>
 </div>
 
 <div class="sekmeler">
@@ -45,11 +48,12 @@
         <div class="soluk">Teslim {{ siparis.teslim_tarihi|date:"d.m.Y" }}</div>
       </div>
     </div>
-    <div class="soluk" style="margin:6px 0 10px">{% if siparis.acil %}<span class="rozet acil">⚡ ACİL</span> {% endif %}{% if siparis.hali_turu %}<b>{{ siparis.hali_turu }}</b> · {% endif %}{{ siparis.urun }}{% if siparis.olcu_metni %} · <b>{{ siparis.olcu_metni }}</b>{% endif %}{% if siparis.adet > 1 %} · {{ siparis.adet }} adet{% endif %}</div>
+    <div class="soluk" style="margin:6px 0 10px">{% if siparis.toplu %}<span class="rozet">📦 {{ siparis.toplu.no }}</span> {% endif %}{% if siparis.acil %}<span class="rozet acil">⚡ ACİL</span> {% endif %}{% if siparis.hali_turu %}<b>{{ siparis.hali_turu }}</b> · {% endif %}{{ siparis.urun }}{% if siparis.olcu_metni %} · <b>{{ siparis.olcu_metni }}</b>{% endif %}{% if siparis.adet > 1 %} · {{ siparis.adet }} adet{% endif %}</div>
     {% with foto=siparis.fotograflar.all|first %}{% if foto %}<img class="sp-kucuk" src="{{ foto.resim.url }}" alt="Müşteri fotoğrafı" loading="lazy">
     {% elif siparis.tasarim %}<img class="sp-kucuk" src="{% url 'tasarim_resim' siparis.tasarim.pk %}?b=260" alt="Bayi tasarımı" loading="lazy">
     {% elif siparis.katalog_modeli and siparis.katalog_modeli.resim %}<img class="sp-kucuk" src="{{ siparis.katalog_modeli.resim.url }}" alt="{{ siparis.katalog_modeli.kod }}" loading="lazy">{% endif %}{% endwith %}
-    {% if siparis.durum == "odeme" %}<span class="soluk">💰 {{ siparis.para_tutar }}{% if siparis.odenen %} · alınan {{ siparis.para_odenen }}{% endif %}</span>
+    {% if siparis.durum == "odeme" and siparis.toplu %}<span class="soluk">💰 Toplu siparişte ödeme bekleniyor</span>
+    {% elif siparis.durum == "odeme" %}<span class="soluk">💰 {{ siparis.para_tutar }}{% if siparis.odenen %} · alınan {{ siparis.para_odenen }}{% endif %}</span>
     {% elif siparis.durum != "onay" %}{% include "uretim/_ilerleme.html" %}{% endif %}
   </a>
   {% empty %}

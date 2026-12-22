@@ -1,4 +1,5 @@
 """Stok lotları ve stoktan yeni iş başlatma."""
+from decimal import Decimal
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required, permission_required
@@ -92,7 +93,10 @@ def stok_listesi(request):
         if (durum == "stokta" and bitti) or (durum == "bitti" and not bitti):
             continue
         yuzde = round(kullanilan_m2 / s.m2 * 100) if s.m2 else 0
-        satirlar.append({"stok": s, "kalan_kg": kalan_kg, "kalan_m2": kalan_m2, "yuzde": min(100, yuzde)})
+        # 2026-12-22: adetle girilen deride (dana post…) kalan adet de görünür (kalan m² / bir derinin m²'si)
+        kalan_adet = max(0, int((kalan_m2 + Decimal("0.01")) / (s.m2 / s.adet))) if s.adet and s.m2 else None
+        satirlar.append({"stok": s, "kalan_kg": kalan_kg, "kalan_m2": kalan_m2, "kalan_adet": kalan_adet,
+                         "yuzde": min(100, yuzde)})
     ozet = sorted(uyarilar.deri_ozeti().values(), key=lambda o: o["tur"].ad)
     for o in ozet:
         o["azaldi"] = o["tur"].min_kg is not None and o["kalan_kg"] < o["tur"].min_kg
@@ -111,7 +115,12 @@ def cesit_cesit(satirlar):
         a = (s.deri_turu_id, kucuk(s.renk), kucuk(s.model), "" if s.deri_turu.toplu else s.kalite)
         g = gruplar.setdefault(a, {"ad": s.cesit_metni + ("" if s.deri_turu.toplu or s.kalite == "K"
                                                          else f" · {s.get_kalite_display()} kalite"),
-                                   "tur": s.deri_turu.ad, "kalan_m2": 0, "kalan_kg": 0, "satirlar": [], "firmalar": []})
+                                   "tur": s.deri_turu.ad, "kalan_m2": 0, "kalan_kg": 0, "kalan_adet": 0, "adetli": True,
+                                   "satirlar": [], "firmalar": []})
+        if r.get("kalan_adet") is None:
+            g["adetli"] = False
+        else:
+            g["kalan_adet"] += r["kalan_adet"]
         g["kalan_m2"] += r["kalan_m2"]
         g["kalan_kg"] += r["kalan_kg"]
         g["satirlar"].append(r)

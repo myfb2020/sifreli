@@ -25,7 +25,7 @@ from . import bildirim, foto_model, foto_temel, fotograf, servisler
 from .forms import CokluResimAlani, olcu_formseti
 from .models import (
     BayiDavet, BildirimAboneligi, HesapAyari, KatalogModeli, KatalogSerisi, Musteri, Renk, Siparis, SiparisMesaji,
-    UretimLotu,
+    TopluSiparis, UretimLotu,
 )
 from .views import sadece_ofis
 
@@ -53,7 +53,7 @@ def bayi_ana(request):
     bayi = _bayi(request)
     siparisler = (
         Siparis.objects.filter(musteri=bayi, bayide_gizli=False)
-        .select_related("katalog_modeli", "renk", "tasarim")
+        .select_related("katalog_modeli", "renk", "tasarim", "toplu")
         .prefetch_related(Prefetch("lotlar", queryset=UretimLotu.objects.select_related("son_asama", "kalem").prefetch_related("olculer__kalem")),
                           "kalemler", "tamirler", "fotograflar", "mesajlar", "odemeler")
         .order_by("-tarih", "-pk")
@@ -91,7 +91,9 @@ def bayi_ana(request):
         "secimler": [_secim_satiri(x, panel=True) for x in ShowroomSecimi.objects.filter(musteri=bayi)[:6]],
         "secim_toplam": ShowroomSecimi.objects.filter(musteri=bayi).count(),
         "son": son_bakilanlar(request)[:8],
-        "kahraman": KatalogModeli.objects.filter(kod__in=["IPS-476", "BNA-019"]).exclude(resim="").order_by("-kod").first()})
+        "kahraman": KatalogModeli.objects.filter(kod__in=["IPS-476", "BNA-019"]).exclude(resim="").order_by("-kod").first(),
+        "topluler": TopluSiparis.objects.filter(musteri=bayi).exclude(durum="iptal").prefetch_related(
+            "satirlar__urun", "odemeler")[:20]})
 
 
 @login_required

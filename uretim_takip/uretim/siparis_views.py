@@ -28,7 +28,7 @@ SEKMELER = [
 
 
 def _lotlu(qs):
-    return qs.select_related("musteri", "deri_turu", "hali_turu", "katalog_modeli__seri", "lazer_deseni", "tasarim").prefetch_related(
+    return qs.select_related("musteri", "deri_turu", "hali_turu", "katalog_modeli__seri", "lazer_deseni", "tasarim", "toplu").prefetch_related(
         Prefetch("lotlar", queryset=UretimLotu.objects.select_related("son_asama", "kalem").prefetch_related("olculer__kalem")), "fotograflar", "kalemler", "odemeler"
     )
 
@@ -109,7 +109,8 @@ def siparis_detay(request, pk):
     return render(request, "uretim/siparis_detay.html", {
         "wa_haber": wa["adres"] if wa else None,
         "siparis": siparis, "ilerleme": siparis.ilerleme(), "lotlar": lotlar,
-        "onay_formu": onay_formu(siparis) if siparis.durum == "onay" and request.user.has_perm("uretim.change_siparis")
+        "onay_formu": onay_formu(siparis) if siparis.durum == "onay" and not siparis.toplu_id
+        and request.user.has_perm("uretim.change_siparis")
         else None,
         "foto_formu": FotografForm() if request.user.has_perm("uretim.change_siparis") else None,
         "foto_yer": SiparisFotografi.EN_COK - len(siparis.fotograflar.all()),
@@ -127,6 +128,8 @@ def _odeme_baglami(request, siparis):
     from .models import SistemAyari
     from .odeme_views import OdemeForm, TutarForm
 
+    if siparis.toplu_id:
+        return {"odeme_karti": False}
     if siparis.durum in ("onay", "iptal") or not request.user.has_perm("uretim.change_siparis"):
         return {"odeme_karti": siparis.durum not in ("onay", "iptal") and bool(siparis.tutar)}
     kalan = siparis.kalan

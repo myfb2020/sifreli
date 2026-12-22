@@ -3,15 +3,15 @@
 {% block icerik %}
 {# 📄 Teklif / sipariş formu (2026-12-21): form sunucuda A4 resim olarak çizilir (siparis_formu_cizim.py); PDF indir, yazdır, paylaş. #}
 <div class="sf-ust yazdirma">
-  <a href="{% if bayi_ekrani %}{% url 'bayi_ana' %}#sp-{{ siparis.pk }}{% else %}{% url 'siparis_detay' siparis.pk %}{% endif %}">← Geri</a>
+  <a href="{{ geri_adres }}">← Geri</a>
   <div class="sf-dugmeler">
-    <a class="btn altin" id="sf-indir" href="{% url 'siparis_formu_dosya' siparis.pk 'pdf' %}" download="{{ siparis.siparis_no }}_siparis_formu.pdf">⬇ PDF indir</a>
+    <a class="btn altin" id="sf-indir" href="{{ pdf_adres }}" download="{{ siparis.siparis_no }}_siparis_formu.pdf">⬇ PDF indir</a>
     <button type="button" class="btn ikincil" id="sf-paylas" hidden>📤 Paylaş</button>
     <button type="button" class="btn ikincil" onclick="window.print()">🖨 Yazdır</button>
   </div>
 </div>
 <div class="sf-kagit">
-  <img id="sf-resim" src="{% url 'siparis_formu_dosya' siparis.pk 'jpg' %}?v={{ surum }}" data-buyut=""
+  <img id="sf-resim" src="{{ jpg_adres }}?v={{ surum }}" data-buyut=""
        alt="{{ siparis.siparis_no }} teklif / sipariş formu – {{ siparis.musteri }}{% if siparis.tutar %} – toplam {{ siparis.para_tutar }}{% endif %}">
 </div>
 <script>

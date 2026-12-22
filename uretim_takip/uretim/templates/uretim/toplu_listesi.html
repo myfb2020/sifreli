@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block baslik %}Toplu siparişler{% endblock %}
+{% block icerik %}
+<div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-bottom:12px">
+  <h1 style="margin:0;margin-right:auto">📦 Toplu siparişler</h1>
+  <a class="btn ikincil" href="{% url 'siparis_listesi' %}">← Siparişler</a>
+  {% if perms.uretim.add_siparis %}<a class="btn altin" href="{% url 'toplu_yeni' %}">📦 Toplu sipariş ver</a>{% endif %}
+  <a class="btn ikincil" href="{% url 'fiyat_listesi' %}">💲 Fiyat listesi</a>
+</div>
+{% for t in topluler %}
+<a class="kart tl-kart" href="{% url 'toplu_detay' t.pk %}">
+  <div class="tl-ust"><b>{{ t.no }}</b> · {{ t.musteri }}{% if t.alici %} <span class="soluk">({{ t.alici }})</span>{% endif %}
+    <span class="rozet {% if t.durum == 'onay' or t.durum == 'odeme' %}bekliyor{% elif t.durum == 'iptal' %}iptal{% else %}tamamlandi{% endif %}">{{ t.get_durum_display }}</span>
+    {% if t.paket %}<span class="rozet">{{ t.paket }}</span>{% endif %}</div>
+  <div class="soluk">{{ t.olusturma|date:"d.m.Y H:i" }} · {% for s in t.satirlar.all %}{{ s.urun.ad }}{% if s.adet > 1 %} ×{{ s.adet }}{% endif %}{% if not forloop.last %}, {% endif %}{% endfor %}</div>
+  <div><b>{{ t.para_tutar }}</b>{% if t.odenen %} · alınan {{ t.para_odenen }}{% endif %} · teslim {{ t.teslim_tarihi|date:"d.m.Y" }}</div>
+</a>
+{% empty %}<div class="kart soluk">Henüz toplu sipariş yok.</div>{% endfor %}
+<style>.tl-kart { display:block; color:inherit; text-decoration:none; margin-bottom:10px; } .tl-ust { display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-bottom:4px; }</style>
+{% endblock %}

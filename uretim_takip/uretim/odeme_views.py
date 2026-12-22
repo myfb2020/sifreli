@@ -196,6 +196,8 @@ def _degistirebilir(request):
 @permission_required("uretim.change_siparis", raise_exception=True)
 def odeme_ekle(request, pk):
     siparis = get_object_or_404(Siparis, pk=pk)
+    if siparis.toplu_id:  # 📦 toplu siparişin ödemesi toplu sipariş sayfasında
+        return redirect("toplu_detay", pk=siparis.toplu_id)
     if siparis.durum in ("onay", "iptal"):
         messages.error(request, "Bu siparişe ödeme girilemez.")
         return redirect("siparis_detay", pk=pk)
@@ -238,6 +240,8 @@ def odeme_sil(request, pk):
 @permission_required("uretim.change_siparis", raise_exception=True)
 def tutar_kaydet(request, pk):
     siparis = get_object_or_404(Siparis, pk=pk)
+    if siparis.toplu_id:  # 📦 toplu siparişin ödemesi toplu sipariş sayfasında
+        return redirect("toplu_detay", pk=siparis.toplu_id)
     if siparis.durum in ("onay", "iptal"):
         messages.error(request, "Bu siparişin tutarı burada değiştirilemez.")
         return redirect("siparis_detay", pk=pk)
@@ -265,6 +269,8 @@ def tutar_kaydet(request, pk):
 def odemesiz_onay(request, pk):
     """Güvenilir bayi: ödeme beklemeden üretime alır; bayiye aynı teşekkür yazısı gider."""
     siparis = get_object_or_404(Siparis, pk=pk, durum="odeme")
+    if siparis.toplu_id:  # 📦 toplu siparişin ödemesi toplu sipariş sayfasında
+        return redirect("toplu_detay", pk=siparis.toplu_id)
     uretime_gecir(request, siparis, not_=request.POST.get("not", ""))
     messages.success(request, f"{siparis.siparis_no} ödeme beklenmeden üretime alındı; bayiye teşekkür mesajı gitti.")
     return redirect("siparis_detay", pk=pk)
@@ -320,7 +326,11 @@ def siparis_formu(request, pk):
     surum = f"{siparis.tutar}-{siparis.odenen}-{len(siparis.kalemler.all())}-{siparis.durum}"
     return render(request, "uretim/siparis_formu.html", {
         "siparis": siparis, "bayi_ekrani": getattr(request, "bayi", None) is not None,
-        "surum": zlib.crc32(surum.encode())})
+        "surum": zlib.crc32(surum.encode()),
+        "pdf_adres": reverse("siparis_formu_dosya", args=[siparis.pk, "pdf"]),
+        "jpg_adres": reverse("siparis_formu_dosya", args=[siparis.pk, "jpg"]),
+        "geri_adres": (reverse("bayi_ana") + f"#sp-{siparis.pk}") if getattr(request, "bayi", None) is not None
+        else reverse("siparis_detay", args=[siparis.pk])})
 
 
 @login_required

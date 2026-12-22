@@ -1,7 +1,7 @@
 from decimal import Decimal
 
 from django.contrib.auth.hashers import check_password, make_password
-from django.core.validators import FileExtensionValidator, MinValueValidator, RegexValidator
+from django.core.validators import FileExtensionValidator, MaxValueValidator, MinValueValidator, RegexValidator
 from django.db import models
 from django.utils import timezone
 
@@ -702,6 +702,8 @@ class Siparis(models.Model):
                                    validators=pozitif, help_text="Boşsa tutarın tamamı istenir.")
     sevk_bilgisi = models.CharField("kargo / plaka", max_length=200, blank=True)
     termin_hatirlatma = models.DateField("termin hatırlatması", null=True, blank=True, editable=False)
+    toplu = models.ForeignKey("TopluSiparis", on_delete=models.SET_NULL, null=True, blank=True,
+                              related_name="siparisler", verbose_name="toplu sipariş")
 
     class Meta:
         ordering = ["teslim_tarihi"]
@@ -1009,6 +1011,215 @@ def para_metni(deger, birim="TL"):
     if yazi.endswith(",00"):
         yazi = yazi[:-3]
     return {"USD": f"${yazi}", "EUR": f"€{yazi}"}.get(birim, f"{yazi} TL")
+
+
+# --- 📦 Toplu sipariş + fiyat listesi (2026-12-22, fuar güncellemesi) ---------------------------------------------
+# Bir müşteri tek seferde birçok ürün sipariş eder (Rono + Bienca + Deniz aslanı + Dana post…). Her satır kendi
+# siparişi (SP-…) olur ve kendi rotasından geçer; onay, sipariş formu, ödeme ve sevk toplu siparişte (TS-…) birliktedir.
+
+
+class UrunFiyati(models.Model):
+    """Fiyat listesi: ürün türünün m² (ya da adet) fiyatı; yönetici değiştirir."""
+
+    BIRIMLER = [("m2", "m²"), ("adet", "adet")]
+    ad = models.CharField("ürün", max_length=60, unique=True)
+    birim = models.CharField("fiyat birimi", max_length=4, choices=BIRIMLER, default="m2")
+    fiyat = models.DecimalField("fiyat ($)", max_digits=10, decimal_places=2, validators=pozitif)
+    seri = models.ForeignKey(KatalogSerisi, on_delete=models.SET_NULL, null=True, blank=True, related_name="fiyatlar",
+                             verbose_name="katalog serisi", help_text="Model bu seriden seçilir.")
+    hali_turu = models.ForeignKey(HaliTuru, on_delete=models.SET_NULL, null=True, blank=True, related_name="+",
+                                  verbose_name="halı türü (rota)",
+                                  help_text="Boşsa istasyondan geçmez (stoktan doğrudan satış, ör. dana post).")
+    sira = models.PositiveIntegerField("liste sırası", default=0)
+    aktif = models.BooleanField(default=True)
+
+    class Meta:
+        ordering = ["sira", "ad"]
+        verbose_name = "ürün fiyatı"
+        verbose_name_plural = "fiyat listesi"
+
+    def __str__(self):
+        return self.ad
+
+    @property
+    def adetle(self):
+        return self.birim == "adet"
+
+    @property
+    def fiyat_metni(self):
+        return para_metni(self.fiyat, "USD") + (" / adet" if self.adetle else " / m²")
+
+
+class TopluSiparis(models.Model):
+    DURUM = [("onay", "Onay bekliyor"), ("odeme", "Ödeme bekleniyor"), ("acik", "Üretimde"), ("sevk", "Sevk edildi"),
+             ("iptal", "İptal")]
+    no = models.CharField("toplu sipariş no", max_length=20, unique=True, blank=True)
+    musteri = models.ForeignKey(Musteri, on_delete=models.PROTECT, related_name="toplu_siparisler",
+                                verbose_name="müşteri / bayi")
+    alici = models.CharField("müşteri adı", max_length=120, blank=True,
+                             help_text="Bayinin kendi müşterisi (isteğe bağlı).")
+    adres = models.CharField("teslim adresi", max_length=300, blank=True)
+    tarih = models.DateField(default=timezone.localdate)
+    olusturma = models.DateTimeField("kayıt zamanı", default=timezone.now, editable=False)
+    olusturan = models.ForeignKey("auth.User", on_delete=models.SET_NULL, null=True, blank=True, related_name="+")
+    bayiden = models.BooleanField("bayi gönderdi", default=False)
+    paket = models.CharField("paket", max_length=60, blank=True)
+    teslim_tarihi = models.DateField("teslim tarihi")
+    durum = models.CharField(max_length=6, choices=DURUM, default="onay")
+    para_birimi = models.CharField("para birimi", max_length=3, choices=Siparis.PARA_BIRIMLERI, default="USD")
+    indirim = models.DecimalField("indirim (%)", max_digits=5, decimal_places=2, default=SIFIR,
+                                  validators=[MinValueValidator(SIFIR), MaxValueValidator(Decimal("100"))])
+    on_odeme = models.DecimalField("istenen ön ödeme", max_digits=12, decimal_places=2, null=True, blank=True,
+                                   validators=pozitif, help_text="Boşsa tutarın tamamı istenir.")
+    notlar = models.TextField(blank=True)
+    sevk_bilgisi = models.CharField("kargo / plaka", max_length=200, blank=True)
+    sevk_tarihi = models.DateField("sevk tarihi", null=True, blank=True)
+
+    class Meta:
+        ordering = ["-olusturma"]
+        verbose_name = "toplu sipariş"
+        verbose_name_plural = "toplu siparişler"
+
+    def __str__(self):
+        return f"{self.no} – {self.musteri}"
+
+    def save(self, *args, **kwargs):
+        if not self.no:
+            self.no = sonraki_numara(TopluSiparis, "no", "TS")
+        super().save(*args, **kwargs)
+
+    # sipariş formu ve şablonlar Siparis ile aynı adları kullanır
+    @property
+    def siparis_no(self):
+        return self.no
+
+    @property
+    def form_satirlari(self):
+        return list(self.satirlar.all())
+
+    @property
+    def ara_toplam(self):
+        return sum((s.tutar for s in self.satirlar.all()), SIFIR)
+
+    @property
+    def indirim_tutari(self):
+        return (self.ara_toplam * (self.indirim or SIFIR) / 100).quantize(Decimal("0.01"))
+
+    @property
+    def tutar(self):
+        return self.ara_toplam - self.indirim_tutari
+
+    @property
+    def odenen(self):
+        return sum((o.tutar for o in self.odemeler.all()), SIFIR) if self.pk else SIFIR
+
+    @property
+    def istenen_odeme(self):
+        if not self.tutar:
+            return None
+        return min(self.on_odeme, self.tutar) if self.on_odeme else self.tutar
+
+    @property
+    def kalan(self):
+        return max(SIFIR, self.tutar - self.odenen) if self.tutar else None
+
+    @property
+    def odeme_tamam(self):
+        istenen = self.istenen_odeme
+        return istenen is not None and self.odenen >= istenen
+
+    def para(self, deger):
+        return para_metni(deger, self.para_birimi)
+
+    para_tutar = property(lambda self: self.para(self.tutar))
+    para_ara_toplam = property(lambda self: self.para(self.ara_toplam))
+    para_indirim = property(lambda self: self.para(self.indirim_tutari))
+    para_on_odeme = property(lambda self: self.para(self.on_odeme))
+    para_odenen = property(lambda self: self.para(self.odenen))
+    para_kalan = property(lambda self: self.para(self.kalan))
+    para_istenen = property(lambda self: self.para(self.istenen_odeme))
+
+    @property
+    def hali_sayisi(self):
+        return sum(s.adet for s in self.satirlar.all())
+
+    def acik_siparisler(self):
+        return [s for s in self.siparisler.all() if s.durum != "iptal"]
+
+    @property
+    def hazir_mi(self):
+        """Bütün halılar bitti (sevke hazır)."""
+        siparisler = self.acik_siparisler()
+        return bool(siparisler) and all(s.durum in ("tamamlandi", "sevk") for s in siparisler)
+
+
+class TopluSatir(models.Model):
+    """Toplu siparişin bir satırı: ürün, model, renk, ölçü, adet, fiyat. Kendi siparişi (SP-…) vardır."""
+
+    toplu = models.ForeignKey(TopluSiparis, on_delete=models.CASCADE, related_name="satirlar", verbose_name="toplu sipariş")
+    sira = models.PositiveIntegerField(default=1)
+    urun = models.ForeignKey(UrunFiyati, on_delete=models.PROTECT, related_name="+", verbose_name="ürün")
+    katalog_modeli = models.ForeignKey(KatalogModeli, on_delete=models.PROTECT, null=True, blank=True, related_name="+",
+                                       verbose_name="model")
+    renk_notu = models.CharField("renk", max_length=100, blank=True)
+    en_cm = models.DecimalField("en (cm)", max_digits=7, decimal_places=1, null=True, blank=True, validators=pozitif)
+    boy_cm = models.DecimalField("boy (cm)", max_digits=7, decimal_places=1, null=True, blank=True, validators=pozitif)
+    adet = models.PositiveIntegerField(default=1)
+    birim_fiyat = models.DecimalField("birim fiyat", max_digits=10, decimal_places=2, validators=pozitif)
+    siparis = models.OneToOneField(Siparis, on_delete=models.SET_NULL, null=True, blank=True, related_name="toplu_satir")
+
+    class Meta:
+        ordering = ["sira", "pk"]
+        verbose_name = "toplu sipariş satırı"
+        verbose_name_plural = "toplu sipariş satırları"
+
+    def __str__(self):
+        return f"{self.toplu.no} · {self.aciklama}"
+
+    @property
+    def adetle(self):
+        return self.urun.birim == "adet"
+
+    @property
+    def m2(self):
+        if self.adetle or not (self.en_cm and self.boy_cm):
+            return None
+        return (self.en_cm * self.boy_cm * self.adet / 10000).quantize(Decimal("0.01"))
+
+    @property
+    def tutar(self):
+        miktar = Decimal(self.adet) if self.adetle else (self.m2 or SIFIR)
+        return (miktar * self.birim_fiyat).quantize(Decimal("0.01"))
+
+    @property
+    def olcu_metni(self):
+        if self.adetle or not (self.en_cm and self.boy_cm):
+            return ""
+        return f"{sayi_metni(self.en_cm)} × {sayi_metni(self.boy_cm)}"
+
+    @property
+    def aciklama(self):
+        return " · ".join(p for p in (self.urun.ad, self.katalog_modeli.kod if self.katalog_modeli_id else "",
+                                      self.renk_notu) if p)
+
+
+class TopluOdeme(models.Model):
+    toplu = models.ForeignKey(TopluSiparis, on_delete=models.CASCADE, related_name="odemeler", verbose_name="toplu sipariş")
+    tutar = models.DecimalField("tutar", max_digits=12, decimal_places=2, validators=pozitif)
+    yontem = models.CharField("ödeme şekli", max_length=8, choices=SiparisOdemesi.YONTEMLER, default="havale")
+    tarih = models.DateField("tarih", default=timezone.localdate)
+    aciklama = models.CharField("not", max_length=200, blank=True)
+    giren = models.ForeignKey("auth.User", on_delete=models.SET_NULL, null=True, blank=True, related_name="+")
+    olusturma = models.DateTimeField(default=timezone.now, editable=False)
+
+    class Meta:
+        ordering = ["tarih", "pk"]
+        verbose_name = "toplu sipariş ödemesi"
+        verbose_name_plural = "toplu sipariş ödemeleri"
+
+    @property
+    def para_metni(self):
+        return para_metni(self.tutar, self.toplu.para_birimi)
 
 
 # --- Üretim -------------------------------------------------------------------
