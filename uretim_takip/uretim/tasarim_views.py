@@ -353,6 +353,12 @@ class OnayForm(forms.Form):
     ofis_notu = forms.CharField(label="Bayiye not (isteğe bağlı)", required=False, max_length=1000,
                                 widget=forms.Textarea(attrs={"rows": 2}))
 
+    def clean_teslim_tarihi(self):
+        teslim = self.cleaned_data["teslim_tarihi"]
+        if teslim and teslim < timezone.localdate():
+            raise forms.ValidationError("Teslim tarihi geçmiş bir gün olamaz.")
+        return teslim
+
     def clean(self):
         veri = super().clean()
         tutar, on = veri.get("tutar"), veri.get("on_odeme")

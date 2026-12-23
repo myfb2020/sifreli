@@ -108,17 +108,14 @@
       <form method="post" action="{% url 'siparis_durum' siparis.pk %}" class="sevk-form">
         {% csrf_token %}
         <label>Kargo firması ve takip no ya da araç plakası (isteğe bağlı)<input name="sevk_bilgisi" maxlength="200" placeholder="Ör. Yurtiçi Kargo 123456 / 34 ABC 123"></label>
+        {% if siparis.bitmemis_isler %}<label class="eksik"><input type="checkbox" name="bitmedi_tamam" value="1"> ⚠ İşi bitmemiş ({{ siparis.bitmemis_isler.0.konum_metni }}), yine de sevk et</label>{% endif %}
         {% if siparis.kalan %}<label class="eksik"><input type="checkbox" name="eksik_tamam" value="1"> ⚠ Ödeme eksik (kalan {{ siparis.para_kalan }}), yine de sevk et</label>{% endif %}
         <button class="btn" name="durum" value="sevk">🚚 Sevk edildi olarak işaretle</button>
         <span class="soluk">Bayiye 'Siparişiniz yola çıktı' mesajı gider.</span>
       </form></details>
       {% endif %}
-      {% if siparis.durum == "acik" or siparis.durum == "uretimde" or siparis.durum == "onay" %}
-      <form method="post" action="{% url 'siparis_acil' siparis.pk %}">
-        {% csrf_token %}<button class="btn {% if not siparis.acil %}ikincil{% endif %}">{% if siparis.acil %}⚡ Acili kaldır{% else %}⚡ Acil yap{% endif %}</button></form>
-      {% endif %}
-      {% if siparis.durum == "acik" or siparis.durum == "uretimde" or siparis.durum == "odeme" %}
-      <form method="post" action="{% url 'siparis_durum' siparis.pk %}" onsubmit="return confirm('Sipariş iptal edilsin mi? İşleri istasyonlardan kalkar, malzemesi stoğa döner.')">
+      {% if siparis.durum == "acik" or siparis.durum == "uretimde" or siparis.durum == "odeme" or siparis.durum == "tamamlandi" or siparis.durum == "sevk" and user.is_superuser %}
+      <form method="post" action="{% url 'siparis_durum' siparis.pk %}" onsubmit="return confirm('{% if siparis.durum == "sevk" %}Bu sipariş sevk edilmiş. Yalnız deneme ya da yanlış kayıtsa iptal edin. {% endif %}Sipariş iptal edilsin mi? İşleri istasyonlardan kalkar, malzemesi stoğa döner.')">
         {% csrf_token %}<button class="btn ikincil" name="durum" value="iptal">İptal et</button></form>
       {% endif %}
       {% if siparis.durum == "iptal" and user.is_superuser and not siparis.toplu_id %}
@@ -128,11 +125,11 @@
       {% if siparis.durum != "onay" and siparis.durum != "iptal" and siparis.durum != "odeme" %}
       <a class="btn ikincil" href="{% url 'tamir_ac' siparis.pk %}">↩ Tamir / iade aç</a>
       {% endif %}
-      {% if siparis.durum == "acik" or siparis.durum == "uretimde" or siparis.durum == "tamirde" %}
+      {% if siparis.durum == "acik" or siparis.durum == "uretimde" or siparis.durum == "tamirde" or siparis.durum == "onay" or siparis.durum == "odeme" %}
       <form method="post" action="{% url 'oncelik_degistir' siparis.pk %}">
         {% csrf_token %}<input type="hidden" name="geri" value="{{ request.path }}">
-        {% if siparis.oncelik_sira %}<button class="btn" name="islem" value="cikar" title="İstasyonlarda ⚡ Öncelikli sekmesinden çıkar">⚡ Öncelik {{ siparis.oncelik_sira }} · çıkar</button>
-        {% elif not siparis.acil %}<button class="btn ikincil" name="islem" value="ekle" title="Bütün istasyonlarda ⚡ Öncelikli sekmesine alır">⚡ Öne al</button>{% endif %}
+        {% if siparis.oncelik_sira or siparis.acil %}<button class="btn" name="islem" value="cikar" title="İstasyonlarda ⚡ Öncelikli sekmesinden çıkar">⚡ Öne alındı · geri al</button>
+        {% else %}<button class="btn ikincil" name="islem" value="ekle" title="Bütün istasyonlarda ⚡ Öncelikli sekmesine alır">⚡ Öne al</button>{% endif %}
       </form>
       {% endif %}
       {% if siparis.durum == "sevk" %}

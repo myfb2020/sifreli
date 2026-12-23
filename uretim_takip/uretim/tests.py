@@ -14,6 +14,10 @@ from .models import (
     hesap_bayisi,
 )
 
+# teslim tarihi geçmiş olamaz (2026-12-23): testlerdeki tarih hep bugünden ileri
+ILERI = (timezone.localdate() + timedelta(days=30)).isoformat()
+ILERI_TR = f"{timezone.localdate() + timedelta(days=30):%d.%m.%Y}"
+
 
 class TemelVeri(TestCase):
     @classmethod
@@ -523,7 +527,7 @@ class SiparisEkraniTesti(TemelVeri):
         self.client.force_login(self.yonetici)
         veri = {"musteri": "", "yeni_musteri": "Yıldız Otel", "hali_turu": HaliTuru.objects.get(ad="Lazerli halı").pk,
                 "urun": "Lobi halısı", "adet": 1,
-                "toplam_m2": "12,5", "teslim_tarihi": "2026-12-01"}
+                "toplam_m2": "12,5", "teslim_tarihi": ILERI}
         yanit = self.client.post(reverse("siparis_yeni"), veri)
         yeni = Siparis.objects.get(urun="Lobi halısı")
         self.assertRedirects(yanit, reverse("siparis_detay", args=[yeni.pk]))
@@ -547,9 +551,14 @@ class SiparisEkraniTesti(TemelVeri):
         self.client.post(url, {"durum": "sevk"})
         self.siparis.refresh_from_db()
         self.assertEqual(self.siparis.durum, "sevk")
-        self.client.post(url, {"durum": "iptal"})  # sevk edilmiş sipariş iptal edilemez
+        ofis = get_user_model().objects.create_user("ofis_sv", password="x", is_staff=True)
+        from .hesaplar import ofis_grubu
+        ofis.groups.add(ofis_grubu())
+        self.client.force_login(ofis)
+        self.client.post(url, {"durum": "iptal"})  # sevk edilmiş siparişi ofis iptal edemez (yalnız yönetici: deneme siparişi)
         self.siparis.refresh_from_db()
         self.assertEqual(self.siparis.durum, "sevk")
+        self.client.force_login(self.yonetici)
         self.client.post(url, {"durum": "uretimde"})
         self.siparis.refresh_from_db()
         self.assertEqual(self.siparis.durum, "uretimde")
@@ -2054,7 +2063,7 @@ class DenemeDuzeltmeleriTesti(TemelVeri):
         self.client.force_login(ofis)
         self.client.post(reverse("siparis_yeni"), {
             "musteri": s.musteri.pk, "urun": "Peluş", "en_cm": "200", "adet": "1",
-            "teslim_tarihi": "2026-12-01"})
+            "teslim_tarihi": ILERI})
         self.assertFalse(Siparis.objects.filter(urun="Peluş").exists())  # boy eksik
 
     def test_olcu_eski_siparis_metninden_okunur(self):
@@ -2147,12 +2156,15 @@ class DenemeDuzeltmeleriTesti(TemelVeri):
         self.client.force_login(ofis)
         sira = lambda: [k.lot.siparis.urun for k in uyarilar.calisilanlar(self.lazer)]
         self.assertEqual(sira(), ["Yakın", "Geç"])
-        self.client.post(reverse("siparis_acil", args=[gec.pk]))
-        gec.refresh_from_db()
-        self.assertTrue(gec.acil)
+        self.client.post(reverse("oncelik_degistir", args=[gec.pk]), {"islem": "ekle"})
         self.assertEqual(sira(), ["Geç", "Yakın"])
         ekran = self.client.get(reverse("istasyon_parca", args=[self.lazer.pk]))
-        self.assertContains(ekran, "ACİL")
+        self.assertContains(ekran, "Öncelik 1")
+        # sipariş girerken 'Acil' işaretlenen de aynı düğmeyle geri alınır (2026-12-23: tek ⚡ Öne al)
+        Siparis.objects.filter(pk=gec.pk).update(acil=True)
+        self.client.post(reverse("oncelik_degistir", args=[gec.pk]), {"islem": "cikar"})
+        gec.refresh_from_db()
+        self.assertEqual((gec.acil, gec.oncelik_sira, sira()), (False, None, ["Yakın", "Geç"]))
         self.assertContains(ekran, "Kenarı altın biye")
         self.assertContains(ekran, "1 gün kaldı")
 
@@ -2197,7 +2209,7 @@ class BirinciGuncellemeTesti(TemelVeri):
 
     def _yeni(self, *satirlar, **ek):
         self.client.force_login(self.ofis)
-        veri = self._olculer(*satirlar, musteri=self.siparis.musteri.pk, urun="Peluş", teslim_tarihi="2026-12-20",
+        veri = self._olculer(*satirlar, musteri=self.siparis.musteri.pk, urun="Peluş", teslim_tarihi=ILERI,
                              hali_turu=HaliTuru.objects.get(ad="Suni deri halı").pk, **ek)
         return self.client.post(reverse("siparis_yeni"), veri)
 
@@ -2291,7 +2303,7 @@ class BirinciGuncellemeTesti(TemelVeri):
         sayfa = self.client.get(reverse("siparis_duzenle", args=[sp.pk]))
         self.assertContains(sayfa, 'value="100"')
         veri = self._olculer((k1.pk, "120", "180", "1"), (k2.pk, "", "", ""), (None, "50", "50", "4"),
-                             musteri=sp.musteri.pk, urun="Peluş krem", teslim_tarihi="2026-12-20", foto_sil=[f1.pk],
+                             musteri=sp.musteri.pk, urun="Peluş krem", teslim_tarihi=ILERI, foto_sil=[f1.pk],
                              hali_turu=sp.hali_turu_id,
                              fotograflar=[self._foto(), self._foto()])
         y = self.client.post(reverse("siparis_duzenle", args=[sp.pk]), veri)
@@ -2308,15 +2320,15 @@ class BirinciGuncellemeTesti(TemelVeri):
         servisler.islem_baslat(lot=lot, asama=self.lazer, personel=self.ahmet)
         k3 = sp.kalemler.last()
         veri = self._olculer((k1.pk, "", "", ""), (k3.pk, "50", "50", "4"), musteri=sp.musteri.pk, urun="X",
-                             teslim_tarihi="2026-12-20", hali_turu=sp.hali_turu_id)
+                             teslim_tarihi=ILERI, hali_turu=sp.hali_turu_id)
         self.assertContains(self.client.post(reverse("siparis_duzenle", args=[sp.pk]), veri), "silinemez")
         self.assertEqual(sp.kalemler.count(), 2)
         # adedi de değiştirilemez; yeni ölçü satırı yeni iş açar
         veri = self._olculer((k1.pk, "120", "180", "1"), (k3.pk, "50", "50", "6"), musteri=sp.musteri.pk, urun="X",
-                             teslim_tarihi="2026-12-20", hali_turu=sp.hali_turu_id)
+                             teslim_tarihi=ILERI, hali_turu=sp.hali_turu_id)
         self.assertContains(self.client.post(reverse("siparis_duzenle", args=[sp.pk]), veri), "değiştirilemez")
         veri = self._olculer((k1.pk, "120", "180", "1"), (k3.pk, "50", "50", "4"), (None, "60", "90", "2"),
-                             musteri=sp.musteri.pk, urun="X", teslim_tarihi="2026-12-20", hali_turu=sp.hali_turu_id)
+                             musteri=sp.musteri.pk, urun="X", teslim_tarihi=ILERI, hali_turu=sp.hali_turu_id)
         self.client.post(reverse("siparis_duzenle", args=[sp.pk]), veri)
         self.assertEqual(sorted(l.olcu_metni for l in sp.lotlar.all()), ["120 × 180 · 50 × 50 ×4 cm", "60 × 90 cm ×2"])
 
@@ -2557,7 +2569,7 @@ class IkinciGuncellemeTesti(TasarimStudyosuTesti):
         # ofis onaylar → her ölçüye iş; bayi istasyonu "Üretimde" olarak görür, "bekliyor" görmez
         self.client.force_login(self.yonetici)
         self.client.post(reverse("siparis_onay", args=[sp.pk]), {"islem": "onayla", "onay-hali_turu": HaliTuru.objects.get(ad="Suni deri halı").pk,
-                                                                 "onay-teslim_tarihi": "2026-12-20"})
+                                                                 "onay-teslim_tarihi": ILERI})
         sp.refresh_from_db()
         self.assertEqual(sp.lotlar.count(), 1)  # iki ölçü tek iş emrinde
         lot = sp.lotlar.first()
@@ -2598,12 +2610,12 @@ class IkinciGuncellemeTesti(TasarimStudyosuTesti):
         self.assertContains(detay, reverse("siparis_onay", args=[sp.pk]))
         self.client.post(reverse("siparis_onay", args=[sp.pk]), {
             "islem": "onayla", "onay-hali_turu": HaliTuru.objects.get(ad="Suni deri halı").pk,
-            "onay-teslim_tarihi": "2026-12-30", "onay-ofis_notu": "Altın biye olur"})
+            "onay-teslim_tarihi": ILERI, "onay-ofis_notu": "Altın biye olur"})
         sp.refresh_from_db()
         self.assertEqual(sp.durum, "acik")
         m = SiparisMesaji.objects.get(siparis=sp, bayiden=False)
         self.assertIn("onaylandı", m.metin)
-        self.assertIn("30.12.2026", m.metin)
+        self.assertIn(ILERI_TR, m.metin)
         self.assertIn("Altın biye olur", m.metin)
         detay = self.client.get(reverse("siparis_detay", args=[sp.pk]))
         self.assertContains(detay, "WhatsApp'tan da haber ver")
@@ -2641,7 +2653,7 @@ class IkinciGuncellemeTesti(TasarimStudyosuTesti):
         detay = self.client.get(reverse("siparis_detay", args=[sp.pk]))
         self.assertContains(detay, f'name="onay-fiyat_{k1.pk}"')
         self.assertContains(detay, '<option value="USD" selected')
-        temel = {"islem": "odeme", "onay-hali_turu": suni, "onay-teslim_tarihi": "2027-01-20", "onay-para_birimi": "USD",
+        temel = {"islem": "odeme", "onay-hali_turu": suni, "onay-teslim_tarihi": ILERI, "onay-para_birimi": "USD",
                  "onay-form_aciklamasi": "Beyaz Rono dıştan gold bienna lazer + 5 cm varak"}
         # bir satırda fiyat eksik → kaydedilmez
         self.client.post(reverse("siparis_onay", args=[sp.pk]), {**temel, f"onay-fiyat_{k1.pk}": "45", f"onay-fiyat_{k2.pk}": ""})
@@ -2712,17 +2724,17 @@ class IkinciGuncellemeTesti(TasarimStudyosuTesti):
         self.client.force_login(self.yonetici)
         # tutarsız sipariş formu gönderilemez
         self.client.post(reverse("siparis_onay", args=[sp.pk]), {"islem": "odeme", "onay-hali_turu": suni,
-                                                                  "onay-teslim_tarihi": "2026-12-30", "onay-para_birimi": "TL"})
+                                                                  "onay-teslim_tarihi": ILERI, "onay-para_birimi": "TL"})
         sp.refresh_from_db()
         self.assertEqual(sp.durum, "onay")
         # ön ödeme tutardan büyük olamaz
         self.client.post(reverse("siparis_onay", args=[sp.pk]), {"islem": "odeme", "onay-hali_turu": suni,
-                                                                  "onay-teslim_tarihi": "2026-12-30", "onay-para_birimi": "TL",
+                                                                  "onay-teslim_tarihi": ILERI, "onay-para_birimi": "TL",
                                                                   "onay-tutar": "1000", "onay-on_odeme": "2000"})
         sp.refresh_from_db()
         self.assertEqual(sp.durum, "onay")
         self.client.post(reverse("siparis_onay", args=[sp.pk]), {"islem": "odeme", "onay-hali_turu": suni,
-                                                                  "onay-teslim_tarihi": "2026-12-30", "onay-para_birimi": "TL",
+                                                                  "onay-teslim_tarihi": ILERI, "onay-para_birimi": "TL",
                                                                   "onay-tutar": "12500", "onay-on_odeme": "5000"})
         sp.refresh_from_db()
         self.assertEqual(sp.durum, "odeme")
@@ -2767,7 +2779,7 @@ class IkinciGuncellemeTesti(TasarimStudyosuTesti):
         self.assertTrue(sp.lotlar.exists())
         tesekkur = SiparisMesaji.objects.filter(siparis=sp, bayiden=False).latest("pk").metin
         self.assertIn("Bizi tercih ettiğiniz için teşekkür ederiz", tesekkur)
-        self.assertIn("30.12.2026", tesekkur)
+        self.assertIn(ILERI_TR, tesekkur)
         self.assertIn("0530 716 91 95", tesekkur)
         self.assertEqual(sp.kalan, 7500)
         # sevk: ödeme eksikse kutu işaretlenmeden olmaz
@@ -2775,7 +2787,7 @@ class IkinciGuncellemeTesti(TasarimStudyosuTesti):
         sp.refresh_from_db()
         self.assertEqual(sp.durum, "acik")
         self.client.post(reverse("siparis_durum", args=[sp.pk]), {"durum": "sevk", "sevk_bilgisi": "Yurtiçi 123",
-                                                                  "eksik_tamam": "1"})
+                                                                  "eksik_tamam": "1", "bitmedi_tamam": "1"})
         sp.refresh_from_db()
         self.assertEqual(sp.durum, "sevk")
         self.assertEqual(sp.sevk_bilgisi, "Yurtiçi 123")
@@ -2789,7 +2801,7 @@ class IkinciGuncellemeTesti(TasarimStudyosuTesti):
         sp2 = Siparis.objects.get(musteri=bayi, renk_notu="Krem")
         self.client.force_login(self.yonetici)
         self.client.post(reverse("siparis_onay", args=[sp2.pk]), {"islem": "odeme", "onay-hali_turu": suni,
-                                                                   "onay-teslim_tarihi": "2026-12-28", "onay-para_birimi": "USD",
+                                                                   "onay-teslim_tarihi": ILERI, "onay-para_birimi": "USD",
                                                                    "onay-tutar": "400"})
         sp2.refresh_from_db()
         self.assertEqual(sp2.durum, "odeme")
@@ -5886,7 +5898,7 @@ class TopluSiparisTesti(TemelVeri):
         self.assertRedirects(yanit, reverse("toplu_listesi"), fetch_redirect_response=False)
         toplu.refresh_from_db()
         self.assertEqual((toplu.durum, toplu.odenen), ("onay", Decimal("552.00")))  # onay beklemeye devam
-        veri = {"islem": "odeme", "teslim_tarihi": "2027-01-20", "indirim": "0", "on_odeme": ""}
+        veri = {"islem": "odeme", "teslim_tarihi": ILERI, "indirim": "0", "on_odeme": ""}
         for s in toplu.satirlar.all():
             veri[f"fiyat_{s.pk}"] = str(s.birim_fiyat)
             veri[f"tur_{s.pk}"] = str(s.siparis.hali_turu_id or "")
@@ -5979,7 +5991,7 @@ class TopluSiparisTesti(TemelVeri):
         self.assertContains(self.client.get(reverse("toplu_listesi")), toplu.no)
         # Rono'ya rota seçilir, %15 indirim, form gönderilir
         lazerli = HaliTuru.objects.get(ad="Lazerli halı")
-        veri = {"islem": "odeme", "teslim_tarihi": "2027-01-20", "indirim": "15", "on_odeme": ""}
+        veri = {"islem": "odeme", "teslim_tarihi": ILERI, "indirim": "15", "on_odeme": ""}
         for s in toplu.satirlar.all():
             veri[f"fiyat_{s.pk}"] = str(s.birim_fiyat)
             veri[f"tur_{s.pk}"] = str(s.siparis.hali_turu_id or "")
@@ -5989,7 +6001,7 @@ class TopluSiparisTesti(TemelVeri):
         self.assertEqual(toplu.durum, "odeme")
         self.assertEqual(toplu.tutar, Decimal("1488.86"))  # 1751,60 − %15 (262,74)
         rono.refresh_from_db()
-        self.assertEqual((rono.durum, rono.hali_turu, str(rono.teslim_tarihi)), ("odeme", lazerli, "2027-01-20"))
+        self.assertEqual((rono.durum, rono.hali_turu, str(rono.teslim_tarihi)), ("odeme", lazerli, ILERI))
         from .models import SiparisMesaji
         self.assertTrue(SiparisMesaji.objects.filter(siparis__toplu=toplu, metin__contains="toplu-formu").exists())
         self.assertEqual(self.client.get(reverse("toplu_formu_dosya", args=[toplu.pk, "jpg"]))["Content-Type"], "image/jpeg")
@@ -6024,7 +6036,7 @@ class TopluSiparisTesti(TemelVeri):
         self.assertContains(self.client.get(reverse("toplu_yeni")), "Onaylamadan kaydet")
         yanit = self.client.post(reverse("toplu_yeni"), {**self._satirlar(
             ("Bienca", "", "BN01", "80", "150", "3"), ("Hamteks", "", "", "200", "300", "1")),
-            "yeni_musteri": "Fuar Müşterisi", "teslim_tarihi": "2027-01-15", "adres": "İzmir"})
+            "yeni_musteri": "Fuar Müşterisi", "teslim_tarihi": ILERI, "adres": "İzmir"})
         toplu = TopluSiparis.objects.get()
         self.assertRedirects(yanit, reverse("toplu_detay", args=[toplu.pk]))
         self.assertEqual(toplu.musteri.ad, "Fuar Müşterisi")
@@ -6057,11 +6069,11 @@ class TopluSiparisTesti(TemelVeri):
         Image.new("RGB", (60, 40), (120, 80, 40)).save(tampon, "JPEG")
         foto = SimpleUploadedFile("post.jpg", tampon.getvalue(), content_type="image/jpeg")
         self.client.post(reverse("toplu_yeni"), {**self._satirlar(("Dana post", "", "karışık", "", "", "3")),
-                                                 "s-0-foto": foto, "yeni_musteri": "Fuar", "teslim_tarihi": "2027-01-15"})
+                                                 "s-0-foto": foto, "yeni_musteri": "Fuar", "teslim_tarihi": ILERI})
         toplu = TopluSiparis.objects.get()
         satir = toplu.satirlar.get()
         self.assertEqual(satir.siparis.fotograflar.count(), 1)
-        self.client.post(reverse("toplu_onay", args=[toplu.pk]), {"islem": "onayla", "teslim_tarihi": "2027-01-15",
+        self.client.post(reverse("toplu_onay", args=[toplu.pk]), {"islem": "onayla", "teslim_tarihi": ILERI,
                                                                   "indirim": "0", f"fiyat_{satir.pk}": "130"})
         satir.refresh_from_db()
         ilk.refresh_from_db()
@@ -6094,12 +6106,12 @@ class TopluSiparisTesti(TemelVeri):
         self.assertContains(self.client.get(reverse("toplu_yeni")), "Siyah beyaz")  # ofis stoktakileri görür
         self.client.post(reverse("toplu_yeni"), {
             **self._satirlar(("Dana post", "", "karışık", "", "", "15"), ("Dana post", "", "Siyah beyaz", "", "", "2")),
-            "s-1-kalite": "B", "yeni_musteri": "Orion", "teslim_tarihi": "2027-01-15"})
+            "s-1-kalite": "B", "yeni_musteri": "Orion", "teslim_tarihi": ILERI})
         toplu = TopluSiparis.objects.get()
         bir, iki = toplu.satirlar.all()
         self.assertEqual((bir.kalite, iki.kalite, iki.aciklama), ("", "B", "Dana post · Siyah beyaz · B kalite"))
         yanit = self.client.post(reverse("toplu_onay", args=[toplu.pk]), {
-            "islem": "odemesiz", "teslim_tarihi": "2027-01-15", "indirim": "0"}, follow=True)
+            "islem": "odemesiz", "teslim_tarihi": ILERI, "indirim": "0"}, follow=True)
         # kalitesi + rengi yazılı satır kendiliğinden düşer; 'karışık' olanda tahmin edilmez, sorulur
         self.assertEqual((bir.stok_eksik, iki.stok_eksik, b.kalan_adet), (15, 0, 6))
         self.assertContains(yanit, "15 dana post stoktan düşülecek")
@@ -6134,7 +6146,7 @@ class TopluSiparisTesti(TemelVeri):
         self.client.post(reverse("toplu_yeni"), {
             **self._satirlar(("Rono", "", "Beyaz", "160", "230", "1"), ("Toskana", "", "", "160", "230", "1"),
                              ("Dana post", "", "Gri", "", "", "4")),
-            "yeni_musteri": "Mehmet Yüksel", "teslim_tarihi": "2027-01-15", "odeme_sekli": "nakit", "alinan": "100", "islem": "kismi"})
+            "yeni_musteri": "Mehmet Yüksel", "teslim_tarihi": ILERI, "odeme_sekli": "nakit", "alinan": "100", "islem": "kismi"})
         toplu = TopluSiparis.objects.get()
         self.assertEqual((toplu.durum, post.kalan_adet, toplu.odenen), ("acik", 6, 100))
         lot = UretimLotu.objects.get(siparis__toplu=toplu, siparis__urun__startswith="Toskana")
@@ -6183,13 +6195,69 @@ class TopluSiparisTesti(TemelVeri):
         from .models import TopluSiparis
         self.client.force_login(self.yonetici)
         self.client.post(reverse("toplu_yeni"), {**self._satirlar(("Dana post", "", "", "", "", "1"), ("Dana post", "", "", "", "", "1")),
-                                                 "yeni_musteri": "X", "teslim_tarihi": "2027-01-15", "islem": "odemesiz"})
+                                                 "yeni_musteri": "X", "teslim_tarihi": ILERI, "islem": "odemesiz"})
         toplu = TopluSiparis.objects.get()
         durumlar = []
         for s in toplu.siparisler.all():
             self.client.post(reverse("siparis_durum", args=[s.pk]), {"durum": "sevk", "eksik_tamam": "1"})
             durumlar.append(TopluSiparis.objects.get().durum)
         self.assertEqual(durumlar, ["acik", "sevk"])
+
+    def test_toplu_satir_iptal_ve_duzenleme_tutari_degistirir(self):
+        """2026-12-23 (program kontrolü): iptal edilen halı tutardan düşmüyor, ölçüsü değişen halı fiyata geçmiyordu."""
+        from .models import TopluSiparis
+        self.client.force_login(self.yonetici)
+        self.client.post(reverse("toplu_yeni"), {
+            **self._satirlar(("Rono", "", "Beyaz", "160", "230", "1"), ("Toskana", "", "", "100", "200", "1")),
+            "yeni_musteri": "X", "teslim_tarihi": ILERI, "odeme_sekli": "nakit", "islem": "odendi"})
+        toplu = TopluSiparis.objects.get()
+        self.assertEqual(toplu.tutar, Decimal("362.40"))  # 3,68 × 55 = 202,40 + 2 × 80 = 160
+        rono, toskana = [s.siparis for s in toplu.satirlar.all()]
+        kalem = toskana.kalemler.get()
+        sayfa = self.client.get(reverse("siparis_duzenle", args=[toskana.pk]))
+        veri = {b.html_name: b.value() if b.value() is not None else "" for b in sayfa.context["form"] if b.name not in ("fotograflar", "acil")}
+        for f in [sayfa.context["olculer"].management_form, *sayfa.context["olculer"].forms]:
+            veri.update({b.html_name: b.value() if b.value() is not None else "" for b in f})
+        onek = sayfa.context["olculer"].prefix
+        veri[f"{onek}-0-boy_cm"] = "300"
+        yanit = self.client.post(reverse("siparis_duzenle", args=[toskana.pk]), veri, follow=True)
+        self.assertContains(yanit, "$362,40 → $442,40")  # 3 m² × 80 = 240
+        kalem.refresh_from_db()
+        self.assertEqual((kalem.boy_cm, kalem.birim_fiyat, toplu.satirlar.last().boy_cm), (300, 80, 300))
+        yanit = self.client.post(reverse("siparis_durum", args=[rono.pk]), {"durum": "iptal"}, follow=True)
+        self.assertContains(yanit, "$442,40 → $240")
+        self.assertContains(yanit, "$122,40 fazla ödeme")
+        toplu = TopluSiparis.objects.get()
+        self.assertEqual((toplu.tutar, toplu.hali_sayisi, len(toplu.form_satirlari)), (Decimal("240.00"), 1, 1))
+        self.assertContains(self.client.get(reverse("toplu_detay", args=[toplu.pk])), "sayılmaz")
+
+    def test_fazla_odeme_tarih_ve_bitmemis_sevk(self):
+        from .models import TopluSiparis
+        self.client.force_login(self.yonetici)
+        toplu_veri = {**self._satirlar(("Rono", "", "Beyaz", "160", "230", "1")), "yeni_musteri": "X"}
+        dun, yarin = (timezone.localdate() + timedelta(days=g) for g in (-1, 1))
+        self.assertContains(self.client.post(reverse("toplu_yeni"), {**toplu_veri, "teslim_tarihi": dun.isoformat()}), "geçmiş bir gün olamaz")
+        self.client.post(reverse("toplu_yeni"), {**toplu_veri, "teslim_tarihi": yarin.isoformat(), "islem": "odemesiz"})
+        toplu = TopluSiparis.objects.get()
+        ode = lambda tutar, tarih: self.client.post(reverse("toplu_odeme_ekle", args=[toplu.pk]), {  # noqa: E731
+            "odeme-tutar": tutar, "odeme-yontem": "nakit", "odeme-tarih": tarih.isoformat()}, follow=True)
+        self.assertContains(ode("500", timezone.localdate()), "kalan $202,40, yazdığınız $500")
+        self.assertContains(ode("50", yarin), "bugünden ileri olamaz")
+        ode("202.40", timezone.localdate())
+        self.assertEqual(TopluSiparis.objects.get().kalan, 0)
+        self.assertContains(ode("1", timezone.localdate()), "borcu kalmamış")
+        s = toplu.siparisler.get()
+        yanit = self.client.post(reverse("siparis_durum", args=[s.pk]), {"durum": "sevk"}, follow=True)
+        self.assertContains(yanit, "işi bitmemiş")
+        self.assertTrue([k for k in uyarilar.gelenler() if k.siparis == s])
+        self.client.post(reverse("siparis_durum", args=[s.pk]), {"durum": "sevk", "bitmedi_tamam": "1"})
+        self.assertFalse([k for k in uyarilar.gelenler() if k.siparis == s])  # giden halının işi istasyonda kalmaz
+        # sevk edilmiş deneme siparişini yönetici iptal edip silebilir
+        toplu = TopluSiparis.objects.get()
+        self.assertEqual(toplu.durum, "sevk")
+        self.client.post(reverse("toplu_iptal", args=[toplu.pk]), {"neden": "deneme"})
+        self.client.post(reverse("toplu_sil", args=[toplu.pk]))
+        self.assertFalse(TopluSiparis.objects.exists())
 
     def test_tekli_siparis_iptal_ve_silme(self):
         from .models import SiparisOdemesi
@@ -6213,13 +6281,13 @@ class TopluSiparisTesti(TemelVeri):
         self.client.post(reverse("toplu_yeni"), {
             **self._satirlar(("Rono", "", "Beyaz", "160", "230", "1"), ("Bienca", "", "Gold", "160", "230", "2"),
                              ("Rono", "", "Siyah", "80", "150", "1")),
-            "yeni_musteri": "Orion Halı", "notlar": "Acele etmeyin", "teslim_tarihi": "2027-01-15"})
+            "yeni_musteri": "Orion Halı", "notlar": "Acele etmeyin", "teslim_tarihi": ILERI})
         toplu = TopluSiparis.objects.get()
         suni = HaliTuru.objects.get(ad="Suni deri halı")
         for s in toplu.siparisler.all():
             s.hali_turu = suni
             s.save()
-        self.client.post(reverse("toplu_onay", args=[toplu.pk]), {"islem": "odemesiz", "teslim_tarihi": "2027-01-15", "indirim": "0"})
+        self.client.post(reverse("toplu_onay", args=[toplu.pk]), {"islem": "odemesiz", "teslim_tarihi": ILERI, "indirim": "0"})
         lazer, zigzag = Asama.objects.get(ad="Lazer kesim 1"), Asama.objects.get(ad="Zig-zag")
         sayfa = self.client.get(reverse("istasyon_ekrani", args=[lazer.pk]))
         kart = [b for b in sayfa.context["gelen_bloklar"] if b.get("toplu")]
@@ -6264,8 +6332,8 @@ class TopluSiparisTesti(TemelVeri):
         """2026-12-23 (kullanıcı): 11.650 $ onaydan önce alınmıştı, üstteki kart bunu bilmiyordu."""
         from .models import TopluOdeme, TopluSiparis
         self.client.force_login(self.yonetici)
-        veri = {**self._satirlar(("Dana post", "", "karışık", "", "", "10")), "yeni_musteri": "Orion", "teslim_tarihi": "2027-01-15"}
-        onay = {"teslim_tarihi": "2027-01-15", "indirim": "0"}
+        veri = {**self._satirlar(("Dana post", "", "karışık", "", "", "10")), "yeni_musteri": "Orion", "teslim_tarihi": ILERI}
+        onay = {"teslim_tarihi": ILERI, "indirim": "0"}
         self.client.post(reverse("toplu_yeni"), veri)
         toplu = TopluSiparis.objects.get()
         sayfa = self.client.get(reverse("toplu_detay", args=[toplu.pk]))
@@ -6331,7 +6399,7 @@ class TopluSiparisTesti(TemelVeri):
         self.client.force_login(self.yonetici)
         self.assertContains(self.client.get(reverse("siparis_listesi")), reverse("paket_listesi"))
         self.client.post(reverse("toplu_yeni"), {"paket": exclusive.pk, "yeni_musteri": "Stand Müşterisi",
-                                                 "teslim_tarihi": "2027-01-30"})
+                                                 "teslim_tarihi": ILERI})
         ex = TopluSiparis.objects.get(paket="Exclusive")
         self.assertEqual((ex.tutar, ex.satirlar.get(urun__ad="Dana post").adet), (Decimal("9137.84"), 10))
 
@@ -6343,7 +6411,7 @@ class TopluSiparisTesti(TemelVeri):
         adres = reverse("toplu_yeni")
         self.assertContains(self.client.get(adres), 'value="odemesiz"')
         temel = {**self._satirlar(("Rono", "", "RN04", "160", "230", "1"), ("Deniz aslanı", "", "Siyah", "160", "230", "1")),
-                 "yeni_musteri": "Stand", "teslim_tarihi": "2027-01-30"}  # 202,40 + 552 = 754,40
+                 "yeni_musteri": "Stand", "teslim_tarihi": ILERI}  # 202,40 + 552 = 754,40
 
         def ver(**ek):
             return self.client.post(adres, {**temel, **ek})
@@ -6390,7 +6458,7 @@ class TopluSiparisTesti(TemelVeri):
         self.assertContains(sayfa, "Onaya git")
         self.assertEqual(sayfa.context["odeme_deger"]["odeme_sekli"], "havale")
         rono = b.satirlar.get(urun__ad="Rono")
-        onay = {"teslim_tarihi": "2027-01-30", "indirim": "0", "odeme_sekli": "havale", f"fiyat_{rono.pk}": "50"}
+        onay = {"teslim_tarihi": ILERI, "indirim": "0", "odeme_sekli": "havale", f"fiyat_{rono.pk}": "50"}
         self.client.post(reverse("toplu_onay", args=[b.pk]), {**onay, "islem": "kismi", "alinan": "9999"})
         rono.refresh_from_db(); b.refresh_from_db()
         self.assertEqual((b.durum, rono.birim_fiyat), ("onay", Decimal("55.00")))
@@ -6431,8 +6499,8 @@ class TopluSiparisTesti(TemelVeri):
         # bildirim, bayiler ve pano toplu siparişi bir kez sayar
         durum = self.client.get(reverse("bildirim_durum")).json()
         self.assertEqual((durum["sayi"], durum["adres"]), (liste.context["onay_toplam"], reverse("toplu_detay", args=[t.pk])))
-        self.client.post(reverse("toplu_onay", args=[t.pk]), {"islem": "odemesiz", "indirim": "0",
-                         "teslim_tarihi": (timezone.localdate() - timedelta(days=1)).isoformat()})
+        self.client.post(reverse("toplu_onay", args=[t.pk]), {"islem": "odemesiz", "indirim": "0", "teslim_tarihi": ILERI})
+        t.siparisler.update(teslim_tarihi=timezone.localdate() - timedelta(days=1))  # günü geçti
         pano = self.client.get(reverse("pano"))
         self.assertEqual([s.toplu_id for s in pano.context["geciken_siparisler"] if s.toplu_id], [t.pk])
         self.assertContains(pano, reverse("toplu_detay", args=[t.pk]))
@@ -6469,12 +6537,12 @@ class TopluSiparisTesti(TemelVeri):
         sayfa = self.client.get(reverse("toplu_detay", args=[toplu.pk]))
         self.assertContains(sayfa, "Ek ürünler")
         self.assertContains(sayfa, "Paket indirimi")
-        self.client.post(reverse("toplu_onay", args=[toplu.pk]), {"islem": "onayla", "teslim_tarihi": "2027-01-30",
+        self.client.post(reverse("toplu_onay", args=[toplu.pk]), {"islem": "onayla", "teslim_tarihi": ILERI,
                                                                   "indirim": "10"})
         toplu.refresh_from_db()
         self.assertEqual((toplu.durum, toplu.tutar), ("acik", Decimal("3801.84")))
         # paketsiz toplu siparişte indirim eskisi gibi hepsine
-        self.client.post(reverse("toplu_yeni"), {"yeni_musteri": "Düz", "teslim_tarihi": "2027-01-30", **ek})
+        self.client.post(reverse("toplu_yeni"), {"yeni_musteri": "Düz", "teslim_tarihi": ILERI, **ek})
         duz = TopluSiparis.objects.get(paket="")
         duz.indirim = Decimal("10")
         self.assertEqual((duz.ara_toplam, duz.tutar), (Decimal("960.00"), Decimal("864.00")))
@@ -6734,7 +6802,7 @@ class FisOkumaTesti(TemelVeri):
         self.assertContains(sayfa, "Ölçü ile m² tutmuyor")
         self.assertContains(sayfa, f'name="fis" value="{anahtar}"')
         rono, bienca = UrunFiyati.objects.get(ad="Rono"), UrunFiyati.objects.get(ad="Bienca")
-        veri = {"fis": anahtar, "musteri": str(Musteri.objects.get(ad="Pozitif Halı").pk), "teslim_tarihi": "2027-01-20",
+        veri = {"fis": anahtar, "musteri": str(Musteri.objects.get(ad="Pozitif Halı").pk), "teslim_tarihi": ILERI,
                 "s-0-urun": str(rono.pk), "s-0-en": "100", "s-0-boy": "400", "s-0-adet": "1", "s-0-fiyat": "33",
                 "s-0-not": "Rono Serisi Lazer Kesim",
                 "s-1-urun": str(bienca.pk), "s-1-en": "120", "s-1-boy": "180", "s-1-adet": "1", "s-1-fiyat": "27",

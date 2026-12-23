@@ -4,7 +4,7 @@
 {# Bayi katalogu (2026-12-03, kullanıcı): Showroom vitrini gibi seri seri alt alta; karta dokununca modelin sipariş sayfası #}
 <div class="kucuk-baslik">Katalog</div>
 <h1 style="margin:4px 0 6px">{% if tur == "suni" %}Suni deri halı{% elif tur == "deri" %}Deri / kürk halı{% else %}Bütün modeller{% endif %}</h1>
-<p style="margin:0 0 12px"><a href="{% url 'bayi_siparis' %}">← Halı türünü değiştir</a> · <a href="{% url 'bayi_secimim' %}">♡ Seçimim / favoriler</a> · <a href="{% url 'bayi_foto_siparis' %}?tur={{ tur }}">📷 Kendi fotoğrafımla sipariş</a></p>
+<p style="margin:0 0 12px"><a href="{% url 'bayi_siparis' %}">← Halı türünü değiştir</a> · <a href="{% url 'bayi_secimim' %}">♡ Seçimim / favoriler</a></p>
 
 <div class="arama" style="margin:6px 0 10px">
   <span aria-hidden="true">⌕</span><input type="search" id="katalog-ara" value="{{ ara }}" placeholder="Model kodu, seri ya da desen ara" aria-label="Katalogda ara">

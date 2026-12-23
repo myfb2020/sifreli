@@ -25,7 +25,7 @@ from django.views.decorators.http import require_POST
 
 from .models import (HaliTuru, HamDeriGirisi, KatalogModeli, Musteri, Renk, Siparis, SiparisKalemi, SiparisOdemesi, SistemAyari,
                      TopluOdeme, TopluSatir, TopluSiparis, UrunFiyati, stok_bul)
-from .odeme_views import OdemeForm
+from .odeme_views import OdemeForm, fazla_odeme
 
 SABIT_OLCULER = [(80, 150), (100, 200), (120, 180), (160, 230), (200, 300)]
 EN_COK_SATIR = 60
@@ -347,7 +347,7 @@ def _eski_satirlar(post):
 def _icerik_yazisi(toplu):
     """'Eko paketi (21 halı) + 2 ek ürün' ya da '3 ürün, 5 halı'."""
     if not toplu.paket:
-        return f"{toplu.satirlar.count()} ürün, {toplu.hali_sayisi} halı"
+        return f"{len(toplu.gecerli_satirlar)} ürün, {toplu.hali_sayisi} halı"
     ek = sum(s.adet for s in toplu.ek_urunler)
     return f"{toplu.paket} paketi ({toplu.hali_sayisi - ek} halı)" + (f" + {ek} ek ürün" if ek else "")
 
@@ -372,6 +372,8 @@ def toplu_yeni(request):
     except ValueError:
         teslim = None
         hatalar.append("Teslim tarihini girin.")
+    if teslim and teslim < timezone.localdate():
+        hatalar.append("Teslim tarihi geçmiş bir gün olamaz.")
     islem = request.POST.get("islem") or ""
     if islem not in ONAY_ISLEMLERI or not request.user.has_perm("uretim.change_siparis"):
         islem = ""
@@ -808,6 +810,8 @@ def toplu_onay(request, pk):
     except ValueError:
         teslim = None
         hatalar.append("Teslim tarihini girin.")
+    if teslim and teslim < timezone.localdate():
+        hatalar.append("Teslim tarihi geçmiş bir gün olamaz.")
     indirim = _ondalik(request.POST.get("indirim") or "0")
     if indirim is None or not (0 <= indirim <= 100):
         hatalar.append("İndirim 0 ile 100 arasında olmalı.")
@@ -869,6 +873,10 @@ def toplu_odeme_ekle(request, pk):
     form = TopluOdemeForm(request.POST, prefix="odeme")
     if not form.is_valid():
         messages.error(request, "Ödeme kaydedilmedi: " + " ".join(e for l in form.errors.values() for e in l))
+        return redirect(geri)
+    fazla = fazla_odeme(toplu, form.cleaned_data["tutar"])
+    if fazla:
+        messages.error(request, fazla)
         return redirect(geri)
     odeme = form.save(commit=False)
     odeme.toplu, odeme.giren = toplu, request.user
@@ -1091,7 +1099,7 @@ def _formun_toplusu(request, pk):
 def toplu_formu(request, pk):
     toplu = _formun_toplusu(request, pk)
     bayi_ekrani = getattr(request, "bayi", None) is not None
-    surum = f"{toplu.tutar}-{toplu.odenen}-{len(toplu.satirlar.all())}-{toplu.durum}-{toplu.indirim}"
+    surum = f"{toplu.tutar}-{toplu.odenen}-{len(toplu.gecerli_satirlar)}-{toplu.durum}-{toplu.indirim}"
     from . import siparis_formu_cizim
 
     return render(request, "uretim/siparis_formu.html", {

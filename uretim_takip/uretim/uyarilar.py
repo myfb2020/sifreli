@@ -157,7 +157,9 @@ def gelenler(asama=None):
 
     sonuc = []
     lotlar = (
-        UretimLotu.objects.filter(durum="bekliyor").exclude(siparis__durum="iptal")  # iptal siparişin işi istasyonda görünmez
+        UretimLotu.objects.filter(durum="bekliyor")
+        # iptal ya da gönderilmiş siparişin yarım kalmış işi istasyonda görünmez (tamir işi hariç)
+        .exclude(siparis__durum="iptal").exclude(siparis__durum="sevk", tur="uretim")
         .select_related("son_asama", "kalem", "siparis__musteri", "siparis__katalog_modeli", "siparis__lazer_deseni",
                         "siparis__tasarim", "siparis__toplu__musteri", "siparis__toplu_satir__urun")
         .annotate(son_bitis=Max("islemler__bitis"))

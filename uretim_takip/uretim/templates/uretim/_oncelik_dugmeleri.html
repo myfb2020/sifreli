@@ -5,7 +5,7 @@
   {% if oncelik_satiri %}
     <button class="btn kucuk ikincil" name="islem" value="yukari" title="Yukarı al">↑</button>
     <button class="btn kucuk ikincil" name="islem" value="asagi" title="Aşağı al">↓</button>
-    {% if s.oncelik_sira and not s.acil %}<button class="btn kucuk ikincil" name="islem" value="cikar" title="Öncelikten çıkar">✕</button>{% endif %}
+    {% if s.oncelik_sira or s.acil %}<button class="btn kucuk ikincil" name="islem" value="cikar" title="Öncelikten çıkar">✕</button>{% endif %}
   {% elif not s.oncelik_sira and not s.acil %}
     <button class="btn kucuk ikincil" name="islem" value="ekle">⚡ Öne al</button>
   {% endif %}

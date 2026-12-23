@@ -15,10 +15,6 @@
       <td>{% if user.is_superuser %}<form method="post" action="{% url 'odeme_sil' o.pk %}" onsubmit="return confirm('Bu ödeme kaydı silinsin mi?')">{% csrf_token %}<button class="btn kucuk ikincil" title="Yanlış girildiyse sil">🗑</button></form>{% endif %}</td></tr>{% endfor %}
   </table>{% endif %}{% endwith %}
   {% if odeme_formu %}
-  <p style="margin:6px 0"><button type="button" class="btn altin" data-odeme-al="{% url 'odeme_ekle' siparis.pk %}"
-     data-baslik="{{ siparis.siparis_no }} · {{ siparis.musteri }}" data-birim="{{ siparis.para_birimi }}"
-     data-kalan="{% if odeme_varsayilan %}{{ odeme_varsayilan|stringformat:'.2f' }}{% endif %}"
-     data-bilgi="{% if siparis.tutar %}Tutar {{ siparis.para_tutar }} · alınan {{ siparis.para_odenen }}{% else %}Tutar henüz yazılmamış; ödeme yine kaydedilir.{% endif %}">💰 Ödeme al</button></p>
   {% if siparis.durum == "odeme" %}<p class="soluk" style="margin:4px 0 0">İstenen ödeme ({{ siparis.para_istenen }}) tamamlanınca sipariş kendiliğinden üretime geçer ve bayiye teşekkür mesajı gider.</p>
   {% elif siparis.durum == "onay" %}<p class="soluk" style="margin:4px 0 0">Sipariş henüz onaylanmadı; alınan ödeme kaydedilir. Onayda istenen ödeme tamamsa sipariş doğrudan üretime geçer.</p>{% endif %}
   <div class="odeme-alt">

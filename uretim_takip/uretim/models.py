@@ -887,6 +887,14 @@ class Siparis(models.Model):
         return max(0, -self.kalan_gun)
 
     @property
+    def bitmemis_isler(self):
+        return [l for l in self.lotlar.all() if l.durum in ("bekliyor", "islemde") and l.tur != "tamir"]
+
+    @property
+    def calisilan_isler(self):
+        return [l for l in self.bitmemis_isler if l.durum == "islemde"]
+
+    @property
     def toplu_disi_not(self):
         """İstasyondaki toplu kartta: siparişin yalnız kendine ait notu (toplu siparişin ortak notu kartın başında yazar)."""
         ortak = set((self.toplu.notlar or "").splitlines()) if self.toplu_id else set()
@@ -1238,11 +1246,24 @@ class TopluSiparis(models.Model):
 
     @property
     def form_satirlari(self):
-        return list(self.satirlar.all())
+        return self.gecerli_satirlar
+
+    @property
+    def gecerli_satirlar(self):
+        """Tek tek iptal edilen halılar tutara, sayıya ve forma girmez (2026-12-23); bütünü iptal siparişte hepsi durur."""
+        hazir = "satirlar" in getattr(self, "_prefetched_objects_cache", {})
+        satirlar = list(self.satirlar.all() if hazir else self.satirlar.select_related("urun", "siparis", "katalog_modeli"))
+        return satirlar if self.durum == "iptal" else [s for s in satirlar if not s.iptal_mi]
 
     @property
     def ara_toplam(self):
-        return sum((s.tutar for s in self.satirlar.all()), SIFIR)
+        return sum((s.tutar for s in self.gecerli_satirlar), SIFIR)
+
+    @property
+    def fazla_odenen(self):
+        return max(SIFIR, self.odenen - self.tutar) if self.tutar else SIFIR
+
+    para_fazla = property(lambda self: self.para(self.fazla_odenen))
 
     @property
     def odeme_metni(self):
@@ -1256,16 +1277,16 @@ class TopluSiparis(models.Model):
     @property
     def ek_urunler(self):
         """Pakete eklenen ürünler (indirimsiz, liste fiyatından)."""
-        return [s for s in self.satirlar.all() if s.ek]
+        return [s for s in self.gecerli_satirlar if s.ek]
 
     @property
     def paket_satirlari(self):
-        return [s for s in self.satirlar.all() if not s.ek]
+        return [s for s in self.gecerli_satirlar if not s.ek]
 
     @property
     def indirim_tutari(self):
         """İndirim pakete eklenen ürünlere uygulanmaz (kullanıcı 2026-12-23); paketsiz siparişte hepsine."""
-        indirimli = sum((s.tutar for s in self.satirlar.all() if not s.ek), SIFIR)
+        indirimli = sum((s.tutar for s in self.gecerli_satirlar if not s.ek), SIFIR)
         return (indirimli * (self.indirim or SIFIR) / 100).quantize(Decimal("0.01"))
 
     @property
@@ -1311,13 +1332,13 @@ class TopluSiparis(models.Model):
 
     @property
     def hali_sayisi(self):
-        return sum(s.adet for s in self.satirlar.all())
+        return sum(s.adet for s in self.gecerli_satirlar)
 
     @property
     def ozet_metni(self):
         """Ör. 'Rono ×7, Bienca ×7, Dana post ×5'."""
         sayac = {}
-        for s in self.satirlar.all():
+        for s in self.gecerli_satirlar:
             sayac[s.urun.ad] = sayac.get(s.urun.ad, 0) + s.adet
         return ", ".join(f"{ad} ×{n}" if n > 1 else ad for ad, n in sayac.items())
 
@@ -1403,9 +1424,13 @@ class TopluSatir(models.Model):
         return [f for f in self.stok_satislari.all() if not f.iptal]
 
     @property
+    def iptal_mi(self):
+        return self.siparis_id is not None and self.siparis.durum == "iptal"
+
+    @property
     def stok_eksik(self):
         """Stoktan henüz düşülmemiş adet (yalnız stoğu tutulan, adetle satılan ürün). Fiş iptal edilirse yine beklemeye geçer."""
-        if not self.adetle or not self.urun.stok_turu_id:
+        if not self.adetle or not self.urun.stok_turu_id or self.iptal_mi:
             return 0
         return max(0, self.adet - sum(f.toplam_adet for f in self.stok_fisleri))
 

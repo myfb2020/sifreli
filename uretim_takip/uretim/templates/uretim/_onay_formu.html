@@ -8,7 +8,7 @@
     <button class="btn buyuk" type="submit" name="islem" value="onayla" style="flex:1"
             onclick="return confirm('Ödeme beklenmeden üretime alınsın mı?')">✓ Ödemesiz onayla, üretime al</button>
     <button class="btn buyuk ikincil" type="submit" name="islem" value="reddet" formnovalidate
-            onclick="return confirm('Sipariş onaylanmasın mı? Yazdığınız not bayiye gönderilir.')">Onaylama</button>
+            onclick="return confirm('Sipariş onaylanmasın mı? Yazdığınız not bayiye gönderilir.')">✕ Onaylanmadı, iptal et</button>
   </div>
   <p class="soluk" style="margin:0">Sipariş formu: bayiye tutar, havale bilgisi ve formun bağlantısı gider; ödeme girilince sipariş kendiliğinden üretime geçer.
     Onayda bayiye teşekkür mesajı (termin tarihi + müşteri temsilcisi telefonu) gider.{% if user.is_superuser %} <a href="{% url 'odeme_ayarlari' %}">Ödeme ayarları</a>{% endif %}</p>

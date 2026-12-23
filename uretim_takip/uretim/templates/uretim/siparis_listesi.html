@@ -7,7 +7,6 @@
   <a class="btn altin" href="{% url 'toplu_yeni' %}">📦 Toplu sipariş ver</a>
   {% if user.is_staff %}<a class="btn altin" href="{% url 'fis_yukle' %}">📷 Fişten sipariş</a>{% endif %}{% endif %}
   <a class="btn ikincil" href="{% url 'paket_listesi' %}">🎁 Paketler</a>
-  <a class="btn ikincil" href="{% url 'toplu_listesi' %}">Toplu siparişler</a>
   <a class="btn ikincil" href="{% url 'fiyat_listesi' %}">💲 Fiyat listesi</a>
   {% if perms.uretim.change_siparis %}<a class="btn ikincil" href="{% url 'odemeler_raporu' %}">💰 Alınan ödemeler</a>{% endif %}
 </div>

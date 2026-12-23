@@ -830,7 +830,11 @@ def siparis_iptal_edilebilir(kullanici, siparis):
 def _siparisi_iptal_et(siparis, kullanici, neden):
     """Siparişi bütün işleriyle iptal eder (iş istasyondan kalkar, ana malzemesi stoğa döner). Geri açmak için eski hâli döner."""
     lotlar = [_lotu_iptal_et(l, kullanici, neden) for l in siparis.lotlar.exclude(durum="iptal")]
-    veri = {"siparis": siparis.pk, "siparis_durum": siparis.durum, "lotlar": lotlar}
+    veri = {"siparis": siparis.pk, "siparis_durum": siparis.durum, "lotlar": lotlar, "post": 0}
+    satir = getattr(siparis, "toplu_satir", None)
+    for fis in satir.stok_fisleri if satir is not None else ():  # düşülen dana post da stoğa döner
+        veri["post"] += fis.toplam_adet
+        deri_satis_iptal(satis=fis, kullanici=kullanici, neden=f"{siparis.siparis_no} iptal edildi")
     siparis.durum = "iptal"
     siparis.sevk_tarihi = None
     siparis.save(update_fields=["durum", "sevk_tarihi"])
@@ -844,7 +848,8 @@ def siparis_iptal(*, siparis, kullanici, neden, yetkili=False):
 
     siparis = Siparis.objects.select_for_update().get(pk=siparis.pk)
     neden = _neden(neden)
-    if siparis.durum in ("iptal", "sevk") or not (yetkili or siparis_iptal_edilebilir(kullanici, siparis)):
+    # sevk edilmiş sipariş (deneme / yanlış kayıt) yalnız yönetici tarafından iptal edilir
+    if siparis.durum == "iptal" or siparis.durum == "sevk" and not getattr(kullanici, "is_superuser", False) or not (yetkili or siparis_iptal_edilebilir(kullanici, siparis)):
         raise ValidationError("Bu siparişi iptal etme yetkiniz yok (bir işi Lazer / Nakış / Kaplama'yı geçmiş).")
     veri = _siparisi_iptal_et(siparis, kullanici, neden)
     if siparis.toplu_id:
@@ -857,20 +862,19 @@ def siparis_iptal(*, siparis, kullanici, neden, yetkili=False):
 @transaction.atomic
 def toplu_iptal(*, toplu, kullanici, neden):
     """🗑 Toplu siparişi iptal eder: gönderilmemiş bütün halılar + işleri iptal, malzeme ve düşülen postlar stoğa döner.
-    Sevk edilmiş halılar kalır (o zaman toplu sipariş 'Sevk edildi' olur)."""
+    Sevk edilmiş halılar kalır (o zaman toplu sipariş 'Sevk edildi' olur); 'Sevk edildi' olanı yönetici hepsiyle iptal eder."""
     neden = _neden(neden)
-    if toplu.durum in ("iptal", "sevk"):
+    hepsi = toplu.durum == "sevk" and getattr(kullanici, "is_superuser", False)
+    if toplu.durum == "iptal" or toplu.durum == "sevk" and not hepsi:
         raise ValidationError(f"{toplu.no} {toplu.get_durum_display().lower()}; iptal edilemez.")
     veri = {"toplu": toplu.pk, "toplu_durum": toplu.durum, "siparisler": []}
     postlar = 0
     for satir in toplu.satirlar.select_related("siparis", "urun"):
         s = satir.siparis
-        if s is None or s.durum in ("iptal", "sevk"):
+        if s is None or s.durum == "iptal" or s.durum == "sevk" and not hepsi:
             continue
         veri["siparisler"].append(_siparisi_iptal_et(s, kullanici, neden))
-        for fis in satir.stok_fisleri:
-            postlar += fis.toplam_adet
-            deri_satis_iptal(satis=fis, kullanici=kullanici, neden=f"{toplu.no} iptal edildi")
+        postlar += veri["siparisler"][-1]["post"]
     if not veri["siparisler"]:
         raise ValidationError(f"{toplu.no}: iptal edilecek halı yok, hepsi sevk edilmiş.")
     toplu.durumu_yenile()
@@ -1018,7 +1022,7 @@ def oncelikli_siparisler():
 
 @transaction.atomic
 def oncelik_degistir(*, siparis, islem):
-    """islem: 'ekle' (listenin sonuna), 'cikar', 'yukari', 'asagi'. Acil sipariş listeden çıkmaz (acil işareti kalır)."""
+    """islem: 'ekle' (listenin sonuna), 'cikar' (acil işareti de kalkar, 2026-12-23: tek ⚡ Öne al), 'yukari', 'asagi'."""
     from django.db.models import Max
 
     from .models import Siparis
@@ -1030,8 +1034,8 @@ def oncelik_degistir(*, siparis, islem):
             siparis.save(update_fields=["oncelik_sira"])
         return
     if islem == "cikar":
-        siparis.oncelik_sira = None
-        siparis.save(update_fields=["oncelik_sira"])
+        siparis.oncelik_sira, siparis.acil = None, False
+        siparis.save(update_fields=["oncelik_sira", "acil"])
         return
     liste = oncelikli_siparisler()
     for i, sp in enumerate(liste, 1):  # sıra numaraları 1, 2, 3… (acil olanlar da sıraya girer)

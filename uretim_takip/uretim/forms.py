@@ -1,6 +1,7 @@
 from decimal import Decimal
 
 from django import forms
+from django.utils import timezone
 from django.core.exceptions import ValidationError
 
 from .models import (
@@ -446,6 +447,12 @@ class SiparisForm(forms.ModelForm):
         self.fields["urun"].help_text = "Renk, özel istek vb. Model ya da fotoğraf seçildiyse boş bırakılabilir."
         self.fields["acil"].label = "⚡ Acil – istasyon ekranlarında en üstte görünür"
         self.fields["notlar"].help_text = "İstasyonlarda görünür (ör. 'kenar altın biye', 'acele')."
+
+    def clean_teslim_tarihi(self):
+        teslim = self.cleaned_data["teslim_tarihi"]  # eski siparişte değiştirilmeyen geçmiş tarih kalabilir
+        if teslim and teslim < timezone.localdate() and "teslim_tarihi" in self.changed_data:
+            raise forms.ValidationError("Teslim tarihi geçmiş bir gün olamaz.")
+        return teslim
 
     def clean_model_kodu(self):
         kod = (self.cleaned_data.get("model_kodu") or "").strip().upper().replace(".", "")

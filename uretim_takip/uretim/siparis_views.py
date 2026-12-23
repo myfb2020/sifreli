@@ -174,6 +174,25 @@ def _mesajlar_okundu(siparis, ofis):
     return mesajlar
 
 
+def _toplu_satirina_yansit(siparis, form):
+    """📦 Toplu siparişin satırı düzenlendi (2026-12-23): ölçü, adet ve renk toplu siparişe (tutar, form) de geçer."""
+    satir = getattr(siparis, "toplu_satir", None) if siparis is not None and siparis.toplu_id else None
+    if satir is None:
+        return
+    if not satir.adetle:
+        kalemler = list(siparis.kalemler.order_by("sira", "pk"))
+        if len(kalemler) != 1:
+            raise ValidationError("Toplu siparişte her satır tek ölçüdür; başka ölçü için yeni sipariş açın.")
+        k = kalemler[0]
+        satir.en_cm, satir.boy_cm, satir.adet = k.en_cm, k.boy_cm, k.adet
+        if k.birim_fiyat != satir.birim_fiyat:
+            k.birim_fiyat = satir.birim_fiyat
+            k.save(update_fields=["birim_fiyat"])
+    if {"renk", "renk_notu"} & set(form.changed_data):
+        satir.renk_notu = (f"{siparis.renk.kod} {siparis.renk.ad}" if siparis.renk_id else siparis.renk_notu)[:100]
+    satir.save()
+
+
 def _siparis_kaydet(request, form, olculer, siparis=None):
     """Formu, ölçü satırlarını ve fotoğrafları birlikte kaydeder; hata olursa form hatası olarak döner."""
     try:
@@ -186,6 +205,7 @@ def _siparis_kaydet(request, form, olculer, siparis=None):
             siparis = form.save()
             if olculer.gonderildi:
                 servisler.kalemleri_kaydet(siparis, olculer.satirlar(siparis))
+            _toplu_satirina_yansit(siparis, form)
             if siparis is not None:
                 silinecek = siparis.fotograflar.filter(pk__in=request.POST.getlist("foto_sil"))
                 for f in silinecek:
@@ -214,6 +234,19 @@ def siparis_yeni(request):
     return render(request, "uretim/siparis_yeni.html", {"form": form, "olculer": olculer, **secim_verisi()})
 
 
+def _toplu_tutar_yazisi(request, siparis, once):
+    """Toplu siparişin satırı değişince / iptal olunca yeni tutar söylenir; fazla ödeme kaldıysa uyarılır."""
+    from .models import TopluSiparis
+
+    if once is None:
+        return
+    toplu = TopluSiparis.objects.get(pk=siparis.toplu_id)
+    if toplu.tutar != once:
+        messages.info(request, f"{toplu.no} toplu siparişinin tutarı: {toplu.para(once)} → {toplu.para_tutar}.")
+    if toplu.fazla_odenen and toplu.durum != "iptal":
+        messages.warning(request, f"⚠ {toplu.no}: {toplu.para_fazla} fazla ödeme alınmış oldu; iadesini unutmayın.")
+
+
 @login_required
 @permission_required("uretim.change_siparis", raise_exception=True)
 def siparis_duzenle(request, pk):
@@ -225,9 +258,11 @@ def siparis_duzenle(request, pk):
     kalan = sum(1 for f in siparis.fotograflar.all() if str(f.pk) not in silinecek)
     form = SiparisForm(request.POST or None, request.FILES or None, instance=siparis, foto_sayisi=kalan)
     olculer = olcu_formseti(request.POST or None, siparis)
+    toplu_once = siparis.toplu.tutar if siparis.toplu_id else None
     if request.method == "POST" and form.is_valid() and olculer.is_valid():
         if _siparis_kaydet(request, form, olculer, siparis):
             messages.success(request, f"{siparis.siparis_no} güncellendi.")
+            _toplu_tutar_yazisi(request, siparis, toplu_once)
             return redirect("siparis_detay", pk=siparis.pk)
     return render(request, "uretim/siparis_yeni.html", {"form": form, "olculer": olculer, "siparis": siparis,
                                                          **secim_verisi()})
@@ -239,11 +274,20 @@ def siparis_duzenle(request, pk):
 def siparis_durum(request, pk):
     siparis = get_object_or_404(Siparis, pk=pk)
     yeni = request.POST.get("durum")
-    izinli = {"sevk": ("tamamlandi", "uretimde", "acik"), "iptal": ("acik", "uretimde", "odeme"), "uretimde": ("sevk",)}
+    izinli = {"sevk": ("tamamlandi", "uretimde", "acik"), "iptal": ("acik", "uretimde", "odeme", "tamamlandi") + (("sevk",) if request.user.is_superuser else ()), "uretimde": ("sevk",)}
     if yeni not in izinli or siparis.durum not in izinli[yeni]:
         messages.error(request, "Bu durum değişikliği yapılamaz.")
         return redirect("siparis_detay", pk=siparis.pk)
     if yeni == "sevk":
+        # 2026-12-23: işi bitmemiş halı gönderilmez; bilerek gönderiliyorsa kutu işaretlenir, işi istasyonlardan kalkar
+        calisilan = siparis.calisilan_isler
+        if calisilan:
+            messages.error(request, f"{siparis.siparis_no}: {calisilan[0].konum_metni} Önce o işi bitirin, sonra sevk edin.")
+            return redirect(reverse("siparis_detay", args=[siparis.pk]) + "#sevk")
+        if siparis.bitmemis_isler and not request.POST.get("bitmedi_tamam"):
+            messages.error(request, f"{siparis.siparis_no}: işi bitmemiş ({siparis.bitmemis_isler[0].konum_metni}). Halı gerçekten "
+                                    "gittiyse 'İşi bitmemiş, yine de sevk et' kutusunu işaretleyin.")
+            return redirect(reverse("siparis_detay", args=[siparis.pk]) + "#sevk")
         # 💰 2026-12-17: ödemesi eksik siparişte uyarı (kutu işaretlenmeden sevk edilmez); kargo / plaka bayiye gider
         kalan = siparis.kalan
         if kalan and not request.POST.get("eksik_tamam"):
@@ -254,12 +298,13 @@ def siparis_durum(request, pk):
     if yeni == "iptal":  # 2026-12-23: işleri de iptal olur (önce istasyonlarda kalıyordu), malzemesi stoğa döner
         from . import servisler
 
-        odenen = siparis.odenen
+        odenen, toplu_once = siparis.odenen, siparis.toplu.tutar if siparis.toplu_id else None
         servisler.siparis_iptal(siparis=siparis, kullanici=request.user, yetkili=True,
                                 neden=request.POST.get("neden") or "Sipariş sayfasından iptal edildi")
         messages.success(request, f"{siparis.siparis_no} iptal edildi; işleri istasyonlardan kalktı, malzemesi stoğa döndü.")
         if odenen:
             messages.warning(request, f"Bu siparişe {siparis.para(odenen)} ödeme alınmıştı; iadesini unutmayın.")
+        _toplu_tutar_yazisi(request, siparis, toplu_once)
         return redirect("siparis_detay", pk=siparis.pk)
     siparis.durum = yeni
     siparis.sevk_tarihi = timezone.localdate() if yeni == "sevk" else None
@@ -332,18 +377,6 @@ def siparis_foto_model(request, pk):
     messages.success(request, f"Fotoğraf katalog modeli {model.kod} olarak eklendi (seri: {model.seri}). "
                               "Artık yeni siparişte bu kod seçilebilir; bayiler de Suni deri sayfasında görür.")
     return redirect("siparis_detay", pk=foto.siparis_id)
-
-
-@require_POST
-@login_required
-@permission_required("uretim.change_siparis", raise_exception=True)
-def siparis_acil(request, pk):
-    siparis = get_object_or_404(Siparis, pk=pk)
-    siparis.acil = not siparis.acil
-    siparis.save(update_fields=["acil"])
-    messages.success(request, f"{siparis.siparis_no} " + ("⚡ acil olarak işaretlendi; istasyonlarda en üstte görünür."
-                                                           if siparis.acil else "artık acil değil."))
-    return redirect("siparis_detay", pk=siparis.pk)
 
 
 @login_required

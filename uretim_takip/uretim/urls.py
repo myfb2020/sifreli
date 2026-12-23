@@ -166,7 +166,6 @@ urlpatterns = [
     path("bayi/paketler/<int:pk>/", toplu_views.paket_siparis, name="bayi_paket_siparis"),
     path("bayi/toplu-formu/<int:pk>/", toplu_views.toplu_formu, name="toplu_formu"),
     path("bayi/toplu-formu/<int:pk>/form.<str:tur>", toplu_views.toplu_formu_dosya, name="toplu_formu_dosya"),
-    path("siparisler/<int:pk>/acil/", siparis_views.siparis_acil, name="siparis_acil"),
     path("siparisler/<int:pk>/duzenle/", siparis_views.siparis_duzenle, name="siparis_duzenle"),
     path("siparisler/<int:pk>/tamir/", siparis_views.tamir_ac, name="tamir_ac"),
     path("siparisler/<int:pk>/fotograf/", siparis_views.siparis_foto_ekle, name="siparis_foto_ekle"),

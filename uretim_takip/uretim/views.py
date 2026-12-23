@@ -230,7 +230,8 @@ def lot_listesi(request):
                                                "siparis__tasarim", "son_asama", "kalem").prefetch_related(
         "kaynaklar__ham_deri__deri_turu", "olculer__kalem", "siparis__fotograflar")
     if durum == "aktif":
-        lotlar = lotlar.exclude(durum__in=["tamamlandi", "iptal"])
+        lotlar = (lotlar.exclude(durum__in=["tamamlandi", "iptal"]).exclude(siparis__durum="iptal")
+                  .exclude(siparis__durum="sevk", tur="uretim"))
     elif durum in dict(UretimLotu.DURUM):
         lotlar = lotlar.filter(durum=durum)
     istasyon = servisler.kendi_istasyonu(request.user)

@@ -56,6 +56,12 @@ class OdemeForm(forms.ModelForm):
             raise forms.ValidationError("Tutar sıfırdan büyük olmalı.")
         return tutar
 
+    def clean_tarih(self):
+        tarih = self.cleaned_data["tarih"]
+        if tarih and tarih > timezone.localdate():
+            raise forms.ValidationError("Ödeme tarihi bugünden ileri olamaz (çekin vadesini vade kutusuna yazın).")
+        return tarih
+
     def clean(self):
         veri = super().clean()
         if veri.get("yontem") == "cek":
@@ -250,6 +256,10 @@ def odeme_ekle(request, pk):
     if not form.is_valid():
         messages.error(request, "Ödeme kaydedilmedi: " + " ".join(e for l in form.errors.values() for e in l))
         return redirect(geri)
+    fazla = fazla_odeme(siparis, form.cleaned_data["tutar"])
+    if fazla:
+        messages.error(request, fazla)
+        return redirect(geri)
     odeme = form.save(commit=False)
     odeme.siparis, odeme.giren = siparis, request.user
     odeme.save()
@@ -267,6 +277,16 @@ def odeme_ekle(request, pk):
         messages.success(request, f"{siparis.siparis_no}: {siparis.para(odeme.tutar)} "
                                   f"{odeme.get_yontem_display().lower()} ödeme kaydedildi.{ek}")
     return redirect(geri)
+
+
+def fazla_odeme(kayit, tutar):
+    """Kalandan büyük ödeme kaydedilmez (2026-12-23); tutarı henüz yazılmamış siparişte sınır yok. Hata yazısı ya da ''."""
+    if not kayit.tutar or tutar <= (kayit.kalan or 0):
+        return ""
+    if not kayit.kalan:
+        return f"Ödeme kaydedilmedi: {kayit.siparis_no} siparişinin borcu kalmamış."
+    return (f"Ödeme kaydedilmedi: kalan {kayit.para(kayit.kalan)}, yazdığınız {kayit.para(tutar)}. "
+            "Tutarı kontrol edin; siparişin tutarı yanlışsa önce onu düzeltin.")
 
 
 def geri_adresi(request, varsayilan):
