@@ -1299,6 +1299,8 @@ class TopluSatir(models.Model):
     katalog_modeli = models.ForeignKey(KatalogModeli, on_delete=models.PROTECT, null=True, blank=True, related_name="+",
                                        verbose_name="model")
     renk_notu = models.CharField("renk", max_length=100, blank=True)
+    aciklama_notu = models.CharField("açıklama", max_length=150, blank=True,
+                                     help_text="Ör. şerit model, oval, lazer kesim (kâğıt fişteki açıklama).")
     en_cm = models.DecimalField("en (cm)", max_digits=7, decimal_places=1, null=True, blank=True, validators=pozitif)
     boy_cm = models.DecimalField("boy (cm)", max_digits=7, decimal_places=1, null=True, blank=True, validators=pozitif)
     adet = models.PositiveIntegerField(default=1)
@@ -1340,7 +1342,24 @@ class TopluSatir(models.Model):
     @property
     def aciklama(self):
         return " · ".join(p for p in (self.urun.ad, self.katalog_modeli.kod if self.katalog_modeli_id else "",
-                                      self.renk_notu) if p)
+                                      self.renk_notu, self.aciklama_notu) if p)
+
+
+class TopluFisi(models.Model):
+    """📷 Toplu siparişin çıktığı kâğıt fişin fotoğrafı (2026-12-23). Yalnız ofis görür; bayi görmez."""
+
+    EN_COK = 3
+    toplu = models.ForeignKey(TopluSiparis, on_delete=models.CASCADE, related_name="fisler", verbose_name="toplu sipariş")
+    resim = models.ImageField(upload_to="fis/")
+    eklenme = models.DateTimeField(default=timezone.now, editable=False)
+
+    class Meta:
+        ordering = ["pk"]
+        verbose_name = "sipariş fişi fotoğrafı"
+        verbose_name_plural = "sipariş fişi fotoğrafları"
+
+    def __str__(self):
+        return f"{self.toplu.no} fişi"
 
 
 class TopluOdeme(models.Model):
@@ -2292,6 +2311,8 @@ class SistemAyari(models.Model):
     vapid_acik = models.CharField(max_length=200, blank=True, editable=False)
     # her veri değişikliğinde bir artar (`degisiklik.py`); istasyon ekranı yenilenirken bakılır (2026-11-24, hız)
     degisiklik_no = models.PositiveBigIntegerField(default=0, editable=False)
+    # 📷 Kâğıt fişten sipariş (2026-12-23): Google Gemini anahtarı; yalnız yönetici girer, ekranda tamamı görünmez
+    gemini_anahtari = models.CharField("Gemini anahtarı", max_length=200, blank=True, editable=False)
 
     class Meta:
         verbose_name = "sistem ayarı"

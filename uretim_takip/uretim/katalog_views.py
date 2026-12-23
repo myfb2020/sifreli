@@ -35,6 +35,8 @@ def medya(request, yol):
             raise Http404
         if bayi is None and not request.user.is_staff:
             raise Http404
+    if yol.startswith(("fis/", "fis_taslak/")) and (bayi is not None or not request.user.is_staff):
+        raise Http404  # kâğıt sipariş fişi (fiyatlar, firma): yalnız ofis
     yanit = serve(request, yol, document_root=settings.MEDIA_ROOT)
     yanit["Cache-Control"] = "private, max-age=604800"
     return yanit

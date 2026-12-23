@@ -51,6 +51,18 @@ def imha(bugun=None):
         adet += 1
     sonuc["sipariş fotoğrafı"] = adet
 
+    from .models import TopluFisi  # 📷 kâğıt sipariş fişi: toplu sipariş sevkinden aynı süre sonra
+    adet = 0
+    for fis in TopluFisi.objects.filter(toplu__durum="sevk",
+                                        toplu__sevk_tarihi__lte=bugun - timedelta(days=FOTO_SAKLAMA_GUN)):
+        try:
+            fis.resim.delete(save=False)
+        except OSError:
+            pass
+        fis.delete()
+        adet += 1
+    sonuc["sipariş fişi"] = adet
+
     sonuc["giriş kaydı"] = OturumKaydi.objects.filter(zaman__lt=simdi - timedelta(days=OTURUM_SAKLAMA_GUN)).delete()[0]
 
     adet = 0

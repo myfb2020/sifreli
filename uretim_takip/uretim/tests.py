@@ -6239,3 +6239,151 @@ class OdemeAlVeRaporTesti(TemelVeri):
         self.assertIn("Saat", basliklar)
         self.assertEqual(sayfa1.cell(2, basliklar.index("Giriş m²") + 1).number_format, "0.00")
 
+
+
+class FisOkumaTesti(TemelVeri):
+    """📷 2026-12-23: kâğıt sipariş fişinin fotoğrafı → Gemini okur (burada taklit) → dolu toplu sipariş ekranı →
+    ofis kontrol edip kaydeder; fiş fiyatı, açıklama, fiş fotoğrafı; hesabı tutmayan satır sarı; yalnız ofis/yönetici."""
+
+    OKUNAN = {
+        "firma": "POZİTİF HALI", "adres": "", "toplam": 621.46,
+        "satirlar": [
+            {"adet": 1, "aciklama": "Rono Serisi Lazer Kesim", "urun": "Rono", "renk": "", "en": 100, "boy": 200,
+             "m2": 4, "fiyat": 33, "tutar": 132, "sekil": "dikdortgen", "emin_degil": ["en", "m2"]},
+            {"adet": 1, "aciklama": "Bianco Serisi Lazer Kesim", "urun": "", "renk": "", "en": 120, "boy": 180,
+             "m2": 2.16, "fiyat": 27, "tutar": 58.32, "sekil": "dikdortgen", "emin_degil": []},
+            {"adet": 1, "aciklama": "Beyaz Rono (OVAL)", "urun": "Rono", "renk": "Beyaz", "en": 85, "boy": 250,
+             "m2": 2.12, "fiyat": 33, "tutar": 70.12, "sekil": "oval", "emin_degil": []},
+        ]}
+
+    def setUp(self):
+        import tempfile
+
+        from .hesaplar import HesapFormu
+
+        self.medya = tempfile.TemporaryDirectory()
+        self.ayar = override_settings(MEDIA_ROOT=self.medya.name)
+        self.ayar.enable()
+        self.yonetici = get_user_model().objects.create_superuser("yon", password="x")
+        form = HesapFormu({"kullanici_adi": "bayi-poz", "tur": "bayi", "sifre": "gizli123", "sifre_tekrar": "gizli123",
+                           "yeni_bayi": "Pozitif Halı", "aktif": "on"})
+        self.assertTrue(form.is_valid(), form.errors)
+        self.bayi_hesap = form.kaydet(self.yonetici)
+
+    def tearDown(self):
+        self.ayar.disable()
+        self.medya.cleanup()
+
+    def _foto(self):
+        import io
+
+        from django.core.files.uploadedfile import SimpleUploadedFile
+        from PIL import Image
+
+        t = io.BytesIO()
+        Image.new("RGB", (900, 1200), (240, 230, 235)).save(t, "JPEG")
+        return SimpleUploadedFile("fis.jpg", t.getvalue(), content_type="image/jpeg")
+
+    def test_esleme_ve_denetim(self):
+        from .fis_okuma import forma_cevir, musteri_bul, urun_bul
+        from .models import Musteri, UrunFiyati
+
+        urunler = list(UrunFiyati.objects.filter(aktif=True))
+        ad = lambda u: u.ad if u else None  # noqa: E731
+        self.assertEqual(ad(urun_bul(urunler, "", "Bianco serisi lazer")), "Bienca")
+        self.assertEqual(ad(urun_bul(urunler, "", "Beyaz Rono nakışlı")), "Rono nakışlı")
+        self.assertEqual(ad(urun_bul(urunler, "", "Bienka cam kırığı gold")), "Bienca cam kırığı")
+        self.assertEqual(ad(urun_bul(urunler, "Deniz aslanı", "")), "Deniz aslanı")
+        self.assertIsNone(urun_bul(urunler, "", "Kilim"))
+        musteriler = list(Musteri.objects.all())
+        self.assertEqual(musteri_bul("POZİTİF HALI", musteriler).ad, "Pozitif Halı")
+        self.assertIsNone(musteri_bul("Erkuş Halı", musteriler))
+        sonuc = forma_cevir(self.OKUNAN, urunler, musteriler)
+        s1, s2, s3 = sonuc["eski"]["satirlar"]
+        self.assertEqual(sonuc["eski"]["musteri"], str(Musteri.objects.get(ad="Pozitif Halı").pk))
+        self.assertIn("Ölçü ile m² tutmuyor", s1["uyari"])  # 100×200 = 2 m², fişte 4 m²
+        self.assertIn("emin değil: en, m²", s1["uyari"])
+        self.assertEqual((s1["fiyat"], s2["fiyat"], s2["uyari"]), ("33", "27", ""))
+        self.assertEqual(s2["urun"], str(UrunFiyati.objects.get(ad="Bienca").pk))
+        self.assertEqual((s3["renk"], s3["not"]), ("Beyaz", "Beyaz Rono (OVAL)"))
+        self.assertTrue(any("fişteki toplam" in u for u in sonuc["uyarilar"]))
+
+    def test_fisten_toplu_siparis(self):
+        from unittest import mock
+
+        from .models import Musteri, TopluFisi, TopluSiparis, UrunFiyati
+
+        self.client.force_login(self.yonetici)
+        self.assertContains(self.client.get(reverse("siparis_listesi")), reverse("fis_yukle"))
+        # anahtar yokken: sayfa uyarır, okuma hatası sade
+        self.assertContains(self.client.get(reverse("fis_yukle")), "Gemini anahtarı girilmemiş")
+        yanit = self.client.post(reverse("fis_yukle"), {"fis": self._foto()})
+        self.assertContains(yanit, "Gemini anahtarı girilmemiş. Yönetici")
+        # yönetici anahtarı ayar sayfasından girer; sayfada tamamı görünmez, boş bırakınca kalır
+        self.client.post(reverse("odeme_ayarlari"), {"temsilci_telefon": "", "banka_bilgisi": "",
+                                                     "gemini_anahtari": "AIzaGIZLI1234"})
+        sayfa = self.client.get(reverse("odeme_ayarlari"))
+        self.assertContains(sayfa, "kayıtlı (…1234)")
+        self.assertNotContains(sayfa, "AIzaGIZLI1234")
+        self.client.post(reverse("odeme_ayarlari"), {"temsilci_telefon": "0530", "banka_bilgisi": "", "gemini_anahtari": ""})
+        from .models import SistemAyari
+        self.assertEqual(SistemAyari.yukle().gemini_anahtari, "AIzaGIZLI1234")
+        with mock.patch("uretim.fis_okuma.gemini_cagir", return_value=self.OKUNAN) as cagri:
+            yanit = self.client.post(reverse("fis_yukle"), {"fis": self._foto()})
+        self.assertEqual(cagri.call_count, 1)
+        self.assertIn("Rono", cagri.call_args[0][1])  # ürün listesi istemde
+        self.assertEqual(yanit.status_code, 302)
+        anahtar = yanit["Location"].split("fis=")[1]
+        sayfa = self.client.get(yanit["Location"])
+        self.assertContains(sayfa, "Fiş okundu: POZİTİF HALI")
+        self.assertContains(sayfa, "Ölçü ile m² tutmuyor")
+        self.assertContains(sayfa, f'name="fis" value="{anahtar}"')
+        rono, bienca = UrunFiyati.objects.get(ad="Rono"), UrunFiyati.objects.get(ad="Bienca")
+        veri = {"fis": anahtar, "musteri": str(Musteri.objects.get(ad="Pozitif Halı").pk), "teslim_tarihi": "2027-01-20",
+                "s-0-urun": str(rono.pk), "s-0-en": "100", "s-0-boy": "400", "s-0-adet": "1", "s-0-fiyat": "33",
+                "s-0-not": "Rono Serisi Lazer Kesim",
+                "s-1-urun": str(bienca.pk), "s-1-en": "120", "s-1-boy": "180", "s-1-adet": "1", "s-1-fiyat": "27",
+                "s-2-urun": str(rono.pk), "s-2-en": "85", "s-2-boy": "250", "s-2-adet": "1", "s-2-fiyat": "33",
+                "s-2-renk": "Beyaz", "s-2-not": "Beyaz Rono (OVAL)"}
+        yanit = self.client.post(reverse("toplu_yeni"), veri)
+        toplu = TopluSiparis.objects.get()
+        self.assertRedirects(yanit, reverse("toplu_detay", args=[toplu.pk]), fetch_redirect_response=False)
+        satirlar = list(toplu.satirlar.all())
+        self.assertEqual([s.birim_fiyat for s in satirlar], [Decimal("33"), Decimal("27"), Decimal("33")])
+        self.assertEqual(toplu.tutar, Decimal("132") + Decimal("58.32") + Decimal("69.96"))
+        self.assertIn("OVAL", satirlar[2].siparis.urun)  # istasyon açıklamayı görür
+        fis = TopluFisi.objects.get(toplu=toplu)
+        self.assertIn("Kâğıt fişten girildi", toplu.notlar)
+        self.assertNotIn(anahtar, self.client.session.get("fis_taslak", {}))
+        self.assertContains(self.client.get(reverse("toplu_detay", args=[toplu.pk])), fis.resim.url)
+        self.assertEqual(self.client.get(fis.resim.url).status_code, 200)
+        # bayi: fişten sipariş sayfasına giremez, fiş fotoğrafını göremez, kendi toplu siparişinde fiyat yazamaz
+        self.client.force_login(self.bayi_hesap)
+        self.assertNotEqual(self.client.get(reverse("fis_yukle")).status_code, 200)
+        self.assertEqual(self.client.get(fis.resim.url).status_code, 404)
+        self.client.post(reverse("bayi_toplu_yeni"), {"s-0-urun": str(rono.pk), "s-0-en": "100", "s-0-boy": "200",
+                                                      "s-0-adet": "1", "s-0-fiyat": "1"})
+        self.assertEqual(TopluSiparis.objects.exclude(pk=toplu.pk).get().satirlar.get().birim_fiyat, Decimal("55"))
+
+    def test_gemini_hatalari_sade(self):
+        import io
+        import urllib.error
+        from unittest import mock
+
+        from . import fis_okuma
+        from .models import SistemAyari
+
+        ayar = SistemAyari.yukle()
+        ayar.gemini_anahtari = "x"
+        ayar.save()
+        hata = urllib.error.HTTPError("u", 402, "Payment Required", {}, io.BytesIO(b"credits are depleted"))
+        with mock.patch("urllib.request.urlopen", side_effect=hata):
+            with self.assertRaisesMessage(fis_okuma.FisHatasi, "bakiyesi bitmiş"):
+                fis_okuma.gemini_cagir([b"x"], ["Rono"])
+        cevap = mock.MagicMock()
+        cevap.__enter__.return_value = io.BytesIO(json_yazi := b'{"candidates":[{"content":{"parts":[{"text":"{\\"satirlar\\": []}"}]}}]}')
+        with mock.patch("urllib.request.urlopen", return_value=cevap):
+            self.assertEqual(fis_okuma.gemini_cagir([b"x"], ["Rono"]), {"satirlar": []})
+        self.assertTrue(json_yazi)
+        with self.assertRaisesMessage(fis_okuma.FisHatasi, "okunabilen satır"):
+            fis_okuma.forma_cevir({"satirlar": []}, [], [])

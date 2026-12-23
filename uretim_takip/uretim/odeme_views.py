@@ -157,11 +157,29 @@ class Fiyatlar:
 
 
 class OdemeAyarForm(forms.ModelForm):
+    # 📷 Kâğıt fişten sipariş (2026-12-23): Gemini anahtarı. Ekranda gösterilmez; boş bırakılırsa eskisi kalır.
+    gemini_anahtari = forms.CharField(
+        label="🤖 Gemini anahtarı (kâğıt fişten sipariş)", required=False, max_length=200,
+        widget=forms.PasswordInput(render_value=False, attrs={"autocomplete": "off", "placeholder": "Değiştirmek için yapıştırın"}),
+        help_text="aistudio.google.com → Get API key (uygulama@ hesabı). Boş bırakırsanız kayıtlı anahtar kalır.")
+    gemini_sil = forms.BooleanField(label="Kayıtlı Gemini anahtarını sil", required=False)
+
     class Meta:
         model = SistemAyari
         fields = ["temsilci_telefon", "banka_bilgisi"]
         widgets = {"banka_bilgisi": forms.Textarea(attrs={"rows": 4, "placeholder": "Banka adı\nHesap adı\nIBAN: TR.."}),
                    "temsilci_telefon": forms.TextInput(attrs={"inputmode": "tel", "placeholder": "0530 …"})}
+
+    def save(self, commit=True):
+        ayar = super().save(commit=False)
+        yeni = (self.cleaned_data.get("gemini_anahtari") or "").strip()
+        if self.cleaned_data.get("gemini_sil"):
+            ayar.gemini_anahtari = ""
+        elif yeni:
+            ayar.gemini_anahtari = yeni
+        if commit:
+            ayar.save()
+        return ayar
 
 
 # --- bayiye giden yazılar ---
@@ -325,7 +343,10 @@ def odeme_ayarlari(request):
         form.save()
         messages.success(request, "Ödeme ayarları kaydedildi.")
         return redirect(request.POST.get("geri") or "odeme_ayarlari")
-    return render(request, "uretim/odeme_ayarlari.html", {"form": form, "ornek": tesekkur_ornegi()})
+    kayitli = ayar.gemini_anahtari
+    return render(request, "uretim/odeme_ayarlari.html", {
+        "form": form, "ornek": tesekkur_ornegi(),
+        "gemini_durum": f"kayıtlı (…{kayitli[-4:]})" if kayitli else "girilmemiş"})
 
 
 def tesekkur_ornegi():

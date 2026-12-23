@@ -8,7 +8,8 @@
 <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-bottom:12px">
   <h1 style="margin:0;margin-right:auto">Siparişler</h1>
   {% if perms.uretim.add_siparis %}<a class="btn" href="{% url 'siparis_yeni' %}">+ Yeni sipariş</a>
-  <a class="btn altin" href="{% url 'toplu_yeni' %}">📦 Toplu sipariş ver</a>{% endif %}
+  <a class="btn altin" href="{% url 'toplu_yeni' %}">📦 Toplu sipariş ver</a>
+  {% if user.is_staff %}<a class="btn altin" href="{% url 'fis_yukle' %}">📷 Fişten sipariş</a>{% endif %}{% endif %}
   <a class="btn ikincil" href="{% url 'paket_listesi' %}">🎁 Paketler</a>
   <a class="btn ikincil" href="{% url 'toplu_listesi' %}">Toplu siparişler</a>
   <a class="btn ikincil" href="{% url 'fiyat_listesi' %}">💲 Fiyat listesi</a>

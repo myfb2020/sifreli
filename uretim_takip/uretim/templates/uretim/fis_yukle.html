@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block baslik %}Fişten sipariş{% endblock %}
+{% block icerik %}
+{# 📷 Kâğıt sipariş fişinden toplu sipariş (2026-12-23): fotoğraf → Gemini okur → dolu toplu sipariş ekranı. #}
+<p style="margin:0 0 8px"><a href="{% url 'siparis_listesi' %}">← Siparişler</a></p>
+<h1>📷 Fişten sipariş</h1>
+<p class="soluk">Elle doldurulmuş sipariş fişinin fotoğrafını çekin. Fiş okunur ve satırları dolu bir toplu sipariş ekranı açılır; siz kontrol edip kaydedersiniz.</p>
+{% if hata %}<div class="kart fy-hata">⚠ {{ hata }}</div>{% endif %}
+{% if not anahtar_var %}
+<div class="kart fy-hata">Fiş okuma için Gemini anahtarı girilmemiş.
+  {% if user.is_superuser %}<a href="{% url 'odeme_ayarlari' %}">💰 Ödeme ayarları</a> sayfasından girin.{% else %}Yönetici Ödeme ayarları sayfasından girsin.{% endif %}</div>
+{% endif %}
+<form method="post" enctype="multipart/form-data" id="fy-form" class="kart fy-kart">{% csrf_token %}
+  <label class="fy-sec">
+    <span class="fy-ikon">📷</span>
+    <b id="fy-yazi">Fişin fotoğrafını çek ya da seç</b>
+    <small class="soluk">Fiş düz, aydınlık ve bütün görünsün. Birden çok sayfa varsa 3 fotoğrafa kadar seçebilirsiniz.</small>
+    <input type="file" name="fis" accept="image/*" multiple hidden id="fy-dosya">
+  </label>
+  <div id="fy-onizleme" class="fy-onizleme"></div>
+  <button type="submit" class="btn altin fy-oku" id="fy-oku" disabled>Fişi oku</button>
+  <p class="soluk fy-not">Okuma 15–30 saniye sürer. Fotoğraf yalnız yazıyı okumak için Google Gemini'ye gönderilir (fiş başına ~1 TL).
+    Okunanlar doğrudan siparişe dönüşmez; ekranda kontrol edip kaydedersiniz.</p>
+</form>
+<div id="fy-bekle" class="fy-bekle" hidden><div class="fy-bekle-ic"><div class="fy-donen"></div><b>Fiş okunuyor…</b><span class="soluk">Yaklaşık 20 saniye. Sayfayı kapatmayın.</span></div></div>
+<script>
+(function () {
+  const dosya = document.getElementById("fy-dosya"), oku = document.getElementById("fy-oku"), kutu = document.getElementById("fy-onizleme");
+  dosya.addEventListener("change", () => {
+    kutu.innerHTML = "";
+    const liste = Array.from(dosya.files || []).slice(0, 3);
+    liste.forEach(f => { const img = document.createElement("img"); img.src = URL.createObjectURL(f); kutu.appendChild(img); });
+    oku.disabled = !liste.length;
+    document.getElementById("fy-yazi").textContent = liste.length ? `${liste.length} fotoğraf seçildi · değiştirmek için dokunun` : "Fişin fotoğrafını çek ya da seç";
+  });
+  document.getElementById("fy-form").addEventListener("submit", () => {
+    oku.disabled = true;
+    document.getElementById("fy-bekle").hidden = false;
+  });
+})();
+</script>
+<style>
+  .fy-hata { background:#fdeeee; border-color:#e7b4b4; color:#8a2a2a; }
+  .fy-kart { max-width:640px; display:flex; flex-direction:column; gap:12px; }
+  .fy-sec { display:flex; flex-direction:column; align-items:center; gap:6px; text-align:center; border:2px dashed var(--altin, #b8924a);
+    border-radius:14px; padding:28px 16px; cursor:pointer; background:#fbf8f3; }
+  .fy-ikon { font-size:44px; line-height:1; } .fy-sec b { font-size:18px; }
+  .fy-onizleme { display:flex; gap:8px; flex-wrap:wrap; } .fy-onizleme img { height:120px; border-radius:8px; border:1px solid var(--cizgi, #ddd); }
+  .fy-oku { font-size:18px; padding:14px; } .fy-not { margin:0; font-size:13px; }
+  .fy-bekle { position:fixed; inset:0; background:rgba(30,27,24,.55); display:flex; align-items:center; justify-content:center; z-index:1100; }
+  .fy-bekle[hidden] { display:none; }
+  .fy-bekle-ic { background:#fff; border-radius:16px; padding:26px 30px; display:flex; flex-direction:column; align-items:center; gap:8px; text-align:center; max-width:300px; }
+  .fy-donen { width:44px; height:44px; border:4px solid #eadfcd; border-top-color:var(--altin, #b8924a); border-radius:50%; animation:fy-don 1s linear infinite; }
+  @keyframes fy-don { to { transform:rotate(360deg); } }
+</style>
+{% endblock %}

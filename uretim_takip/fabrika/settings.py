@@ -59,6 +59,9 @@ ANDROID_SHA256 = os.environ.get("ANDROID_SHA256", ",".join([
 IOS_MAGAZA = os.environ.get("IOS_MAGAZA", "https://apps.apple.com/app/bienna-fur/id6844920841")
 ANDROID_MAGAZA = os.environ.get("ANDROID_MAGAZA", "https://play.google.com/store/apps/details?id=com.biennafur.uygulama")
 ATOLYE_WHATSAPP = os.environ.get("ATOLYE_WHATSAPP", "905307169195")
+# 📷 Kâğıt fişten sipariş (2026-12-23): anahtar normalde yönetici sayfasından (SistemAyari); .env yedek
+GEMINI_ANAHTARI = os.environ.get("GEMINI_ANAHTARI", "")
+GEMINI_MODEL = os.environ.get("GEMINI_MODEL", "gemini-3.5-flash")
 
 # Canlı ortam (DJANGO_DEBUG=0): HTTPS arkasında güvenli çerezler, statik dosyalar WhiteNoise ile.
 if not DEBUG:

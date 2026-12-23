@@ -10,6 +10,8 @@
     <div><b>{{ toplu.musteri }}</b>{% if toplu.alici %} · müşteri: {{ toplu.alici }}{% endif %}{% if toplu.paket %} · paket: <b>{{ toplu.paket }}</b>{% endif %}</div>
     <div class="soluk">{{ toplu.olusturma|date:"d.m.Y H:i" }} · {% if toplu.bayiden %}bayi gönderdi{% else %}ofis girdi{% endif %} · teslim {{ toplu.teslim_tarihi|date:"d.m.Y" }}{% if toplu.adres %} · {{ toplu.adres }}{% endif %}</div>
     {% if toplu.notlar %}<p>{{ toplu.notlar|linebreaksbr }}</p>{% endif %}
+    {% with fisler=toplu.fisler.all %}{% if fisler %}<div class="td-fisler"><small class="soluk">📷 Kâğıt fiş</small>{% for f in fisler %}
+      <a href="{{ f.resim.url }}" class="buyut"><img src="{{ f.resim.url }}" alt="Sipariş fişi" loading="lazy"></a>{% endfor %}</div>{% endif %}{% endwith %}
   </div>
   {% if odeme_formu and toplu.durum != "iptal" %}<div><button type="button" class="btn altin" data-odeme-al="{% url 'toplu_odeme_ekle' toplu.pk %}"
      data-baslik="{{ toplu.no }} · {{ toplu.musteri }}" data-birim="{{ toplu.para_birimi }}"
@@ -34,7 +36,7 @@
       <td>{{ s.sira }}</td>
       <td>{% with f=s.siparis.fotograflar.all|first %}{% if f %}<a href="{{ f.resim.url }}" class="buyut"><img class="td-resim" src="{{ f.resim.url }}" alt="Fotoğraf" loading="lazy"></a>
         {% elif s.katalog_modeli and s.katalog_modeli.resim %}<img class="td-resim" src="{{ s.katalog_modeli.ortali_kucuk }}" alt="{{ s.katalog_modeli.kod }}" loading="lazy">{% endif %}{% endwith %}</td>
-      <td><b>{{ s.urun.ad }}</b>{% if s.katalog_modeli %} · {{ s.katalog_modeli.kod }}{% endif %}{% if s.renk_notu %}<br><span class="soluk">{{ s.renk_notu }}</span>{% endif %}
+      <td><b>{{ s.urun.ad }}</b>{% if s.katalog_modeli %} · {{ s.katalog_modeli.kod }}{% endif %}{% if s.renk_notu %}<br><span class="soluk">{{ s.renk_notu }}</span>{% endif %}{% if s.aciklama_notu %}<br><span>{{ s.aciklama_notu }}</span>{% endif %}
         {% if toplu.durum == "onay" and degistirir and not s.adetle %}<br><select name="tur_{{ s.pk }}" class="td-tur" title="Rota (halı türü)">
           <option value="">— Rota seçin —</option>{% for t in turler %}<option value="{{ t.pk }}"{% if s.siparis.hali_turu_id == t.pk %} selected{% endif %}>{{ t.ad }}</option>{% endfor %}</select>
         {% elif s.siparis.hali_turu %}<br><small class="soluk">{{ s.siparis.hali_turu }}</small>{% elif s.adetle %}<br><small class="soluk">Stoktan doğrudan satış</small>
@@ -141,5 +143,7 @@
   .odeme-form { display:flex; gap:10px; flex-wrap:wrap; align-items:flex-end; margin:8px 0; }
   .odeme-form label { display:flex; flex-direction:column; gap:4px; } .odeme-form .genis { flex:1 1 240px; }
   .eksik { flex-direction:row !important; align-items:center; color:#a5481f; }
+  .td-fisler { display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-top:6px; }
+  .td-fisler img { height:90px; border-radius:8px; border:1px solid var(--cizgi, #ddd); }
 </style>
 {% endblock %}

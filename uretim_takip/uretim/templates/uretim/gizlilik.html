@@ -51,13 +51,19 @@
   <ul>
     {% if turkiye %}
     <li><b>Barındırma:</b> Uygulama, veriler ve yedekler <b>Türkiye'deki</b> bir veri merkezinde, şirketimiz adına kiralanan sunucuda
-    tutulur. Barındırma firması verileri yalnızca bizim adımıza saklar (veri işleyen, KVKK m.12). Kişisel veriler yurt dışına aktarılmaz.</li>
+    tutulur. Barındırma firması verileri yalnızca bizim adımıza saklar (veri işleyen, KVKK m.12). Kişisel veriler yurt dışına aktarılmaz;
+    tek istisna aşağıdaki kâğıt sipariş fişi okumasıdır.</li>
     {% else %}
     <li><b>Barındırma:</b> Uygulama şu anda PythonAnywhere (yurt dışı) sunucularında çalışmaktadır. Uygulama ve veriler
     <b>Türkiye'deki bir veri merkezine taşınmaktadır</b>; taşıma bitince bu satır güncellenecektir.</li>
     {% endif %}
     <li><b>Telefon bildirimleri:</b> Bildirim izni verdiyseniz bildirim, cihazınızın bildirim hizmeti (Google, Apple) üzerinden
     iletilir. Bildirimin içeriği uçtan uca şifrelidir; bu hizmetler yazıyı okuyamaz.</li>
+    <li><b>Kâğıt sipariş fişi okuma:</b> Ofisimiz elle doldurulmuş bir sipariş fişini uygulamaya girerken fişin fotoğrafı,
+    yalnızca üzerindeki yazının okunması için Google'ın Gemini hizmetine (yurt dışı) gönderilir. Fişte firma adı, adres ve
+    sipariş bilgileri bulunabilir. Ücretli hizmet kullanılır; Google gönderilen içeriği ürünlerini geliştirmek için kullanmaz,
+    yalnızca kötüye kullanımı denetlemek için sınırlı süre tutabilir. Okunan bilgiyi ofisimiz kontrol eder; fişin fotoğrafı
+    siparişle birlikte saklanır. Bayilerin ve müşterilerin kendi yükledikleri fotoğraflar bu hizmete gönderilmez.</li>
     <li><b>Kanunen yetkili kurumlar:</b> Yalnızca talep olursa ve kanunun gerektirdiği ölçüde.</li>
     <li><b>“Müşteriye gönder”:</b> Bağlantıyı bayi kendi WhatsApp'ından ve kendi isteğiyle gönderir. Bağlantıda kişisel veri yoktur ve bağlantı 1 gün sonra kapanır.</li>
   </ul>
@@ -68,6 +74,7 @@
     <tr><th>Veri</th><th>Süre</th></tr>
     <tr><td>Sipariş, üretim ve stok kayıtları</td><td>10 yıl (Türk Ticaret Kanunu m.82)</td></tr>
     <tr><td>Sipariş fotoğrafları</td><td>Sevkten 6 ay sonra küçültülür, {{ foto_yil }} yıl sonra silinir</td></tr>
+    <tr><td>Kâğıt sipariş fişinin fotoğrafı</td><td>Sevkten {{ foto_yil }} yıl sonra silinir; okunup kaydedilmeyen fiş 2 gün içinde silinir</td></tr>
     <tr><td>Giriş ve çıkış kayıtları (IP, cihaz)</td><td>{{ oturum_yil }} yıl, sonra silinir</td></tr>
     <tr><td>İşten ayrılan çalışanın PIN'i</td><td>Ayrılınca hemen silinir; adı iş kayıtlarında 5 yıl sonra anonim yapılır</td></tr>
     <tr><td>Kampanya iletisi onayı</td><td>Onay geri alındıktan sonra 3 yıl</td></tr>

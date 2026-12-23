@@ -99,6 +99,12 @@ def satirlari_oku(post, bayi=None, dosyalar=None):
             if not en or not boy or not (20 <= en <= 1500) or not (20 <= boy <= 1500):
                 hatalar.append(f"{no}. satır ({urun.ad}): ölçüyü seçin ya da en ve boyu cm olarak yazın (20–1500).")
                 continue
+        fiyat = None
+        if bayi is None and g("fiyat"):  # ofis satır fiyatını yazabilir (kâğıt fişteki fiyat); bayi göremez/değiştiremez
+            fiyat = _ondalik(g("fiyat"))
+            if fiyat is None or not (0 < fiyat < 100000):
+                hatalar.append(f"{no}. satır: fiyatı sayı olarak yazın.")
+                continue
         foto = None
         dosya = (dosyalar or {}).get(f"s-{i}-foto")
         if dosya:
@@ -107,8 +113,11 @@ def satirlari_oku(post, bayi=None, dosyalar=None):
             except fotograf.FotografHatasi as e:
                 hatalar.append(f"{no}. satır fotoğrafı: {e}")
                 continue
-        satirlar.append({"urun": urun, "model": model, "renk": g("renk")[:100], "en": en, "boy": boy, "adet": adet,
-                         "foto": foto})
+        v = {"urun": urun, "model": model, "renk": g("renk")[:100], "en": en, "boy": boy, "adet": adet, "foto": foto,
+             "not": g("not")[:150]}
+        if fiyat is not None:
+            v["fiyat"] = fiyat.quantize(Decimal("0.01"))
+        satirlar.append(v)
     if len(satirlar) > EN_COK_SATIR:
         hatalar.append(f"Bir toplu siparişte en çok {EN_COK_SATIR} satır olur.")
     if not satirlar and not hatalar:
@@ -133,7 +142,8 @@ def toplu_olustur(*, musteri, satirlar, teslim, olusturan, bayiden, alici="", ad
     for sira, v in enumerate(satirlar, 1):
         urun, model = v["urun"], v["model"]
         satir = TopluSatir(toplu=toplu, sira=sira, urun=urun, katalog_modeli=model, renk_notu=v["renk"],
-                           en_cm=v["en"], boy_cm=v["boy"], adet=v["adet"], birim_fiyat=v.get("fiyat", urun.fiyat))
+                           aciklama_notu=v.get("not", ""), en_cm=v["en"], boy_cm=v["boy"], adet=v["adet"],
+                           birim_fiyat=v.get("fiyat") or urun.fiyat)
         renk = _renk(urun, v["renk"])
         not_satiri = f"📦 Toplu sipariş {toplu.no}" + (f" · müşteri: {alici}" if alici else "")
         siparis = Siparis.objects.create(
@@ -157,12 +167,12 @@ def toplu_olustur(*, musteri, satirlar, teslim, olusturan, bayiden, alici="", ad
 # --- yeni toplu sipariş (ofis ve bayi) ---
 
 
-def _yeni_ekran(request, bayi, hatalar=(), eski=None):
+def _yeni_ekran(request, bayi, hatalar=(), eski=None, fis=None):
     eski = eski or {}
     return render(request, "uretim/toplu_yeni.html", {
-        "veri": sayfa_verisi(bayi), "bayi_ekrani": bayi is not None, "hatalar": hatalar,
+        "veri": sayfa_verisi(bayi), "bayi_ekrani": bayi is not None, "hatalar": hatalar, "fis": fis,
         "musteriler": Musteri.objects.order_by("ad") if bayi is None else [],
-        "eski": eski, "eski_satirlar": json.dumps(eski.get("satirlar", []), ensure_ascii=False),
+        "eski": eski, "eski_satirlar": json.dumps(eski.get("satirlar", []), ensure_ascii=False).replace("<", "\\u003c"),
         "teslim_degeri": eski.get("teslim_tarihi") or (timezone.localdate() + datetime.timedelta(days=TESLIM_GUN)).isoformat()})
 
 
@@ -170,7 +180,8 @@ def _eski_satirlar(post):
     """Hatada kullanıcının yazdıkları geri gelsin."""
     satirlar = []
     for i in sorted({int(m.group(1)) for k in post.keys() if (m := re.match(r"^s-(\d+)-urun$", k))}):
-        satirlar.append({a: post.get(f"s-{i}-{a}", "") for a in ("urun", "model", "renk", "en", "boy", "adet")})
+        satirlar.append({a: post.get(f"s-{i}-{a}", "") for a in ("urun", "model", "renk", "en", "boy", "adet", "fiyat",
+                                                                   "not", "uyari")})
     return satirlar
 
 
@@ -179,8 +190,9 @@ def _eski_satirlar(post):
 def toplu_yeni(request):
     if getattr(request, "bayi", None) is not None:
         return redirect("bayi_toplu_yeni")
+    fis = _fis_taslagi(request, request.POST.get("fis") or request.GET.get("fis") or "")
     if request.method != "POST":
-        return _yeni_ekran(request, None)
+        return _yeni_ekran(request, None, eski=fis["eski"] if fis else None, fis=fis)
     satirlar, hatalar = satirlari_oku(request.POST, dosyalar=request.FILES)
     musteri = None
     pk, yeni_ad = request.POST.get("musteri") or "", (request.POST.get("yeni_musteri") or "").strip()[:120]
@@ -196,7 +208,7 @@ def toplu_yeni(request):
     if hatalar:
         eski = {k: request.POST.get(k, "") for k in ("musteri", "yeni_musteri", "teslim_tarihi", "adres", "notlar", "alici")}
         eski["satirlar"] = _eski_satirlar(request.POST)
-        return _yeni_ekran(request, None, hatalar, eski)
+        return _yeni_ekran(request, None, hatalar, eski, fis=fis)
     if musteri is None:
         musteri = Musteri.objects.filter(ad__iexact=yeni_ad).first() or Musteri.objects.create(ad=yeni_ad)
     adres = (request.POST.get("adres") or "").strip()
@@ -206,6 +218,8 @@ def toplu_yeni(request):
     toplu = toplu_olustur(musteri=musteri, satirlar=satirlar, teslim=teslim, olusturan=request.user, bayiden=False,
                           alici=(request.POST.get("alici") or "").strip(), adres=adres,
                           notlar=(request.POST.get("notlar") or "").strip()[:1000])
+    if fis:
+        _fisi_bagla(request, fis, toplu)
     messages.success(request, f"{toplu.no} kaydedildi: {len(satirlar)} ürün, {toplu.hali_sayisi} halı, toplam "
                               f"{toplu.para_tutar}. Onaylayıp sipariş formunu gönderebilirsiniz.")
     return redirect("toplu_detay", pk=toplu.pk)
@@ -239,13 +253,136 @@ def bayi_toplu_yeni(request):
     return redirect(reverse("bayi_ana") + f"#ts-{toplu.pk}")
 
 
+# --- 📷 kâğıt fişten sipariş (2026-12-23; ofis ve yönetici) ---
+
+FIS_TASLAK = "fis_taslak"  # medya alt klasörü: okunup henüz kaydedilmemiş fiş fotoğrafları
+FIS_TASLAK_GUN = 2
+
+
+def _fis_yetkisi(request):
+    if getattr(request, "bayi", None) is not None or not request.user.is_staff:
+        raise PermissionDenied("Kâğıt fişten siparişi ofis ve yönetici girer.")
+
+
+def _taslaklari_temizle():
+    """İki günden eski, kaydedilmemiş fiş fotoğraflarını siler."""
+    import time
+    from pathlib import Path
+
+    from django.conf import settings
+
+    klasor = Path(settings.MEDIA_ROOT) / FIS_TASLAK
+    if not klasor.is_dir():
+        return
+    sinir = time.time() - FIS_TASLAK_GUN * 86400
+    for dosya in klasor.glob("*.jpg"):
+        try:
+            if dosya.stat().st_mtime < sinir:
+                dosya.unlink()
+        except OSError:
+            pass
+
+
+@login_required
+@permission_required("uretim.add_siparis", raise_exception=True)
+def fis_yukle(request):
+    """Fişin fotoğrafı (1–3) → Gemini okur → dolu toplu sipariş ekranı (taslak oturumda, fotoğraf fis_taslak/)."""
+    import secrets
+
+    from django.core.files.base import ContentFile
+    from django.core.files.storage import default_storage
+
+    from . import fis_okuma, fotograf
+
+    _fis_yetkisi(request)
+    anahtar_var = bool(fis_okuma.anahtar())
+    hata = ""
+    if request.method == "POST":
+        dosyalar = request.FILES.getlist("fis")[:3]
+        if not dosyalar:
+            hata = "Fişin fotoğrafını çekin ya da seçin."
+        else:
+            try:
+                resimler = [fotograf.kucult(d) for d in dosyalar]
+                urunler = list(UrunFiyati.objects.filter(aktif=True).select_related("seri"))
+                okunan = fis_okuma.gemini_cagir(resimler, [u.ad for u in urunler])
+                sonuc = fis_okuma.forma_cevir(okunan, urunler, list(Musteri.objects.order_by("ad")))
+            except (fotograf.FotografHatasi, fis_okuma.FisHatasi) as e:
+                hata = str(e)
+            else:
+                _taslaklari_temizle()
+                anahtar = secrets.token_hex(8)
+                yollar = [default_storage.save(f"{FIS_TASLAK}/{anahtar}_{n}.jpg", ContentFile(r))
+                          for n, r in enumerate(resimler, 1)]
+                taslaklar = request.session.get("fis_taslak", {})
+                for eski_anahtar in list(taslaklar)[:-4]:  # oturumda en çok 5 okunmuş fiş durur
+                    taslaklar.pop(eski_anahtar, None)
+                taslaklar[anahtar] = {
+                    "eski": sonuc["eski"], "uyarilar": sonuc["uyarilar"], "yollar": yollar,
+                    "firma": sonuc["firma"], "fis_toplam": str(sonuc["fis_toplam"] or ""),
+                    "hesap_toplam": str(sonuc["hesap_toplam"])}
+                request.session["fis_taslak"] = taslaklar
+                return redirect(reverse("toplu_yeni") + f"?fis={anahtar}")
+    return render(request, "uretim/fis_yukle.html", {"anahtar_var": anahtar_var, "hata": hata})
+
+
+def _fis_taslagi(request, anahtar):
+    """Oturumdaki okunmuş fiş (toplu sipariş ekranı bunu doldurur) ya da None."""
+    if not anahtar or getattr(request, "bayi", None) is not None:
+        return None
+    taslak = (request.session.get("fis_taslak") or {}).get(anahtar)
+    if not taslak:
+        return None
+    from django.conf import settings
+
+    return {**taslak, "anahtar": anahtar,
+            "resimler": [settings.MEDIA_URL + y for y in taslak.get("yollar", [])],
+            "fis_toplam_yazi": _para_yazisi(taslak.get("fis_toplam")),
+            "hesap_toplam_yazi": _para_yazisi(taslak.get("hesap_toplam"))}
+
+
+def _para_yazisi(deger):
+    from .models import para_metni
+
+    try:
+        return para_metni(Decimal(deger), "USD") if deger else ""
+    except (InvalidOperation, TypeError):
+        return ""
+
+
+def _fisi_bagla(request, fis, toplu):
+    """Kaydedilen toplu siparişe fiş fotoğraflarını ekler, taslağı siler."""
+    from django.core.files.base import ContentFile
+    from django.core.files.storage import default_storage
+
+    from .models import TopluFisi
+
+    for yol in fis.get("yollar", [])[:TopluFisi.EN_COK]:
+        try:
+            with default_storage.open(yol, "rb") as f:
+                icerik = f.read()
+        except OSError:
+            continue
+        kayit = TopluFisi(toplu=toplu)
+        kayit.resim.save(f"{toplu.no}.jpg", ContentFile(icerik), save=True)
+        try:
+            default_storage.delete(yol)
+        except OSError:
+            pass
+    taslaklar = request.session.get("fis_taslak", {})
+    taslaklar.pop(fis["anahtar"], None)
+    request.session["fis_taslak"] = taslaklar
+    toplu.notlar = "\n".join(p for p in (toplu.notlar, "📷 Kâğıt fişten girildi (Gemini okudu, ofis kontrol etti).") if p)
+    toplu.save(update_fields=["notlar"])
+
+
 # --- ofis: liste ve toplu sipariş sayfası ---
 
 
 def _toplu_qs():
     return TopluSiparis.objects.select_related("musteri").prefetch_related(
         "satirlar__urun", "satirlar__katalog_modeli", "satirlar__siparis__fotograflar", "satirlar__stok_satisi",
-        "odemeler", "siparisler")
+        "odemeler", "siparisler", "fisler")
 
 
 @login_required
