@@ -11,7 +11,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from . import servisler, uyarilar
 from .views import geri_don
 from .forms import KaynakFormSet, StokGirisForm, YeniIsForm
-from .models import DeriTuru, HamDeriGirisi, Malzeme, SistemAyari, UretimLotu, hesap_personeli, sayi_metni, stok_anahtari, stok_bul
+from .models import DeriTuru, HamDeriGirisi, Malzeme, SistemAyari, UretimLotu, UrunFiyati, hesap_personeli, sayi_metni, stok_anahtari, stok_bul
 
 
 @login_required
@@ -150,14 +150,20 @@ def stok_detay(request, pk):
 @login_required
 @permission_required("uretim.add_hamderigirisi", raise_exception=True)
 def stok_yeni(request):
-    # 🐄 2026-12-23: dana post girişi (?tur=post): tür ve birim (adet) hazır; yalnız kalite, renk, adet sorulur
-    post_turu = DeriTuru.objects.filter(adetle=True).order_by("pk").first() if request.GET.get("tur") == "post" else None
+    # 🐄 2026-12-23: dana post girişi (?tur=post): tür hazır ('Dana / inek'); kalite, renk, adet ve m² / ayak sorulur
+    post_turu = None
+    if request.GET.get("tur") == "post":
+        post = UrunFiyati.objects.filter(ad="Dana post", stok_turu__isnull=False).select_related("stok_turu").first()
+        post_turu = post.stok_turu if post else None
     ilk = {}
     if post_turu:
-        ilk = {"deri_turu": post_turu.pk, "giris_birimi": "adet"}
+        ilk = {"deri_turu": post_turu.pk, "giris_birimi": "adet" if post_turu.adetle else "m2"}
         if (request.GET.get("firma") or "").isdigit():
             ilk["tedarikci"] = int(request.GET["firma"])
     form = StokGirisForm(request.POST or None, initial=ilk)
+    if post_turu and not post_turu.adetle:  # aynı deriden halı da kesilir: m² de gerekir, satışta adet düşer
+        form.fields["giris_birimi"].choices = [("m2", "m²"), ("ayak", "ayak (ft²)")]
+        form.fields["adet"].required, form.fields["adet"].label = True, "Kaç adet geldi?"
     if request.method == "POST" and form.is_valid():
         stok, eklendi, onceki = servisler.stok_girisi(form.save(commit=False), kullanici=request.user)
         if eklendi:
@@ -167,7 +173,7 @@ def stok_yeni(request):
                                       f"aynı etiketi ({stok.lot_no}) basın.")
         else:
             ek = ""
-            if stok.deri_turu.adetle:
+            if stok.adet and (stok.deri_turu.adetle or post_turu):
                 ek = f" ({stok.cesit_metni}" + (f" · {stok.get_kalite_display()} kalite" if stok.kalite != "K" else "") + f", {stok.adet} adet)"
             messages.success(request, f"{stok.lot_no} stok lotu kaydedildi{ek}. Etiketini basıp malın üzerine yapıştırın.")
         if post_turu and "devam" in request.POST:

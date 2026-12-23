@@ -4,10 +4,11 @@
 {# 🧵 Sonra nereye? (2026-12-23): sıradaki kenar istasyonu belli değilse bitiren kişi seçer. #}
 <div class="kart sn-kart">
   <h1>Sonra nereye?</h1>
-  <p><b>{{ lot.lot_no }}</b>{% if lot.siparis %} · {{ lot.siparis.siparis_no }} · {{ lot.siparis.musteri }}{% endif %} {{ asama.ad }} istasyonunda bitti.
-    Siparişte kenarın ne olacağı yazmıyor. Bu halı hangi istasyona gidecek?</p>
+  <p><b>{{ lot.lot_no }}{% if digerleri %} ve {{ digerleri|length }} iş daha{% endif %}</b>{% if lot.siparis %} · {% if not digerleri %}{{ lot.siparis.siparis_no }} · {% endif %}{{ lot.siparis.musteri }}{% endif %} {{ asama.ad }} istasyonunda bitti.
+    Siparişte kenarın ne olacağı yazmıyor. {% if digerleri %}Bu halılar{% else %}Bu halı{% endif %} hangi istasyona gidecek?</p>
   <form method="post">{% csrf_token %}
     <input type="hidden" name="geri" value="{{ geri }}"><input type="hidden" name="asama" value="{{ asama.pk }}">
+    {% for x in digerleri %}<input type="hidden" name="hepsi" value="{{ x.pk }}">{% endfor %}
     <div class="sn-secim">
       {% for anahtar, a in secenekler %}<button class="btn altin" name="kenar" value="{{ anahtar }}">{{ a.ad }}</button>{% endfor %}
     </div>

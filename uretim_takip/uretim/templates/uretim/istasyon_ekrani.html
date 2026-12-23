@@ -79,9 +79,20 @@
   .ist-suzgec .acik { border-color:var(--altin, #b08d57); box-shadow:0 0 0 2px var(--altin, #b08d57); }
   .suzgec-bandi { background:#fff4d6; border:1px solid #e9c46a; border-radius:10px; padding:8px 12px; margin:0 0 10px; display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; font-weight:600; }
   .suzgec-bandi[hidden], .ist-satir[hidden], .suzgec-bos[hidden] { display:none; }
+  .ist-toplu { border:2px solid var(--altin, #b08d57); border-radius:14px; margin:10px 0; background:#fffdf9; }
+  .ist-toplu[hidden], .it-tip[hidden] { display:none; }
+  .ist-toplu > summary { display:grid; grid-template-columns:minmax(0, 1fr) auto; gap:6px 12px; padding:14px 16px; cursor:pointer; list-style:none; align-items:center; }
+  .ist-toplu > summary::-webkit-details-marker { display:none; }
+  .it-bas { font-size:20px; } .it-bas::before { content:"▸ "; color:var(--altin, #b08d57); } .ist-toplu[open] > summary .it-bas::before { content:"▾ "; }
+  .it-bas .soluk { font-size:15px; } .it-sayi { font-size:18px; white-space:nowrap; } .it-sayi b { font-size:26px; }
+  .it-tipler { display:flex; gap:6px; flex-wrap:wrap; } .it-teslim { text-align:right; }
+  .ist-toplu > .is-not { margin:0 16px 8px; }
+  .it-tip { border-top:1px solid #eee3d8; padding:8px 12px; }
+  .it-tip-bas { display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; } .it-tip-bas h3 { margin:6px 4px; font-size:19px; }
+  .ist-toplu:has(.ist-satir.yeni) > summary { background:#fff3cd; border-radius:12px; }
   .sekme-toplam { font-size:.75em; opacity:.85; }
-  @media (max-width:760px) { .ist-suzgec { grid-template-columns:1fr 1fr; } }
-  @media (max-width:560px) { .ist-sekme { font-size:15px; padding:12px 4px; gap:6px; } .sekme-sayi { font-size:15px; min-width:26px; padding:2px 6px; } }
+  @media (max-width:760px) { .ist-suzgec { grid-template-columns:1fr 1fr; } .it-teslim { grid-column:1 / -1; text-align:left; } .it-tipler { grid-column:1 / -1; } }
+  @media (max-width:560px) { .ist-toplu .ist-satir { flex-wrap:wrap; } .ist-toplu .ist-bilgi { flex:1 1 100%; } .ist-sekme { font-size:15px; padding:12px 4px; gap:6px; } .sekme-sayi { font-size:15px; min-width:26px; padding:2px 6px; } }
 </style>
 
 <p class="soluk" style="text-align:center">Ekran her 20 saniyede bir kendini yeniler · son yenileme <span id="son-yenileme">{% now "H:i:s" %}</span></p>
@@ -168,15 +179,21 @@
     for (const ad of SEKMELER) {
       const liste = document.getElementById("liste-" + ad);
       if (!liste) continue;
-      const satirlar = [...liste.querySelectorAll(":scope > .ist-satir")];
-      satirlar.forEach((x, i) => { if (!x.dataset.sira) x.dataset.sira = i; });
+      // blok: tekli iş satırı ya da 📦 toplu sipariş kartı (kartın içindeki işler de süzülür ve sayılır)
+      const bloklar = [...liste.querySelectorAll(":scope > .ist-satir, :scope > .ist-toplu")];
+      const satirlar = [...liste.querySelectorAll(".ist-satir")];
+      bloklar.forEach((x, i) => { if (!x.dataset.sira) x.dataset.sira = i;
+        if (x.matches(".ist-toplu") && !x.dataset.teslim) { const ic = [...x.querySelectorAll(".ist-satir")];
+          ["teslim", "tarih"].forEach((a) => { x.dataset[a] = ic.map((y) => y.dataset[a] || "9999").sort()[0] || ""; }); } });
       const sira = sz.sira.value;
       const anahtar = (x) => sira === "teslim" ? (x.dataset.teslim || "9999") : sira === "tarih" ? (x.dataset.tarih || "9999") : "";
-      const dizili = sira ? [...satirlar].sort((a, b) => anahtar(a).localeCompare(anahtar(b)) || a.dataset.sira - b.dataset.sira)
-                          : [...satirlar].sort((a, b) => a.dataset.sira - b.dataset.sira);
+      const dizili = sira ? [...bloklar].sort((a, b) => anahtar(a).localeCompare(anahtar(b)) || a.dataset.sira - b.dataset.sira)
+                          : [...bloklar].sort((a, b) => a.dataset.sira - b.dataset.sira);
       dizili.forEach((x) => liste.appendChild(x));
       let gorunen = 0;
       satirlar.forEach((x) => { const u = uyar(x); x.hidden = !u; if (u) gorunen++; });
+      liste.querySelectorAll(".it-tip, .ist-toplu").forEach((x) => { x.hidden = !x.querySelector(".ist-satir:not([hidden])"); });
+      liste.querySelectorAll(".it-tip .hizli-bitti").forEach((f) => { if (f.closest(".it-tip-bas")) f.hidden = acik; });  // süzgeçte gizli halı bitmesin
       let bos = liste.querySelector(".suzgec-bos");
       if (!bos) { bos = document.createElement("p"); bos.className = "soluk suzgec-bos"; bos.textContent = "Süzgece uyan iş yok."; liste.appendChild(bos); }
       bos.hidden = !(acik && satirlar.length && !gorunen);
@@ -188,6 +205,20 @@
   sz.ara.addEventListener("input", suz);
   ["musteri", "tarih", "sira"].forEach((a) => sz[a].addEventListener("change", suz));
   document.getElementById("sz-temizle").addEventListener("click", () => { sz.ara.value = ""; sz.musteri.value = ""; sz.tarih.value = ""; suz(); });
+
+  // 📦 açık bırakılan toplu kartlar 20 sn yenilemede ve başlat / bitir dönüşünde açık kalır
+  const ACIK_ANAHTARI = "istasyon-acik-{{ asama.pk }}";
+  let acikKartlar = new Set();
+  try { acikKartlar = new Set(JSON.parse(sessionStorage.getItem(ACIK_ANAHTARI) || "[]")); } catch (e) {}
+  function kartlariAc(parca) {
+    parca.querySelectorAll(".ist-toplu").forEach((x) => {
+      x.open = acikKartlar.has(x.dataset.grup);
+      x.addEventListener("toggle", () => {
+        if (x.open) acikKartlar.add(x.dataset.grup); else acikKartlar.delete(x.dataset.grup);
+        try { sessionStorage.setItem(ACIK_ANAHTARI, JSON.stringify([...acikKartlar])); } catch (e) {}
+      });
+    });
+  }
 
   function gorulenler() {
     // null: bu tablet bu istasyonu ilk kez açıyor (o anki işler için uyarı verilmez)
@@ -230,6 +261,7 @@
       if (yeniler.includes(satir.dataset.anahtar)) satir.classList.add("yeni");
     });
     sayilariYaz(parca);
+    kartlariAc(parca);
     suz();
     if (yeniler.length) {
       if (sekmeli.dataset.sekme !== "gelen") document.getElementById("yeni-gelen").hidden = false;

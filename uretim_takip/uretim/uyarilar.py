@@ -90,7 +90,7 @@ class Kalem:
             ad = a.ad.lower()
             if sira < mevcut and ad.startswith("nakış"):
                 return "Nakışlı"
-            if sira < mevcut and ad.startswith("kaplama"):
+            if sira < mevcut and ad.startswith("kaplama") and "çakım" not in ad:  # deri hattının 'Kaplama ve çakım'ı değil
                 return "Kaplamalı"
         return ""
 
@@ -113,7 +113,8 @@ def calisilanlar(asama=None):
     simdi = timezone.now()
     qs = IslemKaydi.objects.filter(bitis__isnull=True).select_related("asama", "makine", "personel", "lot__siparis__musteri",
                                                                   "lot__siparis__katalog_modeli", "lot__siparis__lazer_deseni",
-                                                                  "lot__siparis__tasarim")
+                                                                  "lot__siparis__tasarim", "lot__siparis__toplu__musteri",
+                                                                  "lot__siparis__toplu_satir__urun")
     if asama:
         qs = qs.filter(asama=asama)
     rotalar = _rota_haritasi()
@@ -158,7 +159,7 @@ def gelenler(asama=None):
     lotlar = (
         UretimLotu.objects.filter(durum="bekliyor")
         .select_related("son_asama", "kalem", "siparis__musteri", "siparis__katalog_modeli", "siparis__lazer_deseni",
-                        "siparis__tasarim")
+                        "siparis__tasarim", "siparis__toplu__musteri", "siparis__toplu_satir__urun")
         .annotate(son_bitis=Max("islemler__bitis"))
     )
     # ayrıntılar (ölçüler, fotoğraflar, notlar) yalnız bu istasyona düşen işler için okunur (2026-11-24, hız)
@@ -178,12 +179,43 @@ def gelenler(asama=None):
                              "is_notlari__asama", "is_notlari__personel")
 
     for sp in (Siparis.objects.filter(durum="acik", lotlar__isnull=True)
-               .select_related("musteri", "katalog_modeli", "lazer_deseni", "tasarim")
+               .select_related("musteri", "katalog_modeli", "lazer_deseni", "tasarim", "toplu__musteri", "toplu_satir__urun")
                .prefetch_related("kalemler", "fotograflar")):
         for hedef in hedefler(sp.hali_turu_id, None, sp):
             sonuc.append(Kalem("siparis", f"s{sp.pk}", hedef, simdi - sp.olusturma, hedef.azami_bekleme_saat,
                                siparis=sp))
     return sorted(sonuc, key=oncelik)
+
+
+def bloklar(kalemler, hizli_olur=None):
+    """📦 İstasyon listesi (2026-12-23, kullanıcı): toplu siparişin işleri tek kart, içinde ürün tipine göre (Rono,
+    Bienca…); tekli işler olduğu gibi. Kart, içindeki en öndeki işin yerinde durur. hizli_olur(kalem): '✓ Hepsi bitti'ye girer mi."""
+    sonuc, kartlar = [], {}
+    for k in kalemler:
+        sp = k.siparis
+        if sp is None or not sp.toplu_id or (k.lot is not None and k.lot.tur == "tamir"):
+            sonuc.append({"kalem": k})
+            continue
+        kart = kartlar.get(sp.toplu_id)
+        if kart is None:
+            kart = kartlar[sp.toplu_id] = {"toplu": sp.toplu, "hali": 0, "geciken": 0, "tip": {}}
+            sonuc.append(kart)
+        satir = getattr(sp, "toplu_satir", None)
+        ad = satir.urun.ad if satir is not None else str(sp.hali_turu or "Diğer")
+        tip = kart["tip"].setdefault(ad, {"ad": ad, "sira": satir.sira if satir is not None else 10 ** 6, "hali": 0,
+                                          "kalemler": [], "hizli": [], "hizli_hali": 0})
+        adet = (k.lot.adet if k.lot is not None else sp.adet) or 1
+        tip["sira"] = min(tip["sira"], satir.sira if satir is not None else 10 ** 6)
+        tip["hali"] += adet
+        kart["hali"] += adet
+        kart["geciken"] += bool(k.gecikti)
+        tip["kalemler"].append(k)
+        if hizli_olur is not None and hizli_olur(k):
+            tip["hizli"].append(k)
+            tip["hizli_hali"] += adet
+    for kart in kartlar.values():
+        kart["tipler"] = sorted(kart.pop("tip").values(), key=lambda t: t["sira"])
+    return sonuc
 
 
 def gecikmeler():

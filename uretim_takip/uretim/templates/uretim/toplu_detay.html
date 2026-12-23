@@ -33,13 +33,13 @@
   <form method="post" action="{% url 'toplu_stok_dus' x.satir.pk %}" class="td-post-form" data-eksik="{{ x.eksik }}">{% csrf_token %}
     <div class="td-post-bas"><b>{{ x.satir.sira }}. satır: {{ x.satir.aciklama }}</b><span><b class="td-post-secilen">0</b> / {{ x.eksik }} adet</span></div>
     {% for c in x.cesitler %}<label class="td-post-cesit"><span><b>{{ c.ad }}</b><small class="soluk">stokta {{ c.kalan }} adet</small></span>
-      <input name="adet_{{ c.kod }}" type="number" min="0" max="{{ c.kalan }}" inputmode="numeric" placeholder="0"></label>{% empty %}<p>Stokta adedi yazılı dana post yok. <a href="{% url 'stok_yeni' %}?tur=post">+ Dana post girişi</a></p>{% endfor %}
+      <input name="adet_{{ c.kod }}" type="number" min="0" max="{{ c.kalan }}" inputmode="numeric" placeholder="0"></label>{% empty %}<p>Stokta adedi yazılı {{ x.satir.urun.stok_turu }} yok. <a href="{% url 'stok_yeni' %}?tur=post">+ Dana post girişi</a></p>{% endfor %}
     <details><summary>Listede yok mu? Stok numarasıyla düş</summary><div class="td-post-no"><input name="stok_no" maxlength="20" placeholder="BNN-…" aria-label="Stok numarası"><input name="stok_adet" type="number" min="1" inputmode="numeric" placeholder="Adet" aria-label="Adet"></div></details>
     <button class="btn altin">Stoktan düş</button>
   </form>
   {% endfor %}
   {% if post.adetsiz %}
-  <div class="td-post-adetsiz"><b>Adedi yazılmamış post stokları</b><p class="soluk">Bunlar m² ile girilmiş. Şu an kaç adet olduğunu yazın, yukarıdaki listeye gelsin.</p>
+  <div class="td-post-adetsiz"><b>Adedi yazılmamış stoklar</b><p class="soluk">Bunlarda yalnız m² yazılı. Şu an kaç adet olduğunu yazın, yukarıdaki listeye gelsin.</p>
     {% for h in post.adetsiz %}<form method="post" action="{% url 'toplu_stok_adedi' toplu.pk h.pk %}" class="td-post-cesit">{% csrf_token %}<span><b>{{ h.cesit_metni }}</b><small class="soluk">{{ h.lot_no }} · {{ h.kalan_m2|floatformat:"-2" }} m²</small></span>
       <span class="td-post-no"><input name="adet" type="number" min="1" inputmode="numeric" placeholder="Kaç adet" aria-label="Kaç adet var" required><button class="btn kucuk ikincil">Kaydet</button></span></form>{% endfor %}</div>
   {% endif %}

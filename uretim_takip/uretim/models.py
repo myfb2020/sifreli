@@ -145,6 +145,12 @@ def hat_turleri(hat):
     return [t.pk for t in HaliTuru.objects.prefetch_related("adimlar__asama") if t.hat == hat]
 
 
+def hat_istasyonlari(hat):
+    """Bu hattın istasyonları: kendi istasyonları + rotalarında geçen ortak istasyonlar (Kenar dikişi iki hatta da)."""
+    return set(Asama.objects.filter(hat=hat).values_list("pk", flat=True)) | set(
+        RotaAdimi.objects.filter(hali_turu_id__in=hat_turleri(hat)).values_list("asama_id", flat=True))
+
+
 def hat_siparis_q(hat, onek=""):
     """Siparişleri hatta süzen Q: deri → türü deri hattında; suni → öteki (türü boş olanlar da)."""
     from django.db.models import Q
@@ -879,6 +885,16 @@ class Siparis(models.Model):
     @property
     def gecikme_gun(self):
         return max(0, -self.kalan_gun)
+
+    @property
+    def toplu_disi_not(self):
+        """İstasyondaki toplu kartta: siparişin yalnız kendine ait notu (toplu siparişin ortak notu kartın başında yazar)."""
+        ortak = set((self.toplu.notlar or "").splitlines()) if self.toplu_id else set()
+        satir = getattr(self, "toplu_satir", None) if self.toplu_id else None
+        kendi = [s for s in (self.notlar or "").splitlines() if s.strip() and s not in ortak and not s.startswith("📦 Toplu sipariş")]
+        if satir is not None and satir.aciklama_notu and satir.aciklama_notu not in self.urun:
+            kendi.append(satir.aciklama_notu)
+        return "\n".join(kendi)
 
     @property
     def hat(self):

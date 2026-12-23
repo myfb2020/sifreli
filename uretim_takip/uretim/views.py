@@ -81,9 +81,13 @@ def pano(request):
             request.session["pano_hat"] = request.GET["hat"] if request.GET["hat"] in dict(Asama.HATLAR) else ""
         hat = request.session.get("pano_hat", "")
         if hat:
-            acik, asama_qs = acik.filter(asama__hat=hat), asama_qs.filter(hat=hat)
-            gelen = [k for k in gelen if k.asama.hat == hat]
-            calisilan = [k for k in calisilan if k.asama.hat == hat]
+            # Kenar dikişi iki hatta da çalışır (2026-12-23): işler halının hattına göre ayrılır
+            from .models import hat_istasyonlari, hat_siparis_q, hat_turleri
+
+            acik, asama_qs = acik.filter(hat_siparis_q(hat, "lot__siparis__")), asama_qs.filter(pk__in=hat_istasyonlari(hat))
+            deri_turleri = set(hat_turleri("deri"))
+            hattaki = lambda k: ((k.siparis is not None and k.siparis.hali_turu_id in deri_turleri) == (hat == "deri"))  # noqa: E731
+            gelen, calisilan = [k for k in gelen if hattaki(k)], [k for k in calisilan if hattaki(k)]
     asamalar = []
     for asama in asama_qs:
         g = [k for k in gelen if k.asama.pk == asama.pk]
@@ -93,13 +97,11 @@ def pano(request):
     hat_adlari = dict(Asama.HATLAR)
     hatlar = {}  # {hat adı: [istasyon kutuları]}: iki hat varsa iki başlık
     for a in asamalar:
-        hatlar.setdefault(hat_adlari.get(a["asama"].hat, ""), []).append(a)
+        hatlar.setdefault(hat_adlari.get(hat or a["asama"].hat, ""), []).append(a)
     hatlar = list(hatlar.items())
     kim = raporlar.bugun_kim_ne_yapti(bugun)
     siparis_q = Q()
     if hat:
-        from .models import hat_siparis_q
-
         siparis_q = hat_siparis_q(hat)
     baglam = {
         "bugun": bugun,

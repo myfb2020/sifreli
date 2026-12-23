@@ -6,28 +6,22 @@
   <div class="kart ist-liste" id="liste-oncelikli">
     <h2>⚡ Öncelikli işler ({{ oncelikli|length }})</h2>
     {% if oncelik_yetkisi %}<p class="soluk" style="margin-top:-4px">Sırayı ↑ ↓ ile değiştirin; bütün istasyonlarda bu sırayla görünür. Acil siparişler kendiliğinden buradadır.</p>{% endif %}
-    {% for k in oncelikli %}
-      {% if k.tur == "calisilan" %}{% include "uretim/_ist_satir_calisilan.html" with oncelik_satiri=True %}{% else %}{% include "uretim/_ist_satir_gelen.html" with oncelik_satiri=True %}{% endif %}
-    {% empty %}
+    {% if oncelikli %}{% include "uretim/_ist_liste.html" with bloklar=oncelikli_bloklar ad="oncelikli" oncelik_satiri=True %}{% else %}
     <p class="soluk">Öncelikli iş yok. Bir işi öne almak için Bekleyen listesinde <b>⚡ Öne al</b>'a basın.</p>
-    {% endfor %}
+    {% endif %}
   </div>
   <div class="kart ist-liste" id="liste-gelen">
     <h2>📥 Bekleyen işler ({{ gelen|length }})</h2>
-    {% for k in gelen %}
-    {% include "uretim/_ist_satir_gelen.html" %}
-    {% empty %}
+    {% if gelen %}{% include "uretim/_ist_liste.html" with bloklar=gelen_bloklar ad="gelen" %}{% else %}
     <p class="soluk">Bekleyen iş yok.</p>
-    {% endfor %}
+    {% endif %}
   </div>
 
   <div class="kart ist-liste" id="liste-calisilan">
     <h2>🔧 Devam eden işler ({{ calisilan|length }})</h2>
-    {% for k in calisilan %}
-    {% include "uretim/_ist_satir_calisilan.html" %}
-    {% empty %}
+    {% if calisilan %}{% include "uretim/_ist_liste.html" with bloklar=calisilan_bloklar ad="calisilan" %}{% else %}
     <p class="soluk">Şu an bu istasyonda çalışılan iş yok.</p>
-    {% endfor %}
+    {% endif %}
   </div>
 </div>
 {% endwith %}

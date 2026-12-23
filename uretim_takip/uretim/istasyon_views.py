@@ -42,7 +42,10 @@ def _baglam(asama, sekme=None, kullanici=None):
     ekran = reverse("istasyon_ekrani", args=[asama.pk])
     if sekme not in ("calisilan", "gelen", "oncelikli"):  # ilk açılış: devam eden iş varsa o liste, yoksa bekleyenler
         sekme = "calisilan" if calisilan else "gelen"
-    return {"asama": asama, "gelen": gelen, "calisilan": calisilan, "oncelikli": oncelikli,
+    hizli = lambda k: k.tur == "gelen" and servisler.hizli_bitirilir_mi(k.lot, asama)  # noqa: E731
+    return {"gelen_bloklar": uyarilar.bloklar(gelen, hizli), "calisilan_bloklar": uyarilar.bloklar(calisilan),
+            "oncelikli_bloklar": uyarilar.bloklar(oncelikli, hizli),
+            "asama": asama, "gelen": gelen, "calisilan": calisilan, "oncelikli": oncelikli,
             "oncelikli_geciken": sum(1 for k in oncelikli if k.gecikti),
             "oncelik_yetkisi": kullanici is not None and servisler.oncelik_yetkisi(kullanici),
             "tamir_istasyonu": servisler.tamir_istasyonu_mu(asama),
@@ -208,6 +211,44 @@ def hizli_bitir(request, pk):
 
 
 @login_required
+@require_POST
+def toplu_bitir(request, pk):
+    """✓ Hepsi bitti: toplu siparişin bir tipindeki (ör. Rono) bekleyen bütün işler tek dokunuşla bu istasyonda biter."""
+    if request.user.is_staff and not request.user.is_superuser:
+        raise PermissionDenied
+    asama = get_object_or_404(Asama, pk=pk, aktif=True)
+    ekran = reverse("istasyon_ekrani", args=[asama.pk])
+    nolar = [int(x) for x in request.POST.getlist("lot") if x.isdigit()]
+    lotlar = [lot for lot in UretimLotu.objects.filter(pk__in=nolar).select_related("siparis__musteri", "son_asama")
+              if servisler.hizli_bitirilir_mi(lot, asama)]  # bu arada başka tablette başlatılmış olanlar atlanır
+    if not lotlar:
+        messages.error(request, f"Bu işler şu an {asama.ad} istasyonunu beklemiyor (başka ekranda başlatılmış ya da bitmiş olabilir).")
+        return redirect(f"{ekran}?sekme=gelen")
+    personel = hesap_personeli(request.user)
+    form = PinliForm(request.POST if "pin" in request.POST else None, personel=personel)
+    if personel is None and not form.is_valid():
+        return render(request, "uretim/hizli_bitir.html", {"form": form, "lotlar": lotlar, "asama": asama, "ekran": ekran,
+                                                           "hali": sum(x.adet or 1 for x in lotlar)})
+    kisi, bitenler = personel or form.cleaned_data["personel"], []
+    for lot in lotlar:
+        try:
+            servisler.hizli_bitir(lot=lot, asama=asama, personel=kisi)
+            bitenler.append(UretimLotu.objects.select_related("siparis").get(pk=lot.pk))
+        except ValidationError as hata:
+            messages.error(request, f"{lot.lot_no}: " + " ".join(hata.messages))
+    if bitenler:
+        sonraki = ", ".join(dict.fromkeys(a.ad for x in bitenler for a in x.siradaki_asamalar))
+        messages.success(request, f"✓ {sum(x.adet or 1 for x in bitenler)} halı {asama.ad} bitti ({kisi})"
+                                  + (f" → {sonraki}." if sonraki else " · işler tamamlandı."))
+    sorulacak = [x for x in bitenler if servisler.kenar_secenekleri(x, asama)]
+    yanit = redirect(f"{ekran}?sekme=gelen")
+    if not sorulacak:
+        return yanit
+    ilk = servisler.sonra_nereye_ya_da(yanit, sorulacak[0], asama)
+    return redirect(ilk.url + "".join(f"&hepsi={x.pk}" for x in sorulacak[1:]))
+
+
+@login_required
 def sonra_nereye(request, pk):
     """🧵 Sonra nereye? (2026-12-23): bitirilen işin sıradaki adımı Biye / Lanfel / Kenar dikişi ve sipariş hangisi
     olduğunu söylemiyorsa bitiren kişi seçer → sipariş o istasyona bağlanır, iş yalnız onun ekranına düşer.
@@ -224,17 +265,23 @@ def sonra_nereye(request, pk):
     secenekler = servisler.kenar_secenekleri(lot, asama) if asama else []
     if not secenekler:
         return redirect(geri)
+    # '✓ Hepsi bitti'den gelindi: aynı cevap, kenarı belli olmayan bütün işlere yazılır
+    digerleri = [x for x in UretimLotu.objects.select_related("siparis").filter(
+        pk__in=[int(n) for n in (request.GET.getlist("hepsi") or request.POST.getlist("hepsi")) if n.isdigit()])
+        if {a.pk for a in servisler.kenar_secenekleri(x, asama)} == {a.pk for a in secenekler}]
     if request.method == "POST":
         secim = request.POST.get("kenar", "")
         hedef = next((a for a in secenekler if kenar_anahtari(a) == secim), None)
         if hedef is not None:
-            lot.siparis.kenar = secim
-            lot.siparis.save(update_fields=["kenar"])
-            messages.success(request, f"{lot.lot_no} → {hedef.ad}: iş yalnız {hedef.ad} ekranında görünecek.")
+            for x in [lot, *digerleri]:
+                x.siparis.kenar = secim
+                x.siparis.save(update_fields=["kenar"])
+            isler = f"{lot.lot_no} + {len(digerleri)} iş" if digerleri else lot.lot_no
+            messages.success(request, f"{isler} → {hedef.ad}: iş yalnız {hedef.ad} ekranında görünecek.")
         else:
             messages.info(request, f"{lot.lot_no}: sıradaki istasyon belli değil; iş "
                                    f"{' / '.join(a.ad for a in secenekler)} ekranlarında görünür, ilk başlayan alır.")
         return redirect(geri)
     return render(request, "uretim/sonra_nereye.html", {
-        "lot": lot, "asama": asama, "geri": geri,
+        "lot": lot, "asama": asama, "geri": geri, "digerleri": digerleri,
         "secenekler": [(kenar_anahtari(a), a) for a in secenekler]})

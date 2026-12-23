@@ -1190,7 +1190,7 @@ def stok_kalitesi(stok):
 
 def adetli_stoklar(urun):
     """🐄 2026-12-23 (kullanıcı: 'A kalite post, B kalite diye'): adetle satılan ürünün (dana post) stok çeşitleri.
-    Ürünün kendi türü + adında / renginde / modelinde 'post' geçen bütün stoklar. Dönen: (çeşitler, adedi yazılmamışlar);
+    Ürünün stok türü (post = 'Dana / inek', kullanıcı 2026-12-23) + adında 'post' geçen stoklar. Dönen: (çeşitler, adedi yazılmamışlar);
     çeşit = tür + renk + model + kalite, içindeki kayıtlar eskiden yeniye."""
     from .stok_birlestir import kucuk
     if not urun.stok_turu_id:

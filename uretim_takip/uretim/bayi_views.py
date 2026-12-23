@@ -290,7 +290,7 @@ def son_bakilan(request):
 
 
 ADIMLAR = ["Onay", "Lazer", "Dikiş", "Kenar", "Sevk"]
-DERI_ADIMLARI = ["Onay", "Kesim · dikim", "Kaplama · çakım", "Sevk"]  # deri hattı (2026-12-16)
+DERI_ADIMLARI = ["Onay", "Kesim · dikim", "Kaplama · çakım", "Kenar", "Sevk"]  # deri hattı (2026-12-16)
 
 
 def _tur_ornekleri():
@@ -302,7 +302,7 @@ def _tur_ornekleri():
 
 def _asama_cizgisi(d, deri=False):
     """Bayiye sade aşama çizgisi: [(ad, 'dolu' | 'simdi' | '')]. Üretimdeyken en gerideki halının istasyonu esas.
-    Deri hattında: Onay → Kesim · dikim → Kaplama · çakım → Sevk."""
+    Deri hattında: Onay → Kesim · dikim → Kaplama · çakım → Kenar → Sevk."""
     kod = d["kod"]
     adimlar = DERI_ADIMLARI if deri else ADIMLAR
     if kod in ("onay", "odeme"):
@@ -313,7 +313,7 @@ def _asama_cizgisi(d, deri=False):
         def sira(ad):
             ad = ad.lower()
             if deri:
-                return 2 if "kaplama" in ad else 1
+                return 3 if "kenar" in ad else 2 if "kaplama" in ad else 1
             return 2 if "zig" in ad else 3 if any(k in ad for k in ("biye", "lanfel", "kenar")) else 1
         simdi = min((sira(a) for a in d["istasyonlar"]), default=1)
     elif kod == "tamamlandi":

@@ -5528,7 +5528,7 @@ class DeriHattiTesti(TemelVeri):
         self.assertTrue(self.kesim.sira < self.kaplama.sira)
         for ad in ("Deri halı", "Deniz aslanı halı"):
             tur = HaliTuru.objects.get(ad=ad)
-            self.assertEqual(tur.rota_metni(), "Kesim ve dikim → Kaplama ve çakım")
+            self.assertEqual(tur.rota_metni(), "Kesim ve dikim → Kaplama ve çakım → Kenar dikişi")
             self.assertEqual(tur.hat, "deri")
         self.assertEqual(HaliTuru.objects.get(ad="Lazerli halı").hat, "suni")
         seriler = dict(KatalogSerisi.objects.values_list("ad", "hali_turu__ad"))
@@ -5567,6 +5567,16 @@ class DeriHattiTesti(TemelVeri):
         self.assertTrue(servisler.hizli_bitirilir_mi(lot, self.kaplama))
         servisler.hizli_bitir(lot=lot, asama=self.kaplama, personel=self.ayse)
         lot.refresh_from_db()
+        # 2026-12-23: deri hattının sonu da Kenar dikişi (suni deriyle aynı istasyon, aynı ekran)
+        kenar = Asama.objects.get(ad="Kenar dikişi")
+        self.assertEqual([a.ad for a in lot.siradaki_asamalar], ["Kenar dikişi"])
+        kalem = next(k for k in uyarilar.gelenler(kenar) if k.lot == lot)
+        self.assertEqual(kalem.on_islem, "")  # 'Kaplama ve çakım' peluş kaplaması değildir
+        self.client.force_login(self.yonetici)
+        kutular = lambda hat: {a["asama"].ad: a["bekleyen"] for a in self.client.get(reverse("pano") + f"?hat={hat}").context["asamalar"]}  # noqa: E731
+        self.assertEqual((kutular("deri")["Kenar dikişi"], kutular("suni")["Kenar dikişi"]), (1, 0))
+        servisler.hizli_bitir(lot=lot, asama=kenar, personel=self.ayse)
+        lot.refresh_from_db()
         self.assertEqual(lot.durum, "tamamlandi")
 
     def test_kesimde_m2_ve_adetsiz_deri(self):
@@ -5593,7 +5603,8 @@ class DeriHattiTesti(TemelVeri):
         self.assertContains(pano, "Suni deri hattı")
         self.assertEqual([h for h, _ in pano.context["hatlar"]], ["Suni deri hattı", "Deri hattı"])
         pano = self.client.get(reverse("pano") + "?hat=deri")
-        self.assertEqual([a["asama"].ad for a in pano.context["asamalar"]], ["Dizilim", "Pres", "Kesim ve dikim", "Kaplama ve çakım"])
+        self.assertEqual([a["asama"].ad for a in pano.context["asamalar"]], ["Kenar dikişi", "Dizilim", "Pres", "Kesim ve dikim", "Kaplama ve çakım"])
+        self.assertEqual([h for h, _ in pano.context["hatlar"]], ["Deri hattı"])
         self.assertEqual([s.pk for s in pano.context["geciken_siparisler"]], [deri.pk])
         self.assertEqual(self.client.get(reverse("pano")).context["hat"], "deri")  # seçim oturumda kalır
         self.assertEqual(self.client.get(reverse("pano") + "?hat=").context["hat"], "")
@@ -5613,7 +5624,8 @@ class DeriHattiTesti(TemelVeri):
         from .bayi_views import _asama_cizgisi
 
         cizgi = _asama_cizgisi({"kod": "uretimde", "istasyonlar": ["Kaplama ve çakım"]}, deri=True)
-        self.assertEqual(cizgi, [("Onay", "dolu"), ("Kesim · dikim", "dolu"), ("Kaplama · çakım", "simdi"), ("Sevk", "")])
+        self.assertEqual(cizgi, [("Onay", "dolu"), ("Kesim · dikim", "dolu"), ("Kaplama · çakım", "simdi"), ("Kenar", ""), ("Sevk", "")])
+        self.assertEqual(_asama_cizgisi({"kod": "uretimde", "istasyonlar": ["Kenar dikişi"]}, deri=True)[3], ("Kenar", "simdi"))
         self.assertEqual(_asama_cizgisi({"kod": "tamamlandi", "istasyonlar": []}, deri=True)[-1], ("Sevk", "simdi"))
         self.assertEqual(len(_asama_cizgisi({"kod": "acik", "istasyonlar": []})), 5)
 
@@ -5892,11 +5904,12 @@ class TopluSiparisTesti(TemelVeri):
         post = UrunFiyati.objects.get(ad="Dana post")
         self.assertEqual((post.birim, post.fiyat, post.hali_turu), ("adet", Decimal("130"), None))
         spc = HaliTuru.objects.get(ad="SPC halı")
-        self.assertEqual(spc.rota_metni(), "Dizilim → Pres → Kesim ve dikim")
+        self.assertEqual(spc.rota_metni(), "Dizilim → Pres → Kesim ve dikim → Kenar dikişi")
         self.assertEqual(spc.hat, "deri")
         self.assertEqual(KatalogSerisi.objects.get(ad="SPC").hali_turu, spc)
         self.assertTrue(KatalogSerisi.objects.filter(ad="Etali").exists())
-        self.assertTrue(DeriTuru.objects.filter(ad="Dana post").exists())
+        self.assertFalse(DeriTuru.objects.filter(ad="Dana post").exists())  # 2026-12-23: post stokta 'Dana / inek'
+        self.assertEqual(post.stok_turu.ad, "Dana / inek")
         # yönetici fiyatı değiştirir, ofis yalnız görür
         self.client.force_login(self.yonetici)
         veri = {f"fiyat_{u.pk}": str(u.fiyat) for u in UrunFiyati.objects.all()}
@@ -6027,8 +6040,8 @@ class TopluSiparisTesti(TemelVeri):
         from PIL import Image
         from django.core.files.uploadedfile import SimpleUploadedFile
         from .models import TopluSiparis
-        tur = DeriTuru.objects.get(ad="Dana post")
-        self.assertTrue(tur.adetle)
+        tur = DeriTuru.objects.get(ad="Dana / inek")
+        DeriTuru.objects.filter(pk=tur.pk).update(adetle=True)  # yönetici türü 'adetle' yaparsa birim yalnız adet
         self.client.force_login(self.yonetici)
         # stok girişi: dana post m² ile girilemez, adetle girilir
         temel = {"yeni_tedarikci": "Postçu", "tarih": "2026-12-20", "deri_turu": tur.pk, "renk": "Karışık", "kalite": "K"}
@@ -6074,7 +6087,7 @@ class TopluSiparisTesti(TemelVeri):
         from .models import DeriSatisi, TopluSiparis
         a1 = self._stok("A kalite post", "", "K", 6)  # kullanıcının başka adla girdiği stok
         a2 = self._stok("A kalite post", "", "K", 10, tarih="2026-12-05")
-        b = self._stok("Dana post", "Siyah beyaz", "B", 8)
+        b = self._stok("Dana / inek", "Siyah beyaz", "B", 8, m2=28)
         adetsiz = self._stok("Dana derisi", "B kalite post", "K", None, m2=20)
         self._stok("Süet", "Bej", "A", 50)
         self.client.force_login(self.yonetici)
@@ -6113,17 +6126,58 @@ class TopluSiparisTesti(TemelVeri):
         self.client.force_login(self.bayi_hesap)
         self.assertNotContains(self.client.get(reverse("bayi_toplu_yeni")), "Siyah beyaz")
 
+    def test_istasyonda_toplu_siparis_tek_kart(self):
+        """2026-12-23 (kullanıcı): istasyonda da toplu sipariş tek kart, içinde tiplerine göre; '✓ Hepsi bitti'."""
+        from .models import HesapAyari, Personel, TopluSiparis, UretimLotu
+        self.client.force_login(self.yonetici)
+        self.client.post(reverse("toplu_yeni"), {
+            **self._satirlar(("Rono", "", "Beyaz", "160", "230", "1"), ("Bienca", "", "Gold", "160", "230", "2"),
+                             ("Rono", "", "Siyah", "80", "150", "1")),
+            "yeni_musteri": "Orion Halı", "notlar": "Acele etmeyin", "teslim_tarihi": "2027-01-15"})
+        toplu = TopluSiparis.objects.get()
+        suni = HaliTuru.objects.get(ad="Suni deri halı")
+        for s in toplu.siparisler.all():
+            s.hali_turu = suni
+            s.save()
+        self.client.post(reverse("toplu_onay", args=[toplu.pk]), {"islem": "odemesiz", "teslim_tarihi": "2027-01-15", "indirim": "0"})
+        lazer, zigzag = Asama.objects.get(ad="Lazer kesim 1"), Asama.objects.get(ad="Zig-zag")
+        sayfa = self.client.get(reverse("istasyon_ekrani", args=[lazer.pk]))
+        kart = [b for b in sayfa.context["gelen_bloklar"] if b.get("toplu")]
+        self.assertEqual(len(kart), 1)
+        self.assertEqual([(t["ad"], t["hali"]) for t in kart[0]["tipler"]], [("Rono", 2), ("Bienca", 2)])
+        self.assertContains(sayfa, 'class="ist-toplu"', count=1)
+        self.assertContains(sayfa, "Acele etmeyin", count=1)  # ortak not her satırda tekrarlanmaz
+        self.assertNotContains(sayfa, "✓ Hepsi bitti (")  # lazerde malzeme halı halı girilir
+        kisi = Personel.objects.filter(aktif=True).first() or Personel.objects.create(ad="Usta")
+        for lot in UretimLotu.objects.filter(siparis__toplu=toplu):
+            servisler.islem_bitir(islem=servisler.islem_baslat(lot=lot, asama=lazer, personel=kisi), personel=kisi)
+        sayfa = self.client.get(reverse("istasyon_ekrani", args=[zigzag.pk]))
+        self.assertContains(sayfa, "✓ Hepsi bitti (2)", count=2)
+        rono = next(b for b in sayfa.context["gelen_bloklar"] if b.get("toplu"))["tipler"][0]
+        lotlar = [k.lot.pk for k in rono["kalemler"]]
+        adres = reverse("istasyon_toplu_bitir", args=[zigzag.pk])
+        self.assertContains(self.client.post(adres, {"lot": lotlar}), "2 halı")  # ortak hesap: ad + PIN sorulur
+        HesapAyari.objects.update_or_create(kullanici=self.yonetici, defaults={"personel": kisi})
+        yanit = self.client.post(adres, {"lot": lotlar})
+        self.assertIn("hepsi=", yanit.url)  # kenar belli değil: ikisi için bir kez sorulur
+        self.assertContains(self.client.get(yanit.url), "ve 1 iş daha")
+        kenar = Asama.objects.get(ad="Kenar dikişi")
+        self.client.post(yanit.url, {"kenar": "kenar_dikisi", "hepsi": lotlar[1:], "asama": zigzag.pk})
+        self.assertEqual({k.lot.pk for k in uyarilar.gelenler(kenar)}, set(lotlar))
+        self.assertFalse({k.lot.pk for k in uyarilar.gelenler(Asama.objects.get(ad="Biye"))} & set(lotlar))
+        self.assertEqual(len(uyarilar.gelenler(zigzag)), 1)
+
     def test_dana_post_giris_ekrani(self):
         self.client.force_login(self.yonetici)
         self.assertContains(self.client.get(reverse("stok_listesi")), "?tur=post")
         adres = reverse("stok_yeni") + "?tur=post"
         self.assertContains(self.client.get(adres), "Dana post girişi")
         yanit = self.client.post(adres, {
-            "yeni_tedarikci": "Postçu", "tarih": "2026-12-23", "deri_turu": DeriTuru.objects.get(ad="Dana post").pk,
-            "giris_birimi": "adet", "kalite": "A", "renk": "Krem gri", "giris_miktari": "12", "devam": "1"}, follow=True)
+            "yeni_tedarikci": "Postçu", "tarih": "2026-12-23", "deri_turu": DeriTuru.objects.get(ad="Dana / inek").pk,
+            "giris_birimi": "m2", "kalite": "A", "renk": "Krem gri", "giris_miktari": "42", "adet": "12", "devam": "1"}, follow=True)
         self.assertContains(yanit, "Krem gri · A kalite, 12 adet")
         stok = HamDeriGirisi.objects.get(renk="Krem gri")
-        self.assertEqual((stok.kalite, stok.renk, stok.kalan_adet), ("A", "Krem gri", 12))
+        self.assertEqual((stok.kalite, stok.renk, stok.kalan_adet, stok.m2), ("A", "Krem gri", 12, Decimal("42")))
         self.assertEqual(yanit.context["form"]["tedarikci"].value(), stok.tedarikci_id)
 
     def test_onay_karti_alinmis_odemeyi_bilir(self):
@@ -6383,7 +6437,7 @@ class TopluSiparisTesti(TemelVeri):
 
     def test_stokta_deri_adetle_gorunur(self):
         from decimal import Decimal
-        tur = DeriTuru.objects.get(ad="Dana post")
+        tur = DeriTuru.objects.get(ad="Dana / inek")
         HamDeriGirisi.objects.create(deri_turu=tur, tedarikci=Tedarikci.objects.create(ad="Postçu"), adet=20,
                                      kg=Decimal("0"), m2=Decimal("50"), giris_birimi="m2")
         self.client.force_login(self.yonetici)

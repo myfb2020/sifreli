@@ -1,0 +1,22 @@
+{# İstasyon listesi: tekli işler satır satır; toplu siparişin işleri tek kartta, içinde ürün tipine göre (2026-12-23). b: satır ya da toplu kart #}
+{% for b in bloklar %}{% if b.toplu %}
+<details class="ist-toplu" data-grup="{{ ad }}-{{ b.toplu.pk }}">
+  <summary>
+    <span class="it-bas"><b>📦 {{ b.toplu.musteri }}</b> <span class="soluk">{{ b.toplu.no }}{% if b.toplu.paket %} · {{ b.toplu.paket }}{% endif %}</span></span>
+    <span class="it-sayi"><b class="it-gorunen">{{ b.hali }}</b> halı</span>
+    <span class="it-tipler">{% for t in b.tipler %}<span class="rozet">{{ t.ad }} {{ t.hali }}</span>{% endfor %}</span>
+    <span class="it-teslim soluk">📅 {{ b.toplu.teslim_tarihi|date:"d.m.Y" }}{% if b.geciken %} · <b class="uyari">{{ b.geciken }} iş gecikti</b>{% endif %}</span>
+  </summary>
+  {% if b.toplu.notlar %}<div class="is-not">📝 {{ b.toplu.notlar|linebreaksbr }}</div>{% endif %}
+  {% for t in b.tipler %}
+  <section class="it-tip">
+    <div class="it-tip-bas"><h3>{{ t.ad }} <span class="soluk">({{ t.hali }} halı)</span></h3>
+      {% if t.hizli and not U.is_staff or t.hizli and U.is_superuser %}
+      <form method="post" action="{% url 'istasyon_toplu_bitir' asama.pk %}" class="hizli-bitti" onsubmit="return confirm('{{ t.ad|escapejs }}: {{ t.hizli_hali }} halının hepsi {{ asama.ad|escapejs }} istasyonunda bitti mi?')">{% csrf_token %}
+        {% for k in t.hizli %}<input type="hidden" name="lot" value="{{ k.lot.pk }}">{% endfor %}
+        <button class="btn yesil" type="submit">✓ Hepsi bitti ({{ t.hizli_hali }})</button></form>{% endif %}</div>
+    {% for k in t.kalemler %}{% if k.tur == "calisilan" %}{% include "uretim/_ist_satir_calisilan.html" with toplu_icinde=True %}{% else %}{% include "uretim/_ist_satir_gelen.html" with toplu_icinde=True %}{% endif %}{% endfor %}
+  </section>
+  {% endfor %}
+</details>
+{% else %}{% with k=b.kalem %}{% if k.tur == "calisilan" %}{% include "uretim/_ist_satir_calisilan.html" %}{% else %}{% include "uretim/_ist_satir_gelen.html" %}{% endif %}{% endwith %}{% endif %}{% endfor %}
