@@ -202,5 +202,39 @@ def hizli_bitir(request, pk):
             sonraki = ", ".join(a.ad for a in islem.lot.siradaki_asamalar)
             messages.success(request, f"✓ {lot.lot_no} {asama.ad} bitti ({kisi})"
                                       + (f" → {sonraki}." if sonraki else " · iş tamamlandı."))
+            return servisler.sonra_nereye_ya_da(redirect(f"{ekran}?sekme=gelen"), islem.lot, asama)
         return redirect(f"{ekran}?sekme=gelen")
     return render(request, "uretim/hizli_bitir.html", {"form": form, "lot": lot, "asama": asama, "ekran": ekran})
+
+
+@login_required
+def sonra_nereye(request, pk):
+    """🧵 Sonra nereye? (2026-12-23): bitirilen işin sıradaki adımı Biye / Lanfel / Kenar dikişi ve sipariş hangisi
+    olduğunu söylemiyorsa bitiren kişi seçer → sipariş o istasyona bağlanır, iş yalnız onun ekranına düşer.
+    'Bilmiyorum' derse iş eskisi gibi hepsinde görünür; hangisi başlarsa sipariş ona bağlanır."""
+    from django.utils.http import url_has_allowed_host_and_scheme
+
+    from .uyarilar import kenar_anahtari
+
+    lot = get_object_or_404(UretimLotu.objects.select_related("siparis"), pk=pk)
+    geri = request.GET.get("geri") or request.POST.get("geri") or reverse("pano")
+    if not url_has_allowed_host_and_scheme(geri, allowed_hosts={request.get_host()}, require_https=request.is_secure()):
+        geri = reverse("pano")
+    asama = Asama.objects.filter(pk=request.GET.get("asama") or request.POST.get("asama") or 0).first()
+    secenekler = servisler.kenar_secenekleri(lot, asama) if asama else []
+    if not secenekler:
+        return redirect(geri)
+    if request.method == "POST":
+        secim = request.POST.get("kenar", "")
+        hedef = next((a for a in secenekler if kenar_anahtari(a) == secim), None)
+        if hedef is not None:
+            lot.siparis.kenar = secim
+            lot.siparis.save(update_fields=["kenar"])
+            messages.success(request, f"{lot.lot_no} → {hedef.ad}: iş yalnız {hedef.ad} ekranında görünecek.")
+        else:
+            messages.info(request, f"{lot.lot_no}: sıradaki istasyon belli değil; iş "
+                                   f"{' / '.join(a.ad for a in secenekler)} ekranlarında görünür, ilk başlayan alır.")
+        return redirect(geri)
+    return render(request, "uretim/sonra_nereye.html", {
+        "lot": lot, "asama": asama, "geri": geri,
+        "secenekler": [(kenar_anahtari(a), a) for a in secenekler]})

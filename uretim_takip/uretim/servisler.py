@@ -139,11 +139,53 @@ def islem_baslat(*, lot, asama, personel, aciklama="", makine=None, giris_olcu=N
     lot.save(update_fields=["durum", "son_asama"])
     if aciklama and aciklama.strip():
         not_ekle(lot=lot, metin=aciklama, asama=asama, personel=personel)
+    kenar_belirle(lot.siparis, asama)
 
     if lot.siparis and lot.siparis.durum == "acik":
         lot.siparis.durum = "uretimde"
         lot.siparis.save(update_fields=["durum"])
     return islem
+
+
+def kenar_belirle(siparis, asama):
+    """Biye / Lanfel / Kenar dikişi (2026-12-23): siparişte kenar yazılı değilse işe ilk başlayan kenar istasyonu
+    siparişi kendine bağlar → aynı siparişin öteki işleri (bölünmüş IS-…/2 dahil) yalnız oraya düşer, ötekilerin
+    ekranından kalkar. Kenar zaten belliyse dokunmaz."""
+    from .uyarilar import kenar_anahtari
+
+    anahtar = kenar_anahtari(asama)
+    if siparis is None or not anahtar or siparis.kenar_turu():
+        return False
+    siparis.kenar = anahtar
+    siparis.save(update_fields=["kenar"])
+    return True
+
+
+def kenar_secenekleri(lot, asama):
+    """Bu istasyon bitince sıradaki adım birden çok kenar istasyonu (Biye / Lanfel / Kenar dikişi) ve sipariş hangisi
+    olduğunu söylemiyorsa o istasyonlar; değilse []. Bitirince 'Sonra nereye?' sorulur."""
+    from .models import sonraki_asamalar
+    from .uyarilar import kenar_anahtari, kenara_gore
+
+    siparis = lot.siparis
+    if siparis is None or siparis.kenar_turu():
+        return []
+    secenekler = kenara_gore(sonraki_asamalar(lot.rota(), asama), siparis)
+    if len(secenekler) < 2 or not all(kenar_anahtari(a) for a in secenekler):
+        return []
+    return secenekler
+
+
+def sonra_nereye_ya_da(yanit, lot, asama):
+    """Bitirdikten sonra: sıradaki kenar istasyonu belli değilse önce 'Sonra nereye?' sayfası, sonra asıl sayfa."""
+    from urllib.parse import urlencode
+
+    from django.shortcuts import redirect
+    from django.urls import reverse
+
+    if kenar_secenekleri(lot, asama):
+        return redirect(reverse("sonra_nereye", args=[lot.pk]) + "?" + urlencode({"geri": yanit.url, "asama": asama.pk}))
+    return yanit
 
 
 def malzeme_girildi(lot):

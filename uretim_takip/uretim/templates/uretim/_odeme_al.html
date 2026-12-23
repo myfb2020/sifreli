@@ -1,0 +1,87 @@
+{# 💰 Ödeme al penceresi (2026-12-23): listelerde ve sipariş sayfalarında aynı pencere. Düğme: #}
+{# <button data-odeme-al="ADRES" data-baslik="SP-… · müşteri" data-kalan="120.00" data-birim="USD"> #}
+{# Onaydan önce de girilebilir; çekte vade + no. Kayıttan sonra açıldığı sayfaya döner (geri). #}
+{% if odeme_formu %}
+<dialog id="odeme-al" class="odeme-al">
+  <form method="post" action="" id="odeme-al-form">{% csrf_token %}
+    <input type="hidden" name="geri" value="{{ request.get_full_path }}">
+    <div class="oa-ust"><h2>💰 Ödeme al</h2><button type="button" class="oa-kapat" aria-label="Kapat">✕</button></div>
+    <p class="oa-baslik soluk"></p>
+    <label class="oa-tutar"><span>Tutar <span class="oa-birim"></span></span>{{ odeme_formu.tutar }}</label>
+    <div class="oa-kalan soluk"></div>
+    <div class="oa-etiket">Ödeme şekli</div>
+    {{ odeme_formu.yontem }}
+    <div class="oa-cek" hidden>
+      <label>Vade{{ odeme_formu.cek_vade }}</label>
+      <label>Çek / senet no{{ odeme_formu.cek_no }}</label>
+    </div>
+    <div class="oa-iki">
+      <label>Tarih{{ odeme_formu.tarih }}</label>
+      <label>Not{{ odeme_formu.aciklama }}</label>
+    </div>
+    <button class="btn altin oa-kaydet" type="submit">💰 Ödemeyi kaydet</button>
+  </form>
+</dialog>
+<style>
+  .odeme-al { border:0; border-radius:16px; padding:18px; width:min(440px, 94vw); box-shadow:0 20px 60px rgba(0,0,0,.35); }
+  .odeme-al::backdrop { background:rgba(20,16,12,.55); }
+  .odeme-al form { display:flex; flex-direction:column; gap:10px; }
+  .oa-ust { display:flex; align-items:center; justify-content:space-between; }
+  .oa-ust h2 { margin:0; }
+  .oa-kapat { border:0; background:none; font-size:22px; cursor:pointer; padding:4px 8px; }
+  .oa-baslik { margin:0; }
+  .odeme-al label { display:flex; flex-direction:column; gap:4px; font-size:14px; }
+  .oa-tutar input { font-size:22px; font-weight:700; padding:10px 12px; }
+  .oa-kalan { margin-top:-4px; font-size:13px; }
+  .oa-etiket { font-size:14px; }
+  .odeme-al [id$="-yontem"] { display:grid; grid-template-columns:repeat(auto-fit, minmax(118px, 1fr)); gap:8px; }
+  .odeme-al [id$="-yontem"] label { flex-direction:row; align-items:center; justify-content:center; gap:0; min-height:52px;
+    border:2px solid #d9cbb9; border-radius:12px; font-size:16px; font-weight:600; cursor:pointer; background:#fbf8f4; }
+  .odeme-al [id$="-yontem"] input { position:absolute; opacity:0; width:1px; height:1px; }
+  .odeme-al [id$="-yontem"] label:has(input:checked) { border-color:var(--altin, #b8924a); background:#f6ead2; color:#1e1b18; }
+  .oa-cek, .oa-iki { display:grid; grid-template-columns:minmax(0, 1fr) minmax(0, 1fr); gap:8px; }
+  .odeme-al input:not([type=radio]) { width:100%; min-width:0; box-sizing:border-box; }
+  .oa-cek[hidden] { display:none; }
+  .oa-kaydet { min-height:52px; font-size:17px; }
+  [data-odeme-al] { cursor:pointer; }
+</style>
+<script>
+(function () {
+  var pencere = document.getElementById("odeme-al");
+  if (!pencere) return;
+  var form = document.getElementById("odeme-al-form");
+  var tutar = form.querySelector('[name$="tutar"]');
+  var cek = form.querySelector(".oa-cek");
+  var vade = form.querySelector('[name$="cek_vade"]');
+  function cekGoster() {
+    var secili = form.querySelector('[name$="yontem"]:checked');
+    var acik = !!secili && secili.value === "cek";
+    cek.hidden = !acik;
+    vade.required = acik;
+  }
+  form.addEventListener("change", function (e) { if (e.target.name && e.target.name.slice(-6) === "yontem") cekGoster(); });
+  function ac(dugme) {
+    form.action = dugme.dataset.odemeAl;
+    form.querySelector(".oa-baslik").textContent = dugme.dataset.baslik || "";
+    form.querySelector(".oa-birim").textContent = dugme.dataset.birim ? "(" + dugme.dataset.birim + ")" : "";
+    tutar.value = dugme.dataset.kalan || "";
+    form.querySelector(".oa-kalan").textContent = dugme.dataset.bilgi || "";
+    form.querySelectorAll('[name$="yontem"]').forEach(function (r) { r.checked = false; });
+    cekGoster();
+    if (pencere.showModal) pencere.showModal(); else pencere.setAttribute("open", "");
+    setTimeout(function () { tutar.focus(); tutar.select(); }, 50);
+  }
+  document.addEventListener("click", function (e) {
+    var dugme = e.target.closest("[data-odeme-al]");
+    if (!dugme) return;
+    e.preventDefault();
+    e.stopPropagation();
+    ac(dugme);
+  }, true);
+  form.querySelector(".oa-kapat").addEventListener("click", function () { pencere.close(); });
+  form.addEventListener("submit", function (e) {
+    if (!form.querySelector('[name$="yontem"]:checked')) { e.preventDefault(); alert("Ödeme şeklini seçin."); }
+  });
+})();
+</script>
+{% endif %}

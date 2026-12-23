@@ -773,6 +773,13 @@ class Siparis(models.Model):
         istenen = self.istenen_odeme
         return istenen is not None and self.odenen >= istenen
 
+    @property
+    def odeme_onerisi(self):
+        """'💰 Ödeme al' penceresine önerilen tutar: ödeme bekleniyorsa istenenden kalan, yoksa tutardan kalan."""
+        istenen = self.istenen_odeme
+        deger = (istenen - self.odenen) if self.durum == "odeme" and istenen else self.kalan
+        return deger if deger and deger > 0 else None
+
     def para(self, deger):
         return para_metni(deger, self.para_birimi)
 
@@ -984,12 +991,15 @@ class SiparisKalemi(models.Model):
 class SiparisOdemesi(models.Model):
     """Siparişe alınan ödeme (2026-12-17). Ofis '💰 Ödeme alındı' ile girer; kartla ödeme gelince de buraya yazılacak."""
 
-    YONTEMLER = [("havale", "Havale / EFT"), ("nakit", "Nakit"), ("kart", "Kredi kartı"), ("cek", "Çek / senet"),
+    YONTEMLER = [("nakit", "Nakit"), ("kart", "Kredi kartı"), ("havale", "Havale / EFT"), ("cek", "Çek / senet"),
                  ("diger", "Diğer")]
     siparis = models.ForeignKey(Siparis, on_delete=models.CASCADE, related_name="odemeler", verbose_name="sipariş")
     tutar = models.DecimalField("tutar", max_digits=12, decimal_places=2, validators=pozitif)
     yontem = models.CharField("ödeme şekli", max_length=8, choices=YONTEMLER, default="havale")
     tarih = models.DateField("tarih", default=timezone.localdate)
+    # 💰 Ödeme al (2026-12-23): çekte vade + numara
+    cek_no = models.CharField("çek / senet no", max_length=40, blank=True)
+    cek_vade = models.DateField("vade", null=True, blank=True)
     aciklama = models.CharField("not", max_length=200, blank=True)
     giren = models.ForeignKey("auth.User", on_delete=models.SET_NULL, null=True, blank=True, related_name="+")
     olusturma = models.DateTimeField(default=timezone.now, editable=False)
@@ -1240,6 +1250,13 @@ class TopluSiparis(models.Model):
         istenen = self.istenen_odeme
         return istenen is not None and self.odenen >= istenen
 
+    @property
+    def odeme_onerisi(self):
+        """'💰 Ödeme al' penceresine önerilen tutar: ödeme bekleniyorsa istenenden kalan, yoksa tutardan kalan."""
+        istenen = self.istenen_odeme
+        deger = (istenen - self.odenen) if self.durum == "odeme" and istenen else self.kalan
+        return deger if deger and deger > 0 else None
+
     def para(self, deger):
         return para_metni(deger, self.para_birimi)
 
@@ -1331,6 +1348,8 @@ class TopluOdeme(models.Model):
     tutar = models.DecimalField("tutar", max_digits=12, decimal_places=2, validators=pozitif)
     yontem = models.CharField("ödeme şekli", max_length=8, choices=SiparisOdemesi.YONTEMLER, default="havale")
     tarih = models.DateField("tarih", default=timezone.localdate)
+    cek_no = models.CharField("çek / senet no", max_length=40, blank=True)
+    cek_vade = models.DateField("vade", null=True, blank=True)
     aciklama = models.CharField("not", max_length=200, blank=True)
     giren = models.ForeignKey("auth.User", on_delete=models.SET_NULL, null=True, blank=True, related_name="+")
     olusturma = models.DateTimeField(default=timezone.now, editable=False)
@@ -1487,9 +1506,12 @@ class UretimLotu(models.Model):
 
     @property
     def siradaki_asamalar(self):
+        """Sıradaki istasyon(lar); Biye / Lanfel / Kenar dikişi gibi seçeneklerde siparişin kenarına uyan (2026-12-23)."""
         if self.durum in ("tamamlandi", "iptal"):
             return []
-        return self.asama_sonrasi(self.son_asama)
+        from .uyarilar import kenara_gore
+
+        return kenara_gore(self.asama_sonrasi(self.son_asama), self.siparis)
 
     @property
     def siradaki_asama(self):

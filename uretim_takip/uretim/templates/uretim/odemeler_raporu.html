@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block baslik %}Alınan ödemeler{% endblock %}
+{% block icerik %}
+{# 💰 Alınan ödemeler raporu (2026-12-23): tek + toplu/paket siparişler, ödeme şekline göre toplam, vadesi gelecek çekler. #}
+<div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-bottom:12px">
+  <h1 style="margin:0;margin-right:auto">💰 Alınan ödemeler</h1>
+  <a class="btn ikincil" href="{% url 'siparis_listesi' %}">← Siparişler</a>
+  <a class="btn ikincil" href="{% url 'rapor' %}">Raporlar</a>
+</div>
+<form class="filtre" method="get">
+  <label>{{ form.baslangic.label }}<br>{{ form.baslangic }}</label>
+  <label>{{ form.bitis.label }}<br>{{ form.bitis }}</label>
+  <button class="btn kucuk" type="submit">Göster</button>
+  <a class="btn kucuk ikincil" href="?baslangic={{ bugun|date:'Y-m-d' }}&amp;bitis={{ bugun|date:'Y-m-d' }}">Bugün</a>
+  <a class="btn kucuk ikincil" href="?baslangic={{ dun|date:'Y-m-d' }}&amp;bitis={{ dun|date:'Y-m-d' }}">Dün</a>
+  <a class="btn kucuk ikincil" href="?baslangic={{ bugun|date:'Y-m' }}-01&amp;bitis={{ bugun|date:'Y-m-d' }}">Bu ay</a>
+  <a class="btn kucuk ikincil" href="?baslangic={{ bas|date:'Y-m-d' }}&amp;bitis={{ son|date:'Y-m-d' }}&amp;excel=1">⬇ Excel</a>
+</form>
+{% if form.non_field_errors %}<div class="mesaj error">{{ form.non_field_errors.0 }}</div>{% endif %}
+<p class="soluk">{% if bas == son %}{{ bas|date:"d.m.Y" }}{% else %}{{ bas|date:"d.m.Y" }} – {{ son|date:"d.m.Y" }}{% endif %} tarihli ödemeler (tek siparişler, toplu ve paket siparişler).</p>
+
+<div class="od-ozet">
+  {% for ad, tutarlar in toplamlar.items %}<div class="kart"><small>{{ ad }}</small>{% for x in tutarlar %}<b>{{ x }}</b>{% endfor %}</div>{% endfor %}
+  <div class="kart od-genel"><small>Toplam ({{ satirlar|length }} ödeme)</small>{% for x in genel %}<b>{{ x }}</b>{% empty %}<b>0</b>{% endfor %}</div>
+</div>
+
+<div class="kart tablo-kap">
+  <h2 style="margin-top:0">Ödemeler</h2>
+  <table>
+    <tr><th>Tarih</th><th>Sipariş</th><th>Müşteri</th><th class="sayi">Tutar</th><th>Ödeme şekli</th><th>Not</th><th>Giren</th></tr>
+    {% for s in satirlar %}
+    <tr><td>{{ s.tarih|date:"d.m.Y" }}</td><td><a href="{{ s.adres }}">{{ s.no }}</a></td><td>{{ s.musteri }}</td>
+      <td class="sayi"><b>{{ s.metin }}</b></td>
+      <td>{{ s.yontem_adi }}{% if s.cek_vade %}<br><small class="soluk">vade {{ s.cek_vade|date:"d.m.Y" }}{% if s.cek_no %} · no {{ s.cek_no }}{% endif %}</small>{% endif %}</td>
+      <td class="soluk">{{ s.aciklama }}</td><td class="soluk">{{ s.giren }}</td></tr>
+    {% empty %}<tr><td colspan="7" class="soluk">Bu tarihlerde ödeme kaydı yok.</td></tr>{% endfor %}
+  </table>
+</div>
+
+<div class="kart tablo-kap">
+  <h2 style="margin-top:0">📅 Vadesi gelecek çekler</h2>
+  <table>
+    <tr><th>Vade</th><th>Sipariş</th><th>Müşteri</th><th class="sayi">Tutar</th><th>Çek / senet no</th><th>Alındığı gün</th></tr>
+    {% for s in cekler %}
+    <tr><td><b>{{ s.cek_vade|date:"d.m.Y" }}</b></td><td><a href="{{ s.adres }}">{{ s.no }}</a></td><td>{{ s.musteri }}</td>
+      <td class="sayi"><b>{{ s.metin }}</b></td><td>{{ s.cek_no }}</td><td class="soluk">{{ s.tarih|date:"d.m.Y" }}</td></tr>
+    {% empty %}<tr><td colspan="6" class="soluk">Vadesi gelecek çek yok.</td></tr>{% endfor %}
+  </table>
+</div>
+<style>
+  .od-ozet { display:grid; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); gap:10px; margin-bottom:14px; }
+  .od-ozet .kart { margin:0; padding:12px 14px; }
+  .od-ozet small { display:block; color:var(--soluk, #7a6e62); }
+  .od-ozet b { display:block; font-size:20px; }
+  .od-genel { background:#f6ead2; }
+</style>
+{% endblock %}

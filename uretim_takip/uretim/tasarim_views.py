@@ -400,6 +400,8 @@ def siparis_onay(request, pk):
         from .bayi_views import onay_haberi
         onay_haberi(request, siparis, onaylandi=False, not_=request.POST.get("onay-ofis_notu", ""))
         messages.info(request, f"{siparis.siparis_no} onaylanmadı; bayiye bildirildi.")
+        if siparis.odenen:
+            messages.warning(request, f"Bu siparişe {siparis.para(siparis.odenen)} ödeme alınmıştı; iadesini unutmayın.")
         return redirect("siparis_detay", pk=siparis.pk)
     from . import odeme_views
 
@@ -421,6 +423,15 @@ def siparis_onay(request, pk):
     if request.POST.get("islem") == "odeme":  # 💰 sipariş formu gider, ödeme beklenir
         if not siparis.tutar:
             messages.error(request, "Sipariş formunu göndermek için tutarı yazın (ya da 'Ödemesiz onayla').")
+            return redirect("siparis_detay", pk=siparis.pk)
+        if siparis.odeme_tamam:  # ödeme onaydan önce alınmış (2026-12-23) → beklemeden üretime
+            siparis.save(update_fields=["hali_turu", "teslim_tarihi", "tutar", "para_birimi", "on_odeme",
+                                        "form_aciklamasi"])
+            if tasarim:
+                tasarim.ofis_notu = v["ofis_notu"]
+                tasarim.save(update_fields=["ofis_notu"])
+            odeme_views.uretime_gecir(request, siparis, not_=v["ofis_notu"])
+            messages.success(request, f"{siparis.siparis_no}: istenen ödeme zaten alınmış; sipariş üretime alındı.")
             return redirect("siparis_detay", pk=siparis.pk)
         siparis.durum = "odeme"
         siparis.save(update_fields=["durum", "hali_turu", "teslim_tarihi", "tutar", "para_birimi", "on_odeme",

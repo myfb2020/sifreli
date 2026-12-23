@@ -3,6 +3,7 @@
 {% block icerik %}
 {# 📦 Toplu sipariş sayfası (2026-12-22): satırlar (her biri kendi SP-… siparişi), onay, sipariş formu, ödeme, sevk. #}
 <p><a href="{% url 'toplu_listesi' %}">← Toplu siparişler</a></p>
+{% include "uretim/_odeme_al.html" %}
 <div class="td-bas">
   <div>
     <h1>📦 {{ toplu.no }} <span class="rozet {% if toplu.durum == 'onay' or toplu.durum == 'odeme' %}bekliyor{% elif toplu.durum == 'iptal' %}iptal{% else %}tamamlandi{% endif %}">{{ toplu.get_durum_display }}</span></h1>
@@ -10,6 +11,10 @@
     <div class="soluk">{{ toplu.olusturma|date:"d.m.Y H:i" }} · {% if toplu.bayiden %}bayi gönderdi{% else %}ofis girdi{% endif %} · teslim {{ toplu.teslim_tarihi|date:"d.m.Y" }}{% if toplu.adres %} · {{ toplu.adres }}{% endif %}</div>
     {% if toplu.notlar %}<p>{{ toplu.notlar|linebreaksbr }}</p>{% endif %}
   </div>
+  {% if odeme_formu and toplu.durum != "iptal" %}<div><button type="button" class="btn altin" data-odeme-al="{% url 'toplu_odeme_ekle' toplu.pk %}"
+     data-baslik="{{ toplu.no }} · {{ toplu.musteri }}" data-birim="{{ toplu.para_birimi }}"
+     data-kalan="{% if odeme_varsayilan %}{{ odeme_varsayilan|stringformat:'.2f' }}{% endif %}"
+     data-bilgi="Tutar {{ toplu.para_tutar }} · alınan {{ toplu.para_odenen }}">💰 Ödeme al</button></div>{% endif %}
   <div class="td-dugme">
     <a class="btn ikincil" href="{% url 'toplu_formu' toplu.pk %}" target="_blank">📄 Sipariş formu</a>
     <a class="btn ikincil" href="{% url 'toplu_formu_dosya' toplu.pk 'pdf' %}" download>⬇ PDF indir</a>
@@ -74,7 +79,7 @@
 </form>
 {% endif %}
 
-{% if toplu.durum != "onay" and toplu.durum != "iptal" %}
+{% if toplu.durum != "iptal" %}
 <div class="kart odeme-kart{% if toplu.durum == 'odeme' %} bekliyor{% endif %}" id="odeme">
   <h2 style="margin-top:0">💰 {% if toplu.durum == "odeme" %}Ödeme bekleniyor{% else %}Ödeme{% endif %}</h2>
   <div class="odeme-ozet">
@@ -85,17 +90,15 @@
   </div>
   {% with odemeler=toplu.odemeler.all %}{% if odemeler %}
   <table class="odeme-liste">
-    {% for o in odemeler %}<tr><td>{{ o.tarih|date:"d.m.Y" }}</td><td class="sayi"><b>{{ o.para_metni }}</b></td><td>{{ o.get_yontem_display }}{% if o.aciklama %} · <span class="soluk">{{ o.aciklama }}</span>{% endif %}</td>
+    {% for o in odemeler %}<tr><td>{{ o.tarih|date:"d.m.Y" }}</td><td class="sayi"><b>{{ o.para_metni }}</b></td><td>{{ o.get_yontem_display }}{% if o.cek_vade %} · vade {{ o.cek_vade|date:"d.m.Y" }}{% endif %}{% if o.cek_no %} · no {{ o.cek_no }}{% endif %}{% if o.aciklama %} · <span class="soluk">{{ o.aciklama }}</span>{% endif %}</td>
       <td>{% if user.is_superuser %}<form method="post" action="{% url 'toplu_odeme_sil' o.pk %}" onsubmit="return confirm('Bu ödeme kaydı silinsin mi?')">{% csrf_token %}<button class="btn kucuk ikincil">🗑</button></form>{% endif %}</td></tr>{% endfor %}
   </table>{% endif %}{% endwith %}
   {% if degistirir %}
-  <form method="post" action="{% url 'toplu_odeme_ekle' toplu.pk %}" class="odeme-form">{% csrf_token %}
-    <label>Tutar{{ odeme_formu.tutar }}</label>
-    <label>Ödeme şekli{{ odeme_formu.yontem }}</label>
-    <label>Tarih{{ odeme_formu.tarih }}</label>
-    <label class="genis">Not{{ odeme_formu.aciklama }}</label>
-    <button class="btn altin" type="submit">💰 Ödeme alındı</button>
-  </form>
+  <p style="margin:6px 0"><button type="button" class="btn altin" data-odeme-al="{% url 'toplu_odeme_ekle' toplu.pk %}"
+     data-baslik="{{ toplu.no }} · {{ toplu.musteri }}" data-birim="{{ toplu.para_birimi }}"
+     data-kalan="{% if odeme_varsayilan %}{{ odeme_varsayilan|stringformat:'.2f' }}{% endif %}"
+     data-bilgi="Tutar {{ toplu.para_tutar }} · alınan {{ toplu.para_odenen }}">💰 Ödeme al</button></p>
+  {% if toplu.durum == "onay" %}<p class="soluk">Sipariş henüz onaylanmadı; alınan ödeme kaydedilir. Onayda istenen ödeme tamamsa halılar doğrudan üretime geçer.</p>{% endif %}
   {% if toplu.durum == "odeme" %}<p class="soluk">İstenen ödeme ({{ toplu.para_istenen }}) tamamlanınca bütün halılar kendiliğinden üretime geçer ve bayiye teşekkür mesajı gider.</p>
   <form method="post" action="{% url 'toplu_odemesiz' toplu.pk %}" onsubmit="return confirm('Ödeme beklenmeden üretime alınsın mı?')">{% csrf_token %}
     <button class="btn" type="submit">✓ Ödemesiz onayla, üretime al</button></form>{% endif %}

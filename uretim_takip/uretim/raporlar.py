@@ -1,6 +1,7 @@
 """Personel ve aşama raporları için sorgular."""
 
 from datetime import datetime, time, timedelta
+from decimal import ROUND_HALF_UP, Decimal
 
 from django.db.models import Count, DurationField, ExpressionWrapper, F, Sum
 from django.utils import timezone
@@ -36,11 +37,30 @@ def _ozet(qs, *gruplar):
     )
     sonuc = []
     for s in satirlar:
+        # SQLite ondalık toplamı 14 haneyle verir ('7,58000000000000') → 2 hane (2026-12-23)
+        for alan in ("giris_kg", "cikis_kg", "giris_m2", "cikis_m2"):
+            s[alan] = iki_hane(s[alan])
         s["fire_kg"] = s["giris_kg"] - s["cikis_kg"]
         s["fire_m2"] = s["giris_m2"] - s["cikis_m2"]
-        s["fire_yuzde_m2"] = round(s["fire_m2"] / s["giris_m2"] * 100, 1) if s["giris_m2"] else None
+        s["saat"] = saat_sayisi(s["toplam_sure"])
+        s["fire_yuzde_m2"] = (s["fire_m2"] / s["giris_m2"] * 100).quantize(Decimal("0.1")) if s["giris_m2"] else None
         sonuc.append(s)
     return sonuc
+
+
+IKI_HANE = Decimal("0.01")
+
+
+def iki_hane(deger):
+    """Ondalık sayıyı virgülden sonra 2 haneye yuvarlar (boşsa 0,00)."""
+    return Decimal(deger or 0).quantize(IKI_HANE, rounding=ROUND_HALF_UP)
+
+
+def saat_sayisi(sure):
+    """Süre → toplanabilir saat sayısı (3 sa 7 dk → 3,12); Excel için."""
+    if not sure:
+        return Decimal("0.00")
+    return (Decimal(sure.total_seconds()) / 3600).quantize(IKI_HANE, rounding=ROUND_HALF_UP)
 
 
 def personel_ozeti(baslangic, bitis):

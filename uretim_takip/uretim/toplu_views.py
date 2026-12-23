@@ -24,6 +24,7 @@ from django.views.decorators.http import require_POST
 
 from .models import (HaliTuru, KatalogModeli, Musteri, Renk, Siparis, SiparisKalemi, SistemAyari, TopluOdeme,
                      TopluSatir, TopluSiparis, UrunFiyati)
+from .odeme_views import OdemeForm
 
 SABIT_OLCULER = [(80, 150), (100, 200), (120, 180), (160, 230), (200, 300)]
 EN_COK_SATIR = 60
@@ -250,22 +251,15 @@ def _toplu_qs():
 @login_required
 @permission_required("uretim.view_siparis", raise_exception=True)
 def toplu_listesi(request):
-    return render(request, "uretim/toplu_listesi.html", {"topluler": _toplu_qs()[:200]})
+    return render(request, "uretim/toplu_listesi.html", {
+        "topluler": _toplu_qs()[:200],
+        "odeme_formu": TopluOdemeForm(prefix="odeme", initial={"tarih": timezone.localdate()})
+        if request.user.has_perm("uretim.change_siparis") else None})
 
 
-class TopluOdemeForm(forms.ModelForm):
-    class Meta:
+class TopluOdemeForm(OdemeForm):
+    class Meta(OdemeForm.Meta):
         model = TopluOdeme
-        fields = ["tutar", "yontem", "tarih", "aciklama"]
-        widgets = {"tarih": forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d"),
-                   "tutar": forms.NumberInput(attrs={"step": "0.01", "min": "0.01", "inputmode": "decimal"}),
-                   "aciklama": forms.TextInput(attrs={"placeholder": "Ör. dekont no, kimden geldi"})}
-
-    def clean_tutar(self):
-        tutar = self.cleaned_data["tutar"]
-        if tutar is None or tutar <= 0:
-            raise forms.ValidationError("Tutar sıfırdan büyük olmalı.")
-        return tutar
 
 
 @login_required
@@ -285,8 +279,8 @@ def toplu_detay(request, pk):
     return render(request, "uretim/toplu_detay.html", {
         "toplu": toplu, "degistirir": degistirir, "wa_haber": wa["adres"] if wa else None,
         "turler": HaliTuru.objects.filter(aktif=True),
-        "odeme_formu": TopluOdemeForm(prefix="odeme", initial={
-            "tarih": timezone.localdate(), "tutar": varsayilan if varsayilan and varsayilan > 0 else None}),
+        "odeme_formu": TopluOdemeForm(prefix="odeme", initial={"tarih": timezone.localdate()}) if degistirir else None,
+        "odeme_varsayilan": varsayilan if varsayilan and varsayilan > 0 else None,
         "hazir": hazir, "bekleyen": [s for s in toplu.acik_siparisler() if s.durum not in ("tamamlandi", "sevk")],
         "dana_post": [s for s in toplu.satirlar.all() if s.adetle],
         "ayar_eksik": not (SistemAyari.yukle().banka_bilgisi.strip()),
@@ -408,6 +402,8 @@ def toplu_onay(request, pk):
         _haber(request, toplu, f"❌ {toplu.no} onaylanmadı", "❌ Toplu siparişiniz onaylanmadı."
                + (f"\nAtölyenin notu: {not_}" if not_ else "") + "\nSorunuz varsa atölyeye yazabilirsiniz.")
         messages.info(request, f"{toplu.no} onaylanmadı; bayiye bildirildi.")
+        if toplu.odenen:
+            messages.warning(request, f"Bu siparişe {toplu.para(toplu.odenen)} ödeme alınmıştı; iadesini unutmayın.")
         return redirect("toplu_detay", pk=pk)
     hatalar = []
     try:
@@ -458,6 +454,10 @@ def toplu_onay(request, pk):
         if not toplu.tutar:
             messages.error(request, "Tutar sıfır; sipariş formu gönderilemez (ya da 'Ödemesiz onayla').")
             return redirect("toplu_detay", pk=pk)
+        if toplu.odeme_tamam:  # ödeme onaydan önce alınmış (2026-12-23) → beklemeden üretime
+            _uretime_gecir(request, toplu, not_=not_)
+            messages.success(request, f"{toplu.no}: istenen ödeme zaten alınmış; halılar üretime alındı.")
+            return redirect("toplu_detay", pk=pk)
         toplu.durum = "odeme"
         toplu.save(update_fields=["durum"])
         toplu.siparisler.filter(durum="onay").update(durum="odeme")
@@ -475,13 +475,15 @@ def toplu_onay(request, pk):
 @permission_required("uretim.change_siparis", raise_exception=True)
 def toplu_odeme_ekle(request, pk):
     toplu = get_object_or_404(TopluSiparis, pk=pk)
-    if toplu.durum in ("onay", "iptal"):
-        messages.error(request, "Bu toplu siparişe ödeme girilemez.")
-        return redirect("toplu_detay", pk=pk)
+    from .odeme_views import geri_adresi
+    geri = geri_adresi(request, reverse("toplu_detay", args=[pk]) + "#odeme")
+    if toplu.durum == "iptal":  # 2026-12-23: onaydan önce de ödeme alınabilir
+        messages.error(request, "İptal edilmiş toplu siparişe ödeme girilemez.")
+        return redirect(geri)
     form = TopluOdemeForm(request.POST, prefix="odeme")
     if not form.is_valid():
         messages.error(request, "Ödeme kaydedilmedi: " + " ".join(e for l in form.errors.values() for e in l))
-        return redirect(reverse("toplu_detay", args=[pk]) + "#odeme")
+        return redirect(geri)
     odeme = form.save(commit=False)
     odeme.toplu, odeme.giren = toplu, request.user
     odeme.save()
@@ -495,8 +497,10 @@ def toplu_odeme_ekle(request, pk):
             _haber(request, toplu, f"💰 {toplu.no} ödemeniz alındı",
                    f"💰 {toplu.para(odeme.tutar)} ödemeniz alındı. Üretime geçmek için kalan: "
                    f"{toplu.para(toplu.istenen_odeme - toplu.odenen)}.")
-        messages.success(request, f"{toplu.no}: {toplu.para(odeme.tutar)} ödeme kaydedildi.")
-    return redirect(reverse("toplu_detay", args=[pk]) + "#odeme")
+        ek = " Onaydan sonra istenen ödeme tamamsa halılar doğrudan üretime geçer." if toplu.durum == "onay" else ""
+        messages.success(request, f"{toplu.no}: {toplu.para(odeme.tutar)} {odeme.get_yontem_display().lower()} "
+                                  f"ödeme kaydedildi.{ek}")
+    return redirect(geri)
 
 
 @require_POST

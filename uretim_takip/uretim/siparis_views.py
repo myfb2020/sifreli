@@ -78,8 +78,13 @@ def siparis_listesi(request):
         siparisler = siparisler.filter(hat_siparis_q(hat))
     else:
         hat = ""
-    satirlar = [(s, s.ilerleme()) for s in siparisler[:200]]
+    satirlar = [(s, s.ilerleme()) for s in siparisler.select_related("toplu").prefetch_related("odemeler")[:200]]
+    odeme_formu = None
+    if request.user.has_perm("uretim.change_siparis"):  # 💰 Ödeme al penceresi (2026-12-23)
+        from .odeme_views import OdemeForm
+        odeme_formu = OdemeForm(prefix="odeme", initial={"tarih": timezone.localdate()})
     return render(request, "uretim/siparis_listesi.html", {
+        "odeme_formu": odeme_formu,
         "satirlar": satirlar, "sekme": sekme, "sekmeler": SEKMELER, "ara": ara,
         "girildi": girildi, "bugun": bugun, "teslim": teslim, "hat": hat, "hat_secenekleri": Asama.HATLAR,
         "deri_hatti_var": Asama.objects.filter(aktif=True, hat="deri").exists(), "dun": bugun - datetime.timedelta(days=1),
@@ -130,15 +135,16 @@ def _odeme_baglami(request, siparis):
 
     if siparis.toplu_id:
         return {"odeme_karti": False}
-    if siparis.durum in ("onay", "iptal") or not request.user.has_perm("uretim.change_siparis"):
+    # 2026-12-23: ödeme onaydan önce de alınabilir; kart iptal dışında her durumda
+    if siparis.durum == "iptal" or not request.user.has_perm("uretim.change_siparis"):
         return {"odeme_karti": siparis.durum not in ("onay", "iptal") and bool(siparis.tutar)}
     kalan = siparis.kalan
     istenen = siparis.istenen_odeme
     varsayilan = (istenen - siparis.odenen) if siparis.durum == "odeme" and istenen else kalan
     ayar = SistemAyari.yukle()
     return {"odeme_karti": True,
-            "odeme_formu": OdemeForm(prefix="odeme", initial={"tarih": timezone.localdate(),
-                                                              "tutar": varsayilan if varsayilan and varsayilan > 0 else None}),
+            "odeme_formu": OdemeForm(prefix="odeme", initial={"tarih": timezone.localdate()}),
+            "odeme_varsayilan": varsayilan if varsayilan and varsayilan > 0 else None,
             "tutar_formu": TutarForm(instance=siparis, prefix="tutar"),
             "odeme_ayari_eksik": not (ayar.temsilci_telefon.strip() and ayar.banka_bilgisi.strip())}
 

@@ -25,19 +25,45 @@ from .models import Siparis, SiparisKalemi, SiparisOdemesi, SistemAyari, para_me
 HATIRLATMA_GUN = 2  # termin tarihinden kaç gün önce ofise hatırlatılır
 
 
+ODEME_ALANLARI = ["tutar", "yontem", "tarih", "cek_no", "cek_vade", "aciklama"]
+ODEME_WIDGETLARI = {
+    "tarih": forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d"),
+    "cek_vade": forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d"),
+    "tutar": forms.NumberInput(attrs={"step": "0.01", "min": "0.01", "inputmode": "decimal"}),
+    "yontem": forms.RadioSelect(attrs={"class": "yontem-sec"}),
+    "cek_no": forms.TextInput(attrs={"placeholder": "Çek / senet numarası"}),
+    "aciklama": forms.TextInput(attrs={"placeholder": "Ör. dekont no, kimden geldi"}),
+}
+
+
 class OdemeForm(forms.ModelForm):
+    """💰 Ödeme al (2026-12-17; 2026-12-23: büyük ödeme şekli düğmeleri, çekte vade + no). Toplu sipariş aynısını kullanır."""
+
     class Meta:
         model = SiparisOdemesi
-        fields = ["tutar", "yontem", "tarih", "aciklama"]
-        widgets = {"tarih": forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d"),
-                   "tutar": forms.NumberInput(attrs={"step": "0.01", "min": "0.01", "inputmode": "decimal"}),
-                   "aciklama": forms.TextInput(attrs={"placeholder": "Ör. dekont no, kimden geldi"})}
+        fields = ODEME_ALANLARI
+        widgets = ODEME_WIDGETLARI
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["yontem"].choices = SiparisOdemesi.YONTEMLER  # boş seçenek yok
+        self.fields["yontem"].initial = None  # ödeme şekli bilerek seçilsin
+        self.fields["yontem"].error_messages["required"] = "Ödeme şeklini seçin."
 
     def clean_tutar(self):
         tutar = self.cleaned_data["tutar"]
         if tutar is None or tutar <= 0:
             raise forms.ValidationError("Tutar sıfırdan büyük olmalı.")
         return tutar
+
+    def clean(self):
+        veri = super().clean()
+        if veri.get("yontem") == "cek":
+            if not veri.get("cek_vade"):
+                self.add_error("cek_vade", "Çekte vade tarihini yazın.")
+        else:
+            veri["cek_no"], veri["cek_vade"] = "", None
+        return veri
 
 
 class TutarForm(forms.ModelForm):
@@ -198,13 +224,14 @@ def odeme_ekle(request, pk):
     siparis = get_object_or_404(Siparis, pk=pk)
     if siparis.toplu_id:  # 📦 toplu siparişin ödemesi toplu sipariş sayfasında
         return redirect("toplu_detay", pk=siparis.toplu_id)
-    if siparis.durum in ("onay", "iptal"):
-        messages.error(request, "Bu siparişe ödeme girilemez.")
-        return redirect("siparis_detay", pk=pk)
+    geri = geri_adresi(request, reverse("siparis_detay", args=[pk]) + "#odeme")
+    if siparis.durum == "iptal":  # 2026-12-23: onaydan önce de ödeme alınabilir (ör. fuarda standda)
+        messages.error(request, "İptal edilmiş siparişe ödeme girilemez.")
+        return redirect(geri)
     form = OdemeForm(request.POST, prefix="odeme")
     if not form.is_valid():
         messages.error(request, "Ödeme kaydedilmedi: " + " ".join(e for l in form.errors.values() for e in l))
-        return redirect(reverse("siparis_detay", args=[pk]) + "#odeme")
+        return redirect(geri)
     odeme = form.save(commit=False)
     odeme.siparis, odeme.giren = siparis, request.user
     odeme.save()
@@ -218,8 +245,20 @@ def odeme_ekle(request, pk):
             kalan = siparis.istenen_odeme - siparis.odenen
             _haber(request, siparis, f"💰 {siparis.siparis_no} ödemeniz alındı",
                    f"💰 {siparis.para(odeme.tutar)} ödemeniz alındı. Üretime geçmek için kalan: {siparis.para(kalan)}.")
-        messages.success(request, f"{siparis.siparis_no}: {siparis.para(odeme.tutar)} ödeme kaydedildi.")
-    return redirect(reverse("siparis_detay", args=[pk]) + "#odeme")
+        ek = " Onaydan sonra istenen ödeme tamamsa sipariş doğrudan üretime geçer." if siparis.durum == "onay" else ""
+        messages.success(request, f"{siparis.siparis_no}: {siparis.para(odeme.tutar)} "
+                                  f"{odeme.get_yontem_display().lower()} ödeme kaydedildi.{ek}")
+    return redirect(geri)
+
+
+def geri_adresi(request, varsayilan):
+    """'💰 Ödeme al' penceresi listeden açıldıysa kayıttan sonra o listeye dönülür (yalnız bu sitenin adresi)."""
+    from django.utils.http import url_has_allowed_host_and_scheme
+
+    geri = request.POST.get("geri", "")
+    if geri and url_has_allowed_host_and_scheme(geri, allowed_hosts={request.get_host()}, require_https=request.is_secure()):
+        return geri
+    return varsayilan
 
 
 @require_POST
@@ -380,3 +419,89 @@ def termin_hatirlat():
         Siparis.objects.filter(pk=s.pk).update(termin_hatirlatma=bugun)
         sayi += 1
     return sayi
+
+
+# --- 💰 Alınan ödemeler raporu (2026-12-23) ---
+
+
+@login_required
+@permission_required("uretim.change_siparis", raise_exception=True)
+def odemeler_raporu(request):
+    """Gün gün alınan ödemeler: ödeme şekline göre toplamlar (nakit, kart, havale, çek, diğer; para birimi ayrı),
+    tek siparişler + toplu/paket siparişler birlikte; vadesi gelmemiş çekler. ?excel=1 ile Excel."""
+    from collections import OrderedDict
+
+    from .forms import TarihAraligiForm
+    from .models import TopluOdeme
+
+    bugun = timezone.localdate()
+    form = TarihAraligiForm(request.GET if request.GET.get("baslangic")
+                            else {"baslangic": bugun.isoformat(), "bitis": bugun.isoformat()})
+    bas, son = (form.cleaned_data["baslangic"], form.cleaned_data["bitis"]) if form.is_valid() else (bugun, bugun)
+    yontem_adi = dict(SiparisOdemesi.YONTEMLER)
+
+    def satir(o, no, musteri, birim, adres):
+        return {"tarih": o.tarih, "no": no, "musteri": musteri, "tutar": o.tutar, "birim": birim,
+                "metin": para_metni(o.tutar, birim), "yontem": o.yontem, "yontem_adi": yontem_adi.get(o.yontem, o.yontem),
+                "cek_no": o.cek_no, "cek_vade": o.cek_vade, "aciklama": o.aciklama,
+                "giren": (o.giren.get_full_name() or o.giren.username) if o.giren else "", "adres": adres,
+                "olusturma": o.olusturma}
+
+    def topla(tekler, topluler):
+        return sorted(
+            [satir(o, o.siparis.siparis_no, o.siparis.musteri, o.siparis.para_birimi,
+                   reverse("siparis_detay", args=[o.siparis_id])) for o in tekler]
+            + [satir(o, o.toplu.no, o.toplu.musteri, o.toplu.para_birimi,
+                     reverse("toplu_detay", args=[o.toplu_id])) for o in topluler],
+            key=lambda s: (s["tarih"], s["olusturma"]))
+
+    satirlar = topla(
+        SiparisOdemesi.objects.filter(tarih__range=(bas, son)).select_related("siparis__musteri", "giren"),
+        TopluOdeme.objects.filter(tarih__range=(bas, son)).select_related("toplu__musteri", "giren"))
+    # ödeme şekline göre toplam (para birimleri karışmaz)
+    toplamlar = OrderedDict()
+    for kod, ad in SiparisOdemesi.YONTEMLER:
+        kalem = {}
+        for s in satirlar:
+            if s["yontem"] == kod:
+                kalem[s["birim"]] = kalem.get(s["birim"], Decimal("0")) + s["tutar"]
+        if kalem:
+            toplamlar[ad] = [para_metni(v, b) for b, v in sorted(kalem.items())]
+    genel = {}
+    for s in satirlar:
+        genel[s["birim"]] = genel.get(s["birim"], Decimal("0")) + s["tutar"]
+    cekler = topla(
+        SiparisOdemesi.objects.filter(yontem="cek", cek_vade__gte=bugun).select_related("siparis__musteri", "giren"),
+        TopluOdeme.objects.filter(yontem="cek", cek_vade__gte=bugun).select_related("toplu__musteri", "giren"))
+    cekler.sort(key=lambda s: s["cek_vade"])
+
+    if request.GET.get("excel"):
+        from openpyxl import Workbook
+        from openpyxl.styles import Font
+
+        kitap = Workbook()
+        sayfa = kitap.active
+        sayfa.title = "Alınan ödemeler"
+        sayfa.append(["Tarih", "Sipariş", "Müşteri", "Tutar", "Para birimi", "Ödeme şekli", "Vade", "Çek / senet no",
+                      "Not", "Giren"])
+        for s in satirlar:
+            sayfa.append([s["tarih"], s["no"], str(s["musteri"]), s["tutar"], s["birim"], s["yontem_adi"], s["cek_vade"],
+                          s["cek_no"], s["aciklama"], s["giren"]])
+            sayfa.cell(sayfa.max_row, 4).number_format = "0.00"
+        sayfa.append([])
+        for ad, tutarlar in toplamlar.items():
+            sayfa.append(["", "", f"Toplam {ad}", " + ".join(tutarlar)])
+        for hucre in sayfa[1]:
+            hucre.font = Font(bold=True)
+        for harf, gen in zip("ABCDEFGHIJ", (12, 14, 26, 12, 10, 16, 12, 16, 30, 16)):
+            sayfa.column_dimensions[harf].width = gen
+        yanit = HttpResponse(content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+        yanit["Content-Disposition"] = f'attachment; filename="odemeler_{bas}_{son}.xlsx"'
+        kitap.save(yanit)
+        return yanit
+
+    return render(request, "uretim/odemeler_raporu.html", {
+        "form": form, "bas": bas, "son": son, "bugun": bugun, "dun": bugun - datetime.timedelta(days=1),
+        "satirlar": satirlar, "toplamlar": toplamlar,
+        "genel": [para_metni(v, b) for b, v in sorted(genel.items())], "cekler": cekler,
+    })

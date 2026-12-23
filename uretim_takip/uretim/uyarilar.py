@@ -42,6 +42,12 @@ def oncelik(kalem):
 KENAR_ISTASYON = {"biye": ("biye",), "lanfel": ("lanfel", "lanfer"), "kenar_dikisi": ("kenar",)}
 
 
+def kenar_anahtari(asama):
+    """İstasyon bir kenar istasyonuysa sipariş kenarı anahtarı ('biye' / 'lanfel' / 'kenar_dikisi'), değilse ''."""
+    ad = (asama.ad if asama else "").replace("İ", "i").replace("I", "ı").lower()
+    return next((tur for tur, sozler in KENAR_ISTASYON.items() if any(s in ad for s in sozler)), "")
+
+
 def kenara_gore(hedefler, siparis):
     if len(hedefler) < 2 or siparis is None:
         return hedefler
@@ -64,6 +70,12 @@ class Kalem:
     lot: UretimLotu | None = None
     islem: IslemKaydi | None = None
     siparis: Siparis | None = None
+
+    @property
+    def kenar_belirsiz(self):
+        """Biye / Lanfel / Kenar dikişi bekleyen iş: sipariş hangisi olduğunu söylemiyor (iş hepsinde görünüyor)."""
+        return (self.tur == "gelen" and self.siparis is not None and bool(kenar_anahtari(self.asama))
+                and not self.siparis.kenar_turu())
 
     @property
     def on_islem(self):

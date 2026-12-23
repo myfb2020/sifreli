@@ -1,4 +1,5 @@
 from datetime import timedelta
+from decimal import Decimal
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
@@ -201,7 +202,7 @@ def islem_bitir(request, pk):
                                           f"istasyona geçti; {islem.lot.adet - biten} halı burada devam ediyor.")
             else:
                 messages.success(request, f"{islem.lot} – “{islem.asama.ad}” bitti.")
-            return geri_don(request, "pano")
+            return servisler.sonra_nereye_ya_da(geri_don(request, "pano"), islem.lot, islem.asama)
     malzeme_kodlari = dict(Malzeme.objects.filter(aktif=True).values_list("kod", "pk"))
     return render(request, "uretim/islem_bitir.html",
                   {"form": form, "islem": islem, "malzemeler": malzemeler, "malzeme_kodlari": malzeme_kodlari,
@@ -410,15 +411,19 @@ def rapor_excel(request):
             hucre.font = kalin
         for satir in satirlar:
             sayfa.append(satir)
+            for hucre in sayfa[sayfa.max_row]:
+                if isinstance(hucre.value, Decimal):
+                    hucre.number_format = "0.00"
         for sutun in sayfa.columns:
             sayfa.column_dimensions[sutun[0].column_letter].width = max(12, len(str(sutun[0].value)) + 4)
 
-    ozet_baslik = ["İşlem", "Giriş kg", "Çıkış kg", "Fire kg", "Giriş m²", "Çıkış m²", "Fire m²", "Fire % (m²)", "Süre"]
+    # kg sütunları kalktı (2026-12-23: kg girilmiyor, hep 0); m² 2 hane, süre yazı + toplanabilir saat
+    ozet_baslik = ["İşlem", "Giriş m²", "Çıkış m²", "Fire m²", "Fire % (m²)", "Süre", "Saat"]
 
     def ozet_satiri(s):
         return [
-            s["islem_sayisi"], s["giris_kg"], s["cikis_kg"], s["fire_kg"], s["giris_m2"], s["cikis_m2"],
-            s["fire_m2"], s["fire_yuzde_m2"], raporlar.sure_metni(s["toplam_sure"]),
+            s["islem_sayisi"], s["giris_m2"], s["cikis_m2"], s["fire_m2"], s["fire_yuzde_m2"],
+            raporlar.sure_metni(s["toplam_sure"]), s["saat"],
         ]
 
     sayfa = kitap.active
@@ -442,11 +447,11 @@ def rapor_excel(request):
     yerel = timezone.localtime
     sayfa_yaz(
         kitap.create_sheet("İşlem detayı"),
-        ["İş", "Aşama", "Makine", "Personel", "Bitiren", "Başlangıç", "Bitiş", "Giriş kg", "Çıkış kg", "Giriş m²", "Çıkış m²", "Not"],
+        ["İş", "Aşama", "Makine", "Personel", "Bitiren", "Başlangıç", "Bitiş", "Saat", "Giriş m²", "Çıkış m²", "Not"],
         [
             [i.lot.lot_no, i.asama.ad, i.makine.ad if i.makine else "", i.personel.ad_soyad, i.bitiren.ad_soyad if i.bitiren else "",
              yerel(i.baslangic).replace(tzinfo=None), yerel(i.bitis).replace(tzinfo=None),
-             i.giris_kg, i.cikis_kg, i.giris_m2, i.cikis_m2, i.aciklama]
+             raporlar.saat_sayisi(i.bitis - i.baslangic), i.giris_m2, i.cikis_m2, i.aciklama]
             for i in detay.order_by("bitis")
         ],
     )

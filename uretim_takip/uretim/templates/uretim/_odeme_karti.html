@@ -11,27 +11,24 @@
   {% else %}<p class="soluk" style="margin:0 0 8px">Tutar yazılmamış.</p>{% endif %}
   {% with odemeler=siparis.odemeler.all %}{% if odemeler %}
   <table class="odeme-liste">
-    {% for o in odemeler %}<tr><td>{{ o.tarih|date:"d.m.Y" }}</td><td class="sayi"><b>{{ o.para_metni }}</b></td><td>{{ o.get_yontem_display }}{% if o.aciklama %} · <span class="soluk">{{ o.aciklama }}</span>{% endif %}</td>
+    {% for o in odemeler %}<tr><td>{{ o.tarih|date:"d.m.Y" }}</td><td class="sayi"><b>{{ o.para_metni }}</b></td><td>{{ o.get_yontem_display }}{% if o.cek_vade %} · vade {{ o.cek_vade|date:"d.m.Y" }}{% endif %}{% if o.cek_no %} · no {{ o.cek_no }}{% endif %}{% if o.aciklama %} · <span class="soluk">{{ o.aciklama }}</span>{% endif %}</td>
       <td>{% if user.is_superuser %}<form method="post" action="{% url 'odeme_sil' o.pk %}" onsubmit="return confirm('Bu ödeme kaydı silinsin mi?')">{% csrf_token %}<button class="btn kucuk ikincil" title="Yanlış girildiyse sil">🗑</button></form>{% endif %}</td></tr>{% endfor %}
   </table>{% endif %}{% endwith %}
   {% if odeme_formu %}
-  {% if siparis.tutar %}<form method="post" action="{% url 'odeme_ekle' siparis.pk %}" class="odeme-form">{% csrf_token %}
-    <label>Tutar{{ odeme_formu.tutar }}</label>
-    <label>Ödeme şekli{{ odeme_formu.yontem }}</label>
-    <label>Tarih{{ odeme_formu.tarih }}</label>
-    <label class="genis">Not{{ odeme_formu.aciklama }}</label>
-    <button class="btn altin" type="submit">💰 Ödeme alındı</button>
-  </form>
-  {% if siparis.durum == "odeme" %}<p class="soluk" style="margin:4px 0 0">İstenen ödeme ({{ siparis.para_istenen }}) tamamlanınca sipariş kendiliğinden üretime geçer ve bayiye teşekkür mesajı gider.</p>{% endif %}
-  {% endif %}
+  <p style="margin:6px 0"><button type="button" class="btn altin" data-odeme-al="{% url 'odeme_ekle' siparis.pk %}"
+     data-baslik="{{ siparis.siparis_no }} · {{ siparis.musteri }}" data-birim="{{ siparis.para_birimi }}"
+     data-kalan="{% if odeme_varsayilan %}{{ odeme_varsayilan|stringformat:'.2f' }}{% endif %}"
+     data-bilgi="{% if siparis.tutar %}Tutar {{ siparis.para_tutar }} · alınan {{ siparis.para_odenen }}{% else %}Tutar henüz yazılmamış; ödeme yine kaydedilir.{% endif %}">💰 Ödeme al</button></p>
+  {% if siparis.durum == "odeme" %}<p class="soluk" style="margin:4px 0 0">İstenen ödeme ({{ siparis.para_istenen }}) tamamlanınca sipariş kendiliğinden üretime geçer ve bayiye teşekkür mesajı gider.</p>
+  {% elif siparis.durum == "onay" %}<p class="soluk" style="margin:4px 0 0">Sipariş henüz onaylanmadı; alınan ödeme kaydedilir. Onayda istenen ödeme tamamsa sipariş doğrudan üretime geçer.</p>{% endif %}
   <div class="odeme-alt">
     {% if siparis.durum == "odeme" %}
     <form method="post" action="{% url 'odemesiz_onay' siparis.pk %}" onsubmit="return confirm('Ödeme beklenmeden üretime alınsın mı? Bayiye teşekkür mesajı gider.')">{% csrf_token %}
       <button class="btn" type="submit">✓ Ödemesiz onayla, üretime al</button></form>
     {% endif %}
-    {% if siparis.tutar %}<a class="btn ikincil" href="{% url 'siparis_formu' siparis.pk %}" target="_blank">📄 Sipariş formu</a>
+    {% if siparis.tutar and siparis.durum != "onay" %}<a class="btn ikincil" href="{% url 'siparis_formu' siparis.pk %}" target="_blank">📄 Sipariş formu</a>
     <a class="btn ikincil" href="{% url 'siparis_formu_dosya' siparis.pk 'pdf' %}" download>⬇ PDF indir</a>{% endif %}
-    <details class="tutar-duzen"{% if not siparis.tutar %} open{% endif %}><summary>{% if siparis.tutar %}✏️ Tutarı değiştir{% else %}Tutar yaz{% endif %}</summary>
+    {% if siparis.durum != "onay" %}<details class="tutar-duzen"{% if not siparis.tutar %} open{% endif %}><summary>{% if siparis.tutar %}✏️ Tutarı değiştir{% else %}Tutar yaz{% endif %}</summary>
       <form method="post" action="{% url 'tutar_kaydet' siparis.pk %}" class="odeme-form">{% csrf_token %}
         <div style="flex-basis:100%">{% include "uretim/_fiyat_satirlari.html" with onek="tutar" %}</div>
         <label>Tutar{{ tutar_formu.tutar }}</label>
@@ -40,7 +37,7 @@
         <label class="genis">Sipariş formunda açıklama (isteğe bağlı){{ tutar_formu.form_aciklamasi }}</label>
         <button class="btn ikincil" type="submit">Kaydet</button>
       </form>
-    </details>
+    </details>{% endif %}
   </div>
   {% if odeme_ayari_eksik %}<p class="soluk" style="margin:8px 0 0">ℹ️ Müşteri temsilcisi telefonu ya da havale bilgisi yazılmamış{% if user.is_superuser %} — <a href="{% url 'odeme_ayarlari' %}">Ödeme ayarları</a>{% else %} (yönetici Ödeme ayarlarından yazar){% endif %}.</p>{% endif %}
   {% endif %}

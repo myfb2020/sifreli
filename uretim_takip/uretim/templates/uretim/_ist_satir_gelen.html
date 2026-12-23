@@ -8,7 +8,7 @@
           {% include "uretim/_is_bilgisi.html" with s=k.siparis %}
           {% include "uretim/_siparis_resim.html" with s=k.siparis %}
         {% else %}
-          {% if k.lot.tur == "tamir" %}<span class="rozet acil">🔧 TAMİR</span> {% endif %}<b>{{ k.lot.lot_no }}</b>{% if k.on_islem %} <span class="rozet bekliyor">({{ k.on_islem }})</span>{% endif %}{% if k.siparis %} · <b>{{ k.siparis.musteri }}</b>{% endif %}<br>
+          {% if k.lot.tur == "tamir" %}<span class="rozet acil">🔧 TAMİR</span> {% endif %}<b>{{ k.lot.lot_no }}</b>{% if k.on_islem %} <span class="rozet bekliyor">({{ k.on_islem }})</span>{% endif %}{% if k.kenar_belirsiz %} <span class="rozet" title="Siparişte kenar yazmıyor; ilk başlayan istasyon alır">🧵 kenar belli değil</span>{% endif %}{% if k.siparis %} · <b>{{ k.siparis.musteri }}</b>{% endif %}<br>
           <span class="soluk">{% if k.siparis %}{{ k.siparis.siparis_no }} · {{ k.siparis.urun }} · {% endif %}{% if k.lot.son_asama %}{{ k.lot.son_asama.ad }} bitti{% else %}başlamadı{% endif %}</span>
           {% include "uretim/_is_bilgisi.html" with s=k.siparis l=k.lot %}
           {% if k.siparis %}{% include "uretim/_siparis_resim.html" with s=k.siparis %}{% endif %}

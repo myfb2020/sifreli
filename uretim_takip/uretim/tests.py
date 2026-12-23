@@ -4712,7 +4712,8 @@ class HizliBitirmeTesti(TemelVeri):
         self.assertContains(ekran, reverse("istasyon_hizli_bitir", args=[zz.pk]))
         self.assertContains(ekran, "✓ Bitti")
         yanit = self.client.post(reverse("istasyon_hizli_bitir", args=[zz.pk]), {"lot": self.lot.pk})
-        self.assertRedirects(yanit, reverse("istasyon_ekrani", args=[zz.pk]) + "?sekme=gelen", fetch_redirect_response=False)
+        # sıradaki Biye / Kenar dikişi ve siparişte kenar yok → önce 'Sonra nereye?' (2026-12-23)
+        self.assertTrue(yanit["Location"].startswith(reverse("sonra_nereye", args=[self.lot.pk])))
         self.lot.refresh_from_db()
         islem = self.lot.islemler.get(asama=zz)
         self.assertEqual((islem.personel, islem.bitiren), (self.ayse, self.ayse))
@@ -4727,6 +4728,55 @@ class HizliBitirmeTesti(TemelVeri):
         yeni = self.yeni_lot(siparis=self.sp)
         self.assertFalse(servisler.hizli_bitirilir_mi(yeni, lazer))
         self.assertNotContains(self.client.get(reverse("istasyon_parca", args=[lazer.pk])), "✓ Bitti")
+
+    def test_sonra_nereye_ve_ilk_baslayan_kenari_baglar(self):
+        """2026-12-23: kenar yazılmamış siparişte iş Biye ve Kenar dikişinde görünür; Zig-zag bitirince 'Sonra nereye?'
+        sorulur, seçilen istasyon siparişi alır; 'Bilmiyorum' derse hepsinde kalır, ilk başlayan siparişi kendine bağlar
+        ve aynı siparişin öteki işi de yalnız oraya düşer."""
+        zz, biye, kenar = self.ist("Zig-zag"), self.ist("Biye"), self.ist("Kenar dikişi")
+        ikinci = self.yeni_lot(siparis=self.sp)  # aynı siparişin öteki işi (ör. bölünmüş IS-…/2)
+        i = servisler.islem_baslat(lot=ikinci, asama=self.ist("Lazer kesim 2"), personel=self.ahmet)
+        servisler.islem_bitir(islem=i, personel=self.ahmet)
+        self.client.force_login(self.tel)
+        yanit = self.client.post(reverse("istasyon_hizli_bitir", args=[zz.pk]), {"lot": self.lot.pk})
+        adres = yanit["Location"]
+        sayfa = self.client.get(adres)
+        self.assertContains(sayfa, "Sonra nereye?")
+        self.assertContains(sayfa, 'value="biye"')
+        self.assertContains(sayfa, 'value="kenar_dikisi"')
+        self.assertContains(sayfa, "Bilmiyorum")
+        # Bilmiyorum → hepsinde görünür, satırda 'kenar belli değil'
+        self.client.post(adres.split("?")[0], {"kenar": "", "asama": zz.pk, "geri": "/"})
+        self.sp.refresh_from_db()
+        self.assertEqual(self.sp.kenar, "")
+        self.assertIn(self.lot, [k.lot for k in uyarilar.gelenler(biye)])
+        self.assertIn(self.lot, [k.lot for k in uyarilar.gelenler(kenar)])
+        self.assertContains(self.client.get(reverse("istasyon_parca", args=[biye.pk])), "kenar belli değil")
+        # ilk başlayan (Kenar dikişi) siparişi bağlar → öteki iş Zig-zag'dan sonra yalnız Kenar dikişine
+        servisler.islem_baslat(lot=self.lot, asama=kenar, personel=self.ayse)
+        self.sp.refresh_from_db()
+        self.assertEqual(self.sp.kenar, "kenar_dikisi")
+        servisler.hizli_bitir(lot=ikinci, asama=zz, personel=self.ayse)
+        ikinci.refresh_from_db()
+        self.assertEqual([a.ad for a in ikinci.siradaki_asamalar], ["Kenar dikişi"])
+        self.assertNotIn(ikinci, [k.lot for k in uyarilar.gelenler(biye)])
+        self.assertEqual(servisler.kenar_secenekleri(ikinci, zz), [])  # artık sorulmaz
+        # seçimle: yeni siparişte Zig-zag 'Sonra nereye? → Biye' der
+        sp2 = Siparis.objects.create(musteri=self.sp.musteri, urun="Halı", hali_turu=self.sp.hali_turu,
+                                     teslim_tarihi=self.sp.teslim_tarihi)
+        lot2 = self.yeni_lot(siparis=sp2)
+        servisler.islem_bitir(islem=servisler.islem_baslat(lot=lot2, asama=self.ist("Lazer kesim 2"), personel=self.ahmet),
+                              personel=self.ahmet)
+        adres = self.client.post(reverse("istasyon_hizli_bitir", args=[zz.pk]), {"lot": lot2.pk})["Location"]
+        geri = self.client.post(adres.split("?")[0], {"kenar": "biye", "asama": zz.pk, "geri": "/istasyon/"})
+        self.assertEqual(geri["Location"], "/istasyon/")
+        sp2.refresh_from_db()
+        self.assertEqual(sp2.kenar, "biye")
+        self.assertEqual([k.lot for k in uyarilar.gelenler(kenar) if k.lot == lot2], [])
+        self.assertIn(lot2, [k.lot for k in uyarilar.gelenler(biye)])
+        # dışarıya geri adresi kabul edilmez
+        self.assertEqual(self.client.get(reverse("sonra_nereye", args=[lot2.pk]) + "?geri=https://kotu.example/")["Location"],
+                         reverse("pano"))
 
     def test_ortak_tablette_pin_sorulur_ofis_kullanamaz(self):
         zz = self.ist("Zig-zag")
@@ -5803,6 +5853,36 @@ class TopluSiparisTesti(TemelVeri):
                       f"s-{i}-en": en, f"s-{i}-boy": boy, f"s-{i}-adet": adet})
         return v
 
+    def test_toplu_siparise_onaydan_once_odeme(self):
+        """2026-12-23: toplu / paket siparişe onaydan önce ödeme alınır (fuarda standda); listede 💰 Ödeme al; onayda
+        istenen ödeme tamamsa halılar beklemeden üretime geçer."""
+        from decimal import Decimal
+        from .models import TopluSiparis
+        self.client.force_login(self.bayi_hesap)
+        self.client.post(reverse("bayi_toplu_yeni"), self._satirlar(("Deniz aslanı", "", "Siyah", "160", "230", "1")))
+        toplu = TopluSiparis.objects.get()
+        self.assertEqual((toplu.durum, toplu.tutar), ("onay", Decimal("552.00")))
+        self.client.force_login(self.yonetici)
+        liste = self.client.get(reverse("toplu_listesi"))
+        self.assertContains(liste, reverse("toplu_odeme_ekle", args=[toplu.pk]))
+        self.assertContains(liste, 'data-kalan="552.00"')
+        self.assertContains(liste, 'id="odeme-al"')
+        detay = self.client.get(reverse("toplu_detay", args=[toplu.pk]))
+        self.assertContains(detay, "💰 Ödeme al")
+        yanit = self.client.post(reverse("toplu_odeme_ekle", args=[toplu.pk]), {
+            "odeme-tutar": "552", "odeme-yontem": "kart", "odeme-tarih": "2026-12-23", "geri": reverse("toplu_listesi")})
+        self.assertRedirects(yanit, reverse("toplu_listesi"), fetch_redirect_response=False)
+        toplu.refresh_from_db()
+        self.assertEqual((toplu.durum, toplu.odenen), ("onay", Decimal("552.00")))  # onay beklemeye devam
+        veri = {"islem": "odeme", "teslim_tarihi": "2027-01-20", "indirim": "0", "on_odeme": ""}
+        for s in toplu.satirlar.all():
+            veri[f"fiyat_{s.pk}"] = str(s.birim_fiyat)
+            veri[f"tur_{s.pk}"] = str(s.siparis.hali_turu_id or "")
+        self.client.post(reverse("toplu_onay", args=[toplu.pk]), veri)
+        toplu.refresh_from_db()
+        self.assertEqual(toplu.durum, "acik")  # ödeme önceden alınmıştı → doğrudan üretim
+        self.assertTrue(toplu.siparisler.get().lotlar.exists())
+
     def test_fiyat_listesi_spc_rotasi_ve_seriler(self):
         from decimal import Decimal
         from .models import HaliTuru, KatalogSerisi, UrunFiyati
@@ -6059,3 +6139,103 @@ class TopluSiparisTesti(TemelVeri):
         self.client.force_login(self.yonetici)
         sayfa = self.client.get(reverse("stok_listesi"))
         self.assertContains(sayfa, "20 adet")
+
+
+class OdemeAlVeRaporTesti(TemelVeri):
+    """2026-12-23: 💰 Ödeme al (listede + sayfada, onaydan önce, çekte vade + no), alınan ödemeler raporu, rapor sayıları
+    virgülden sonra 2 hane (SQLite toplamı 14 hane veriyordu), kg sütunları yok."""
+
+    def setUp(self):
+        from .models import HaliTuru
+        self.yonetici = get_user_model().objects.create_superuser("yon_oa", password="x")
+        self.client.force_login(self.yonetici)
+        self.tur = HaliTuru.objects.get(ad="Suni deri halı")
+        self.sp = Siparis.objects.create(musteri=self.siparis.musteri, urun="Halı", durum="onay",
+                                         teslim_tarihi=timezone.localdate() + timedelta(days=10))
+
+    def test_onaydan_once_odeme_cek_ve_onayda_uretime(self):
+        liste = self.client.get(reverse("siparis_listesi") + "?durum=onay")
+        self.assertContains(liste, reverse("odeme_ekle", args=[self.sp.pk]))
+        self.assertContains(liste, 'id="odeme-al"')
+        self.assertContains(liste, "Kredi kartı")
+        self.assertContains(liste, reverse("odemeler_raporu"))
+        detay = self.client.get(reverse("siparis_detay", args=[self.sp.pk]))
+        self.assertContains(detay, "💰 Ödeme al")
+        self.assertContains(detay, "henüz onaylanmadı")
+        adres = reverse("odeme_ekle", args=[self.sp.pk])
+        # ödeme şekli seçilmezse ya da çekte vade yoksa kaydedilmez
+        self.client.post(adres, {"odeme-tutar": "100", "odeme-tarih": "2026-12-23"})
+        self.client.post(adres, {"odeme-tutar": "100", "odeme-yontem": "cek", "odeme-tarih": "2026-12-23"})
+        self.assertFalse(self.sp.odemeler.exists())
+        vade = timezone.localdate() + timedelta(days=60)
+        yanit = self.client.post(adres, {"odeme-tutar": "300", "odeme-yontem": "cek", "odeme-tarih": str(timezone.localdate()),
+                                         "odeme-cek_vade": str(vade), "odeme-cek_no": "AB-123",
+                                         "geri": reverse("siparis_listesi") + "?durum=onay"})
+        self.assertRedirects(yanit, reverse("siparis_listesi") + "?durum=onay", fetch_redirect_response=False)
+        cek = self.sp.odemeler.get()
+        self.assertEqual((cek.yontem, cek.cek_no, cek.cek_vade), ("cek", "AB-123", vade))
+        # nakitte çek alanları boşaltılır; dış adrese dönülmez
+        yanit = self.client.post(adres, {"odeme-tutar": "200", "odeme-yontem": "nakit", "odeme-tarih": str(timezone.localdate()),
+                                         "odeme-cek_no": "x", "geri": "https://kotu.example/"})
+        self.assertTrue(yanit["Location"].startswith(reverse("siparis_detay", args=[self.sp.pk])))
+        nakit = self.sp.odemeler.get(yontem="nakit")
+        self.assertEqual((nakit.cek_no, nakit.cek_vade), ("", None))
+        self.sp.refresh_from_db()
+        self.assertEqual(self.sp.durum, "onay")
+        # onay: tutar 500, sipariş formu gönder → ödeme zaten tamam → doğrudan üretim
+        self.client.post(reverse("siparis_onay", args=[self.sp.pk]), {
+            "islem": "odeme", "onay-hali_turu": self.tur.pk, "onay-teslim_tarihi": str(self.sp.teslim_tarihi),
+            "onay-para_birimi": "TL", "onay-tutar": "500"})
+        self.sp.refresh_from_db()
+        self.assertEqual(self.sp.durum, "acik")  # ödeme beklenmedi
+        # iptal edilen siparişe ödeme girilmez
+        iptal = Siparis.objects.create(musteri=self.siparis.musteri, urun="x", durum="iptal", teslim_tarihi=timezone.localdate())
+        self.client.post(reverse("odeme_ekle", args=[iptal.pk]), {"odeme-tutar": "5", "odeme-yontem": "nakit",
+                                                                  "odeme-tarih": "2026-12-23"})
+        self.assertFalse(iptal.odemeler.exists())
+
+    def test_alinan_odemeler_raporu(self):
+        from .models import SiparisOdemesi
+        bugun = timezone.localdate()
+        Siparis.objects.filter(pk=self.sp.pk).update(para_birimi="TL")
+        SiparisOdemesi.objects.create(siparis=self.sp, tutar=Decimal("150"), yontem="nakit", tarih=bugun)
+        SiparisOdemesi.objects.create(siparis=self.sp, tutar=Decimal("250"), yontem="kart", tarih=bugun)
+        SiparisOdemesi.objects.create(siparis=self.sp, tutar=Decimal("1000"), yontem="cek", tarih=bugun - timedelta(days=5),
+                                      cek_no="Ç-9", cek_vade=bugun + timedelta(days=30))
+        sayfa = self.client.get(reverse("odemeler_raporu"))  # varsayılan bugün
+        self.assertContains(sayfa, "Nakit")
+        self.assertContains(sayfa, "150 TL")
+        self.assertContains(sayfa, "250 TL")
+        self.assertContains(sayfa, "400 TL")  # bugünün toplamı (çek 5 gün önce)
+        self.assertContains(sayfa, "Ç-9")  # vadesi gelecek çekler
+        excel = self.client.get(reverse("odemeler_raporu") + f"?baslangic={bugun - timedelta(days=7)}&bitis={bugun}&excel=1")
+        self.assertIn("spreadsheetml", excel["Content-Type"])
+        ofis = get_user_model().objects.create_user("bakan", password="x", is_staff=True)
+        self.client.force_login(ofis)
+        self.assertEqual(self.client.get(reverse("odemeler_raporu")).status_code, 403)
+
+    def test_rapor_iki_hane_kg_yok(self):
+        lazer = Asama.objects.get(ad="Lazer kesim 1")
+        lot = self.yeni_lot()
+        simdi = timezone.now()
+        for g, c in ((Decimal("3.68"), Decimal("3.10")), (Decimal("1.5"), Decimal("1.2"))):
+            IslemKaydi.objects.create(lot=lot, asama=lazer, personel=self.ahmet, baslangic=simdi - timedelta(hours=2),
+                                      bitis=simdi, giris_kg=Decimal("0"), cikis_kg=Decimal("0"), giris_m2=g, cikis_m2=c)
+        bugun = timezone.localdate()
+        ozet = raporlar.personel_ozeti(bugun, bugun)[0]
+        self.assertEqual(str(ozet["giris_m2"]), "5.18")
+        self.assertEqual(ozet["saat"], Decimal("4.00"))
+        sayfa = self.client.get(reverse("rapor"))
+        self.assertContains(sayfa, "5,18")
+        self.assertNotContains(sayfa, "5,180")
+        self.assertNotContains(sayfa, "Giriş kg")
+        excel = self.client.get(reverse("rapor_excel"))
+        from io import BytesIO
+
+        from openpyxl import load_workbook
+        sayfa1 = load_workbook(BytesIO(excel.content))["Personel"]
+        basliklar = [h.value for h in sayfa1[1]]
+        self.assertNotIn("Giriş kg", basliklar)
+        self.assertIn("Saat", basliklar)
+        self.assertEqual(sayfa1.cell(2, basliklar.index("Giriş m²") + 1).number_format, "0.00")
+
