@@ -1194,6 +1194,10 @@ class TopluSiparis(models.Model):
                                   validators=[MinValueValidator(SIFIR), MaxValueValidator(Decimal("100"))])
     on_odeme = models.DecimalField("istenen ön ödeme", max_digits=12, decimal_places=2, null=True, blank=True,
                                    validators=pozitif, help_text="Boşsa tutarın tamamı istenir.")
+    # sipariş girilirken seçilen ödeme şekli (2026-12-23); alınan para TopluOdeme'dedir
+    odeme_sekli = models.CharField("nasıl ödeyecek", max_length=8, choices=SiparisOdemesi.YONTEMLER, blank=True)
+    cek_no = models.CharField("çek / senet no", max_length=40, blank=True)
+    cek_vade = models.DateField("çek vadesi", null=True, blank=True)
     notlar = models.TextField(blank=True)
     sevk_bilgisi = models.CharField("kargo / plaka", max_length=200, blank=True)
     sevk_tarihi = models.DateField("sevk tarihi", null=True, blank=True)
@@ -1223,6 +1227,15 @@ class TopluSiparis(models.Model):
     @property
     def ara_toplam(self):
         return sum((s.tutar for s in self.satirlar.all()), SIFIR)
+
+    @property
+    def odeme_metni(self):
+        """'Çek / senet · vade 30.01.2027 · no 123' (seçilmediyse boş)."""
+        if not self.odeme_sekli:
+            return ""
+        return " · ".join(p for p in (self.get_odeme_sekli_display(),
+                                      f"vade {self.cek_vade:%d.%m.%Y}" if self.cek_vade else "",
+                                      f"no {self.cek_no}" if self.cek_no else "") if p)
 
     @property
     def ek_urunler(self):

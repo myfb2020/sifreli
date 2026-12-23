@@ -496,6 +496,12 @@ def _alt_bolum(im, d, siparis, ayar, resimli, tablo_alt, fazla):
                 d.text((x_metin, my), s, font=not_yazi, fill=SOLUK)
                 my += 33
         my += 12
+    odeme = getattr(siparis, "odeme_metni", "")
+    if odeme:  # sipariş girilirken seçilen ödeme şekli
+        for s in _sar(d, f"Ödeme: {odeme}", not_yazi, genislik, 2):
+            d.text((x_metin, my), s, font=not_yazi, fill=KOYU)
+            my += 33
+        my += 8
     banka = (getattr(ayar, "banka_bilgisi", "") or "").strip() if ayar else ""
     if banka and siparis.tutar:
         d.text((x_metin, my), "HAVALE / EFT", font=_y("jakarta-700", 22), fill=ALTIN)

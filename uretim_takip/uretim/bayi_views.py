@@ -63,7 +63,10 @@ def bayi_ana(request):
     from .models import hat_turleri
 
     deri_turleri = set(hat_turleri("deri"))
-    for s in siparisler[:150]:
+    from .toplu_views import bayi_topluleri
+
+    topluler = bayi_topluleri(bayi)  # toplu siparişin halıları tek tek değil, toplu kartın içinde (2026-12-23)
+    for s in siparisler.filter(toplu=None)[:150]:
         tasarim = getattr(s, "tasarim", None)
         if s.durum == "iptal" and not (tasarim and tasarim.durum == "reddedildi"):
             continue
@@ -72,9 +75,13 @@ def bayi_ana(request):
                          "reddedildi": bool(tasarim and tasarim.durum == "reddedildi")})
     acik = [r for r in satirlar if not r["reddedildi"]]
     teslimler = [r["s"].teslim_tarihi for r in acik if r["d"]["kod"] in ("acik", "uretimde") and r["s"].teslim_tarihi]
-    ozet = {"onay": sum(1 for r in acik if r["d"]["kod"] in ("onay", "odeme")),
-            "uretimde": sum(1 for r in acik if r["d"]["kod"] in ("acik", "uretimde")),
-            "hazir": sum(1 for r in acik if r["d"]["kod"] == "tamamlandi"),
+    teslimler += [t.teslim_tarihi for t in topluler if t.durum == "acik" and not t.hazir_mi]
+    ozet = {"onay": sum(1 for r in acik if r["d"]["kod"] in ("onay", "odeme"))
+            + sum(1 for t in topluler if t.durum in ("onay", "odeme")),
+            "uretimde": sum(1 for r in acik if r["d"]["kod"] in ("acik", "uretimde"))
+            + sum(1 for t in topluler if t.durum == "acik" and not t.hazir_mi),
+            "hazir": sum(1 for r in acik if r["d"]["kod"] == "tamamlandi")
+            + sum(1 for t in topluler if t.durum == "acik" and t.hazir_mi),
             "teslim": min(teslimler) if teslimler else None}
     from .showroom_views import _secim_satiri, son_bakilanlar
     from .models import ShowroomSecimi
@@ -94,8 +101,7 @@ def bayi_ana(request):
         "son": son_bakilanlar(request)[:8],
         "kahraman": KatalogModeli.objects.filter(kod__in=["IPS-476", "BNA-019"]).exclude(resim="").order_by("-kod").first(),
         "duyuru": duyuru_bandi(bayi),
-        "topluler": TopluSiparis.objects.filter(musteri=bayi).exclude(durum="iptal").prefetch_related(
-            "satirlar__urun", "odemeler")[:20]})
+        "topluler": topluler})
 
 
 @login_required
@@ -994,8 +1000,11 @@ def bayi_listesi(request):
         messages.success(request, f"{musteri} için bayi hesabı açıldı. Davet mesajını WhatsApp'tan gönderin.")
         return redirect(f"{reverse('bayi_listesi')}?davet={davet.pk}")
     musteriler = (Musteri.objects.filter(bayi_hesaplari__isnull=False).distinct()
-                  .annotate(bekleyen=Count("siparis", filter=Q(siparis__durum="onay"), distinct=True),
-                            aktif=Count("siparis", filter=Q(siparis__durum__in=["acik", "uretimde"]), distinct=True)))
+                  .annotate(bekleyen=Count("siparis", filter=Q(siparis__durum="onay", siparis__toplu=None), distinct=True)
+                            + Count("toplu_siparisler", filter=Q(toplu_siparisler__durum="onay"), distinct=True),
+                            aktif=Count("siparis", filter=Q(siparis__durum__in=["acik", "uretimde"], siparis__toplu=None),
+                                        distinct=True)
+                            + Count("toplu_siparisler", filter=Q(toplu_siparisler__durum="acik"), distinct=True)))
     satirlar = []
     for m in musteriler:
         k = _bayi_hesabi(m)
@@ -1106,11 +1115,16 @@ def bildirim_durum(request):
         from .odeme_views import termin_hatirlat
 
         termin_hatirlat()  # günde bir kez: teslimi yaklaşan siparişler için ofise hatırlatma
-    bekleyen = Siparis.objects.filter(durum="onay").select_related("musteri").order_by("-pk")
+    bekleyen = Siparis.objects.filter(durum="onay").select_related("musteri", "toplu").order_by("-pk")
     son = bekleyen.first()
-    return JsonResponse({"sayi": bekleyen.count(), "son": son.pk if son else 0,
-                         "metin": f"{son.musteri} – {son.urun}" if son else "",
-                         "adres": reverse("siparis_detay", args=[son.pk]) if son else ""})
+    sayi = (bekleyen.filter(toplu=None).count()  # toplu sipariş bir kez sayılır
+            + TopluSiparis.objects.filter(durum="onay").count())
+    metin = adres = ""
+    if son and son.toplu_id:
+        metin, adres = f"{son.musteri} – 📦 {son.toplu.no}", reverse("toplu_detay", args=[son.toplu_id])
+    elif son:
+        metin, adres = f"{son.musteri} – {son.urun}", reverse("siparis_detay", args=[son.pk])
+    return JsonResponse({"sayi": sayi, "son": son.pk if son else 0, "metin": metin, "adres": adres})
 
 
 @require_POST

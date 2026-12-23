@@ -36,6 +36,18 @@ def sadece_ofis(gorunum):
     return sarmal
 
 
+def toplusu_bir_kez(siparisler):
+    """Toplu siparişin halıları tek tek değil, bir kez (ilk satırı) sayılır; ekranda toplu sipariş olarak yazılır."""
+    gorulen, sonuc = set(), []
+    for s in siparisler:
+        if s.toplu_id:
+            if s.toplu_id in gorulen:
+                continue
+            gorulen.add(s.toplu_id)
+        sonuc.append(s)
+    return sonuc
+
+
 @login_required
 def pano(request):
     bugun = timezone.localdate()
@@ -103,12 +115,12 @@ def pano(request):
         "acik_islemler": acik,
         "istasyon": istasyon,
         "bugun_personel": kim,  # herkes bütün atölyeyi görür (bayi panoya giremez)
-        "geciken_siparisler": Siparis.objects.filter(siparis_q,
+        "geciken_siparisler": toplusu_bir_kez(Siparis.objects.filter(siparis_q,
             durum__in=["acik", "uretimde"], teslim_tarihi__lt=bugun
-        ).select_related("musteri"),
-        "yaklasan_siparisler": Siparis.objects.filter(siparis_q,
+        ).select_related("musteri", "toplu")),
+        "yaklasan_siparisler": toplusu_bir_kez(Siparis.objects.filter(siparis_q,
             durum__in=["acik", "uretimde"], teslim_tarihi__gte=bugun, teslim_tarihi__lte=bugun + timedelta(days=7)
-        ).select_related("musteri"),
+        ).select_related("musteri", "toplu")),
         "gecikmeler": [k for k in gelen + calisilan if k.gecikti] if (istasyon or hat) else uyarilar.gecikmeler(),
         "gecis_modu": SistemAyari.yukle().gecis_modu,
         "stok_zorunlu": SistemAyari.yukle().stok_zorunlu,

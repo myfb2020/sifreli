@@ -45,8 +45,10 @@ def tasarim(request):
         anahtar = bildirim.acik_anahtar()
     except Exception:  # bildirim anahtarı üretilemezse sayfa yine açılır
         anahtar = ""
-    from .models import SiparisMesaji
-    return {"onay_bekleyen": Siparis.objects.filter(durum="onay").count(), "bildirim_anahtari": anahtar,
+    from .models import SiparisMesaji, TopluSiparis
+    tekli = Siparis.objects.filter(durum="onay", toplu=None).count()  # toplu siparişin halıları tek tek sayılmaz
+    toplu = TopluSiparis.objects.filter(durum="onay").count()
+    return {"onay_bekleyen": tekli, "toplu_onay_bekleyen": toplu, "onay_toplam": tekli + toplu, "bildirim_anahtari": anahtar,
             "okunmamis_mesaj": SiparisMesaji.objects.filter(bayiden=True, okundu=False).count()}
 
 

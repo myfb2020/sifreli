@@ -1,9 +1,5 @@
 {% extends "base.html" %}
-{% block baslik %}Siparişler<style>.sp-kucuk { height:110px; border-radius:6px; display:block; margin-bottom:8px; }
-.girildi-kutu { display:flex; flex-direction:column; font-size:13px; color:var(--soluk, #777); }
-.sp-odeme { margin-top:8px; display:inline-block; }</style>
-{% include "uretim/_odeme_al.html" %}
-{% endblock %}
+{% block baslik %}Siparişler{% endblock %}
 {% block icerik %}
 <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-bottom:12px">
   <h1 style="margin:0;margin-right:auto">Siparişler</h1>
@@ -33,8 +29,10 @@
 {% if teslim %}<div class="mesaj {% if teslim == "gecen" %}error{% else %}info{% endif %}">{% if teslim == "gecen" %}⏰ Teslim tarihi geçmiş, henüz bitmemiş siparişler{% else %}📅 Önümüzdeki 7 gün içinde teslim edilecek siparişler{% endif %} ({{ satirlar|length }}) · <a href="?durum=aktif">✕ Süzgeci kaldır</a></div>{% endif %}
 {% if girildi %}<div class="mesaj info">📅 {{ girildi|date:"d.m.Y" }} günü programa girilen siparişler ({{ satirlar|length }}){% if sekme != "hepsi" %} · yalnız "{% for kod, ad in sekmeler %}{% if kod == sekme %}{{ ad }}{% endif %}{% endfor %}" sekmesi, hepsi için <a href="?durum=hepsi&amp;girildi={{ girildi|date:'Y-m-d' }}">Hepsi</a>{% endif %} · <a href="?durum={{ sekme }}">✕ Süzgeci kaldır</a></div>{% endif %}
 
-{% if onay_sayisi and sekme != "onay" %}<div class="mesaj info">🎨 {{ onay_sayisi }} bayi tasarımı onay bekliyor. <a href="?durum=onay">Göster →</a></div>{% endif %}
+{% if onay_sayisi and sekme != "onay" %}<div class="mesaj info">🎨 {{ onay_sayisi }} sipariş onay bekliyor. <a href="?durum=onay">Göster →</a></div>{% endif %}
 {% if geciken %}<div class="mesaj error">⚠️ {{ geciken }} sipariş teslim tarihini geçti.</div>{% endif %}
+
+{% if toplu_sayisi %}<a class="mesaj info sp-toplu" href="{% url 'toplu_listesi' %}?suz=1&amp;durum={{ sekme }}{% if teslim %}&amp;teslim={{ teslim }}{% endif %}{% if hat %}&amp;hat={{ hat }}{% endif %}{% if girildi %}&amp;girildi={{ girildi|date:'Y-m-d' }}{% endif %}{% if ara %}&amp;ara={{ ara|urlencode }}{% endif %}">📦 Bu listede ayrıca <b>{{ toplu_sayisi }} toplu sipariş</b> var. Göster →</a>{% endif %}
 
 <div class="siparis-izgara">
   {% for siparis, i in satirlar %}
@@ -72,6 +70,7 @@
 </div>
 <style>.sp-kucuk { height:110px; border-radius:6px; display:block; margin-bottom:8px; }
 .girildi-kutu { display:flex; flex-direction:column; font-size:13px; color:var(--soluk, #777); }
+.sp-toplu { display:block; text-decoration:none; }
 .sp-odeme { margin-top:8px; display:inline-block; }</style>
 {% include "uretim/_odeme_al.html" %}
 {% endblock %}

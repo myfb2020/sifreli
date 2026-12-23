@@ -9,6 +9,12 @@
   <a class="btn ikincil" href="{% url 'paket_listesi' %}">🎁 Paketler</a>
   <a class="btn ikincil" href="{% url 'fiyat_listesi' %}">💲 Fiyat listesi</a>
 </div>
+<div class="sekmeler">
+  {% for kod, ad in sekmeler %}<a class="sekme{% if sekme == kod and not suzgec %} secili{% endif %}" href="?durum={{ kod }}">{{ ad }}{% if kod == "onay" and onay_sayisi %} <span class="rozet bekliyor">{{ onay_sayisi }}</span>{% endif %}</a>{% endfor %}
+</div>
+<form class="filtre" method="get"><input type="hidden" name="durum" value="{{ sekme }}">
+  <input name="ara" value="{{ ara }}" placeholder="Toplu sipariş no, müşteri, paket ya da SP no"><button class="btn kucuk" type="submit">Ara</button></form>
+{% if suzgec %}<div class="mesaj info">Süzgeç: {{ suzgec }} ({{ topluler|length }}) · <a href="{% url 'toplu_listesi' %}">✕ Süzgeci kaldır</a></div>{% endif %}
 {% for t in topluler %}
 <a class="kart tl-kart" href="{% url 'toplu_detay' t.pk %}">
   <div class="tl-ust"><b>{{ t.no }}</b> · {{ t.musteri }}{% if t.alici %} <span class="soluk">({{ t.alici }})</span>{% endif %}
@@ -21,7 +27,7 @@
     data-kalan="{% if t.odeme_onerisi %}{{ t.odeme_onerisi|stringformat:'.2f' }}{% endif %}"
     data-bilgi="Tutar {{ t.para_tutar }} · alınan {{ t.para_odenen }}">💰 Ödeme al</span>{% endif %}
 </a>
-{% empty %}<div class="kart soluk">Henüz toplu sipariş yok.</div>{% endfor %}
+{% empty %}<div class="kart soluk">Bu listede toplu sipariş yok.</div>{% endfor %}
 {% include "uretim/_odeme_al.html" %}
 <style>.tl-odeme { margin-top:8px; display:inline-block; } .tl-kart { display:block; color:inherit; text-decoration:none; margin-bottom:10px; } .tl-ust { display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-bottom:4px; }</style>
 {% endblock %}

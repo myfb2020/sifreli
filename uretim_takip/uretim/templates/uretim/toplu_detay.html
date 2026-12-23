@@ -18,6 +18,7 @@
      data-kalan="{% if odeme_varsayilan %}{{ odeme_varsayilan|stringformat:'.2f' }}{% endif %}"
      data-bilgi="Tutar {{ toplu.para_tutar }} · alınan {{ toplu.para_odenen }}">💰 Ödeme al</button></div>{% endif %}
   <div class="td-dugme">
+    {% if toplu.durum == "onay" and degistirir %}<a class="btn altin" href="#onay">✓ Onaya git</a>{% endif %}
     <a class="btn ikincil" href="{% url 'toplu_formu' toplu.pk %}" target="_blank">📄 Sipariş formu</a>
     <a class="btn ikincil" href="{% url 'toplu_formu_dosya' toplu.pk 'pdf' %}" download>⬇ PDF indir</a>
   </div>
@@ -63,19 +64,20 @@
 </div>
 
 {% if toplu.durum == "onay" and degistirir %}
-<div class="kart onay-kart">
-  <h2 style="margin-top:0">✓ Onay</h2>
-  <p class="soluk" style="margin:0 0 8px">Fiyatlar fiyat listesinden geldi; gerekirse yukarıda satır satır değiştirin. Sipariş formu gönderilince ödeme beklenir; ödeme gelince bütün halılar istasyonlara düşer. Dana post istasyondan geçmez.</p>
+<div class="kart">
+  <p class="soluk" style="margin:0 0 8px">Fiyatları gerekirse yukarıda satır satır değiştirin. Dana post istasyondan geçmez.</p>
   <div class="td-onay">
     <label>Teslim tarihi<input type="date" name="teslim_tarihi" value="{{ toplu.teslim_tarihi|date:'Y-m-d' }}" required></label>
     <label>İndirim (%){% if toplu.ek_urunler %} <small>(yalnız pakete)</small>{% endif %}<input name="indirim" value="{{ toplu.indirim|stringformat:'g' }}" inputmode="decimal"></label>
     <label>İstenen ön ödeme <small>(boşsa tamamı)</small><input name="on_odeme" value="{{ toplu.on_odeme|default_if_none:''|stringformat:'s' }}" inputmode="decimal"></label>
     <label class="genis">Bayiye not <small>(isteğe bağlı)</small><textarea name="ofis_notu" rows="2" maxlength="1000"></textarea></label>
   </div>
+</div>
+{% include "uretim/_toplu_odeme.html" %}
+<div class="kart">
   <div class="td-dugme">
-    <button class="btn altin" name="islem" value="odeme">💰 Sipariş formunu gönder</button>
-    <button class="btn" name="islem" value="onayla" onclick="return confirm('Ödeme beklenmeden üretime alınsın mı?')">✓ Ödemesiz onayla, üretime al</button>
-    <button class="btn ikincil" name="islem" value="reddet" formnovalidate onclick="return confirm('Toplu sipariş onaylanmasın mı? Bütün satırlar iptal olur.')">Onaylama</button>
+    <button class="btn ikincil" name="islem" value="odeme" title="Ödeme gelince üretime geçer">Sipariş formunu gönder, ödemeyi bekle</button>
+    <button class="btn ikincil" name="islem" value="reddet" formnovalidate onclick="return confirm('Toplu sipariş onaylanmasın mı? Bütün satırlar iptal olur.')">✕ Onaylanmadı, iptal et</button>
   </div>
   {% if ayar_eksik %}<p class="soluk">ℹ️ Havale bilgisi yazılmamış{% if user.is_superuser %} — <a href="{% url 'odeme_ayarlari' %}">Ödeme ayarları</a>{% endif %}.</p>{% endif %}
 </div>
@@ -89,6 +91,7 @@
     <div><small>Tutar</small><b>{{ toplu.para_tutar }}</b></div>
     {% if toplu.on_odeme and toplu.on_odeme < toplu.tutar %}<div><small>İstenen ön ödeme</small><b>{{ toplu.para_on_odeme }}</b></div>{% endif %}
     <div><small>Alınan</small><b>{{ toplu.para_odenen }}</b></div>
+    {% if toplu.odeme_metni %}<div><small>Ödeme şekli</small><b style="font-size:16px">{{ toplu.odeme_metni }}</b></div>{% endif %}
     <div class="{% if toplu.kalan %}kalan{% else %}tamam{% endif %}"><small>Kalan</small><b>{% if toplu.kalan %}{{ toplu.para_kalan }}{% else %}✓ Ödendi{% endif %}</b></div>
   </div>
   {% with odemeler=toplu.odemeler.all %}{% if odemeler %}
@@ -137,7 +140,6 @@
   .td-tur { margin-top:4px; max-width:190px; }
   .td-onay { display:grid; grid-template-columns:repeat(auto-fit, minmax(200px, 1fr)); gap:10px 14px; margin-bottom:12px; }
   .td-onay label { display:flex; flex-direction:column; gap:4px; } .td-onay .genis { grid-column:1 / -1; }
-  .onay-kart { border:2px solid var(--altin, #b8924a); }
   .odeme-kart.bekliyor { border:2px solid var(--altin, #b8924a); }
   .odeme-ozet { display:flex; gap:18px; flex-wrap:wrap; margin-bottom:10px; } .odeme-ozet small { display:block; color:var(--soluk); }
   .odeme-ozet b { font-size:20px; } .odeme-ozet .kalan b { color:#a5481f; } .odeme-ozet .tamam b { color:#2e7d4f; }

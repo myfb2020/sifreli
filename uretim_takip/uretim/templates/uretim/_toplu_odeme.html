@@ -1,0 +1,73 @@
+{# 💰 Sipariş girerken ödeme + onay (2026-12-23): halıların altında; toplu_yeni.html ve toplu_detay.html ortak. Formun içinde durur. #}
+{# odeme_sekilleri, odeme_deger (odeme_sekli, cek_no, cek_vade, alinan), odeme_onaylar: üç onay düğmesi; ek_dugme_yok #}
+<div class="kart to-kart" id="toplu-odeme"{% if odeme_onaylar %} data-onaylar{% endif %}>
+  <h2 id="onay">💰 {% if odeme_onaylar %}Ödeme ve onay{% else %}Ödeme{% endif %}</h2>
+  <div class="to-etiket" id="to-sekil-ad">{% if bayi_ekrani %}Nasıl ödeyeceksiniz?{% else %}Nasıl ödeyecek?{% endif %}{% if bayi_ekrani %} <small class="soluk">(isteğe bağlı)</small>{% endif %}</div>
+  <div class="to-sekiller" role="radiogroup" aria-labelledby="to-sekil-ad">
+    {% for kod, ad in odeme_sekilleri %}<label><input type="radio" name="odeme_sekli" value="{{ kod }}"{% if odeme_deger.odeme_sekli == kod %} checked{% endif %}><span>{{ ad }}</span></label>{% endfor %}
+  </div>
+  <div class="to-cek" hidden>
+    <label>Çekin vadesi<input type="date" name="cek_vade" value="{{ odeme_deger.cek_vade|default:'' }}"></label>
+    <label>Çek / senet no<input name="cek_no" maxlength="40" value="{{ odeme_deger.cek_no|default:'' }}"></label>
+  </div>
+  {% if odeme_onaylar %}
+  <div class="to-hata" role="alert" hidden></div>
+  <div class="to-onaylar">
+    <button class="btn altin" name="islem" value="odendi" data-onay>✓ Ödendi, onayla</button>
+    <div class="to-kismi">
+      <input name="alinan" inputmode="decimal" autocomplete="off" placeholder="Alınan tutar ($)" aria-label="Alınan tutar" value="{{ odeme_deger.alinan|default:'' }}">
+      <button class="btn altin" name="islem" value="kismi" data-onay>✓ Şu kadarı ödendi, onayla</button>
+    </div>
+    <button class="btn" name="islem" value="odemesiz" data-onay>✓ Ödenmeden onayla</button>
+  </div>
+  <p class="soluk to-not">Üçü de siparişi onaylar ve halıları istasyonlara gönderir. Alınan para <b>Alınan ödemeler</b> sayfasına yazılır.</p>
+  {% endif %}
+</div>
+<style>
+  .to-kart { border:2px solid var(--altin, #b8924a); margin-top:12px; } .to-kart h2 { margin:0 0 8px; scroll-margin-top:90px; }
+  .to-etiket { margin-bottom:6px; }
+  .to-sekiller { display:grid; grid-template-columns:repeat(auto-fit, minmax(118px, 1fr)); gap:8px; }
+  .to-sekiller label { position:relative; display:flex; align-items:center; justify-content:center; min-height:48px; border:2px solid #d9cbb9; border-radius:12px; background:#fbf8f4; font-weight:600; cursor:pointer; text-align:center; }
+  .to-sekiller input { position:absolute; opacity:0; width:1px; height:1px; }
+  .to-sekiller label:has(input:checked) { border-color:var(--altin, #b8924a); background:#f6ead2; color:#1e1b18; }
+  .to-sekiller label:has(input:focus-visible) { outline:3px solid #1e1b18; outline-offset:2px; }
+  .to-cek { display:grid; grid-template-columns:minmax(0, 1fr) minmax(0, 1fr); gap:10px; margin-top:10px; } .to-cek[hidden] { display:none; }
+  .to-cek label { display:flex; flex-direction:column; gap:4px; font-size:14px; } .to-cek input { width:100%; min-width:0; box-sizing:border-box; }
+  .to-onaylar { display:grid; grid-template-columns:repeat(auto-fit, minmax(240px, 1fr)); gap:10px; margin-top:14px; align-items:end; }
+  .to-onaylar .btn { min-height:52px; font-size:16px; width:100%; }
+  .to-kismi { display:flex; flex-direction:column; gap:6px; } .to-kismi input { min-height:44px; padding:8px 12px; font-size:17px; box-sizing:border-box; width:100%; }
+  .to-hata { margin-top:12px; background:#fdeeee; border:1px solid #e7b4b4; color:#8a2a2a; border-radius:10px; padding:10px 12px; }
+  .to-not { margin:10px 0 0; }
+</style>
+<script>
+(function () {
+  const kart = document.getElementById("toplu-odeme"), form = kart.closest("form");
+  const cek = kart.querySelector(".to-cek"), hata = kart.querySelector(".to-hata");
+  const sekil = () => (kart.querySelector("[name=odeme_sekli]:checked") || {}).value || "";
+  const cekGoster = () => { cek.hidden = sekil() !== "cek"; };
+  kart.addEventListener("change", () => { cekGoster(); if (hata) hata.hidden = true; });
+  cekGoster();
+  if (!kart.hasAttribute("data-onaylar")) return;
+  // kutuda Enter'a basmak siparişi yanlışlıkla onaylamasın
+  form.addEventListener("keydown", (e) => { if (e.key === "Enter" && e.target.matches("input")) e.preventDefault(); });
+  // '1.500' binlik nokta, '1.250,50' virgül: sunucudaki okumanın aynısı
+  const paraOku = (y) => { y = y.replace(/[\s$]/g, ""); if (y.includes(",") || /^\d{1,3}(\.\d{3})+$/.test(y)) y = y.replace(/\./g, "").replace(",", ".");
+    return /^\d{1,9}(\.\d+)?$/.test(y) ? parseFloat(y) : 0; };
+  const para = (x) => "$" + x.toLocaleString("tr-TR", {maximumFractionDigits: 2});
+  form.addEventListener("submit", (e) => {
+    const d = e.submitter;
+    if (!d || !d.hasAttribute("data-onay")) return;
+    const alinan = kart.querySelector("[name=alinan]"), toplam = document.getElementById("ts-toplam");
+    let sorun = "", odak = null;
+    if (d.value === "kismi" && !(paraOku(alinan.value) > 0)) { sorun = "Alınan tutarı yazın."; odak = alinan; }
+    else if (d.value !== "odemesiz" && !sekil()) { sorun = "Ödeme şeklini seçin (nakit, kart, havale, çek)."; odak = kart.querySelector("[name=odeme_sekli]"); }
+    else if (d.value !== "odemesiz" && sekil() === "cek" && !kart.querySelector("[name=cek_vade]").value) { sorun = "Çekin vade tarihini yazın."; odak = kart.querySelector("[name=cek_vade]"); }
+    if (sorun) { e.preventDefault(); hata.textContent = "⚠ " + sorun; hata.hidden = false; odak.focus(); return; }
+    const tutar = toplam ? " (" + toplam.textContent + ")" : "";
+    const soru = d.value === "odendi" ? "Siparişin tamamı" + tutar + " ödendi olarak kaydedilip onaylansın mı?"
+      : d.value === "kismi" ? para(paraOku(alinan.value)) + " ödeme kaydedilip sipariş onaylansın mı?"
+      : "Ödeme alınmadan onaylanıp üretime gönderilsin mi?";
+    if (!confirm(soru)) e.preventDefault();
+  });
+})();
+</script>

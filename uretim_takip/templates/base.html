@@ -384,7 +384,8 @@
   <a href="{% url 'mesajlar' %}">💬 Mesajlar{% if atolye_mesaj %} <span class="rozet bekliyor">{{ atolye_mesaj }}</span>{% endif %}</a>
   {% if acik_talep %}<a href="{% url 'mesajlar' %}?gor=talep">📦 Malzeme talebi <span class="rozet bekliyor">{{ acik_talep }}</span></a>{% endif %}
   <small>Satış</small>
-  {% if perms.uretim.view_siparis %}<a href="{% url 'siparis_listesi' %}{% if onay_bekleyen %}?durum=onay{% endif %}">🧾 Siparişler{% if onay_bekleyen %} <span class="rozet bekliyor" title="Onay bekleyen bayi tasarımı">{{ onay_bekleyen }}</span>{% endif %}</a>{% endif %}
+  {% if perms.uretim.view_siparis %}<a href="{% url 'siparis_listesi' %}{% if onay_bekleyen %}?durum=onay{% endif %}">🧾 Siparişler{% if onay_bekleyen %} <span class="rozet bekliyor" title="Onay bekleyen bayi tasarımı">{{ onay_bekleyen }}</span>{% endif %}</a>
+  <a href="{% url 'toplu_listesi' %}{% if toplu_onay_bekleyen %}?durum=onay{% endif %}">📦 Toplu siparişler{% if toplu_onay_bekleyen %} <span class="rozet bekliyor" title="Onay bekleyen toplu sipariş">{{ toplu_onay_bekleyen }}</span>{% endif %}</a>{% endif %}
   {% if perms.uretim.view_siparis and user.is_staff %}<a href="{% url 'ofis_bayi_mesajlari_ozet' %}">✉️ Bayi mesajları{% if okunmamis_mesaj %} <span class="rozet bekliyor">{{ okunmamis_mesaj }}</span>{% endif %}</a>{% endif %}
   {% if user.is_staff %}<a href="{% url 'bayi_listesi' %}">🤝 Bayiler</a>{% endif %}
   {% if user.is_staff %}<a href="{% url 'bayi_listesi' %}#liste">👁 Bayi gözüyle</a>{% endif %}

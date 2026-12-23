@@ -33,11 +33,12 @@ def _lotlu(qs):
     )
 
 
-@login_required
-@permission_required("uretim.view_siparis", raise_exception=True)
-def siparis_listesi(request):
+
+def suzulmus_siparisler(request):
+    """Siparişler listesinin sekme / arama / gün / teslim / hat süzgeci: (siparişler, ekran bilgisi). Toplu sipariş
+    satırları da içindedir; liste onları göstermez, yalnız kaç toplu sipariş olduğunu yazar (2026-12-23)."""
     sekme = request.GET.get("durum", "aktif")
-    siparisler = _lotlu(Siparis.objects.all())
+    siparisler = Siparis.objects.all()
     if sekme == "aktif":
         siparisler = siparisler.filter(durum__in=["acik", "uretimde", "tamirde"]).order_by("-acil", "teslim_tarihi")
     elif sekme == "mesaj":  # bayinin okunmamış mesajı olan siparişler (menüdeki 💬)
@@ -78,18 +79,34 @@ def siparis_listesi(request):
         siparisler = siparisler.filter(hat_siparis_q(hat))
     else:
         hat = ""
-    satirlar = [(s, s.ilerleme()) for s in siparisler.select_related("toplu").prefetch_related("odemeler")[:200]]
+    yazi = " · ".join(p for p in (
+        dict(SEKMELER).get(sekme, "Hepsi"), {"gecen": "teslimi geçen", "7": "7 gün içinde teslim"}.get(teslim, ""),
+        f"{girildi:%d.%m.%Y} günü girilen" if girildi else "", f"“{ara}”" if ara else "",
+        dict(Asama.HATLAR).get(hat, "")) if p)
+    return siparisler, {"sekme": sekme, "ara": ara, "girildi": girildi, "bugun": bugun, "teslim": teslim, "hat": hat,
+                        "yazi": yazi}
+
+
+@login_required
+@permission_required("uretim.view_siparis", raise_exception=True)
+def siparis_listesi(request):
+    siparisler, bilgi = suzulmus_siparisler(request)
+    toplu_sayisi = 0
+    if bilgi["sekme"] != "mesaj":  # okunmamış mesajlı sipariş toplu siparişin satırı da olsa açılabilsin
+        toplu_sayisi = siparisler.order_by().exclude(toplu=None).values("toplu_id").distinct().count()
+        siparisler = siparisler.filter(toplu=None)
+    satirlar = [(s, s.ilerleme()) for s in _lotlu(siparisler)[:200]]
     odeme_formu = None
     if request.user.has_perm("uretim.change_siparis"):  # 💰 Ödeme al penceresi (2026-12-23)
         from .odeme_views import OdemeForm
         odeme_formu = OdemeForm(prefix="odeme", initial={"tarih": timezone.localdate()})
     return render(request, "uretim/siparis_listesi.html", {
         "odeme_formu": odeme_formu,
-        "satirlar": satirlar, "sekme": sekme, "sekmeler": SEKMELER, "ara": ara,
-        "girildi": girildi, "bugun": bugun, "teslim": teslim, "hat": hat, "hat_secenekleri": Asama.HATLAR,
-        "deri_hatti_var": Asama.objects.filter(aktif=True, hat="deri").exists(), "dun": bugun - datetime.timedelta(days=1),
+        **bilgi, "satirlar": satirlar, "sekmeler": SEKMELER, "hat_secenekleri": Asama.HATLAR,
+        "toplu_sayisi": toplu_sayisi,
+        "deri_hatti_var": Asama.objects.filter(aktif=True, hat="deri").exists(), "dun": bilgi["bugun"] - datetime.timedelta(days=1),
         "geciken": sum(1 for s, _ in satirlar if s.gecikti_mi),
-        "onay_sayisi": Siparis.objects.filter(durum="onay").count(),
+        "onay_sayisi": Siparis.objects.filter(durum="onay", toplu=None).count(),
     })
 
 

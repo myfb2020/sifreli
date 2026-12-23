@@ -21,7 +21,7 @@
 </nav>
 {% endif %}
 <div class="ozetler">
-  {% if perms.uretim.view_siparis %}<a class="ozet{% if onay_bekleyen %} vurgu{% endif %}" href="{% url 'siparis_listesi' %}?durum=onay"><b>{{ onay_bekleyen|default:0 }}</b><span>Onay bekleyen bayi siparişi</span></a>{% endif %}
+  {% if perms.uretim.view_siparis %}<a class="ozet{% if onay_toplam %} vurgu{% endif %}" href="{% if toplu_onay_bekleyen and not onay_bekleyen %}{% url 'toplu_listesi' %}{% else %}{% url 'siparis_listesi' %}{% endif %}?durum=onay"><b>{{ onay_toplam|default:0 }}</b><span>Onay bekleyen bayi siparişi</span></a>{% endif %}
   <div class="ozet"><b>{{ acik_islemler|length }}</b><span>Çalışılan iş</span></div>
   <div class="ozet"><b>{% if biten_hali %}{{ biten_hali }} halı · {{ biten_m2|floatformat:"-1" }} m²{% else %}{{ biten_islem }} iş{% endif %}</b><span>Bugün biten</span></div>
   <a class="ozet{% if gecikmeler %} uyarili{% endif %}" href="#dikkat"><b>{{ gecikmeler|length }}</b><span>Süresi aşan iş</span></a>
@@ -113,13 +113,13 @@
     {% if geciken_siparisler %}
       <p class="uyari">Geciken siparişler</p>
       <table>{% for s in geciken_siparisler %}
-        <tr><td><a href="{% url 'siparis_detay' s.pk %}">{{ s.siparis_no }}</a></td><td>{{ s.musteri }}</td><td class="uyari">{{ s.teslim_tarihi|date:"d.m.Y" }}</td></tr>
+        <tr><td>{% if s.toplu %}<a href="{% url 'toplu_detay' s.toplu_id %}">📦 {{ s.toplu.no }}</a>{% else %}<a href="{% url 'siparis_detay' s.pk %}">{{ s.siparis_no }}</a>{% endif %}</td><td>{{ s.musteri }}</td><td class="uyari">{{ s.teslim_tarihi|date:"d.m.Y" }}</td></tr>
       {% endfor %}</table>
     {% endif %}
     <p><b>Önümüzdeki 7 gün teslim</b></p>
     {% if yaklasan_siparisler %}
       <table>{% for s in yaklasan_siparisler %}
-        <tr><td><a href="{% url 'siparis_detay' s.pk %}">{{ s.siparis_no }}</a></td><td>{{ s.musteri }}</td><td>{{ s.urun }}</td><td>{{ s.teslim_tarihi|date:"d.m.Y" }}</td></tr>
+        <tr><td>{% if s.toplu %}<a href="{% url 'toplu_detay' s.toplu_id %}">📦 {{ s.toplu.no }}</a>{% else %}<a href="{% url 'siparis_detay' s.pk %}">{{ s.siparis_no }}</a>{% endif %}</td><td>{{ s.musteri }}</td><td>{% if s.toplu %}Toplu sipariş{% else %}{{ s.urun }}{% endif %}</td><td>{{ s.teslim_tarihi|date:"d.m.Y" }}</td></tr>
       {% endfor %}</table>
     {% else %}<p class="soluk">Yaklaşan teslim yok.</p>{% endif %}
   </div>

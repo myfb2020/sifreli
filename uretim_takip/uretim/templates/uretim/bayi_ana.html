@@ -83,6 +83,15 @@
   <div class="soluk bayi-ayrinti">{{ t.ozet_metni }}{% if t.alici %} · müşteri: {{ t.alici }}{% endif %}{% if t.durum == "onay" %} · teslim tarihi onayda yazılır{% else %} · teslim {{ t.teslim_tarihi|date:"d.m.Y" }}{% endif %}</div>
   <div class="bayi-odeme{% if t.durum == 'odeme' %} bekliyor{% endif %}">💰 {% if t.durum == "odeme" %}<b>Ödemeniz bekleniyor</b> · {{ t.para_istenen }}{% if t.odenen %} (alınan {{ t.para_odenen }}){% endif %}{% elif t.durum == "onay" %}Toplam {{ t.para_tutar }} · onay bekliyor{% else %}Toplam {{ t.para_tutar }}{% if t.kalan %} · kalan {{ t.para_kalan }}{% else %} · ödendi{% endif %}{% endif %}
     · <a href="{% url 'toplu_formu' t.pk %}">📄 Sipariş formu</a></div>
+  <details class="toplu-halilar"><summary>Halıları göster ({{ t.hali_sayisi }})</summary>
+    <ul>{% for h, d in t.hali_durumlari %}<li><span>{% if h.adet > 1 %}{{ h.adet }} × {% endif %}{{ h.aciklama }}{% if h.olcu_metni %} · {{ h.olcu_metni }}{% endif %}</span>
+      <small>{{ d.etiket }}{% if d.istasyonlar %} · {{ d.istasyonlar|join:", " }}{% endif %}</small></li>{% endfor %}</ul></details>
+  {% if t.mesaj_siparisi %}
+  <details class="mesajlar"{% for m in t.yazismalar %}{% if m.pk in yeni_mesajlar %} open{% endif %}{% endfor %}>
+    <summary>💬 Atölyeye yaz{% if t.yazismalar %} ({{ t.yazismalar|length }}){% endif %}</summary>
+    {% for m in t.yazismalar %}{% include "uretim/_bayi_mesaj_sat.html" with bayi_ekrani=1 yeni=yeni_mesajlar %}{% endfor %}
+    {% url 'bayi_mesaj' t.mesaj_siparisi as eylem %}{% include "uretim/_bayi_mesaj_form.html" with ipucu="Ör. teslim tarihini öne alabilir miyiz?" %}
+  </details>{% endif %}
 </div>
 {% endfor %}
 {% if en_yakin %}<div class="en-yakin"><span class="tarih"><b>{{ en_yakin.s.teslim_tarihi|date:"j" }}</b>{{ en_yakin.s.teslim_tarihi|date:"M" }}</span>
@@ -101,7 +110,6 @@
     </div>
     <div class="soluk bayi-ayrinti">{{ s.urun }}{% if s.olcu_metni %} · {{ s.olcu_metni }}{% endif %}{% if d.kod == "onay" %} · teslim tarihi onayda yazılır{% elif d.kod != "iptal" %} · teslim {{ s.teslim_tarihi|date:"d.m.Y" }}{% endif %}
       {% if d.kod == "uretimde" and d.toplam > 1 %} · {{ d.toplam }} halıdan {{ d.hazir }}'i hazır{% endif %}</div>
-    {% if s.toplu %}<div class="bayi-odeme">📦 <a href="#ts-{{ s.toplu_id }}">Toplu sipariş {{ s.toplu.no }}</a></div>{% endif %}
     {% if s.tutar and d.kod != "iptal" %}<div class="bayi-odeme{% if d.kod == 'odeme' %} bekliyor{% endif %}">💰 {% if d.kod == "odeme" %}<b>Ödemeniz bekleniyor</b> · {{ s.para_istenen }}{% if s.odenen %} (alınan {{ s.para_odenen }}){% endif %}{% else %}Tutar {{ s.para_tutar }}{% if s.kalan %} · kalan {{ s.para_kalan }}{% else %} · ödendi{% endif %}{% endif %}
       · <a href="{% url 'siparis_formu' s.pk %}">📄 Sipariş formu</a></div>{% endif %}
     {% if r.adimlar and not r.reddedildi %}<div class="ince-adim">{% for ad, durum in r.adimlar %}<span class="{{ durum }}">{{ ad }}</span>{% endfor %}</div>{% endif %}
@@ -115,12 +123,14 @@
     {% endwith %}
   </div>
 </div>
-{% endwith %}{% empty %}
-<div class="kart bos-durum"><b>Henüz siparişiniz yok</b><a href="{% url 'bayi_siparis' %}">Katalogdan ilk siparişinizi verin →</a></div>
+{% endwith %}{% empty %}{% if not topluler %}
+<div class="kart bos-durum"><b>Henüz siparişiniz yok</b><a href="{% url 'bayi_siparis' %}">Katalogdan ilk siparişinizi verin →</a></div>{% endif %}
 {% endfor %}
 </div>
 {% include "uretim/_bayi_mesaj_stil.html" %}
-<style>.toplu-kart { margin-bottom:12px; border:1.5px solid var(--altin); } .bas-baglanti a { white-space:nowrap; }</style>
+<style>.toplu-halilar { margin-top:8px; font-size:14px; } .toplu-halilar summary { cursor:pointer; color:var(--altin-yazi); font-weight:700; }
+  .toplu-halilar ul { list-style:none; padding:0; margin:6px 0 0; } .toplu-halilar li { display:flex; justify-content:space-between; gap:12px; padding:6px 0; border-top:1px solid var(--cizgi); } .toplu-halilar small { color:var(--soluk); white-space:nowrap; }
+  .toplu-kart { scroll-margin-top:80px; margin-bottom:12px; border:1.5px solid var(--altin); } .bas-baglanti a { white-space:nowrap; }</style>
 <style>
   .atolye-yaz { display:flex; align-items:center; gap:12px; margin:18px 0 4px; padding:12px 16px; border:1px solid var(--cizgi); border-radius:16px;
                 background:var(--kart); color:inherit; text-decoration:none; }

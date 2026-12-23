@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block baslik %}{{ siparis.siparis_no }}{% endblock %}
 {% block icerik %}
-<p style="margin:0 0 8px"><a href="{% url 'siparis_listesi' %}">← Siparişler</a></p>
+<p style="margin:0 0 8px">{% if siparis.toplu %}<a href="{% url 'toplu_detay' siparis.toplu_id %}">← {{ siparis.toplu.no }} toplu sipariş</a>{% else %}<a href="{% url 'siparis_listesi' %}">← Siparişler</a>{% endif %}</p>
 <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-bottom:16px">
   <h1 style="margin:0;margin-right:auto">{{ siparis.siparis_no }} <span class="rozet {% if siparis.durum == 'uretimde' %}islemde{% elif siparis.durum == 'acik' or siparis.durum == 'onay' or siparis.durum == 'odeme' %}bekliyor{% elif siparis.durum == 'sevk' %}tamamlandi{% else %}{{ siparis.durum }}{% endif %}">{{ siparis.get_durum_display }}</span></h1>
   {% if odeme_formu %}<button type="button" class="btn altin" data-odeme-al="{% url 'odeme_ekle' siparis.pk %}"

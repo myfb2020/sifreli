@@ -46,8 +46,10 @@
     <label class="genis">Not <small>(isteğe bağlı)</small><textarea name="notlar" rows="2" maxlength="1000">{{ eski.notlar }}</textarea></label>
     <div class="ts-toplam"><span id="ts-ozet" class="soluk"></span><b>Toplam <span id="ts-toplam">$0</span></b></div>
     {% if bayi_ekrani %}<p class="soluk ts-bilgi">Atölye onaylayınca sipariş formu ve ödeme bilgisi size gelir; teslim tarihi onayda yazılır.</p>{% endif %}
-    <button type="submit" class="btn altin ts-gonder">{% if bayi_ekrani %}Siparişi gönder{% else %}Toplu siparişi kaydet{% endif %}</button>
   </div>
+  {% include "uretim/_toplu_odeme.html" %}
+  {% if odeme_onaylar %}<button type="submit" class="btn ikincil ts-gonder ts-onaysiz">Onaylamadan kaydet</button>
+  {% else %}<button type="submit" class="btn altin ts-gonder">{% if bayi_ekrani %}Siparişi gönder{% else %}Toplu siparişi kaydet{% endif %}</button>{% endif %}
 </form>
 
 <template id="ts-sablon">
@@ -280,7 +282,7 @@
   .ts-ek-baslik { margin:18px 0 0; font-size:19px; } .ts-ek-baslik small { font-size:13px; font-weight:400; font-family:inherit; }
   .ts-toplam { display:flex; justify-content:space-between; align-items:baseline; grid-column:1 / -1; font-size:22px; border-top:1px solid var(--cizgi, #eee); padding-top:10px; }
   .ts-bilgi { grid-column:1 / -1; margin:0; }
-  .ts-gonder { grid-column:1 / -1; font-size:18px; padding:14px; }
+  .ts-gonder { width:100%; font-size:18px; padding:14px; margin-top:12px; } .ts-onaysiz { width:auto; font-size:15px; padding:10px 18px; }
   @media (max-width:640px) {
     .ts-fis { grid-template-columns:96px minmax(0, 1fr); }
     .ts-satir { grid-template-columns:28px minmax(0, 1fr); }
