@@ -148,7 +148,7 @@ Formlar `forms.py`, ekranlar `templates/uretim/`, menü `../templates/base.html`
 - İş kolu: programı çok müşterili yapmak (firma adı/logo/istasyon/ürün ayardan).
 
 ## Günlük (en yeni üstte, bir satır)
-- 2026-12-23 (8): 29 + 30 + 31 YAZILDI (migrate 0082; yükleme test sonrası). 278 test, iPad + iPhone 13 (Exclusive 19 halı tek kart), rehber büro/istasyon bir söz (3/1/2 s). Sırada iPhone bildirimi 2. adım (plan).
+- 2026-12-23 (8): 29 + 30 + 31 YAZILDI + canlıda (migrate 0082, sağlık TAMAM). 278 test, iPad + iPhone 13 (Exclusive 19 halı tek kart), rehber büro/istasyon bir söz (3/1/2 s). Sırada iPhone bildirimi 2. adım (plan).
 - 2026-12-23 (7): 27 + 28 YAZILDI + canlıda (migrate 0081, sağlık TAMAM): onay kartı alınmış ödemeyi biliyor, dana post kalite + renkle girilip düşülüyor. Canlıda gerçek fiş Gemini ile okundu + Exclusive paket (Orion Halı). 277 test, bayi denemesi 2/2, iPhone 13 + iPad, rehber büro bir söz (3/1/2 s). Sırada iPhone bildirimi 2. adım (plan).
 - 2026-12-23 (6): 25 + 26 YAZILDI + canlıda (migrate 0080): sipariş girerken ödeme + üç onay düğmesi, toplu siparişin halıları tekli listede yok. 274 test, bayi denemesi 2/2, iPhone 13 (kısmi $200 → kalan $352), rehber büro bir söz (3/1/2 s). Siparişler sayfasının <title>'ına yanlışlıkla konmuş ödeme penceresi silindi. Sırada iPhone bildirimi 2. adım (plan).
 - 2026-12-23 (5): 24. İŞ PAKET + EK ÜRÜN TOPLU SİPARİŞTE YAZILDI + canlıda (migrate 0079): dal 1 '🎁 Paketler'. Formda teklif no taşması + Türkçe büyük İ düzeltildi. 272 test, bayi denemesi 2/2, iPhone 13 (Eko + Deniz aslanı $3.235,96), örnek fiş yeni istemle yeniden okundu (8 satır), rehber büro/bayi bir söz (3/1/2 s). Sırada 25 (ödeme + onay sipariş girerken) planı.
