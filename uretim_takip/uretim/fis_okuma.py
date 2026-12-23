@@ -33,7 +33,7 @@ def anahtar():
     return (SistemAyari.yukle().gemini_anahtari or getattr(settings, "GEMINI_ANAHTARI", "") or "").strip()
 
 
-def istem(urun_adlari):
+def istem(urun_adlari, paket_adlari=()):
     return f"""Bu fotoğraf(lar), Bienna Fur halı atölyesinin elle doldurulmuş "SİPARİŞ FİŞİ"dir.
 Tabloda sütunlar: ADET, AÇIKLAMA, ÖLÇÜ, m², FİYAT, TUTAR; üstte FİRMA ADI, ADRES, Tarih; altta toplam olabilir.
 Fişi oku ve YALNIZ JSON ver. Kurallar:
@@ -42,22 +42,24 @@ Fişi oku ve YALNIZ JSON ver. Kurallar:
   kendin hesaplayıp düzeltme. Para birimi dolar ($).
 - "urun" alanına açıklamaya en uyan ürünü şu listeden aynen yaz: {", ".join(urun_adlari)}.
   Bienca bazen 'Bianco', 'Bienka' diye yazılır; 'nakış' → nakışlı, 'sim' → simli. Uymuyorsa boş bırak.
+- "paket": satır hazır bir fuar paketiyse (ör. "Eko paket", "1 Premium paket") paketin adı
+  ({", ".join(paket_adlari) or "yok"}); paket değilse boş. Paketin altındaki öteki halılar ayrı satırlardır.
 - "renk": açıklamadaki renk sözcüğü (ör. Beyaz, Siyah, Gri), yoksa boş.
 - "sekil": "oval", "yuvarlak" ya da "dikdortgen" (açıklamada yazmıyorsa dikdortgen).
 - Okuyamadığın ya da emin olmadığın alanın adını o satırın "emin_degil" listesine yaz (ör. "en", "m2").
 - Boş satırları atla.
-Biçim: {{"firma": str, "adres": str, "satirlar": [{{"adet": int, "aciklama": str, "urun": str, "renk": str,
+Biçim: {{"firma": str, "adres": str, "satirlar": [{{"adet": int, "aciklama": str, "urun": str, "paket": str, "renk": str,
 "en": number, "boy": number, "m2": number, "fiyat": number, "tutar": number, "sekil": str,
 "emin_degil": [str]}}], "toplam": number}}"""
 
 
-def gemini_cagir(resimler, urun_adlari):
+def gemini_cagir(resimler, urun_adlari, paket_adlari=()):
     """Fiş resimlerini (JPEG baytları) Gemini'ye gönderir, okunan JSON'u (dict) döndürür."""
     kod = anahtar()
     if not kod:
         raise FisHatasi("Gemini anahtarı girilmemiş. Yönetici Bayiler → 💰 Ödeme ayarları sayfasından girsin.")
     parcalar = [{"inline_data": {"mime_type": "image/jpeg", "data": base64.b64encode(r).decode()}} for r in resimler]
-    parcalar.append({"text": istem(urun_adlari)})
+    parcalar.append({"text": istem(urun_adlari, paket_adlari)})
     govde = {"contents": [{"parts": parcalar}], "generationConfig": {"responseMimeType": "application/json"}}
     istek = urllib.request.Request(ADRES.format(model=MODEL), data=json.dumps(govde).encode(),
                                    headers={"Content-Type": "application/json", "x-goog-api-key": kod})
@@ -158,6 +160,15 @@ def urun_bul(urunler, secilen, aciklama):
     return adlar.get(aile)
 
 
+def paket_bul(paketler, secilen, aciklama):
+    """'Eko paket', '1 PREMİUM PAKETİ' → Paket; değilse None. Yalnız 'paket' yazıyorsa ya da Gemini paket dediyse."""
+    yazi = f" {sade(secilen)} {sade(aciklama)} "
+    if not sade(secilen) and not re.search(r"\bpaket", yazi):
+        return None
+    adlar = sorted(paketler, key=lambda p: -len(p.ad))
+    return next((p for p in adlar if re.search(rf"\b{re.escape(sade(p.ad))}", yazi)), None)
+
+
 def _sayi(deger):
     if deger in (None, ""):
         return None
@@ -183,10 +194,10 @@ ALAN_ADLARI = {"en": "en", "boy": "boy", "olcu": "ölçü", "m2": "m²", "fiyat"
                "adet": "adet", "aciklama": "açıklama", "urun": "ürün"}
 
 
-def forma_cevir(okunan, urunler, musteriler):
+def forma_cevir(okunan, urunler, musteriler, paketler=()):
     """Gemini'nin okuduğu fişi toplu sipariş ekranının 'eski' verisine çevirir.
     Dönen: {"eski": {...satirlar}, "uyarilar": [genel uyarı], "fis_toplam": Decimal|None, "firma": str}"""
-    satirlar, uyarilar = [], []
+    satirlar, uyarilar, paket = [], [], None
     hesap_toplam, fis_satir_toplam = Decimal(0), Decimal(0)
     for i, s in enumerate(okunan.get("satirlar") or [], 1):
         if not isinstance(s, dict):
@@ -199,6 +210,19 @@ def forma_cevir(okunan, urunler, musteriler):
             adet = max(1, min(999, int(Decimal(str(s.get("adet") or 1)))))
         except (InvalidOperation, ValueError):
             adet = 1
+        bulunan = paket_bul(paketler, str(s.get("paket") or ""), aciklama)
+        if bulunan is not None:  # 🎁 paket satırı: halıları ekranda tek tek açılır
+            if tutar:
+                fis_satir_toplam += tutar
+            if paket is not None or adet > 1:
+                uyarilar.append(f"Fişte birden çok paket var ({adet} × {bulunan.ad}): bir toplu siparişe bir paket girer, "
+                                f"ötekini ayrı sipariş olarak girin.")
+            if paket is None:
+                paket = bulunan
+                hesap_toplam += paket.tutar
+                if tutar and adet == 1 and abs(tutar - paket.tutar) > Decimal("0.5"):
+                    uyarilar.append(f"{paket.ad} paketi programda {_para(paket.tutar)}, fişte {_para(tutar)}.")
+            continue
         urun = urun_bul(urunler, str(s.get("urun") or ""), aciklama)
         sekil = sade(str(s.get("sekil") or ""))
         notu = aciklama
@@ -238,7 +262,7 @@ def forma_cevir(okunan, urunler, musteriler):
                          "renk": str(s.get("renk") or "").strip()[:100], "en": _yazi(en), "boy": _yazi(boy),
                          "adet": str(adet), "fiyat": _yazi(fiyat), "not": notu[:150],
                          "uyari": " ".join(satir_uyari), "fis_satir": i})
-    if not satirlar:
+    if not satirlar and paket is None:
         raise FisHatasi("Fişte okunabilen satır bulunamadı. Fotoğrafı daha yakından, düz ve aydınlık çekin.")
     fis_toplam = _sayi(okunan.get("toplam"))
     hesap_toplam = hesap_toplam.quantize(Decimal("0.01"))
@@ -256,6 +280,6 @@ def forma_cevir(okunan, urunler, musteriler):
         uyarilar.append("Firma adı okunamadı: müşteriyi seçin.")
     eski = {"musteri": str(musteri.pk) if musteri else "", "yeni_musteri": "" if musteri else firma,
             "adres": str(okunan.get("adres") or "").strip()[:300], "alici": "", "notlar": "",
-            "satirlar": satirlar}
+            "paket": str(paket.pk) if paket else "", "satirlar": satirlar}
     return {"eski": eski, "uyarilar": uyarilar, "fis_toplam": fis_toplam, "hesap_toplam": hesap_toplam,
             "firma": firma, "musteri": musteri}

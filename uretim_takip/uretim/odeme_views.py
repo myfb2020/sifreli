@@ -383,10 +383,13 @@ def siparis_formu(request, pk):
     siparis, yonlen = _formun_siparisi(request, pk)
     if yonlen:
         return yonlen
+    from . import siparis_formu_cizim
+
     surum = f"{siparis.tutar}-{siparis.odenen}-{len(siparis.kalemler.all())}-{siparis.durum}"
     return render(request, "uretim/siparis_formu.html", {
         "siparis": siparis, "bayi_ekrani": getattr(request, "bayi", None) is not None,
         "surum": zlib.crc32(surum.encode()),
+        "sayfalar": range(1, siparis_formu_cizim.sayfa_sayisi(siparis) + 1),
         "pdf_adres": reverse("siparis_formu_dosya", args=[siparis.pk, "pdf"]),
         "jpg_adres": reverse("siparis_formu_dosya", args=[siparis.pk, "jpg"]),
         "geri_adres": (reverse("bayi_ana") + f"#sp-{siparis.pk}") if getattr(request, "bayi", None) is not None
@@ -409,7 +412,7 @@ def siparis_formu_dosya(request, pk, tur):
         yer = "inline" if request.GET.get("ac") else "attachment"  # ?ac=1: tarayıcıda / uygulamada açılır
         yanit["Content-Disposition"] = f'{yer}; filename="{siparis.siparis_no}_siparis_formu.pdf"'
     else:
-        yanit = HttpResponse(siparis_formu_cizim.jpeg(siparis, ayar), content_type="image/jpeg")
+        yanit = HttpResponse(siparis_formu_cizim.jpeg(siparis, ayar, sayfa=request.GET.get("sayfa")), content_type="image/jpeg")
     yanit["Cache-Control"] = "private, no-cache"
     return yanit
 

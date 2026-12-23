@@ -53,7 +53,20 @@ def sayfa_verisi(bayi=None):
         "modeller": {str(k): v for k, v in modeller.items()},
         "renkler": renkler,
         "olculer": SABIT_OLCULER,
+        "paketler": [_paket_verisi(p) for p in _paketler()],
     }
+
+
+def _paket_verisi(p):
+    """Toplu sipariş ekranındaki 🎁 paket: her halı ayrı satır (yuva), rengi paketin verdiği renklerden."""
+    from .models import para_metni
+
+    return {
+        "id": p.pk, "ad": p.ad, "aciklama": p.aciklama, "hali": p.hali_sayisi, "tutar": str(p.tutar),
+        "indirim": f"{p.indirim.normalize():f}", "para_liste": p.para_liste, "para_tutar": p.para_tutar,
+        "kalemler": [{"id": k.pk, "urun": k.urun.ad, "olcu": k.olcu_metni, "adet": k.adet, "adetle": k.adetle,
+                      "resim": k.resim_adresi, "renkler": k.renk_listesi, "yuvalar": k.yuvalar(),
+                      "para": para_metni(k.tutar if k.adetle else k.tutar / k.adet, "USD")} for k in p.kalemler.all()]}
 
 
 def _ondalik(yazi):
@@ -63,9 +76,10 @@ def _ondalik(yazi):
         return None
 
 
-def satirlari_oku(post, bayi=None, dosyalar=None):
+def satirlari_oku(post, bayi=None, dosyalar=None, zorunlu=True):
     """POST'taki s-N-… satırları → ([{urun, model, renk, en, boy, adet, foto}], [hata]). Boş satırlar atlanır.
-    s-N-foto: satırın fotoğrafı (isteğe bağlı; küçültülmüş JPEG baytları olarak döner)."""
+    s-N-foto: satırın fotoğrafı (isteğe bağlı; küçültülmüş JPEG baytları olarak döner).
+    zorunlu=False: satır olmayabilir (paket seçildi, ek ürün yok)."""
     from . import fotograf
 
     sirala = sorted({int(m.group(1)) for k in post.keys() if (m := re.match(r"^s-(\d+)-urun$", k))})
@@ -120,7 +134,7 @@ def satirlari_oku(post, bayi=None, dosyalar=None):
         satirlar.append(v)
     if len(satirlar) > EN_COK_SATIR:
         hatalar.append(f"Bir toplu siparişte en çok {EN_COK_SATIR} satır olur.")
-    if not satirlar and not hatalar:
+    if zorunlu and not satirlar and not hatalar:
         hatalar.append("En az bir ürün satırı ekleyin.")
     return satirlar, hatalar
 
@@ -143,7 +157,7 @@ def toplu_olustur(*, musteri, satirlar, teslim, olusturan, bayiden, alici="", ad
         urun, model = v["urun"], v["model"]
         satir = TopluSatir(toplu=toplu, sira=sira, urun=urun, katalog_modeli=model, renk_notu=v["renk"],
                            aciklama_notu=v.get("not", ""), en_cm=v["en"], boy_cm=v["boy"], adet=v["adet"],
-                           birim_fiyat=v.get("fiyat") or urun.fiyat)
+                           birim_fiyat=v.get("fiyat") or urun.fiyat, ek=bool(v.get("ek")))
         renk = _renk(urun, v["renk"])
         not_satiri = f"📦 Toplu sipariş {toplu.no}" + (f" · müşteri: {alici}" if alici else "")
         siparis = Siparis.objects.create(
@@ -167,12 +181,49 @@ def toplu_olustur(*, musteri, satirlar, teslim, olusturan, bayiden, alici="", ad
 # --- yeni toplu sipariş (ofis ve bayi) ---
 
 
+def _paketli_satirlar(request, bayi):
+    """Ekrandaki paket (varsa; her halı ayrı satır) + eklenen ürünler → (paket, satırlar, hatalar). Paket varken eklenen
+    ürün 'ek' sayılır: paket indirimi uygulanmaz."""
+    paket, satirlar, hatalar = None, [], []
+    pk = request.POST.get("paket") or ""
+    if pk.isdigit():
+        paket = _paketler().filter(pk=pk).first()
+        if paket is None:
+            hatalar.append("Seçilen paket artık açık değil; paketi yeniden seçin.")
+        else:
+            satirlar, hatalar = paket_satirlari(paket, request.POST)
+    ekler, ek_hatalar = satirlari_oku(request.POST, bayi, request.FILES, zorunlu=paket is None and not hatalar)
+    if paket is not None:
+        for v in ekler:
+            v["ek"] = True
+        ek_hatalar = [f"Ek ürünler, {h}" if h[:1].isdigit() else h for h in ek_hatalar]
+    return paket, satirlar + ekler, hatalar + ek_hatalar
+
+
+def _yazilanlar(post, alanlar):
+    """Hatada ekrana geri gelecek bilgiler: üst alanlar, paket ve seçilen renkleri, ürün satırları."""
+    return {**{k: post.get(k, "") for k in alanlar}, "satirlar": _eski_satirlar(post), "paket": post.get("paket", ""),
+            "paket_renk": {k: v for k, v in post.items() if re.match(r"^k\d+-\d+$", k)}}
+
+
+def _paket_bilgisi(paket, notlar):
+    """toplu_olustur'a paket adı, indirimi ve sipariş notuna paket satırı."""
+    notlar = (notlar or "").strip()[:1000]
+    if paket is None:
+        return {"notlar": notlar}
+    ilk = f"🎁 {paket.ad} paketi" + (f" · {paket.aciklama}" if paket.aciklama else "")
+    return {"paket": paket.ad, "indirim": paket.indirim, "notlar": "\n".join(p for p in (ilk, notlar) if p)}
+
+
 def _yeni_ekran(request, bayi, hatalar=(), eski=None, fis=None):
     eski = eski or {}
+    if not eski.get("paket") and (request.GET.get("paket") or "").isdigit():  # Paketler sayfasından gelindi
+        eski = {**eski, "paket": request.GET["paket"]}
+    paket_eski = {"paket": eski.get("paket") or "", "renk": eski.get("paket_renk") or {}}
     return render(request, "uretim/toplu_yeni.html", {
         "veri": sayfa_verisi(bayi), "bayi_ekrani": bayi is not None, "hatalar": hatalar, "fis": fis,
         "musteriler": Musteri.objects.order_by("ad") if bayi is None else [],
-        "eski": eski, "eski_satirlar": json.dumps(eski.get("satirlar", []), ensure_ascii=False).replace("<", "\\u003c"),
+        "eski": eski, "paket_eski": paket_eski, "eski_satirlar": json.dumps(eski.get("satirlar", []), ensure_ascii=False).replace("<", "\\u003c"),
         "teslim_degeri": eski.get("teslim_tarihi") or (timezone.localdate() + datetime.timedelta(days=TESLIM_GUN)).isoformat()})
 
 
@@ -185,6 +236,14 @@ def _eski_satirlar(post):
     return satirlar
 
 
+def _icerik_yazisi(toplu):
+    """'Eko paketi (21 halı) + 2 ek ürün' ya da '3 ürün, 5 halı'."""
+    if not toplu.paket:
+        return f"{toplu.satirlar.count()} ürün, {toplu.hali_sayisi} halı"
+    ek = sum(s.adet for s in toplu.ek_urunler)
+    return f"{toplu.paket} paketi ({toplu.hali_sayisi - ek} halı)" + (f" + {ek} ek ürün" if ek else "")
+
+
 @login_required
 @permission_required("uretim.add_siparis", raise_exception=True)
 def toplu_yeni(request):
@@ -193,7 +252,7 @@ def toplu_yeni(request):
     fis = _fis_taslagi(request, request.POST.get("fis") or request.GET.get("fis") or "")
     if request.method != "POST":
         return _yeni_ekran(request, None, eski=fis["eski"] if fis else None, fis=fis)
-    satirlar, hatalar = satirlari_oku(request.POST, dosyalar=request.FILES)
+    paket, satirlar, hatalar = _paketli_satirlar(request, None)
     musteri = None
     pk, yeni_ad = request.POST.get("musteri") or "", (request.POST.get("yeni_musteri") or "").strip()[:120]
     if pk.isdigit():
@@ -206,8 +265,7 @@ def toplu_yeni(request):
         teslim = None
         hatalar.append("Teslim tarihini girin.")
     if hatalar:
-        eski = {k: request.POST.get(k, "") for k in ("musteri", "yeni_musteri", "teslim_tarihi", "adres", "notlar", "alici")}
-        eski["satirlar"] = _eski_satirlar(request.POST)
+        eski = _yazilanlar(request.POST, ("musteri", "yeni_musteri", "teslim_tarihi", "adres", "notlar", "alici"))
         return _yeni_ekran(request, None, hatalar, eski, fis=fis)
     if musteri is None:
         musteri = Musteri.objects.filter(ad__iexact=yeni_ad).first() or Musteri.objects.create(ad=yeni_ad)
@@ -217,10 +275,10 @@ def toplu_yeni(request):
         musteri.save(update_fields=["adres"])
     toplu = toplu_olustur(musteri=musteri, satirlar=satirlar, teslim=teslim, olusturan=request.user, bayiden=False,
                           alici=(request.POST.get("alici") or "").strip(), adres=adres,
-                          notlar=(request.POST.get("notlar") or "").strip()[:1000])
+                          **_paket_bilgisi(paket, request.POST.get("notlar")))
     if fis:
         _fisi_bagla(request, fis, toplu)
-    messages.success(request, f"{toplu.no} kaydedildi: {len(satirlar)} ürün, {toplu.hali_sayisi} halı, toplam "
+    messages.success(request, f"{toplu.no} kaydedildi: {_icerik_yazisi(toplu)}, toplam "
                               f"{toplu.para_tutar}. Onaylayıp sipariş formunu gönderebilirsiniz.")
     return redirect("toplu_detay", pk=toplu.pk)
 
@@ -233,22 +291,21 @@ def bayi_toplu_yeni(request):
     bayi = _bayi(request)
     if request.method != "POST":
         return _yeni_ekran(request, bayi)
-    satirlar, hatalar = satirlari_oku(request.POST, bayi, request.FILES)
+    paket, satirlar, hatalar = _paketli_satirlar(request, bayi)
     if hatalar:
-        eski = {k: request.POST.get(k, "") for k in ("adres", "notlar", "alici")}
-        eski["satirlar"] = _eski_satirlar(request.POST)
-        return _yeni_ekran(request, bayi, hatalar, eski)
+        return _yeni_ekran(request, bayi, hatalar, _yazilanlar(request.POST, ("adres", "notlar", "alici")))
     toplu = toplu_olustur(musteri=bayi, satirlar=satirlar,
                           teslim=timezone.localdate() + datetime.timedelta(days=TESLIM_GUN),
                           olusturan=request.user, bayiden=True, alici=(request.POST.get("alici") or "").strip(),
                           adres=(request.POST.get("adres") or "").strip(),
-                          notlar=(request.POST.get("notlar") or "").strip()[:1000], ek_not=bayi_adina_notu(request))
+                          ek_not=bayi_adina_notu(request), **_paket_bilgisi(paket, request.POST.get("notlar")))
     try:
-        bildirim.ofise_bildir("🆕 Yeni toplu sipariş", f"{bayi} – {len(satirlar)} ürün, {toplu.hali_sayisi} halı",
+        bildirim.ofise_bildir(f"🎁 Yeni {paket.ad} paketi" if paket else "🆕 Yeni toplu sipariş",
+                              f"{bayi} – {_icerik_yazisi(toplu)}",
                               reverse("toplu_detay", args=[toplu.pk]))
     except Exception:
         pass
-    messages.success(request, f"Toplu siparişiniz ({toplu.no}) atölyeye gönderildi: {toplu.hali_sayisi} halı, "
+    messages.success(request, f"Toplu siparişiniz ({toplu.no}) atölyeye gönderildi: {_icerik_yazisi(toplu)}, "
                               f"toplam {toplu.para_tutar}. Onaylanınca sipariş formu size gelir.")
     return redirect(reverse("bayi_ana") + f"#ts-{toplu.pk}")
 
@@ -305,8 +362,9 @@ def fis_yukle(request):
             try:
                 resimler = [fotograf.kucult(d) for d in dosyalar]
                 urunler = list(UrunFiyati.objects.filter(aktif=True).select_related("seri"))
-                okunan = fis_okuma.gemini_cagir(resimler, [u.ad for u in urunler])
-                sonuc = fis_okuma.forma_cevir(okunan, urunler, list(Musteri.objects.order_by("ad")))
+                okunan = fis_okuma.gemini_cagir(resimler, [u.ad for u in urunler], [p.ad for p in _paketler()])
+                sonuc = fis_okuma.forma_cevir(okunan, urunler, list(Musteri.objects.order_by("ad")),
+                                               list(_paketler()))
             except (fotograf.FotografHatasi, fis_okuma.FisHatasi) as e:
                 hata = str(e)
             else:
@@ -733,7 +791,10 @@ def toplu_formu(request, pk):
     toplu = _formun_toplusu(request, pk)
     bayi_ekrani = getattr(request, "bayi", None) is not None
     surum = f"{toplu.tutar}-{toplu.odenen}-{len(toplu.satirlar.all())}-{toplu.durum}-{toplu.indirim}"
+    from . import siparis_formu_cizim
+
     return render(request, "uretim/siparis_formu.html", {
+        "sayfalar": range(1, siparis_formu_cizim.sayfa_sayisi(toplu) + 1),
         "siparis": toplu, "bayi_ekrani": bayi_ekrani, "surum": zlib.crc32(surum.encode()),
         "pdf_adres": reverse("toplu_formu_dosya", args=[pk, "pdf"]),
         "jpg_adres": reverse("toplu_formu_dosya", args=[pk, "jpg"]),
@@ -753,7 +814,7 @@ def toplu_formu_dosya(request, pk, tur):
         yer = "inline" if request.GET.get("ac") else "attachment"
         yanit["Content-Disposition"] = f'{yer}; filename="{toplu.no}_siparis_formu.pdf"'
     else:
-        yanit = HttpResponse(siparis_formu_cizim.jpeg(toplu, ayar), content_type="image/jpeg")
+        yanit = HttpResponse(siparis_formu_cizim.jpeg(toplu, ayar, sayfa=request.GET.get("sayfa")), content_type="image/jpeg")
     yanit["Cache-Control"] = "private, no-cache"
     return yanit
 
@@ -808,70 +869,26 @@ def paket_listesi(request):
 
 def paket_satirlari(paket, post):
     """Paket kalemleri + seçilen renkler → toplu sipariş satırları. Renk yalnız kalemin verdiği renklerden seçilir;
-    aynı renkteki halılar tek satırda toplanır."""
+    her halı kendi satırıdır (kullanıcı 2026-12-23), adetle satılan (dana post) tek satır."""
     satirlar, hatalar = [], []
     for k in paket.kalemler.all():
         izinli = k.renk_listesi
+        temel = {"urun": k.urun, "model": k.katalog_modeli, "en": k.en_cm, "boy": k.boy_cm, "adet": 1, "foto": None}
         if k.adetle:
-            satirlar.append({"urun": k.urun, "model": k.katalog_modeli, "renk": izinli[0] if izinli else "karışık",
-                             "en": None, "boy": None, "adet": k.adet, "foto": None})
+            satirlar.append({**temel, "renk": izinli[0] if izinli else "karışık", "en": None, "boy": None, "adet": k.adet})
             continue
-        sayac = {}
         for no, varsayilan in k.yuvalar():
             renk = (post.get(f"k{k.pk}-{no}") or varsayilan).strip()
             if renk and izinli and renk not in izinli:
                 hatalar.append(f"{k.urun.ad}: '{renk}' bu pakette yok.")
                 renk = varsayilan
-            sayac[renk] = sayac.get(renk, 0) + 1
-        for renk, adet in sayac.items():
-            satirlar.append({"urun": k.urun, "model": k.katalog_modeli, "renk": renk, "en": k.en_cm, "boy": k.boy_cm,
-                             "adet": adet, "foto": None})
+            satirlar.append({**temel, "renk": renk})
     return satirlar, hatalar
 
 
 @login_required
 def paket_siparis(request, pk):
-    from . import bildirim
-    from .bayi_views import bayi_adina_notu
-
-    bayi = getattr(request, "bayi", None)
-    if bayi is None and not request.user.has_perm("uretim.add_siparis"):
-        raise PermissionDenied
-    paket = get_object_or_404(_paketler(), pk=pk)
-    hatalar = []
-    if request.method == "POST":
-        satirlar, hatalar = paket_satirlari(paket, request.POST)
-        musteri, teslim = bayi, timezone.localdate() + datetime.timedelta(days=TESLIM_GUN)
-        if bayi is None:
-            pk_m, yeni_ad = request.POST.get("musteri") or "", (request.POST.get("yeni_musteri") or "").strip()[:120]
-            musteri = Musteri.objects.filter(pk=pk_m).first() if pk_m.isdigit() else None
-            if musteri is None and not yeni_ad:
-                hatalar.append("Müşteriyi seçin ya da yeni müşteri adını yazın.")
-            try:
-                teslim = datetime.date.fromisoformat(request.POST.get("teslim_tarihi") or "")
-            except ValueError:
-                hatalar.append("Teslim tarihini girin.")
-            if not hatalar and musteri is None:
-                musteri = Musteri.objects.filter(ad__iexact=yeni_ad).first() or Musteri.objects.create(ad=yeni_ad)
-        if not hatalar:
-            toplu = toplu_olustur(
-                musteri=musteri, satirlar=satirlar, teslim=teslim, olusturan=request.user, bayiden=bayi is not None,
-                alici=(request.POST.get("alici") or "").strip(), adres=(request.POST.get("adres") or "").strip(),
-                notlar="\n".join(p for p in (f"🎁 {paket.ad} paketi" + (f" · {paket.aciklama}" if paket.aciklama else ""),
-                                             (request.POST.get("notlar") or "").strip()[:1000]) if p),
-                paket=paket.ad, indirim=paket.indirim, ek_not=bayi_adina_notu(request) if bayi else "")
-            if bayi is not None:
-                try:
-                    bildirim.ofise_bildir(f"🎁 Yeni {paket.ad} paketi", f"{bayi} – {toplu.hali_sayisi} halı",
-                                          reverse("toplu_detay", args=[toplu.pk]))
-                except Exception:
-                    pass
-                messages.success(request, f"{paket.ad} paketi siparişiniz ({toplu.no}) atölyeye gönderildi: "
-                                          f"{toplu.hali_sayisi} halı, toplam {toplu.para_tutar}.")
-                return redirect(reverse("bayi_ana") + f"#ts-{toplu.pk}")
-            messages.success(request, f"{toplu.no}: {paket.ad} paketi kaydedildi ({toplu.para_tutar}).")
-            return redirect("toplu_detay", pk=toplu.pk)
-    return render(request, "uretim/paket_siparis.html", {
-        "paket": paket, "bayi_ekrani": bayi is not None, "hatalar": hatalar, "post": request.POST,
-        "musteriler": Musteri.objects.order_by("ad") if bayi is None else [],
-        "teslim_degeri": (timezone.localdate() + datetime.timedelta(days=TESLIM_GUN)).isoformat()})
+    """Paketler sayfasındaki 'Bu paketi sipariş ver' → paket seçili toplu sipariş ekranı (ek ürün de eklenir)."""
+    get_object_or_404(_paketler(), pk=pk)
+    ekran = "bayi_toplu_yeni" if getattr(request, "bayi", None) is not None else "toplu_yeni"
+    return redirect(reverse(ekran) + f"?paket={pk}")

@@ -5,7 +5,7 @@
 <div class="ts-ust">
   <a href="{% if bayi_ekrani %}{% url 'bayi_siparis' %}{% else %}{% url 'siparis_listesi' %}{% endif %}">← Geri</a>
   <h1>📦 Toplu sipariş</h1>
-  <p class="soluk">Birden çok ürünü tek siparişte verin: her satıra ürünü, modeli, rengi, ölçüyü ve adedi seçin. Fiyat fiyat listesinden kendiliğinden hesaplanır.</p>
+  <p class="soluk">Birden çok ürünü tek siparişte verin: her satıra ürünü, modeli, rengi, ölçüyü ve adedi seçin. Fiyat fiyat listesinden kendiliğinden hesaplanır. Hazır paket de seçebilir, yanına başka ürün ekleyebilirsiniz.</p>
   {% if not bayi_ekrani and not fis and user.is_staff %}<p><a class="btn ikincil" href="{% url 'fis_yukle' %}">📷 Kâğıt fişten doldur</a></p>{% endif %}
 </div>
 {% if fis %}
@@ -32,6 +32,13 @@
     <label class="genis">Adres <small>(isteğe bağlı)</small><input name="adres" maxlength="300" value="{{ eski.adres }}" placeholder="Teslim adresi"></label>
   </div>
 
+  <div class="kart ts-paketler" id="ts-paketler" hidden>
+    <b>🎁 Hazır paket</b> <small class="soluk">(isteğe bağlı)</small>
+    <div class="ts-paket-dugmeler" id="ts-paket-dugmeler"></div>
+  </div>
+  <input type="hidden" name="paket" id="ts-paket-pk">
+  <div class="kart ts-paket" id="ts-paket" hidden></div>
+  <h2 class="ts-ek-baslik" id="ts-ek-baslik" hidden>＋ Ek ürünler <small class="soluk">liste fiyatından, paket indirimi uygulanmaz</small></h2>
   <div id="ts-satirlar"></div>
   <button type="button" class="btn ikincil ts-ekle" id="ts-ekle">＋ Ürün ekle</button>
 
@@ -66,13 +73,14 @@
   </div>
 </template>
 {{ veri|json_script:"ts-veri" }}
+{{ paket_eski|json_script:"ts-paket-eski" }}
 <script>
 (function () {
   const V = JSON.parse(document.getElementById("ts-veri").textContent);
   const eski = {{ eski_satirlar|safe }};
   const kap = document.getElementById("ts-satirlar"), sablon = document.getElementById("ts-sablon");
   const urunler = {}; V.urunler.forEach(u => urunler[u.id] = u);
-  let sayac = 0;
+  let sayac = 0, paket = null;
   const para = (x) => "$" + x.toLocaleString("tr-TR", {minimumFractionDigits: 0, maximumFractionDigits: 2});
   const sayi = (y) => parseFloat(String(y || "").replace(",", ".")) || 0;
   // sunucu m²'yi 2 haneye 'yarımda çifte' yuvarlar (85×250 = 2,125 → 2,12); ekran da aynı toplamı göstersin
@@ -163,13 +171,71 @@
   }
   function numarala() { kap.querySelectorAll(".ts-satir").forEach((s, n) => s.querySelector(".ts-no b").textContent = (n + 1) + "."); }
   function hesapla() {
-    let toplam = 0, hali = 0, satir = 0;
+    let toplam = paket ? +paket.tutar : 0, hali = 0, satir = 0;
     kap.querySelectorAll(".ts-satir").forEach(s => { const [t, a] = s._hesapla(); if (t) { toplam += t; hali += a; satir++; } });
     document.getElementById("ts-toplam").textContent = para(Math.round(toplam * 100) / 100);
-    document.getElementById("ts-ozet").textContent = satir ? `${satir} ürün · ${hali} adet` : "";
+    document.getElementById("ts-ozet").textContent = paket
+      ? `${paket.ad} paketi ${paket.hali} halı` + (hali ? ` + ${hali} ek ürün` : "")
+      : satir ? `${satir} ürün · ${hali} adet` : "";
+  }
+
+  // 🎁 Hazır paket: her halı ayrı satır, rengi paketin verdiği renklerden; altına ek ürün eklenir
+  const paketEski = JSON.parse(document.getElementById("ts-paket-eski").textContent);
+  const paketKap = document.getElementById("ts-paket"), paketPk = document.getElementById("ts-paket-pk");
+  const yap = (etiket, sinif, yazi) => { const e = document.createElement(etiket); if (sinif) e.className = sinif; if (yazi != null) e.textContent = yazi; return e; };
+  function paketSec(id, renkler) {
+    paket = V.paketler.find(p => String(p.id) === String(id)) || null;
+    paketPk.value = paket ? paket.id : "";
+    document.querySelectorAll("#ts-paket-dugmeler .cip").forEach(c => {
+      const secili = !!paket && c.dataset.paket === String(paket.id);
+      c.classList.toggle("secili", secili); c.setAttribute("aria-pressed", secili);
+    });
+    paketKap.hidden = document.getElementById("ts-ek-baslik").hidden = !paket;
+    document.getElementById("ts-ekle").textContent = paket ? "＋ Pakete ek ürün ekle" : "＋ Ürün ekle";
+    paketKap.replaceChildren();
+    paketKap.classList.toggle("resimsiz", !!paket && !paket.kalemler.some(k => k.resim));
+    if (paket) {
+      kap.querySelectorAll(".ts-satir").forEach(s => { if (!s.querySelector("[data-a=urun]").value) s.remove(); });
+      const bas = yap("div", "ts-paket-bas"), ad = yap("div");
+      ad.append(yap("b", "ts-paket-ad", `🎁 ${paket.ad} paketi`), yap("div", "soluk", `${paket.hali} halı · ${paket.para_liste} − %${paket.indirim.replace(".", ",")} indirim`));
+      if (paket.aciklama) ad.append(yap("div", "soluk", paket.aciklama));
+      const cikar = yap("button", "btn ikincil kucuk", "✕ Paketi çıkar");
+      cikar.type = "button"; cikar.onclick = () => paketSec("");
+      const sag = yap("div", "ts-paket-sag"); sag.append(yap("b", "ts-paket-tutar", paket.para_tutar), cikar);
+      bas.append(ad, sag); paketKap.append(bas);
+      let no = 0;
+      paket.kalemler.forEach(k => k.yuvalar.forEach(([yuva, varsayilan]) => {
+        const s = yap("div", "ts-paket-satir"), resim = yap("span", "ts-paket-resim");
+        s.append(yap("span", "ts-paket-no", `${++no}.`));
+        if (k.resim) { const im = yap("img"); im.src = k.resim; im.alt = ""; im.loading = "lazy"; resim.append(im); }
+        const yazi = yap("span", "ts-paket-yazi"); yazi.append(yap("b", "", (k.adetle ? `${k.adet} × ` : "") + k.urun), yap("small", "soluk", [k.olcu && k.olcu + " cm", k.para].filter(Boolean).join(" · ")));
+        s.append(resim, yazi);
+        if (k.adetle || !k.renkler.length) s.append(yap("span", "soluk ts-paket-renk", k.adetle ? (k.renkler[0] || "karışık") : "Renk sonra belirlenecek"));
+        else {
+          const sec = yap("select", "ts-paket-renk"); sec.name = `k${k.id}-${yuva}`; sec.setAttribute("aria-label", `${no}. halının rengi`);
+          if (!varsayilan) sec.add(new Option("Renk sonra belirlenecek", ""));
+          k.renkler.forEach(r => sec.add(new Option(r, r)));
+          const eskiRenk = (renkler || {})[sec.name];
+          sec.value = eskiRenk && k.renkler.includes(eskiRenk) ? eskiRenk : varsayilan;
+          s.append(sec);
+        }
+        paketKap.append(s);
+      }));
+    } else if (!kap.children.length) satirEkle();
+    numarala(); hesapla();
+  }
+  if (V.paketler.length) {
+    document.getElementById("ts-paketler").hidden = false;
+    V.paketler.forEach(p => {
+      const c = yap("button", "cip"); c.type = "button"; c.dataset.paket = p.id;
+      c.append(yap("b", "", p.ad), yap("small", "", `${p.hali} halı · ${p.para_tutar}`));
+      c.onclick = () => paketSec(paket && paket.id === p.id ? "" : p.id);
+      document.getElementById("ts-paket-dugmeler").append(c);
+    });
   }
   document.getElementById("ts-ekle").onclick = () => satirEkle().querySelector("[data-a=urun]").focus();
-  (eski.length ? eski : [{}]).forEach(satirEkle);
+  (eski.length || paketEski.paket ? eski : [{}]).forEach(satirEkle);
+  if (paketEski.paket) paketSec(paketEski.paket, paketEski.renk);
 })();
 </script>
 <style>
@@ -200,6 +266,18 @@
   .ts-fiyat { display:flex; flex-direction:column; justify-content:flex-end; align-items:flex-end; }
   .ts-fiyat b { font-size:20px; }
   .ts-ekle { margin:12px 0; }
+  .ts-paketler, .ts-paket { margin-top:12px; } .ts-paket { border:1.5px solid var(--altin, #b8924a); }
+  .ts-paket-dugmeler { display:grid; grid-template-columns:repeat(auto-fit, minmax(140px, 1fr)); gap:8px; margin-top:8px; }
+  .ts-paket-dugmeler .cip { border:1.5px solid var(--altin, #b8924a); background:#fff; border-radius:12px; padding:9px 10px; cursor:pointer; display:flex; flex-direction:column; gap:2px; align-items:flex-start; text-align:left; color:inherit; }
+  .ts-paket-dugmeler .cip b { font-size:16px; } .ts-paket-dugmeler .cip small { font-size:13px; }
+  .ts-paket-dugmeler .cip.secili { background:var(--koyu, #1e1b18); color:#fff; border-color:var(--koyu, #1e1b18); }
+  .ts-paket-bas { display:flex; justify-content:space-between; gap:12px; align-items:flex-start; margin-bottom:8px; }
+  .ts-paket-ad { font-size:19px; } .ts-paket-sag { display:flex; flex-direction:column; align-items:flex-end; gap:6px; white-space:nowrap; } .ts-paket-tutar { font-size:21px; }
+  .ts-paket-satir { display:grid; grid-template-columns:24px 40px minmax(0, 1.3fr) minmax(0, 1fr); gap:8px; align-items:center; border-top:1px solid var(--cizgi, #eee); padding:6px 0; }
+  .ts-paket-no { text-align:right; color:var(--soluk); } .ts-paket-resim { width:40px; height:46px; border-radius:6px; background:#f6f1ea; overflow:hidden; } .ts-paket-resim img { width:100%; height:100%; object-fit:cover; display:block; }
+  .ts-paket.resimsiz .ts-paket-resim { display:none; } .ts-paket.resimsiz .ts-paket-satir { grid-template-columns:24px minmax(0, 1.3fr) minmax(0, 1fr); }
+  .ts-paket-yazi { display:flex; flex-direction:column; } .ts-paket-renk { font-size:14px; width:100%; }
+  .ts-ek-baslik { margin:18px 0 0; font-size:19px; } .ts-ek-baslik small { font-size:13px; font-weight:400; font-family:inherit; }
   .ts-toplam { display:flex; justify-content:space-between; align-items:baseline; grid-column:1 / -1; font-size:22px; border-top:1px solid var(--cizgi, #eee); padding-top:10px; }
   .ts-bilgi { grid-column:1 / -1; margin:0; }
   .ts-gonder { grid-column:1 / -1; font-size:18px; padding:14px; }

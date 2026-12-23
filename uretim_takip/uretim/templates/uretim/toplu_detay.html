@@ -32,6 +32,7 @@
     <thead><tr><th>#</th><th></th><th>Ürün</th><th>Ölçü</th><th class="sayi">Adet</th><th class="sayi">m²</th><th class="sayi">Birim fiyat</th><th class="sayi">Tutar</th><th>Sipariş</th></tr></thead>
     <tbody>
     {% for s in toplu.satirlar.all %}
+    {% if toplu.paket %}{% ifchanged s.ek %}<tr class="td-grup"><td colspan="9">{% if s.ek %}＋ Ek ürünler <small>liste fiyatından, indirimsiz</small>{% else %}🎁 {{ toplu.paket }} paketi{% endif %}</td></tr>{% endifchanged %}{% endif %}
     <tr>
       <td>{{ s.sira }}</td>
       <td>{% with f=s.siparis.fotograflar.all|first %}{% if f %}<a href="{{ f.resim.url }}" class="buyut"><img class="td-resim" src="{{ f.resim.url }}" alt="Fotoğraf" loading="lazy"></a>
@@ -54,7 +55,7 @@
     </tbody>
     <tfoot>
       {% if toplu.indirim %}<tr><td colspan="7" class="sayi">Ara toplam</td><td class="sayi">{{ toplu.para_ara_toplam }}</td><td></td></tr>
-      <tr><td colspan="7" class="sayi">İndirim %{{ toplu.indirim|floatformat:"-2" }}</td><td class="sayi">−{{ toplu.para_indirim }}</td><td></td></tr>{% endif %}
+      <tr><td colspan="7" class="sayi">{% if toplu.ek_urunler %}Paket indirimi{% else %}İndirim{% endif %} %{{ toplu.indirim|floatformat:"-2" }}</td><td class="sayi">−{{ toplu.para_indirim }}</td><td></td></tr>{% endif %}
       <tr><td colspan="7" class="sayi"><b>Toplam</b></td><td class="sayi"><b>{{ toplu.para_tutar }}</b></td><td></td></tr>
     </tfoot>
   </table>
@@ -67,7 +68,7 @@
   <p class="soluk" style="margin:0 0 8px">Fiyatlar fiyat listesinden geldi; gerekirse yukarıda satır satır değiştirin. Sipariş formu gönderilince ödeme beklenir; ödeme gelince bütün halılar istasyonlara düşer. Dana post istasyondan geçmez.</p>
   <div class="td-onay">
     <label>Teslim tarihi<input type="date" name="teslim_tarihi" value="{{ toplu.teslim_tarihi|date:'Y-m-d' }}" required></label>
-    <label>İndirim (%)<input name="indirim" value="{{ toplu.indirim|stringformat:'g' }}" inputmode="decimal"></label>
+    <label>İndirim (%){% if toplu.ek_urunler %} <small>(yalnız pakete)</small>{% endif %}<input name="indirim" value="{{ toplu.indirim|stringformat:'g' }}" inputmode="decimal"></label>
     <label>İstenen ön ödeme <small>(boşsa tamamı)</small><input name="on_odeme" value="{{ toplu.on_odeme|default_if_none:''|stringformat:'s' }}" inputmode="decimal"></label>
     <label class="genis">Bayiye not <small>(isteğe bağlı)</small><textarea name="ofis_notu" rows="2" maxlength="1000"></textarea></label>
   </div>
@@ -130,6 +131,7 @@
   .td-tablo table { width:100%; border-collapse:collapse; }
   .td-tablo th, .td-tablo td { padding:8px 6px; border-bottom:1px solid #eee3d8; vertical-align:middle; text-align:left; }
   .td-tablo .sayi { text-align:right; white-space:nowrap; }
+  .td-tablo .td-grup td { background:#f3ece4; font-weight:700; } .td-grup small { font-weight:400; color:var(--soluk); }
   .td-resim { width:56px; height:68px; object-fit:contain; border-radius:6px; background:#f6f1ea; }
   .td-fiyat { width:80px; text-align:right; }
   .td-tur { margin-top:4px; max-width:190px; }

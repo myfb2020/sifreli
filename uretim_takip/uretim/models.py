@@ -1149,7 +1149,8 @@ class PaketKalemi(models.Model):
     def m2(self):
         if self.adetle or not (self.en_cm and self.boy_cm):
             return None
-        return (self.en_cm * self.boy_cm * self.adet / 10000).quantize(Decimal("0.01"))
+        # halı halı yuvarlanır: toplu siparişte her halı ayrı satır olduğundan paket tutarı satırların toplamıyla aynı kalır
+        return (self.en_cm * self.boy_cm / 10000).quantize(Decimal("0.01")) * self.adet
 
     @property
     def tutar(self):
@@ -1224,8 +1225,19 @@ class TopluSiparis(models.Model):
         return sum((s.tutar for s in self.satirlar.all()), SIFIR)
 
     @property
+    def ek_urunler(self):
+        """Pakete eklenen ürünler (indirimsiz, liste fiyatından)."""
+        return [s for s in self.satirlar.all() if s.ek]
+
+    @property
+    def paket_satirlari(self):
+        return [s for s in self.satirlar.all() if not s.ek]
+
+    @property
     def indirim_tutari(self):
-        return (self.ara_toplam * (self.indirim or SIFIR) / 100).quantize(Decimal("0.01"))
+        """İndirim pakete eklenen ürünlere uygulanmaz (kullanıcı 2026-12-23); paketsiz siparişte hepsine."""
+        indirimli = sum((s.tutar for s in self.satirlar.all() if not s.ek), SIFIR)
+        return (indirimli * (self.indirim or SIFIR) / 100).quantize(Decimal("0.01"))
 
     @property
     def tutar(self):
@@ -1305,6 +1317,7 @@ class TopluSatir(models.Model):
     boy_cm = models.DecimalField("boy (cm)", max_digits=7, decimal_places=1, null=True, blank=True, validators=pozitif)
     adet = models.PositiveIntegerField(default=1)
     birim_fiyat = models.DecimalField("birim fiyat", max_digits=10, decimal_places=2, validators=pozitif)
+    ek = models.BooleanField("pakete ek ürün", default=False, help_text="Paketin dışında eklendi; paket indirimi uygulanmaz.")
     siparis = models.OneToOneField(Siparis, on_delete=models.SET_NULL, null=True, blank=True, related_name="toplu_satir")
     stok_satisi = models.ForeignKey("DeriSatisi", on_delete=models.SET_NULL, null=True, blank=True, related_name="+",
                                     verbose_name="stoktan satış fişi")

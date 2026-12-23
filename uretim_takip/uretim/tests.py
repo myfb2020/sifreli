@@ -6076,31 +6076,83 @@ class TopluSiparisTesti(TemelVeri):
         self.assertContains(sayfa, "Exclusive")
         self.assertContains(sayfa, "$2.683,96")
         rono = eko.kalemler.get(urun__ad="Rono", en_cm=160)
-        sayfa = self.client.get(reverse("bayi_paket_siparis", args=[eko.pk]))
-        self.assertContains(sayfa, f'name="k{rono.pk}-1"')
+        yanit = self.client.get(reverse("bayi_paket_siparis", args=[eko.pk]))  # paket seçili toplu sipariş ekranı
+        self.assertRedirects(yanit, reverse("bayi_toplu_yeni") + f"?paket={eko.pk}")
+        sayfa = self.client.get(yanit.url)
+        self.assertEqual(sayfa.context["paket_eski"]["paket"], str(eko.pk))
+        veri = next(p for p in sayfa.context["veri"]["paketler"] if p["ad"] == "Eko")
+        self.assertEqual(sum(len(k["yuvalar"]) for k in veri["kalemler"]), 21)
         # pakette olmayan renk reddedilir
-        yanit = self.client.post(reverse("bayi_paket_siparis", args=[eko.pk]), {f"k{rono.pk}-1": "Mor"})
+        yanit = self.client.post(reverse("bayi_toplu_yeni"), {"paket": eko.pk, f"k{rono.pk}-1": "Mor"})
         self.assertContains(yanit, "bu pakette yok")
+        self.assertEqual(yanit.context["paket_eski"], {"paket": str(eko.pk), "renk": {f"k{rono.pk}-1": "Mor"}})
         self.assertFalse(TopluSiparis.objects.exists())
         # iki halı beyaz seçilir (Vizon yerine)
-        self.client.post(reverse("bayi_paket_siparis", args=[eko.pk]), {f"k{rono.pk}-2": "Beyaz", "alici": "Fuar"})
+        self.client.post(reverse("bayi_toplu_yeni"), {"paket": eko.pk, f"k{rono.pk}-2": "Beyaz", "alici": "Fuar"})
         toplu = TopluSiparis.objects.get()
         self.assertEqual((toplu.paket, toplu.indirim, toplu.musteri), ("Eko", Decimal("15.00"), Musteri.objects.get(ad="Ankara Bayi")))
         self.assertEqual(toplu.tutar, Decimal("2683.96"))
         self.assertEqual(toplu.hali_sayisi, 21)
-        beyaz = toplu.satirlar.get(urun__ad="Rono", en_cm=160, renk_notu="Beyaz")
-        self.assertEqual(beyaz.adet, 2)
+        self.assertEqual(toplu.satirlar.count(), 21)  # her halı kendi satırı
+        self.assertEqual([x.adet for x in toplu.satirlar.filter(urun__ad="Rono", en_cm=160, renk_notu="Beyaz")], [1, 1])
         self.assertFalse(toplu.satirlar.filter(urun__ad="Rono", en_cm=160, renk_notu="Vizon").exists())
-        self.assertEqual(toplu.satirlar.get(urun__ad="Etali").renk_notu, "")
+        self.assertEqual([x.renk_notu for x in toplu.satirlar.filter(urun__ad="Etali")], ["", "", ""])
         self.assertIn("3 taksit bizden", toplu.notlar)
         self.assertEqual(self.client.get(reverse("toplu_formu_dosya", args=[toplu.pk, "pdf"]))["Content-Type"], "application/pdf")
         # ofis müşteri adına Exclusive girer
         self.client.force_login(self.yonetici)
         self.assertContains(self.client.get(reverse("siparis_listesi")), reverse("paket_listesi"))
-        self.client.post(reverse("paket_siparis", args=[exclusive.pk]), {"yeni_musteri": "Stand Müşterisi",
-                                                                         "teslim_tarihi": "2027-01-30"})
+        self.client.post(reverse("toplu_yeni"), {"paket": exclusive.pk, "yeni_musteri": "Stand Müşterisi",
+                                                 "teslim_tarihi": "2027-01-30"})
         ex = TopluSiparis.objects.get(paket="Exclusive")
         self.assertEqual((ex.tutar, ex.satirlar.get(urun__ad="Dana post").adet), (Decimal("9137.84"), 10))
+
+    def test_pakete_ek_urun_indirimsiz_ve_form_sayfalari(self):
+        from decimal import Decimal
+        from . import siparis_formu_cizim as form
+        from .models import Paket, TopluSiparis, UrunFiyati
+        eko, exclusive = Paket.objects.get(ad="Eko"), Paket.objects.get(ad="Exclusive")
+        rono, aslan = UrunFiyati.objects.get(ad="Rono"), UrunFiyati.objects.get(ad="Deniz aslanı")
+        self.client.force_login(self.bayi_hesap)
+        ek = {"s-0-urun": rono.pk, "s-0-en": "200", "s-0-boy": "300", "s-0-adet": "2", "s-0-renk": "RN04",
+              "s-1-urun": aslan.pk, "s-1-en": "100", "s-1-boy": "200", "s-1-adet": "1"}
+        # ek üründe ölçü eksikse hangi bölüm olduğu yazar, yazılanlar geri gelir
+        yanit = self.client.post(reverse("bayi_toplu_yeni"), {"paket": eko.pk, "s-0-urun": rono.pk, "s-0-adet": "1"})
+        self.assertContains(yanit, "Ek ürünler, 1. satır")
+        self.client.post(reverse("bayi_toplu_yeni"), {"paket": eko.pk, **ek})
+        toplu = TopluSiparis.objects.get()
+        # indirim yalnız pakete: 3.157,60 − %15 = 2.683,96; ekler 12 m² × 55 + 2 m² × 150 = 960
+        self.assertEqual((toplu.ara_toplam, toplu.indirim_tutari, toplu.tutar),
+                         (Decimal("4117.60"), Decimal("473.64"), Decimal("3643.96")))
+        self.assertEqual([x.urun.ad for x in toplu.ek_urunler], ["Rono", "Deniz aslanı"])
+        satirlar = form.tablo_satirlari(toplu)
+        self.assertEqual((satirlar[0], satirlar[22], len(satirlar)), ("EKO PAKETİ · 21 HALI", "EK ÜRÜNLER", 25))
+        self.assertEqual(form.toplam_satirlari(toplu)[1][:2], ("PAKET İND. %15", "−473,64 $"))
+        self.assertEqual(form.sayfa_sayisi(toplu), 2)
+        self.assertEqual({form.ciz(toplu, sayfa=n).size for n in (1, 2)}, {(1654, 2339)})  # iki A4 sayfa
+        self.assertEqual(self.client.get(reverse("toplu_formu", args=[toplu.pk])).content.count(b"sayfa="), 2)
+        self.assertEqual(self.client.get(reverse("toplu_formu_dosya", args=[toplu.pk, "pdf"])).content.count(b"/Type /Page\n"), 2)
+        # ofis sayfasında paket ve ekler ayrı başlıkta; onayda indirim yine yalnız pakete
+        self.client.force_login(self.yonetici)
+        sayfa = self.client.get(reverse("toplu_detay", args=[toplu.pk]))
+        self.assertContains(sayfa, "Ek ürünler")
+        self.assertContains(sayfa, "Paket indirimi")
+        self.client.post(reverse("toplu_onay", args=[toplu.pk]), {"islem": "onayla", "teslim_tarihi": "2027-01-30",
+                                                                  "indirim": "10"})
+        toplu.refresh_from_db()
+        self.assertEqual((toplu.durum, toplu.tutar), ("acik", Decimal("3801.84")))
+        # paketsiz toplu siparişte indirim eskisi gibi hepsine
+        self.client.post(reverse("toplu_yeni"), {"yeni_musteri": "Düz", "teslim_tarihi": "2027-01-30", **ek})
+        duz = TopluSiparis.objects.get(paket="")
+        duz.indirim = Decimal("10")
+        self.assertEqual((duz.ara_toplam, duz.tutar), (Decimal("960.00"), Decimal("864.00")))
+        # bölme: hiçbir satır kaybolmaz, ara başlık sayfa sonunda kalmaz, son sayfada 3–20 satır
+        for n in (1, 11, 12, 20, 21, 23, 24, 40, 41, 52, 53, 100):
+            liste = ["P", *range(n // 2), "E", *range(n)]
+            bolum = form.sayfalara_bol(liste)
+            self.assertEqual([x for b in bolum for x in b], liste)
+            if len(bolum) > 1:
+                self.assertTrue(3 <= len(bolum[-1]) <= 20 and not any(isinstance(b[-1], str) for b in bolum), n)
 
     def test_bayilere_duyuru(self):
         from django.core.files.uploadedfile import SimpleUploadedFile
@@ -6285,8 +6337,8 @@ class FisOkumaTesti(TemelVeri):
         return SimpleUploadedFile("fis.jpg", t.getvalue(), content_type="image/jpeg")
 
     def test_esleme_ve_denetim(self):
-        from .fis_okuma import forma_cevir, musteri_bul, urun_bul
-        from .models import Musteri, UrunFiyati
+        from .fis_okuma import forma_cevir, musteri_bul, paket_bul, urun_bul
+        from .models import Musteri, Paket, UrunFiyati
 
         urunler = list(UrunFiyati.objects.filter(aktif=True))
         ad = lambda u: u.ad if u else None  # noqa: E731
@@ -6299,6 +6351,17 @@ class FisOkumaTesti(TemelVeri):
         self.assertEqual(musteri_bul("POZİTİF HALI", musteriler).ad, "Pozitif Halı")
         self.assertIsNone(musteri_bul("Erkuş Halı", musteriler))
         sonuc = forma_cevir(self.OKUNAN, urunler, musteriler)
+        # 🎁 fişte 'Eko paket' yazan satır paketi açar, ötekiler ek ürün olur
+        paketler = list(Paket.objects.all())
+        self.assertIsNone(paket_bul(paketler, "", "Dana patchwork premium"))
+        paketli = forma_cevir({"firma": "Pozitif", "toplam": 2742.28, "satirlar": [
+            {"adet": 1, "aciklama": "EKO PAKET", "paket": "Eko", "tutar": 2683.96}, self.OKUNAN["satirlar"][1]]},
+            urunler, musteriler, paketler)
+        self.assertEqual(paketli["eski"]["paket"], str(Paket.objects.get(ad="Eko").pk))
+        self.assertEqual((len(paketli["eski"]["satirlar"]), paketli["uyarilar"]), (1, []))
+        ikili = forma_cevir({"firma": "Pozitif", "satirlar": [{"adet": 2, "aciklama": "Premium paket", "tutar": 9000}]},
+                            urunler, musteriler, paketler)
+        self.assertIn("birden çok paket", ikili["uyarilar"][0])
         s1, s2, s3 = sonuc["eski"]["satirlar"]
         self.assertEqual(sonuc["eski"]["musteri"], str(Musteri.objects.get(ad="Pozitif Halı").pk))
         self.assertIn("Ölçü ile m² tutmuyor", s1["uyari"])  # 100×200 = 2 m², fişte 4 m²

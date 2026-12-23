@@ -158,6 +158,11 @@ def _yazi_imi(genislik):
     return imi
 
 
+def _buyuk(yazi):
+    """Türkçe büyük harf: 'Bayi' → 'BAYİ'."""
+    return str(yazi or "").replace("i", "İ").upper()
+
+
 def _ortala(d, kutu, metin, yazi, renk=KOYU):
     x0, y0, x1, y1 = kutu
     d.text(((x0 + x1) / 2, (y0 + y1) / 2), metin, font=yazi, fill=renk, anchor="mm")
@@ -165,13 +170,22 @@ def _ortala(d, kutu, metin, yazi, renk=KOYU):
 
 # --- veri ---
 
+def _toplu_satirlari(siparis, satirlar):
+    return [(s.adet, s.aciklama, s.olcu_metni or "–", s.m2,
+             f"{para(s.birim_fiyat, siparis.para_birimi, kirp=True)}/ad." if s.adetle else s.birim_fiyat, s.tutar)
+            for s in satirlar]
+
+
 def tablo_satirlari(siparis):
     """[(adet, açıklama, ölçü, m², m² fiyatı, tutar)] — ölçü satırlarından; yoksa siparişin kendisinden tek satır.
     📦 Toplu siparişte (2026-12-22) her ürün bir satır; adetle satılanda (dana post) fiyat 'adet' yazılı."""
     if hasattr(siparis, "form_satirlari"):
-        return [(s.adet, s.aciklama, s.olcu_metni or "–", s.m2,
-                 f"{para(s.birim_fiyat, siparis.para_birimi, kirp=True)}/ad." if s.adetle else s.birim_fiyat, s.tutar)
-                for s in siparis.form_satirlari]
+        ekler = siparis.ek_urunler
+        if siparis.paket and ekler:  # paketin halıları, altında ek ürünler (ara başlık = düz yazı satırı)
+            paket = siparis.paket_satirlari
+            return [f"{siparis.paket.upper()} PAKETİ · {sum(s.adet for s in paket)} HALI", *_toplu_satirlari(siparis, paket),
+                    "EK ÜRÜNLER", *_toplu_satirlari(siparis, ekler)]
+        return _toplu_satirlari(siparis, siparis.form_satirlari)
     aciklama = siparis.form_aciklama
     kalemler = list(siparis.kalemler.all())
     satirlar = []
@@ -191,7 +205,8 @@ def toplam_satirlari(siparis):
     satirlar = []
     if getattr(siparis, "indirim", None):
         satirlar.append(("ARA TOPLAM", para(siparis.ara_toplam, siparis.para_birimi), False))
-        satirlar.append((f"İNDİRİM %{Decimal(str(siparis.indirim)).normalize():f}", "−" + para(siparis.indirim_tutari, siparis.para_birimi),
+        ad = "PAKET İND." if getattr(siparis, "ek_urunler", None) else "İNDİRİM"
+        satirlar.append((f"{ad} %{Decimal(str(siparis.indirim)).normalize():f}", "−" + para(siparis.indirim_tutari, siparis.para_birimi),
                          False))
     satirlar.append((f"TOPLAM ({birim})", para(siparis.tutar, siparis.para_birimi), True))
     if siparis.tutar and siparis.on_odeme and siparis.on_odeme < siparis.tutar:
@@ -264,19 +279,70 @@ def _kolaj(kaynaklar):
 
 # --- çizim ---
 
-def ciz(siparis, ayar=None, resimli=True):
-    satirlar = tablo_satirlari(siparis)
-    n = max(EN_AZ_SATIR, len(satirlar))
-    satir_boy = 88 if n <= EN_AZ_SATIR else max(56, int(88 * EN_AZ_SATIR / n))
-    tablo_ust = 822
-    tablo_alt = tablo_ust + 99 + n * satir_boy
-    fazla = max(0, tablo_alt - 1449)
-    boy_y = Y + fazla
-    im = _zemin(boy_y)
-    d = ImageDraw.Draw(im)
-    birim = siparis.para_birimi
-    kisa = BIRIM_KISA.get(birim, birim)
+TABLO_UST = 822  # ilk sayfada tablonun başı
+DEVAM_UST = 190  # devam sayfalarında
+SATIR = 56  # uzun listede satır boyu
+TEK_SAYFA = 11  # buna kadar tek sayfa
+ILK_SAYFA, ARA_SAYFA, SON_SAYFA = 20, 31, 20  # sayfaya sığan satır (ilk: altında toplam yok, son: altında toplam + imza)
 
+
+def sayfalara_bol(satirlar):
+    """Uzun liste A4 sayfalara bölünür: son sayfada toplam ve imza yerleri için yer kalır, en az 3 satır düşer."""
+    if len(satirlar) <= TEK_SAYFA:
+        return [satirlar]
+    sayfalar, kalan, sinir = [], list(satirlar), ILK_SAYFA
+    while not sayfalar or len(kalan) > SON_SAYFA:
+        n = min(sinir, len(kalan) - 3)
+        if isinstance(kalan[n - 1], str):  # ara başlık sayfa sonunda yalnız kalmasın
+            n -= 1
+        sayfalar.append(kalan[:n])
+        kalan, sinir = kalan[n:], ARA_SAYFA
+    return sayfalar + [kalan]
+
+
+def sayfa_sayisi(siparis):
+    return len(sayfalara_bol(tablo_satirlari(siparis)))
+
+
+def ciz(siparis, ayar=None, resimli=True, sayfa=1):
+    """Formun istenen sayfası (1'den başlar)."""
+    bolumler = sayfalara_bol(tablo_satirlari(siparis))
+    toplam = len(bolumler)
+    sayfa = min(max(1, sayfa), toplam)
+    satirlar, son = bolumler[sayfa - 1], sayfa == toplam
+    if toplam == 1:
+        n = max(EN_AZ_SATIR, len(satirlar))
+        satir_boy = 88 if n <= EN_AZ_SATIR else max(SATIR, int(88 * EN_AZ_SATIR / n))
+    else:
+        n, satir_boy = len(satirlar), SATIR
+    tablo_ust = TABLO_UST if sayfa == 1 else DEVAM_UST
+    tablo_alt = tablo_ust + 99 + n * satir_boy
+    fazla = max(0, tablo_alt - 1449) if son else 0
+    im = _zemin(Y + fazla)
+    d = ImageDraw.Draw(im)
+    if sayfa == 1:
+        _ust_bolum(im, d, siparis)
+    else:
+        baslik = _y("cormorant-700", 50)
+        d.text((SOL, 110), "SİPARİŞ FORMU", font=baslik, fill=ALTIN, anchor="ls")
+        d.text((SOL + d.textlength("SİPARİŞ FORMU", font=baslik) + 16, 110), "(devam)", font=_y("jakarta-400", 28), fill=SOLUK,
+               anchor="ls")
+        d.text((SAG, 74), _buyuk(siparis.musteri), font=_y("jakarta-700", 28), fill=KOYU, anchor="rm")
+        d.text((SAG, 114), f"Teklif No: {siparis.siparis_no}", font=_y("jakarta-400", 26), fill=KOYU, anchor="rm")
+    _tablo(d, siparis, satirlar, tablo_ust, n, satir_boy)
+    if son:
+        im = _alt_bolum(im, d, siparis, ayar, resimli, tablo_alt, fazla)
+    else:
+        d.text((SAG, tablo_alt + 26), "Devamı sonraki sayfada", font=_y("jakarta-400", 24), fill=SOLUK, anchor="rm")
+        _serit(im)
+    if toplam > 1:
+        ImageDraw.Draw(im).text((G - 40, im.height - 30), f"Sayfa {sayfa} / {toplam}", font=_y("jakarta-600", 24),
+                                fill=ALTIN_ACIK, anchor="rm")
+    return im
+
+
+def _ust_bolum(im, d, siparis):
+    """Logo, firma bilgileri, başlık, müşteri / adres / tarih / teklif no."""
     # üst: logo, ayraç, firma bilgileri
     logo = _logo(400)
     golge = Image.new("L", (440, 440), 0)
@@ -311,10 +377,10 @@ def ciz(siparis, ayar=None, resimli=True):
     d.text((SOL + 22, 648), "FİRMA ADI", font=etiket, fill=KOYU, anchor="lm")
     d.text((312, 648), ":", font=etiket, fill=KOYU, anchor="lm")
     ad_yazi = _y("jakarta-700", 42)
-    musteri = str(siparis.musteri or "")
-    while d.textlength(musteri.upper(), font=ad_yazi) > 830 and ad_yazi.size > 26:
+    musteri = _buyuk(siparis.musteri)
+    while d.textlength(musteri, font=ad_yazi) > 830 and ad_yazi.size > 26:
         ad_yazi = _y("jakarta-700", ad_yazi.size - 2)
-    d.text((366, 648), musteri.upper(), font=ad_yazi, fill=KOYU, anchor="lm")
+    d.text((366, 648), musteri, font=ad_yazi, fill=KOYU, anchor="lm")
     d.text((SOL + 22, 720), "ADRES", font=etiket, fill=KOYU, anchor="lm")
     d.text((312, 720), ":", font=etiket, fill=KOYU, anchor="lm")
     adres = (getattr(siparis, "adres", "") or getattr(siparis.musteri, "adres", "") or "").strip()
@@ -330,9 +396,15 @@ def ciz(siparis, ayar=None, resimli=True):
     for yy, ad, deger in ((655, "Tarih", tarih), (712, "Teklif No", siparis.siparis_no)):
         d.text((1234, yy), ad, font=sag, fill=KOYU, anchor="lm")
         d.text((1370, yy), ":", font=sag, fill=KOYU, anchor="lm")
-        d.text((1416, yy), deger, font=_y("jakarta-600", 30), fill=KOYU, anchor="lm")
+        yazi = _y("jakarta-600", 30)
+        while d.textlength(deger, font=yazi) > SAG - 1400 and yazi.size > 20:  # TS-2026-0006 tablo hizasını aşmasın
+            yazi = _y("jakarta-600", yazi.size - 1)
+        d.text((1400, yy), deger, font=yazi, fill=KOYU, anchor="lm")
 
-    # tablo
+
+def _tablo(d, siparis, satirlar, tablo_ust, n, satir_boy):
+    birim = siparis.para_birimi
+    kisa = BIRIM_KISA.get(birim, birim)
     d.rectangle((SOL, tablo_ust, SAG, tablo_ust + 99), fill=(24, 22, 20))
     d.line((SOL, tablo_ust + 99, SAG, tablo_ust + 99), fill=ALTIN, width=3)
     bas = _y("jakarta-700", 28)
@@ -353,6 +425,11 @@ def ciz(siparis, ayar=None, resimli=True):
     y0 = tablo_ust + 99
     for r in range(n):
         y1 = y0 + satir_boy
+        if r < len(satirlar) and isinstance(satirlar[r], str):  # ara başlık: '🎁 … PAKETİ' / 'EK ÜRÜNLER'
+            d.rectangle((SOL, y0, SAG, y1), fill=(241, 228, 204), outline=CIZGI, width=2)
+            d.text((SOL + 24, (y0 + y1) / 2), satirlar[r], font=_y("jakarta-700", 27), fill=KOYU, anchor="lm")
+            y0 = y1
+            continue
         d.rectangle((SOL, y0, SAG, y1), outline=CIZGI, width=2)
         for i in range(1, len(SUTUN) - 1):
             d.line((SUTUN[i], y0, SUTUN[i], y1), fill=CIZGI, width=2)
@@ -374,6 +451,9 @@ def ciz(siparis, ayar=None, resimli=True):
             _ortala(d, (SUTUN[5], y0, SUTUN[6], y1), para(tutar, birim) if tutar is not None else "", hucre_k)
         y0 = y1
 
+
+def _alt_bolum(im, d, siparis, ayar, resimli, tablo_alt, fazla):
+    """Toplam kutusu, halı resmi, termin / havale, imza yerleri, alt şerit. Gerekirse sayfayı uzatır, resmi döndürür."""
     # toplam kutusu (sağda)
     ust = max(tablo_alt, 1449) + 32
     toplamlar = toplam_satirlari(siparis)
@@ -445,13 +525,18 @@ def ciz(siparis, ayar=None, resimli=True):
         bas_x = xx + d.textlength(ad, font=imza) + 10
         d.text((bas_x, imza_y + 4), "." * 28, font=_y("jakarta-400", 22), fill=SOLUK, anchor="lm")
 
-    # alt şerit: altın kavis + siyah, ortada logo yazısı
-    boy_y = max(boy_y, imza_y + 260)
+    boy_y = max(im.height, imza_y + 260)
     if boy_y > im.height:
         yeni = _zemin(boy_y)
         yeni.paste(im.crop((0, 0, G, im.height)), (0, 0))
         im = yeni
-        d = ImageDraw.Draw(im)
+    _serit(im)
+    return im
+
+
+def _serit(im):
+    """Alt şerit: altın kavis + siyah, ortada logo yazısı."""
+    boy_y = im.height
     serit = boy_y - 200
     maske = Image.new("L", (G, boy_y), 0)
     md = ImageDraw.Draw(maske)
@@ -462,18 +547,18 @@ def ciz(siparis, ayar=None, resimli=True):
                                width=kalinlik)
     yazi = _yazi_imi(400)
     im.paste(yazi, ((G - yazi.width) // 2, boy_y - 92 - yazi.height // 2), yazi)
-    return im
 
 
 def pdf(siparis, ayar=None):
-    im = ciz(siparis, ayar)
+    sayfalar = [ciz(siparis, ayar, sayfa=n) for n in range(1, sayfa_sayisi(siparis) + 1)]
     tampon = io.BytesIO()
-    im.save(tampon, "PDF", resolution=DPI, title=f"{siparis.siparis_no} sipariş formu", author="Bienna Fur")
+    sayfalar[0].save(tampon, "PDF", resolution=DPI, save_all=True, append_images=sayfalar[1:],
+                     title=f"{siparis.siparis_no} sipariş formu", author="Bienna Fur")
     return tampon.getvalue()
 
 
-def jpeg(siparis, ayar=None, genislik=1240):
-    im = ciz(siparis, ayar)
+def jpeg(siparis, ayar=None, genislik=1240, sayfa=1):
+    im = ciz(siparis, ayar, sayfa=int(sayfa) if str(sayfa or "").isdigit() else 1)
     if genislik and genislik < im.width:
         im = im.resize((genislik, round(im.height * genislik / im.width)), Image.LANCZOS)
     tampon = io.BytesIO()
