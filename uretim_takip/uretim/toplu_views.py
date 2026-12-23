@@ -14,7 +14,7 @@ from decimal import Decimal, InvalidOperation
 from django import forms
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required, permission_required
-from django.core.exceptions import PermissionDenied
+from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import transaction
 from django.db.models import Q
 from django.http import Http404, HttpResponse
@@ -23,8 +23,8 @@ from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
-from .models import (HaliTuru, KatalogModeli, Musteri, Renk, Siparis, SiparisKalemi, SiparisOdemesi, SistemAyari,
-                     TopluOdeme, TopluSatir, TopluSiparis, UrunFiyati)
+from .models import (HaliTuru, HamDeriGirisi, KatalogModeli, Musteri, Renk, Siparis, SiparisKalemi, SiparisOdemesi, SistemAyari,
+                     TopluOdeme, TopluSatir, TopluSiparis, UrunFiyati, stok_bul)
 from .odeme_views import OdemeForm
 
 SABIT_OLCULER = [(80, 150), (100, 200), (120, 180), (160, 230), (200, 300)]
@@ -55,7 +55,16 @@ def sayfa_verisi(bayi=None):
         "renkler": renkler,
         "olculer": SABIT_OLCULER,
         "paketler": [_paket_verisi(p) for p in _paketler()],
+        "stoktakiler": _stoktakiler(urunler) if bayi is None else {},
     }
+
+
+def _stoktakiler(urunler):
+    """Ofise: adetle satılan üründe (dana post) stoktaki kalite + renkler ve adetleri; dokununca satıra yazılır."""
+    from . import servisler
+
+    return {str(u.pk): [{"ad": c["ad"], "renk": c["renk"], "kalite": c["kalite"], "kalan": c["kalan"]}
+                        for c in servisler.adetli_stoklar(u)[0]] for u in urunler if u.adetle and u.stok_turu_id}
 
 
 def _paket_verisi(p):
@@ -129,7 +138,7 @@ def satirlari_oku(post, bayi=None, dosyalar=None, zorunlu=True):
                 hatalar.append(f"{no}. satır fotoğrafı: {e}")
                 continue
         v = {"urun": urun, "model": model, "renk": g("renk")[:100], "en": en, "boy": boy, "adet": adet, "foto": foto,
-             "not": g("not")[:150]}
+             "not": g("not")[:150], "kalite": g("kalite") if urun.adetle and g("kalite") in ("A", "B", "C") else ""}
         if fiyat is not None:
             v["fiyat"] = fiyat.quantize(Decimal("0.01"))
         satirlar.append(v)
@@ -158,7 +167,7 @@ def toplu_olustur(*, musteri, satirlar, teslim, olusturan, bayiden, alici="", ad
         urun, model = v["urun"], v["model"]
         satir = TopluSatir(toplu=toplu, sira=sira, urun=urun, katalog_modeli=model, renk_notu=v["renk"],
                            aciklama_notu=v.get("not", ""), en_cm=v["en"], boy_cm=v["boy"], adet=v["adet"],
-                           birim_fiyat=v.get("fiyat") or urun.fiyat, ek=bool(v.get("ek")))
+                           birim_fiyat=v.get("fiyat") or urun.fiyat, ek=bool(v.get("ek")), kalite=v.get("kalite", ""))
         renk = _renk(urun, v["renk"])
         not_satiri = f"📦 Toplu sipariş {toplu.no}" + (f" · müşteri: {alici}" if alici else "")
         siparis = Siparis.objects.create(
@@ -264,6 +273,8 @@ def _onayla(request, toplu, alinan, not_=""):
     yazi = f"✓ {toplu.no} onaylandı, halılar istasyonlara düştü. "
     if alinan:
         yazi += f"{toplu.para(alinan)} ödeme kaydedildi" + (f", kalan {toplu.para_kalan}." if toplu.kalan else ", borç kalmadı.")
+    elif toplu.odenen:  # ödeme onaydan önce alınmış
+        yazi += f"Alınan {toplu.para_odenen}" + (f", kalan {toplu.para_kalan}." if toplu.kalan else ", borç kalmadı.")
     elif toplu.kalan:
         yazi += f"Ödeme alınmadı, kalan {toplu.para_kalan}."
     messages.success(request, yazi)
@@ -329,7 +340,7 @@ def _eski_satirlar(post):
     satirlar = []
     for i in sorted({int(m.group(1)) for k in post.keys() if (m := re.match(r"^s-(\d+)-urun$", k))}):
         satirlar.append({a: post.get(f"s-{i}-{a}", "") for a in ("urun", "model", "renk", "en", "boy", "adet", "fiyat",
-                                                                   "not", "uyari")})
+                                                                   "not", "uyari", "kalite")})
     return satirlar
 
 
@@ -561,7 +572,7 @@ def _fisi_bagla(request, fis, toplu):
 
 def _toplu_qs():
     return TopluSiparis.objects.select_related("musteri").prefetch_related(
-        "satirlar__urun", "satirlar__katalog_modeli", "satirlar__siparis__fotograflar", "satirlar__stok_satisi",
+        "satirlar__urun", "satirlar__katalog_modeli", "satirlar__siparis__fotograflar", "satirlar__stok_satislari",
         "odemeler", "siparisler", "fisler")
 
 
@@ -640,7 +651,7 @@ def toplu_detay(request, pk):
         "odeme_formu": TopluOdemeForm(prefix="odeme", initial={"tarih": timezone.localdate()}) if degistirir else None,
         "odeme_varsayilan": varsayilan if varsayilan and varsayilan > 0 else None,
         "hazir": hazir, "bekleyen": [s for s in toplu.acik_siparisler() if s.durum not in ("tamamlandi", "sevk")],
-        "dana_post": [s for s in toplu.satirlar.all() if s.adetle],
+        "post": _post_karti(toplu, degistirir),
         "ayar_eksik": not (SistemAyari.yukle().banka_bilgisi.strip()),
     })
 
@@ -684,6 +695,8 @@ def tesekkur_metni(toplu, odeme=None):
     if odeme is not None:
         satirlar.append(f"Ödemeniz alındı: {toplu.para(odeme)}."
                         + (f" Kalan: {toplu.para_kalan}." if toplu.kalan else ""))
+    elif toplu.odenen:
+        satirlar.append(f"Alınan ödemeniz: {toplu.para_odenen}." + (f" Kalan: {toplu.para_kalan}." if toplu.kalan else ""))
     satirlar.append(f"Bizi tercih ettiğiniz için teşekkür ederiz. Termin tarihiniz: {toplu.teslim_tarihi:%d.%m.%Y}. "
                     "Termin tarihinden iki gün önce olası durumlar için müşteri temsilcimizi arayabilirsiniz"
                     + (f": {tel}" if tel else "") + ".")
@@ -694,34 +707,14 @@ def tesekkur_metni(toplu, odeme=None):
 # --- onay / ödeme / sevk ---
 
 
-def stoktan_dus(satir, kullanici=None):
-    """Adetle satılan satır (dana post): stoktan eskiden yeniye düşer; uyarı yazısı ya da '' döner."""
-    from . import servisler
-
-    tur = satir.urun.stok_turu
-    if tur is None or satir.stok_satisi_id or not satir.adetle:
-        return ""
-    istenen = satir.stok_eksik or satir.adet
-    satis, eksik = servisler.stoktan_adet_sat(
-        stok_turu=tur, adet=istenen, musteri=satir.toplu.musteri, kullanici=kullanici,
-        aciklama=f"{satir.toplu.no} · {satir.siparis.siparis_no if satir.siparis_id else ''} · {satir.aciklama}")
-    if satis is not None and satir.stok_satisi_id is None:
-        satir.stok_satisi = satis
-    satir.stok_eksik = eksik
-    satir.save(update_fields=["stok_satisi", "stok_eksik"])
-    if eksik:
-        return (f"{satir.urun.ad}: stokta {istenen - eksik} adet vardı, düşüldü; {eksik} adet eksik "
-                "(stoğa girince toplu sipariş sayfasından 'Stoktan düş').")
-    return ""
-
-
 @transaction.atomic
 def uretime_al(toplu, kullanici=None):
     """Bütün satırların siparişleri üretime: halılar istasyonlara düşer, dana post (rotasız) 'Tamamlandı' olur ve
-    stoktan adetle düşülür. Uyarı yazılarını döndürür."""
+    siparişteki kalite ve renge uyan tek çeşit varsa stoktan düşülür; yoksa ofis seçer. Uyarı yazılarını döndürür."""
+    from . import servisler
     from .tasarim_views import uretime_al as siparis_uretime_al
 
-    uyarilar = []
+    uyarilar, bekleyen = [], 0
     toplu.durum = "acik"
     toplu.save(update_fields=["durum"])
     for satir in toplu.satirlar.select_related("urun__stok_turu", "siparis", "toplu__musteri"):
@@ -731,17 +724,21 @@ def uretime_al(toplu, kullanici=None):
         if satir.adetle or s.hali_turu_id is None and satir.urun.hali_turu_id is None:
             s.durum = "tamamlandi"
             s.save(update_fields=["durum"])
-            uyari = stoktan_dus(satir, kullanici)
-            if uyari:
-                uyarilar.append(uyari)
+            fis = servisler.adetli_stoktan_kendiliginden(satir, kullanici) if satir.stok_eksik else None
+            if fis is not None:
+                uyarilar.append("✓ " + _dusum_yazisi(satir, fis))
+            bekleyen += satir.stok_eksik
         else:
             siparis_uretime_al(s)
+    if bekleyen:
+        uyarilar.append(f"🐄 {bekleyen} dana post stoktan düşülmeyi bekliyor: bu sayfadaki 'Dana post' kutusunda hangi "
+                        "kalite ve renkten verildiğini yazın.")
     return uyarilar
 
 
 def _uretime_gecir(request, toplu, odeme=None, not_=""):
     for uyari in uretime_al(toplu, request.user):
-        messages.warning(request, "⚠ " + uyari)
+        messages.warning(request, uyari)
     _haber(request, toplu, f"✅ {toplu.no} üretime alındı",
            tesekkur_metni(toplu, odeme) + (f"\nAtölyenin notu: {not_.strip()}" if (not_ or "").strip() else ""))
 
@@ -856,7 +853,7 @@ def toplu_onay(request, pk):
 def toplu_odeme_ekle(request, pk):
     toplu = get_object_or_404(TopluSiparis, pk=pk)
     from .odeme_views import geri_adresi
-    geri = geri_adresi(request, reverse("toplu_detay", args=[pk]) + "#odeme")
+    geri = geri_adresi(request, reverse("toplu_detay", args=[pk]) + ("#onay" if toplu.durum == "onay" else "#odeme"))
     if toplu.durum == "iptal":  # 2026-12-23: onaydan önce de ödeme alınabilir
         messages.error(request, "İptal edilmiş toplu siparişe ödeme girilemez.")
         return redirect(geri)
@@ -892,7 +889,7 @@ def toplu_odeme_sil(request, pk):
     toplu = odeme.toplu
     odeme.delete()
     messages.info(request, f"{toplu.no}: {toplu.para(odeme.tutar)} ödeme kaydı silindi.")
-    return redirect(reverse("toplu_detay", args=[toplu.pk]) + "#odeme")
+    return redirect(reverse("toplu_detay", args=[toplu.pk]) + ("#onay" if toplu.durum == "onay" else "#odeme"))
 
 
 @require_POST
@@ -943,19 +940,91 @@ def toplu_sevk(request, pk):
 @login_required
 @permission_required("uretim.change_siparis", raise_exception=True)
 def toplu_stok_dus(request, pk):
-    """Stok yetmediği için eksik kalan dana post adedini sonradan düşer."""
+    """🐄 Dana post: ofis hangi kalite / renkten kaç adet verildiğini yazar (adet_<çeşit>), stoktan satış fişiyle düşer.
+    Listede olmayan stok numarasıyla da düşülür (stok_no + stok_adet)."""
+    from . import servisler
+
     satir = get_object_or_404(TopluSatir.objects.select_related("urun__stok_turu", "toplu__musteri", "siparis"), pk=pk)
-    if satir.toplu.durum in ("onay", "odeme", "iptal") or not (satir.stok_eksik or not satir.stok_satisi_id):
+    geri = redirect(reverse("toplu_detay", args=[satir.toplu_id]) + "#post")
+    if satir.toplu.durum in ("onay", "odeme", "iptal") or not satir.stok_eksik:
         return redirect("toplu_detay", pk=satir.toplu_id)
-    onceki = satir.stok_satisi_id
-    if satir.stok_eksik and onceki:  # ikinci fiş: eksik kısım ayrıca düşülür
-        satir.stok_satisi = None
-    uyari = stoktan_dus(satir, request.user)
-    if onceki and satir.stok_satisi_id is None:
-        satir.stok_satisi_id = onceki
-        satir.save(update_fields=["stok_satisi"])
-    (messages.warning if uyari else messages.success)(request, uyari or f"{satir.urun.ad} stoktan düşüldü.")
-    return redirect("toplu_detay", pk=satir.toplu_id)
+    cesitler, _ = servisler.adetli_stoklar(satir.urun)
+    kayit = {stok.pk: c for c in cesitler for stok, _ in c["stoklar"]}  # sayfa açıkken eski kayıt bitmiş olabilir
+    secimler = []
+    try:
+        for alan, deger in request.POST.items():
+            m = re.match(r"^adet_(\d+)$", alan)
+            if not m or not deger.strip() or deger.strip() == "0":
+                continue
+            if not deger.strip().isdigit():
+                raise ValidationError("Adedi tam sayı olarak yazın.")
+            if int(m.group(1)) not in kayit:
+                raise ValidationError("Stok bu arada değişti; sayfadaki yeni sayılara bakıp yeniden yazın.")
+            secimler.append((kayit[int(m.group(1))], int(deger)))
+        no, adet = (request.POST.get("stok_no") or "").strip(), (request.POST.get("stok_adet") or "").strip()
+        if no or adet:
+            stok = stok_bul(no) if no else None
+            if stok is None or not adet.isdigit() or not int(adet):
+                raise ValidationError("Stok numarasını (BNN-…) ve adedini yazın.")
+            if stok.kalan_adet is None:
+                raise ValidationError(f"{stok.lot_no}: bu stokta adet yazılı değil.")
+            secimler.append(({"ad": stok.lot_no, "kalan": stok.kalan_adet, "stoklar": [(stok, stok.kalan_adet)]}, int(adet)))
+        fis = servisler.adetli_stoktan_dus(satir, secimler, request.user)
+    except ValidationError as e:
+        messages.error(request, " ".join(e.messages))
+        return geri
+    messages.success(request, _dusum_yazisi(satir, fis) + (f" Kalan {satir.stok_eksik} adet bekliyor." if satir.stok_eksik else ""))
+    return geri
+
+
+@require_POST
+@login_required
+@permission_required("uretim.change_siparis", raise_exception=True)
+def toplu_stok_adedi(request, pk, stok_pk):
+    """m² ile girilmiş post stoğunun şu anki adedi yazılır; sonra adetle düşülür."""
+    from . import servisler
+
+    stok = get_object_or_404(HamDeriGirisi, pk=stok_pk)
+    adet = (request.POST.get("adet") or "").strip()
+    try:
+        if not adet.isdigit():
+            raise ValidationError("Kaç adet olduğunu tam sayı olarak yazın.")
+        servisler.stok_adedini_yaz(stok, int(adet))
+        messages.success(request, f"{stok.lot_no} · {stok.cesit_metni}: {stok.kalan_adet} adet olarak kaydedildi.")
+    except ValidationError as e:
+        messages.error(request, " ".join(e.messages))
+    return redirect(reverse("toplu_detay", args=[pk]) + "#post")
+
+
+def _dusum_yazisi(satir, fis):
+    """'Dana post: 10 adet A kalite, 5 adet B kalite stoktan düşüldü (SF-…).'"""
+    from . import servisler
+
+    adetler = {}
+    for d in fis.satirlar():
+        kalite = servisler.stok_kalitesi(d.ham_deri)
+        ad = " · ".join(p for p in (d.ham_deri.renk or d.ham_deri.model, f"{kalite} kalite" if kalite else "") if p)
+        adetler[ad or str(d.ham_deri.deri_turu)] = adetler.get(ad or str(d.ham_deri.deri_turu), 0) - d.adet
+    return f"{satir.urun.ad}: " + ", ".join(f"{n} adet {ad}" for ad, n in adetler.items()) + f" stoktan düşüldü ({fis.fis_no})."
+
+
+def _post_karti(toplu, degistirir):
+    """Toplu sayfadaki '🐄 stoktan düş' kartı: bekleyen satırlar + stoktaki çeşitler (istenen kalite / renk önde)."""
+    from . import servisler
+    from .stok_birlestir import kucuk
+
+    if not degistirir or toplu.durum in ("onay", "odeme", "iptal"):
+        return None
+    bekleyen = [s for s in toplu.satirlar.all() if s.stok_eksik]
+    if not bekleyen:
+        return None
+    cesitler, adetsiz = servisler.adetli_stoklar(bekleyen[0].urun)
+    satirlar = []
+    for s in bekleyen:
+        uyar = lambda c, s=s: (bool(s.kalite) and c["kalite"] == s.kalite) + (kucuk(s.renk_notu) in c["adlar"])  # noqa: E731
+        satirlar.append({"satir": s, "eksik": s.stok_eksik, "cesitler": sorted(cesitler, key=lambda c: -uyar(c))})
+    return {"satirlar": satirlar, "cesitler": cesitler, "adetsiz": adetsiz, "eksik": sum(x["eksik"] for x in satirlar),
+            "stokta": sum(c["kalan"] for c in cesitler)}
 
 
 # --- sipariş formu (bayi ve ofis) ---

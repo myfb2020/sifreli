@@ -2,7 +2,16 @@
 {# odeme_sekilleri, odeme_deger (odeme_sekli, cek_no, cek_vade, alinan), odeme_onaylar: üç onay düğmesi; ek_dugme_yok #}
 <div class="kart to-kart" id="toplu-odeme"{% if odeme_onaylar %} data-onaylar{% endif %}>
   <h2 id="onay">💰 {% if odeme_onaylar %}Ödeme ve onay{% else %}Ödeme{% endif %}</h2>
-  <div class="to-etiket" id="to-sekil-ad">{% if bayi_ekrani %}Nasıl ödeyeceksiniz?{% else %}Nasıl ödeyecek?{% endif %}{% if bayi_ekrani %} <small class="soluk">(isteğe bağlı)</small>{% endif %}</div>
+  {% if odeme_onaylar and toplu.odenen %}{# 2026-12-23: ödeme onaydan önce alınmış → kart bunu bilir #}
+  <div class="to-alinan">
+    <div class="to-ozet"><div><small>Tutar</small><b data-degisir>{{ toplu.para_tutar }}</b></div><div class="var"><small>Alınan</small><b>{{ toplu.para_odenen }}</b></div>
+      <div class="{% if toplu.kalan %}yok{% else %}var{% endif %}"><small>Kalan</small><b data-degisir>{% if toplu.kalan %}{{ toplu.para_kalan }}{% else %}✓ Yok{% endif %}</b></div></div>
+    {% for o in toplu.odemeler.all %}<div class="to-odeme"><span>{{ o.tarih|date:"d.m.Y" }}</span><b>{{ o.para_metni }}</b><span>{{ o.get_yontem_display }}{% if o.cek_vade %} · vade {{ o.cek_vade|date:"d.m.Y" }}{% endif %}{% if o.cek_no %} · no {{ o.cek_no }}{% endif %}</span>
+      {% if user.is_superuser %}<button class="btn kucuk ikincil" formaction="{% url 'toplu_odeme_sil' o.pk %}" formnovalidate title="Ödeme kaydını sil" onclick="return confirm('Bu ödeme kaydı silinsin mi?')">🗑</button>{% endif %}</div>{% endfor %}
+  </div>
+  {% endif %}
+  {% if not odeme_onaylar or not toplu.odenen or toplu.kalan %}
+  <div class="to-etiket" id="to-sekil-ad">{% if odeme_onaylar and toplu.odenen %}Kalanı nasıl ödeyecek? <small class="soluk">(isteğe bağlı)</small>{% elif bayi_ekrani %}Nasıl ödeyeceksiniz?{% else %}Nasıl ödeyecek?{% endif %}{% if bayi_ekrani %} <small class="soluk">(isteğe bağlı)</small>{% endif %}</div>
   <div class="to-sekiller" role="radiogroup" aria-labelledby="to-sekil-ad">
     {% for kod, ad in odeme_sekilleri %}<label><input type="radio" name="odeme_sekli" value="{{ kod }}"{% if odeme_deger.odeme_sekli == kod %} checked{% endif %}><span>{{ ad }}</span></label>{% endfor %}
   </div>
@@ -10,8 +19,16 @@
     <label>Çekin vadesi<input type="date" name="cek_vade" value="{{ odeme_deger.cek_vade|default:'' }}"></label>
     <label>Çek / senet no<input name="cek_no" maxlength="40" value="{{ odeme_deger.cek_no|default:'' }}"></label>
   </div>
+  {% endif %}
   {% if odeme_onaylar %}
   <div class="to-hata" role="alert" hidden></div>
+  {% if toplu.odenen %}
+  <div class="to-onaylar">
+    <button class="btn altin" name="islem" value="odemesiz" data-onay data-soru="{% if toplu.kalan %}{{ toplu.para_odenen }} alınmıştı. Sipariş onaylansın, kalan borç olarak yazılsın mı?{% else %}Ödemenin tamamı alınmış. Sipariş onaylansın mı?{% endif %}">✓ {% if toplu.kalan %}{{ toplu.para_odenen }} alındı, onayla{% else %}Tamamı ödendi, onayla{% endif %}</button>
+    {% if toplu.kalan %}<button class="btn" name="islem" value="odendi" data-onay data-soru="Kalan da şimdi ödendi olarak kaydedilip sipariş onaylansın mı?">✓ <span data-kalan-yazi>Kalan {{ toplu.para_kalan }} da</span> ödendi, onayla</button>{% endif %}
+  </div>
+  <p class="soluk to-not">Onaylayınca halılar istasyonlara gider.{% if toplu.kalan %} İlk düğmede kalan, borç olarak yazılı kalır. Bir miktar daha aldıysanız önce sayfanın başındaki <b>💰 Ödeme al</b> ile girin.{% endif %}</p>
+  {% else %}
   <div class="to-onaylar">
     <button class="btn altin" name="islem" value="odendi" data-onay>✓ Ödendi, onayla</button>
     <div class="to-kismi">
@@ -22,10 +39,15 @@
   </div>
   <p class="soluk to-not">Üçü de siparişi onaylar ve halıları istasyonlara gönderir. Alınan para <b>Alınan ödemeler</b> sayfasına yazılır.</p>
   {% endif %}
+  {% endif %}
 </div>
 <style>
   .to-kart { border:2px solid var(--altin, #b8924a); margin-top:12px; } .to-kart h2 { margin:0 0 8px; scroll-margin-top:90px; }
   .to-etiket { margin-bottom:6px; }
+  .to-alinan { background:#f4f8f1; border:1px solid #cfe0c6; border-radius:12px; padding:12px 14px; margin-bottom:14px; }
+  .to-ozet { display:flex; gap:22px; flex-wrap:wrap; } .to-ozet small { display:block; color:var(--soluk); } .to-ozet b { font-size:20px; }
+  .to-ozet .var b { color:#2e7d4f; } .to-ozet .yok b { color:#a5481f; }
+  .to-odeme { display:flex; gap:12px; flex-wrap:wrap; align-items:center; border-top:1px solid #dfe9d9; margin-top:8px; padding-top:8px; }
   .to-sekiller { display:grid; grid-template-columns:repeat(auto-fit, minmax(118px, 1fr)); gap:8px; }
   .to-sekiller label { position:relative; display:flex; align-items:center; justify-content:center; min-height:48px; border:2px solid #d9cbb9; border-radius:12px; background:#fbf8f4; font-weight:600; cursor:pointer; text-align:center; }
   .to-sekiller input { position:absolute; opacity:0; width:1px; height:1px; }
@@ -43,8 +65,9 @@
 (function () {
   const kart = document.getElementById("toplu-odeme"), form = kart.closest("form");
   const cek = kart.querySelector(".to-cek"), hata = kart.querySelector(".to-hata");
+  if (!cek && !hata) return;
   const sekil = () => (kart.querySelector("[name=odeme_sekli]:checked") || {}).value || "";
-  const cekGoster = () => { cek.hidden = sekil() !== "cek"; };
+  const cekGoster = () => { if (cek) cek.hidden = sekil() !== "cek"; };
   kart.addEventListener("change", () => { cekGoster(); if (hata) hata.hidden = true; });
   cekGoster();
   if (!kart.hasAttribute("data-onaylar")) return;
@@ -54,6 +77,12 @@
   const paraOku = (y) => { y = y.replace(/[\s$]/g, ""); if (y.includes(",") || /^\d{1,3}(\.\d{3})+$/.test(y)) y = y.replace(/\./g, "").replace(",", ".");
     return /^\d{1,9}(\.\d+)?$/.test(y) ? parseFloat(y) : 0; };
   const para = (x) => "$" + x.toLocaleString("tr-TR", {maximumFractionDigits: 2});
+  // yukarıda fiyat ya da indirim değişince kartta yazan tutar ve kalan eskir: kayıtta yeniden hesaplanır
+  form.addEventListener("input", (e) => {
+    if (!/^(fiyat_|indirim)/.test(e.target.name || "")) return;
+    kart.querySelectorAll("[data-degisir]").forEach(x => { x.textContent = "yeniden hesaplanacak"; x.style.fontSize = "14px"; });
+    kart.querySelectorAll("[data-kalan-yazi]").forEach(x => { x.textContent = "Kalan da"; });
+  });
   form.addEventListener("submit", (e) => {
     const d = e.submitter;
     if (!d || !d.hasAttribute("data-onay")) return;
@@ -64,9 +93,9 @@
     else if (d.value !== "odemesiz" && sekil() === "cek" && !kart.querySelector("[name=cek_vade]").value) { sorun = "Çekin vade tarihini yazın."; odak = kart.querySelector("[name=cek_vade]"); }
     if (sorun) { e.preventDefault(); hata.textContent = "⚠ " + sorun; hata.hidden = false; odak.focus(); return; }
     const tutar = toplam ? " (" + toplam.textContent + ")" : "";
-    const soru = d.value === "odendi" ? "Siparişin tamamı" + tutar + " ödendi olarak kaydedilip onaylansın mı?"
+    const soru = d.dataset.soru || (d.value === "odendi" ? "Siparişin tamamı" + tutar + " ödendi olarak kaydedilip onaylansın mı?"
       : d.value === "kismi" ? para(paraOku(alinan.value)) + " ödeme kaydedilip sipariş onaylansın mı?"
-      : "Ödeme alınmadan onaylanıp üretime gönderilsin mi?";
+      : "Ödeme alınmadan onaylanıp üretime gönderilsin mi?");
     if (!confirm(soru)) e.preventDefault();
   });
 })();

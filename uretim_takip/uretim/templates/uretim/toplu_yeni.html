@@ -62,12 +62,14 @@
       <label>Ürün<select data-a="urun"><option value="">— Ürün seçin —</option></select></label>
       <label>Model <small>(isteğe bağlı)</small><select data-a="model"><option value="">— Model —</option></select></label>
       <label>Renk<input data-a="renk" maxlength="100" placeholder="Ör. RN04 ya da 'karışık'"></label>
+      <label class="ts-kalite" hidden>Kalite<select data-a="kalite"><option value="">Fark etmez</option><option value="A">A kalite</option><option value="B">B kalite</option><option value="C">C kalite</option></select></label>
       <label>Açıklama <small>(isteğe bağlı)</small><input data-a="not" maxlength="150" placeholder="Ör. şerit model, oval"></label>
       <div class="ts-olcu">
         <span class="ts-olcu-ad">Ölçü (cm)</span>
         <div class="ts-cipler"></div>
         <div class="ts-elle"><input data-a="en" inputmode="decimal" placeholder="En"><span>×</span><input data-a="boy" inputmode="decimal" placeholder="Boy"></div>
       </div>
+      <div class="ts-stok" hidden><span class="ts-olcu-ad">Stokta olanlar</span><div class="ts-cipler"></div></div>
       <label class="ts-adet">Adet<input data-a="adet" type="number" min="1" max="999" value="1" inputmode="numeric"></label>
       {% if not bayi_ekrani %}<label class="ts-fiyat-k">Fiyat ($) <small class="soluk">m² / adet</small><input data-a="fiyat" inputmode="decimal" placeholder="Listeden"></label>{% endif %}
       <div class="ts-fiyat"><small class="soluk ts-birim"></small><b class="ts-tutar"></b></div>
@@ -96,7 +98,7 @@
     el.querySelectorAll("[data-a]").forEach(a => a.name = `s-${i}-${a.dataset.a}`);
     const sec = el.querySelector("[data-a=urun]"), model = el.querySelector("[data-a=model]");
     V.urunler.forEach(u => sec.add(new Option(`${u.ad} · ${para(+u.fiyat)}${u.birim === "adet" ? " / adet" : " / m²"}`, u.id)));
-    const cipler = el.querySelector(".ts-cipler"), en = el.querySelector("[data-a=en]"), boy = el.querySelector("[data-a=boy]");
+    const cipler = el.querySelector(".ts-olcu .ts-cipler"), en = el.querySelector("[data-a=en]"), boy = el.querySelector("[data-a=boy]");
     const fiyatK = el.querySelector("[data-a=fiyat]");  // yalnız ofiste: satır fiyatı (boşsa listedeki)
     V.olculer.forEach(([e, b]) => {
       const c = document.createElement("button");
@@ -128,7 +130,15 @@
       ((u && V.renkler[u.kartela]) || []).forEach(r => dl.appendChild(new Option(r)));
       renk.setAttribute("list", liste);
       if (u && u.birim === "adet" && !renk.value) renk.value = "karışık";
-      el.querySelector(".ts-olcu").hidden = !!(u && u.birim === "adet");
+      const adetle = !!(u && u.birim === "adet"), kalite = el.querySelector("[data-a=kalite]"), stok = el.querySelector(".ts-stok");
+      el.querySelector(".ts-olcu").hidden = adetle;
+      // dana post: istenen kalite; ofis stoktaki kalite + renge dokununca satıra yazılır
+      kalite.closest("label").hidden = !adetle; if (!adetle) kalite.value = "";
+      const var_ = (u && V.stoktakiler[u.id]) || [];
+      stok.hidden = !var_.length;
+      stok.querySelector(".ts-cipler").replaceChildren(...var_.map(s => {
+        const c = document.createElement("button"); c.type = "button"; c.className = "cip"; c.textContent = `${s.ad} (${s.kalan})`;
+        c.onclick = () => { renk.value = s.renk || "karışık"; kalite.value = s.kalite; }; return c; }));
       resimGoster();
     }
     function resimGoster() {
@@ -163,7 +173,7 @@
     kap.appendChild(el);
     if (d.urun) { sec.value = d.urun; modelDoldur(d.model); }
     else modelDoldur();
-    ["renk", "en", "boy", "adet", "fiyat", "not"].forEach(a => { const x = el.querySelector(`[data-a=${a}]`); if (d[a] && x) x.value = d[a]; });
+    ["renk", "en", "boy", "adet", "fiyat", "not", "kalite"].forEach(a => { const x = el.querySelector(`[data-a=${a}]`); if (d[a] && x) x.value = d[a]; });
     if (d.uyari) {  // kâğıt fişten: hesabı tutmayan ya da kesin okunamayan satır sarı
       const u = el.querySelector(".ts-uyari"); u.textContent = "⚠ " + d.uyari; u.hidden = false; el.classList.add("sari");
       const k = document.createElement("input"); k.type = "hidden"; k.name = `s-${i}-uyari`; k.value = d.uyari; el.appendChild(k);
@@ -253,7 +263,7 @@
   .ts-resim { width:110px; height:130px; border-radius:10px; background:#f6f1ea; display:flex; align-items:center; justify-content:center; overflow:hidden; text-align:center; font-size:13px; color:var(--soluk); }
   .ts-resim img { width:100%; height:100%; object-fit:contain; }
   .ts-alanlar { display:grid; grid-template-columns:repeat(auto-fit, minmax(170px, 1fr)); gap:8px 12px; }
-  .ts-olcu { grid-column:1 / -1; } .ts-olcu-ad { font-size:14px; }
+  .ts-olcu, .ts-stok { grid-column:1 / -1; } .ts-olcu-ad { font-size:14px; }
   .ts-cipler { display:flex; flex-wrap:wrap; gap:6px; margin:4px 0 6px; }
   .ts-cipler .cip { border:1px solid var(--cizgi, #ddd); background:#fff; border-radius:999px; padding:6px 12px; font-size:14px; cursor:pointer; }
   .ts-cipler .cip.secili { background:var(--koyu, #1e1b18); color:#fff; border-color:var(--koyu, #1e1b18); }

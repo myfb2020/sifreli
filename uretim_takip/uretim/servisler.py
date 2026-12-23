@@ -1,9 +1,12 @@
 """Üretim iş kuralları. Görünümler veritabanını doğrudan değiştirmez, buradan geçer."""
 
+import math
+import re
 from decimal import Decimal
 
 from django.core.exceptions import ValidationError
 from django.db import transaction
+from django.db.models import Q
 from django.utils import timezone
 
 from .models import (
@@ -989,7 +992,7 @@ def deri_duzelt(*, ham_deri, neden, kg, m2, kullanici=None, aciklama=""):
 
 
 @transaction.atomic
-def deri_sat(*, musteri, satirlar, tarih=None, belge_no="", aciklama="", kullanici=None):
+def deri_sat(*, musteri, satirlar, tarih=None, belge_no="", aciklama="", kullanici=None, toplu_satir=None):
     """Stoktan satış fişi: satirlar = [(stok lotu, adet, m2)]. Adeti olan stokta adet (m² ve kg bir derinin ortalamasıyla),
     adetsiz stokta (rulo) m² düşülür. Aynı stok iki satırda geçerse toplanır."""
     toplam = {}
@@ -1025,7 +1028,7 @@ def deri_sat(*, musteri, satirlar, tarih=None, belge_no="", aciklama="", kullani
     if hatalar:
         raise ValidationError(hatalar)
     satis = DeriSatisi.objects.create(musteri=musteri, tarih=tarih or timezone.localdate(), belge_no=belge_no,
-                                      aciklama=aciklama, kullanici=kullanici)
+                                      aciklama=aciklama, kullanici=kullanici, toplu_satir=toplu_satir)
     for stok, adet, m2, kg in dusumler:
         DeriDuzeltme.objects.create(ham_deri=stok, neden="satis", satis=satis, adet=-adet, m2=-m2, kg=-kg,
                                     kullanici=kullanici, aciklama=f"{satis.fis_no} · {musteri}"[:200])
@@ -1176,21 +1179,87 @@ def fason_iptal(*, fason):
     return fason
 
 
-@transaction.atomic
-def stoktan_adet_sat(*, stok_turu, adet, musteri, aciklama="", kullanici=None):
-    """📦 2026-12-22: adetle satılan ürün (dana post) siparişte onaylanınca bu türün stoğundan eskiden yeniye düşülür.
-    (satış fişi ya da None, stokta olmayan adet) döner; stok yetmezse olan kadar düşülür."""
-    kalan, satirlar = adet, []
-    for stok in HamDeriGirisi.objects.filter(deri_turu=stok_turu).exclude(adet__isnull=True).order_by("tarih", "pk"):
-        if kalan <= 0:
-            break
-        var = stok.kalan_adet or 0
-        if var <= 0:
+def stok_kalitesi(stok):
+    """Stok kaydının kalitesi (A/B/C, bilinmiyorsa ''): kalite kutusu ya da adındaki 'A kalite' yazısı."""
+    from .stok_birlestir import kucuk
+    if stok.kalite in ("A", "B", "C"):
+        return stok.kalite
+    m = re.search(r"\b([abc])\s*[-.]?\s*kal[iı]te", kucuk(stok.cesit_metni))
+    return m.group(1).upper() if m else ""
+
+
+def adetli_stoklar(urun):
+    """🐄 2026-12-23 (kullanıcı: 'A kalite post, B kalite diye'): adetle satılan ürünün (dana post) stok çeşitleri.
+    Ürünün kendi türü + adında / renginde / modelinde 'post' geçen bütün stoklar. Dönen: (çeşitler, adedi yazılmamışlar);
+    çeşit = tür + renk + model + kalite, içindeki kayıtlar eskiden yeniye."""
+    from .stok_birlestir import kucuk
+    if not urun.stok_turu_id:
+        return [], []
+    q = Q(deri_turu_id=urun.stok_turu_id)
+    if "post" in urun.ad.lower():
+        q |= Q(deri_turu__ad__icontains="post") | Q(renk__icontains="post") | Q(model__icontains="post")
+    cesitler, adetsiz = {}, []
+    for stok in HamDeriGirisi.objects.filter(q).select_related("deri_turu", "tedarikci").order_by("tarih", "pk"):
+        if stok.kalan_m2 <= 0:
             continue
-        al = min(var, kalan)
-        satirlar.append((stok, al, None))
-        kalan -= al
-    if not satirlar:
-        return None, adet
-    satis = deri_sat(musteri=musteri, satirlar=satirlar, aciklama=aciklama[:200], kullanici=kullanici)
-    return satis, kalan
+        var = stok.kalan_adet
+        if var is None:
+            adetsiz.append(stok)
+            continue
+        if not var:
+            continue
+        kalite = stok_kalitesi(stok)
+        c = cesitler.setdefault((stok.deri_turu_id, kucuk(stok.renk), kucuk(stok.model), kalite), {
+            "kod": stok.pk, "kalite": kalite, "renk": stok.renk or stok.model, "tur_id": stok.deri_turu_id,
+            "ad": stok.cesit_metni + (f" · {kalite} kalite" if kalite and "kalite" not in kucuk(stok.cesit_metni) else ""),
+            "adlar": {kucuk(stok.renk), kucuk(stok.model)} - {""}, "kalan": 0, "stoklar": []})
+        c["kalan"] += var
+        c["stoklar"].append((stok, var))
+    return sorted(cesitler.values(), key=lambda c: (c["kalite"] or "Z", c["ad"])), adetsiz
+
+
+@transaction.atomic
+def adetli_stoktan_dus(satir, secimler, kullanici=None):
+    """Toplu sipariş satırını seçilen çeşitlerden düşer. secimler = [(çeşit, adet)]; çeşidin eski kayıtları önce biter."""
+    satirlar = []
+    for cesit, adet in secimler:
+        if adet > cesit["kalan"]:
+            raise ValidationError(f"{cesit['ad']}: stokta {cesit['kalan']} adet var, {adet} adet düşülemez.")
+        for stok, var in cesit["stoklar"]:
+            al = min(var, adet)
+            if al > 0:
+                satirlar.append((stok, al, None))
+                adet -= al
+    toplam = sum(a for _, a, _ in satirlar)
+    if not toplam:
+        raise ValidationError("Hangi çeşitten kaç adet verildiğini yazın.")
+    if toplam > satir.stok_eksik:
+        raise ValidationError(f"Bu satırda düşülecek {satir.stok_eksik} adet kaldı, {toplam} adet yazdınız.")
+    return deri_sat(musteri=satir.toplu.musteri, satirlar=satirlar, kullanici=kullanici, toplu_satir=satir,
+                    aciklama=" · ".join(p for p in (satir.toplu.no, satir.siparis.siparis_no if satir.siparis_id else "",
+                                                    satir.aciklama) if p)[:200])
+
+
+def adetli_stoktan_kendiliginden(satir, kullanici=None):
+    """Onayda: siparişte yazan kalite ve renge uyan TEK çeşit varsa ondan düşer (yetmezse olan kadar). Birden çok çeşit
+    uyuyorsa tahmin etmez, ofis seçer → None."""
+    from .stok_birlestir import kucuk
+    cesitler, _ = adetli_stoklar(satir.urun)
+    renk = kucuk(satir.renk_notu)
+    if renk in ("karışık", "karisik"):
+        renk = ""
+    uyan = [c for c in cesitler if (not satir.kalite or c["kalite"] == satir.kalite) and (not renk or renk in c["adlar"])]
+    if len(uyan) != 1 or not satir.stok_eksik:
+        return None
+    if not (satir.kalite or renk) and uyan[0]["tur_id"] != satir.urun.stok_turu_id:
+        return None  # adı benzeyen başka bir stok (ör. kuzu postu) sorulmadan düşülmez
+    return adetli_stoktan_dus(satir, [(uyan[0], min(uyan[0]["kalan"], satir.stok_eksik))], kullanici)
+
+
+def stok_adedini_yaz(stok, var):
+    """m² ile girilmiş, adedi yazılmamış stokta 'şu an kaç adet var' yazılır; bundan sonra adetle düşülür."""
+    kalan = stok.kalan_m2
+    if stok.adet or kalan <= 0 or var < 1:
+        raise ValidationError("Bu stok kaydına adet yazılamaz.")
+    stok.adet = math.ceil(var * stok.m2 / kalan)
+    stok.save(update_fields=["adet"])

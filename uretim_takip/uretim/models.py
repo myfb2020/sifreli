@@ -1332,9 +1332,8 @@ class TopluSatir(models.Model):
     birim_fiyat = models.DecimalField("birim fiyat", max_digits=10, decimal_places=2, validators=pozitif)
     ek = models.BooleanField("pakete ek ürün", default=False, help_text="Paketin dışında eklendi; paket indirimi uygulanmaz.")
     siparis = models.OneToOneField(Siparis, on_delete=models.SET_NULL, null=True, blank=True, related_name="toplu_satir")
-    stok_satisi = models.ForeignKey("DeriSatisi", on_delete=models.SET_NULL, null=True, blank=True, related_name="+",
-                                    verbose_name="stoktan satış fişi")
-    stok_eksik = models.PositiveIntegerField("stokta eksik kalan adet", default=0)
+    # 2026-12-23: adetle satılan üründe (dana post) istenen kalite; boşsa fark etmez, düşerken ofis seçer
+    kalite = models.CharField(max_length=1, choices=[("A", "A kalite"), ("B", "B kalite"), ("C", "C kalite")], blank=True)
 
     class Meta:
         ordering = ["sira", "pk"]
@@ -1368,7 +1367,23 @@ class TopluSatir(models.Model):
     @property
     def aciklama(self):
         return " · ".join(p for p in (self.urun.ad, self.katalog_modeli.kod if self.katalog_modeli_id else "",
-                                      self.renk_notu, self.aciklama_notu) if p)
+                                      self.renk_notu, self.kalite_metni, self.aciklama_notu) if p)
+
+    @property
+    def kalite_metni(self):
+        return "" if "kalite" in f"{self.renk_notu} {self.aciklama_notu}".lower() else self.get_kalite_display()
+
+    @property
+    def stok_fisleri(self):
+        """Bu satır için stoktan düşülen (iptal edilmemiş) satış fişleri."""
+        return [f for f in self.stok_satislari.all() if not f.iptal]
+
+    @property
+    def stok_eksik(self):
+        """Stoktan henüz düşülmemiş adet (yalnız stoğu tutulan, adetle satılan ürün). Fiş iptal edilirse yine beklemeye geçer."""
+        if not self.adetle or not self.urun.stok_turu_id:
+            return 0
+        return max(0, self.adet - sum(f.toplam_adet for f in self.stok_fisleri))
 
 
 class TopluFisi(models.Model):
@@ -1843,6 +1858,8 @@ class DeriSatisi(models.Model):
     kullanici = models.ForeignKey("auth.User", on_delete=models.SET_NULL, null=True, blank=True, related_name="+",
                                   verbose_name="giren")
     olusturma = models.DateTimeField(default=timezone.now)
+    toplu_satir = models.ForeignKey(TopluSatir, on_delete=models.SET_NULL, null=True, blank=True,
+                                    related_name="stok_satislari", verbose_name="toplu sipariş satırı")
     iptal = models.BooleanField(default=False)
     iptal_eden = models.ForeignKey("auth.User", on_delete=models.SET_NULL, null=True, blank=True, related_name="+")
     iptal_zamani = models.DateTimeField(null=True, blank=True)

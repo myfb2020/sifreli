@@ -140,6 +140,7 @@ urlpatterns = [
     path("siparisler/toplu/<int:pk>/sevk/", toplu_views.toplu_sevk, name="toplu_sevk"),
     path("siparisler/toplu/odeme/<int:pk>/sil/", toplu_views.toplu_odeme_sil, name="toplu_odeme_sil"),
     path("siparisler/toplu/satir/<int:pk>/stok/", toplu_views.toplu_stok_dus, name="toplu_stok_dus"),
+    path("siparisler/toplu/<int:pk>/stok-adedi/<int:stok_pk>/", toplu_views.toplu_stok_adedi, name="toplu_stok_adedi"),
     path("fiyat-listesi/", toplu_views.fiyat_listesi, name="fiyat_listesi"),
     path("paketler/", toplu_views.paket_listesi, name="paket_listesi"),
     path("duyurular/", duyuru_views.duyurular, name="duyurular"),

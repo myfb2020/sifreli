@@ -229,6 +229,7 @@ def forma_cevir(okunan, urunler, musteriler, paketler=()):
         if sekil in ("oval", "yuvarlak") and sekil not in sade(notu):
             notu = f"{notu} · {sekil}".strip(" ·")
         satir_uyari = []
+        kalite = re.search(r"\b([abc])\s*[-.]?\s*kal[iı]te", aciklama.lower().replace("i̇", "i"))
         if urun is None:
             satir_uyari.append(f"Ürün anlaşılamadı (“{aciklama or '—'}”): listeden seçin.")
         elif urun.birim == "adet":
@@ -261,6 +262,7 @@ def forma_cevir(okunan, urunler, musteriler, paketler=()):
         satirlar.append({"urun": str(urun.pk) if urun else "", "model": "",
                          "renk": str(s.get("renk") or "").strip()[:100], "en": _yazi(en), "boy": _yazi(boy),
                          "adet": str(adet), "fiyat": _yazi(fiyat), "not": notu[:150],
+                         "kalite": kalite.group(1).upper() if kalite and urun is not None and urun.birim == "adet" else "",
                          "uyari": " ".join(satir_uyari), "fis_satir": i})
     if not satirlar and paket is None:
         raise FisHatasi("Fişte okunabilen satır bulunamadı. Fotoğrafı daha yakından, düz ve aydınlık çekin.")

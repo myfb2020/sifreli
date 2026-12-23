@@ -150,7 +150,14 @@ def stok_detay(request, pk):
 @login_required
 @permission_required("uretim.add_hamderigirisi", raise_exception=True)
 def stok_yeni(request):
-    form = StokGirisForm(request.POST or None)
+    # 🐄 2026-12-23: dana post girişi (?tur=post): tür ve birim (adet) hazır; yalnız kalite, renk, adet sorulur
+    post_turu = DeriTuru.objects.filter(adetle=True).order_by("pk").first() if request.GET.get("tur") == "post" else None
+    ilk = {}
+    if post_turu:
+        ilk = {"deri_turu": post_turu.pk, "giris_birimi": "adet"}
+        if (request.GET.get("firma") or "").isdigit():
+            ilk["tedarikci"] = int(request.GET["firma"])
+    form = StokGirisForm(request.POST or None, initial=ilk)
     if request.method == "POST" and form.is_valid():
         stok, eklendi, onceki = servisler.stok_girisi(form.save(commit=False), kullanici=request.user)
         if eklendi:
@@ -159,9 +166,14 @@ def stok_yeni(request):
                                       f"{sayi_metni(gelen)} m² eklendi → {sayi_metni(stok.kalan_m2)} m². Yeni rulolara "
                                       f"aynı etiketi ({stok.lot_no}) basın.")
         else:
-            messages.success(request, f"{stok.lot_no} stok lotu kaydedildi. Etiketini basıp malın üzerine yapıştırın.")
+            ek = ""
+            if stok.deri_turu.adetle:
+                ek = f" ({stok.cesit_metni}" + (f" · {stok.get_kalite_display()} kalite" if stok.kalite != "K" else "") + f", {stok.adet} adet)"
+            messages.success(request, f"{stok.lot_no} stok lotu kaydedildi{ek}. Etiketini basıp malın üzerine yapıştırın.")
+        if post_turu and "devam" in request.POST:
+            return redirect(f"{request.path}?tur=post&firma={stok.tedarikci_id}")
         return redirect("stok_detay", pk=stok.pk)
-    return render(request, "uretim/stok_yeni.html", {"form": form, "toplu": toplu_bilgisi(), **cesit_onerileri(),
+    return render(request, "uretim/stok_yeni.html", {"form": form, "post_turu": post_turu, "toplu": toplu_bilgisi(), **cesit_onerileri(),
                                                      "adetli_turler": list(DeriTuru.objects.filter(adetle=True)
                                                                            .values_list("pk", flat=True))})
 

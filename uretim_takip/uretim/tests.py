@@ -6053,14 +6053,108 @@ class TopluSiparisTesti(TemelVeri):
         satir.refresh_from_db()
         ilk.refresh_from_db()
         self.assertEqual((satir.siparis.durum, satir.stok_eksik, ilk.kalan_adet), ("tamamlandi", 1, 0))
-        self.assertIsNotNone(satir.stok_satisi)
+        self.assertEqual(len(satir.stok_fisleri), 1)
         # stoğa yeni post girer → eksik kalan düşülür
         self.client.post(reverse("stok_yeni"), {**temel, "tarih": "2026-12-21", "giris_birimi": "adet", "giris_miktari": "5"})
-        self.client.post(reverse("toplu_stok_dus", args=[satir.pk]))
-        satir.refresh_from_db()
+        yeni = HamDeriGirisi.objects.get(deri_turu=tur, tarih="2026-12-21")
+        self.client.post(reverse("toplu_stok_dus", args=[satir.pk]), {f"adet_{yeni.pk}": "1"})
+        satir = toplu.satirlar.get()
         self.assertEqual(satir.stok_eksik, 0)
         self.assertEqual(HamDeriGirisi.objects.get(deri_turu=tur, tarih="2026-12-21").kalan_adet, 4)
         self.assertEqual(self.client.get(reverse("toplu_formu_dosya", args=[toplu.pk, "jpg"]))["Content-Type"], "image/jpeg")
+
+    def _stok(self, tur, renk, kalite, adet, m2=None, tarih="2026-12-01"):
+        from .models import Tedarikci
+        return HamDeriGirisi.objects.create(
+            tedarikci=Tedarikci.objects.get_or_create(ad="Postçu")[0], deri_turu=DeriTuru.objects.get_or_create(ad=tur)[0],
+            renk=renk, kalite=kalite, adet=adet, kg=0, m2=Decimal(m2 or adet), tarih=tarih, giris_birimi="adet" if m2 is None else "m2")
+
+    def test_dana_post_kalite_ve_renkle_stoktan_duser(self):
+        """2026-12-23 (kullanıcı): 'stokta var, A kalite post, B kalite diye'; hangi kalite / renkten verildiğini ofis yazar."""
+        from .models import DeriSatisi, TopluSiparis
+        a1 = self._stok("A kalite post", "", "K", 6)  # kullanıcının başka adla girdiği stok
+        a2 = self._stok("A kalite post", "", "K", 10, tarih="2026-12-05")
+        b = self._stok("Dana post", "Siyah beyaz", "B", 8)
+        adetsiz = self._stok("Dana derisi", "B kalite post", "K", None, m2=20)
+        self._stok("Süet", "Bej", "A", 50)
+        self.client.force_login(self.yonetici)
+        self.assertContains(self.client.get(reverse("toplu_yeni")), "Siyah beyaz")  # ofis stoktakileri görür
+        self.client.post(reverse("toplu_yeni"), {
+            **self._satirlar(("Dana post", "", "karışık", "", "", "15"), ("Dana post", "", "Siyah beyaz", "", "", "2")),
+            "s-1-kalite": "B", "yeni_musteri": "Orion", "teslim_tarihi": "2027-01-15"})
+        toplu = TopluSiparis.objects.get()
+        bir, iki = toplu.satirlar.all()
+        self.assertEqual((bir.kalite, iki.kalite, iki.aciklama), ("", "B", "Dana post · Siyah beyaz · B kalite"))
+        yanit = self.client.post(reverse("toplu_onay", args=[toplu.pk]), {
+            "islem": "odemesiz", "teslim_tarihi": "2027-01-15", "indirim": "0"}, follow=True)
+        # kalitesi + rengi yazılı satır kendiliğinden düşer; 'karışık' olanda tahmin edilmez, sorulur
+        self.assertEqual((bir.stok_eksik, iki.stok_eksik, b.kalan_adet), (15, 0, 6))
+        self.assertContains(yanit, "15 dana post stoktan düşülecek")
+        self.assertContains(yanit, "stokta 16 adet")
+        self.assertNotContains(yanit, "Süet")
+        dus = lambda **v: self.client.post(reverse("toplu_stok_dus", args=[bir.pk]), v, follow=True)  # noqa: E731
+        self.assertContains(dus(), "kaç adet verildiğini yazın")
+        self.assertContains(dus(**{f"adet_{a1.pk}": "17"}), "stokta 16 adet var")
+        self.assertContains(dus(**{f"adet_{a1.pk}": "16"}), "düşülecek 15 adet kaldı")
+        self.assertEqual(bir.stok_eksik, 15)
+        # adedi yazılmamış m² stoku: adedi yazılır, sonra adetle düşülür
+        self.client.post(reverse("toplu_stok_adedi", args=[toplu.pk, adetsiz.pk]), {"adet": "7"})
+        adetsiz.refresh_from_db()
+        self.assertEqual(adetsiz.kalan_adet, 7)
+        yanit = dus(**{f"adet_{a1.pk}": "8", f"adet_{b.pk}": "2", "stok_no": adetsiz.lot_no, "stok_adet": "3"})
+        self.assertContains(yanit, "Kalan 2 adet bekliyor")
+        self.assertEqual([x.kalan_adet for x in (a1, a2, b, adetsiz)], [0, 8, 4, 4])  # eski kayıt önce biter
+        # fiş iptal edilirse o adet yeniden beklemeye geçer
+        fis = DeriSatisi.objects.get(toplu_satir=bir)
+        from . import servisler
+        servisler.deri_satis_iptal(satis=fis, kullanici=self.yonetici)
+        self.assertEqual((toplu.satirlar.first().stok_eksik, a2.kalan_adet), (15, 10))
+        # bayi stok adedini görmez
+        self.client.force_login(self.bayi_hesap)
+        self.assertNotContains(self.client.get(reverse("bayi_toplu_yeni")), "Siyah beyaz")
+
+    def test_dana_post_giris_ekrani(self):
+        self.client.force_login(self.yonetici)
+        self.assertContains(self.client.get(reverse("stok_listesi")), "?tur=post")
+        adres = reverse("stok_yeni") + "?tur=post"
+        self.assertContains(self.client.get(adres), "Dana post girişi")
+        yanit = self.client.post(adres, {
+            "yeni_tedarikci": "Postçu", "tarih": "2026-12-23", "deri_turu": DeriTuru.objects.get(ad="Dana post").pk,
+            "giris_birimi": "adet", "kalite": "A", "renk": "Krem gri", "giris_miktari": "12", "devam": "1"}, follow=True)
+        self.assertContains(yanit, "Krem gri · A kalite, 12 adet")
+        stok = HamDeriGirisi.objects.get(renk="Krem gri")
+        self.assertEqual((stok.kalite, stok.renk, stok.kalan_adet), ("A", "Krem gri", 12))
+        self.assertEqual(yanit.context["form"]["tedarikci"].value(), stok.tedarikci_id)
+
+    def test_onay_karti_alinmis_odemeyi_bilir(self):
+        """2026-12-23 (kullanıcı): 11.650 $ onaydan önce alınmıştı, üstteki kart bunu bilmiyordu."""
+        from .models import TopluOdeme, TopluSiparis
+        self.client.force_login(self.yonetici)
+        veri = {**self._satirlar(("Dana post", "", "karışık", "", "", "10")), "yeni_musteri": "Orion", "teslim_tarihi": "2027-01-15"}
+        onay = {"teslim_tarihi": "2027-01-15", "indirim": "0"}
+        self.client.post(reverse("toplu_yeni"), veri)
+        toplu = TopluSiparis.objects.get()
+        sayfa = self.client.get(reverse("toplu_detay", args=[toplu.pk]))
+        self.assertContains(sayfa, "Ödenmeden onayla")
+        TopluOdeme.objects.create(toplu=toplu, tutar=1000, yontem="kart")
+        sayfa = self.client.get(reverse("toplu_detay", args=[toplu.pk]))
+        self.assertContains(sayfa, "✓ $1.000 alındı, onayla")
+        self.assertContains(sayfa, "Kalan $300 da")
+        self.assertNotContains(sayfa, "Ödenmeden onayla")
+        self.assertNotContains(sayfa, 'id="odeme"')  # ayrı ödeme kartı onaydan önce yok
+        yanit = self.client.post(reverse("toplu_onay", args=[toplu.pk]), {**onay, "islem": "odemesiz"}, follow=True)
+        self.assertContains(yanit, "Alınan $1.000, kalan $300.")
+        self.assertNotContains(yanit, "Ödeme alınmadı")
+        self.assertEqual(toplu.odemeler.count(), 1)
+        # tamamı önceden ödenmişse tek düğme
+        self.client.post(reverse("toplu_yeni"), veri)
+        iki = TopluSiparis.objects.exclude(pk=toplu.pk).get()
+        TopluOdeme.objects.create(toplu=iki, tutar=1300, yontem="nakit")
+        sayfa = self.client.get(reverse("toplu_detay", args=[iki.pk]))
+        self.assertContains(sayfa, "Tamamı ödendi, onayla")
+        self.assertNotContains(sayfa, 'value="odendi"')
+        self.assertContains(self.client.post(reverse("toplu_onay", args=[iki.pk]), {**onay, "islem": "odemesiz"}, follow=True),
+                            "borç kalmadı")
 
     def test_fuar_paketleri_fiyat_renk_ve_siparis(self):
         from decimal import Decimal
