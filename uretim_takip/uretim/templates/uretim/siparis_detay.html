@@ -118,8 +118,12 @@
         {% csrf_token %}<button class="btn {% if not siparis.acil %}ikincil{% endif %}">{% if siparis.acil %}⚡ Acili kaldır{% else %}⚡ Acil yap{% endif %}</button></form>
       {% endif %}
       {% if siparis.durum == "acik" or siparis.durum == "uretimde" or siparis.durum == "odeme" %}
-      <form method="post" action="{% url 'siparis_durum' siparis.pk %}" onsubmit="return confirm('Sipariş iptal edilsin mi?')">
+      <form method="post" action="{% url 'siparis_durum' siparis.pk %}" onsubmit="return confirm('Sipariş iptal edilsin mi? İşleri istasyonlardan kalkar, malzemesi stoğa döner.')">
         {% csrf_token %}<button class="btn ikincil" name="durum" value="iptal">İptal et</button></form>
+      {% endif %}
+      {% if siparis.durum == "iptal" and user.is_superuser and not siparis.toplu_id %}
+      <form method="post" action="{% url 'siparis_sil' siparis.pk %}" onsubmit="return confirm('{{ siparis.siparis_no }}{% if siparis.odenen %} ve {{ siparis.para_odenen }} ödeme kaydı{% endif %} TAMAMEN silinsin mi? Geri alınamaz.')">
+        {% csrf_token %}<button class="btn ikincil">🗑 Tamamen sil</button></form>
       {% endif %}
       {% if siparis.durum != "onay" and siparis.durum != "iptal" and siparis.durum != "odeme" %}
       <a class="btn ikincil" href="{% url 'tamir_ac' siparis.pk %}">↩ Tamir / iade aç</a>

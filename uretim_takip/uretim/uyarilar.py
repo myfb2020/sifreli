@@ -111,13 +111,13 @@ class Kalem:
 
 def calisilanlar(asama=None):
     simdi = timezone.now()
-    qs = IslemKaydi.objects.filter(bitis__isnull=True).select_related("asama", "makine", "personel", "lot__siparis__musteri",
+    qs = IslemKaydi.objects.filter(bitis__isnull=True).exclude(lot__siparis__durum="iptal").select_related("asama", "makine", "personel", "lot__siparis__musteri",
                                                                   "lot__siparis__katalog_modeli", "lot__siparis__lazer_deseni",
                                                                   "lot__siparis__tasarim", "lot__siparis__toplu__musteri",
                                                                   "lot__siparis__toplu_satir__urun")
     if asama:
         qs = qs.filter(asama=asama)
-    rotalar = _rota_haritasi()
+    rotalar = rota_haritasi()
     kalemler = [
         Kalem("calisilan", f"i{i.pk}", i.asama, simdi - i.baslangic, i.asama.azami_sure_saat, lot=i.lot, islem=i,
               siparis=i.lot.siparis)
@@ -125,11 +125,11 @@ def calisilanlar(asama=None):
                                                                   "lot__is_notlari__asama", "lot__is_notlari__personel")
     ]
     for k in kalemler:
-        _rotayi_tak(k.lot, rotalar)
+        rotayi_tak(k.lot, rotalar)
     return sorted(kalemler, key=oncelik)
 
 
-def _rota_haritasi():
+def rota_haritasi():
     """{halı türü: [(sıra, istasyon)]} tek sorguda; işlerin rotası buradan (her iş için ayrı sorgu yapılıyordu)."""
     rotalar = {}
     for adim in RotaAdimi.objects.filter(asama__aktif=True).select_related("asama"):
@@ -139,7 +139,7 @@ def _rota_haritasi():
     return rotalar
 
 
-def _rotayi_tak(lot, rotalar):
+def rotayi_tak(lot, rotalar):
     if lot is not None and lot.tur != "tamir":
         lot._rota = rotalar.get(lot.siparis.hali_turu_id if lot.siparis_id else None, [])
 
@@ -147,7 +147,7 @@ def _rotayi_tak(lot, rotalar):
 def gelenler(asama=None):
     """Sıradaki aşamayı bekleyen işler ve (ilk istasyon için) henüz işi açılmamış yeni siparişler."""
     simdi = timezone.now()
-    rotalar = _rota_haritasi()
+    rotalar = rota_haritasi()
 
     def hedefler(hali_turu_id, son_asama, siparis=None):
         # Alternatif istasyonlar (ör. Biye / Lanfel): siparişte kenar türü yazıyorsa yalnız o istasyona, yoksa hepsinin
@@ -157,7 +157,7 @@ def gelenler(asama=None):
 
     sonuc = []
     lotlar = (
-        UretimLotu.objects.filter(durum="bekliyor")
+        UretimLotu.objects.filter(durum="bekliyor").exclude(siparis__durum="iptal")  # iptal siparişin işi istasyonda görünmez
         .select_related("son_asama", "kalem", "siparis__musteri", "siparis__katalog_modeli", "siparis__lazer_deseni",
                         "siparis__tasarim", "siparis__toplu__musteri", "siparis__toplu_satir__urun")
         .annotate(son_bitis=Max("islemler__bitis"))
@@ -165,7 +165,7 @@ def gelenler(asama=None):
     # ayrıntılar (ölçüler, fotoğraflar, notlar) yalnız bu istasyona düşen işler için okunur (2026-11-24, hız)
     secilenler = []
     for lot in lotlar:
-        _rotayi_tak(lot, rotalar)
+        rotayi_tak(lot, rotalar)
         bekleme = simdi - (lot.son_bitis or lot.olusturma)
         if lot.tur == "tamir":  # tamir işi ofisin seçtiği istasyonlardan geçer
             tamir_hedefleri = [h for h in lot.asama_sonrasi(lot.son_asama) if asama is None or h.pk == asama.pk]

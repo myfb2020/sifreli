@@ -572,7 +572,7 @@ def _fisi_bagla(request, fis, toplu):
 
 def _toplu_qs():
     return TopluSiparis.objects.select_related("musteri").prefetch_related(
-        "satirlar__urun", "satirlar__katalog_modeli", "satirlar__siparis__fotograflar", "satirlar__stok_satislari",
+        "satirlar__urun", "satirlar__katalog_modeli", "satirlar__siparis__fotograflar", "satirlar__siparis__lotlar__son_asama", "satirlar__stok_satislari",
         "odemeler", "siparisler", "fisler")
 
 
@@ -634,6 +634,15 @@ class TopluOdemeForm(OdemeForm):
 def toplu_detay(request, pk):
     toplu = get_object_or_404(_toplu_qs(), pk=pk)
     degistirir = request.user.has_perm("uretim.change_siparis")
+    from . import uyarilar
+    rotalar = uyarilar.rota_haritasi()
+    for satir in toplu.satirlar.all():  # her halının şu an nerede olduğu (2026-12-23)
+        satir.konumlar = []
+        if satir.siparis_id and satir.siparis.durum not in ("onay", "odeme", "iptal", "sevk"):
+            for lot in satir.siparis.lotlar.all():
+                if lot.durum != "iptal":
+                    uyarilar.rotayi_tak(lot, rotalar)
+                    satir.konumlar.append(lot.konum_metni)
     kalan = toplu.kalan
     istenen = toplu.istenen_odeme
     varsayilan = (istenen - toplu.odenen) if toplu.durum == "odeme" and istenen else kalan
@@ -900,6 +909,44 @@ def toplu_odemesiz(request, pk):
     _uretime_gecir(request, toplu, not_=request.POST.get("not", ""))
     messages.success(request, f"{toplu.no} ödeme beklenmeden üretime alındı; bayiye teşekkür mesajı gitti.")
     return redirect("toplu_detay", pk=pk)
+
+
+@require_POST
+@login_required
+@permission_required("uretim.change_siparis", raise_exception=True)
+def toplu_iptal(request, pk):
+    """🗑 Onaylanmış toplu siparişi iptal et (kullanıcı 2026-12-23: 'silemiyorum')."""
+    from . import servisler
+
+    toplu = get_object_or_404(TopluSiparis, pk=pk)
+    neden = (request.POST.get("neden") or "").strip()
+    try:
+        kayit = servisler.toplu_iptal(toplu=toplu, kullanici=request.user, neden=neden)
+    except ValidationError as e:
+        messages.error(request, " ".join(e.messages))
+        return redirect(reverse("toplu_detay", args=[pk]) + "#iptal")
+    messages.success(request, f"{kayit.metin}. İşleri istasyonlardan kalktı, malzemesi stoğa döndü.")
+    if toplu.odenen:
+        messages.warning(request, f"Bu siparişe {toplu.para(toplu.odenen)} ödeme alınmıştı; iadesini unutmayın.")
+    if request.POST.get("haber"):
+        _haber(request, toplu, f"❌ {toplu.no} iptal edildi", f"❌ Toplu siparişiniz ({toplu.no}) iptal edildi."
+               + "\nSorunuz varsa atölyeye yazabilirsiniz.")
+    return redirect("toplu_detay", pk=pk)
+
+
+@require_POST
+@login_required
+def toplu_sil(request, pk):
+    """Yönetici: iptal edilmiş (deneme) toplu siparişi ödemeleriyle birlikte tamamen siler."""
+    from . import servisler
+
+    toplu = get_object_or_404(TopluSiparis, pk=pk)
+    try:
+        messages.success(request, servisler.toplu_sil(toplu=toplu, kullanici=request.user) + ".")
+    except ValidationError as e:
+        messages.error(request, " ".join(e.messages))
+        return redirect("toplu_detay", pk=pk)
+    return redirect("toplu_listesi")
 
 
 @require_POST

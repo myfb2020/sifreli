@@ -6126,6 +6126,86 @@ class TopluSiparisTesti(TemelVeri):
         self.client.force_login(self.bayi_hesap)
         self.assertNotContains(self.client.get(reverse("bayi_toplu_yeni")), "Siyah beyaz")
 
+    def test_toplu_siparis_iptal_ve_silme(self):
+        """2026-12-23 (kullanıcı): onaylı toplu sipariş silinemiyordu; deneme siparişi ödemesi olsa da silinsin."""
+        from .models import DuzeltmeKaydi, LotKaynagi, TopluOdeme, TopluSiparis, UretimLotu
+        post = self._stok("Dana / inek", "Gri", "A", 10, m2=35)
+        self.client.force_login(self.yonetici)
+        self.client.post(reverse("toplu_yeni"), {
+            **self._satirlar(("Rono", "", "Beyaz", "160", "230", "1"), ("Toskana", "", "", "160", "230", "1"),
+                             ("Dana post", "", "Gri", "", "", "4")),
+            "yeni_musteri": "Mehmet Yüksel", "teslim_tarihi": "2027-01-15", "odeme_sekli": "nakit", "alinan": "100", "islem": "kismi"})
+        toplu = TopluSiparis.objects.get()
+        self.assertEqual((toplu.durum, post.kalan_adet, toplu.odenen), ("acik", 6, 100))
+        lot = UretimLotu.objects.get(siparis__toplu=toplu, siparis__urun__startswith="Toskana")
+        LotKaynagi.objects.create(uretim_lotu=lot, ham_deri=post, kg=0, m2=Decimal("7"))
+        detay = reverse("toplu_detay", args=[toplu.pk])
+        sayfa = self.client.get(detay)
+        self.assertContains(sayfa, "Siparişi iptal et")
+        self.assertContains(sayfa, "Kesim ve dikim bekliyor")  # halının nerede olduğu yazar
+        self.assertNotContains(sayfa, "Tamamen sil")
+        yanit = self.client.post(reverse("toplu_sil", args=[toplu.pk]), follow=True)
+        self.assertContains(yanit, "önce iptal edin")
+        self.client.post(reverse("toplu_iptal", args=[toplu.pk]), {"neden": ""})
+        toplu.refresh_from_db()
+        self.assertEqual(toplu.durum, "acik")  # neden yazılmadan iptal olmaz
+        yanit = self.client.post(reverse("toplu_iptal", args=[toplu.pk]), {"neden": "deneme"}, follow=True)
+        self.assertContains(yanit, "iadesini unutmayın")
+        toplu.refresh_from_db()
+        self.assertEqual((toplu.durum, post.kalan_adet), ("iptal", 10))  # post + kesimde alınan deri stoğa döndü
+        self.assertFalse(UretimLotu.objects.filter(siparis__toplu=toplu).exclude(durum="iptal").exists())
+        self.assertFalse([k for k in uyarilar.gelenler() if k.siparis and k.siparis.toplu_id == toplu.pk])
+        # yanlış iptal geri açılır
+        kayit = DuzeltmeKaydi.objects.get(tur="toplu_iptal")
+        self.client.post(reverse("duzeltmeler"), {"kayit": kayit.pk})
+        toplu.refresh_from_db()
+        self.assertEqual((toplu.durum, len([k for k in uyarilar.gelenler() if k.siparis.toplu_id == toplu.pk and k.asama.ad == "Kesim ve dikim"])), ("acik", 1))
+        # halılar tek tek iptal edilince iş istasyondan kalkar, sonunda toplu da iptal olur
+        for s in toplu.siparisler.filter(durum="acik"):
+            self.client.post(reverse("siparis_durum", args=[s.pk]), {"durum": "iptal"})
+        self.assertFalse([k for k in uyarilar.gelenler() if k.siparis.toplu_id == toplu.pk])
+        self.client.post(reverse("toplu_iptal", args=[toplu.pk]), {"neden": "deneme"})
+        self.assertContains(self.client.get(detay), "Tamamen sil")
+        # ofis silemez, yönetici ödemesi olsa da siler
+        ofis = get_user_model().objects.create_user("ofis_sil", password="x", is_staff=True)
+        self.client.force_login(ofis)
+        self.client.post(reverse("toplu_sil", args=[toplu.pk]))
+        self.assertTrue(TopluSiparis.objects.exists())
+        self.client.force_login(self.yonetici)
+        pkler = list(toplu.siparisler.values_list("pk", flat=True))
+        yanit = self.client.post(reverse("toplu_sil", args=[toplu.pk]), follow=True)
+        self.assertContains(yanit, "$100 ödeme kaydı da silindi")
+        self.assertFalse(TopluSiparis.objects.exists() or TopluOdeme.objects.exists() or Siparis.objects.filter(pk__in=pkler).exists())
+        self.assertEqual(post.kalan_adet, 10)
+        self.assertContains(self.client.get(reverse("duzeltmeler")), "Mehmet Yüksel")
+
+    def test_halilar_tek_tek_sevk_edilince_toplu_da_sevk_olur(self):
+        from .models import TopluSiparis
+        self.client.force_login(self.yonetici)
+        self.client.post(reverse("toplu_yeni"), {**self._satirlar(("Dana post", "", "", "", "", "1"), ("Dana post", "", "", "", "", "1")),
+                                                 "yeni_musteri": "X", "teslim_tarihi": "2027-01-15", "islem": "odemesiz"})
+        toplu = TopluSiparis.objects.get()
+        durumlar = []
+        for s in toplu.siparisler.all():
+            self.client.post(reverse("siparis_durum", args=[s.pk]), {"durum": "sevk", "eksik_tamam": "1"})
+            durumlar.append(TopluSiparis.objects.get().durum)
+        self.assertEqual(durumlar, ["acik", "sevk"])
+
+    def test_tekli_siparis_iptal_ve_silme(self):
+        from .models import SiparisOdemesi
+        s = Siparis.objects.create(musteri=Musteri.objects.create(ad="Deneme"), urun="Rono", durum="acik", en_cm=Decimal(160), boy_cm=Decimal(230),
+                                   hali_turu=HaliTuru.objects.get(ad="Suni deri halı"), teslim_tarihi=timezone.localdate())
+        servisler.siparis_islerini_ac(s)
+        SiparisOdemesi.objects.create(siparis=s, tutar=50, yontem="nakit")
+        self.client.force_login(self.yonetici)
+        self.assertTrue([k for k in uyarilar.gelenler() if k.siparis == s])
+        self.client.post(reverse("siparis_durum", args=[s.pk]), {"durum": "iptal"})
+        self.assertFalse([k for k in uyarilar.gelenler() if k.siparis == s])
+        self.assertFalse(s.lotlar.exclude(durum="iptal").exists())
+        self.assertContains(self.client.get(reverse("siparis_detay", args=[s.pk])), "Tamamen sil")
+        self.client.post(reverse("siparis_sil", args=[s.pk]))
+        self.assertFalse(Siparis.objects.filter(pk=s.pk).exists())
+
     def test_istasyonda_toplu_siparis_tek_kart(self):
         """2026-12-23 (kullanıcı): istasyonda da toplu sipariş tek kart, içinde tiplerine göre; '✓ Hepsi bitti'."""
         from .models import HesapAyari, Personel, TopluSiparis, UretimLotu

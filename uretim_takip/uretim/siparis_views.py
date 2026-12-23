@@ -251,9 +251,21 @@ def siparis_durum(request, pk):
                                     "etmek için 'Ödeme eksik, yine de sevk et' kutusunu işaretleyin.")
             return redirect(reverse("siparis_detay", args=[siparis.pk]) + "#sevk")
         siparis.sevk_bilgisi = (request.POST.get("sevk_bilgisi") or "").strip()[:200]
+    if yeni == "iptal":  # 2026-12-23: işleri de iptal olur (önce istasyonlarda kalıyordu), malzemesi stoğa döner
+        from . import servisler
+
+        odenen = siparis.odenen
+        servisler.siparis_iptal(siparis=siparis, kullanici=request.user, yetkili=True,
+                                neden=request.POST.get("neden") or "Sipariş sayfasından iptal edildi")
+        messages.success(request, f"{siparis.siparis_no} iptal edildi; işleri istasyonlardan kalktı, malzemesi stoğa döndü.")
+        if odenen:
+            messages.warning(request, f"Bu siparişe {siparis.para(odenen)} ödeme alınmıştı; iadesini unutmayın.")
+        return redirect("siparis_detay", pk=siparis.pk)
     siparis.durum = yeni
     siparis.sevk_tarihi = timezone.localdate() if yeni == "sevk" else None
     siparis.save(update_fields=["durum", "sevk_tarihi", "sevk_bilgisi"])
+    if siparis.toplu_id:
+        siparis.toplu.durumu_yenile()  # halılar tek tek gönderilince toplu sipariş de 'Sevk edildi' olur
     if yeni == "sevk":
         from .bayi_views import bayiye_haber
 
@@ -263,6 +275,23 @@ def siparis_durum(request, pk):
         bayiye_haber(request, siparis, f"🚚 {siparis.siparis_no} yola çıktı", metin + "\nTeşekkürler.")
     messages.success(request, f"{siparis.siparis_no}: durum “{siparis.get_durum_display()}” olarak güncellendi.")
     return redirect("siparis_detay", pk=siparis.pk)
+
+
+@require_POST
+@login_required
+def siparis_sil(request, pk):
+    """Yönetici: iptal edilmiş (deneme) siparişi ödemeleriyle birlikte tamamen siler."""
+    from django.core.exceptions import ValidationError
+
+    from . import servisler
+
+    siparis = get_object_or_404(Siparis, pk=pk)
+    try:
+        messages.success(request, servisler.siparis_sil(siparis=siparis, kullanici=request.user) + ".")
+    except ValidationError as e:
+        messages.error(request, " ".join(e.messages))
+        return redirect("siparis_detay", pk=pk)
+    return redirect("siparis_listesi")
 
 
 @require_POST

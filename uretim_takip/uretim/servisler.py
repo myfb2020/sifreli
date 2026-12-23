@@ -827,32 +827,115 @@ def siparis_iptal_edilebilir(kullanici, siparis):
     return all(duzeltebilir(kullanici, l) for l in siparis.lotlar.all())
 
 
+def _siparisi_iptal_et(siparis, kullanici, neden):
+    """Siparişi bütün işleriyle iptal eder (iş istasyondan kalkar, ana malzemesi stoğa döner). Geri açmak için eski hâli döner."""
+    lotlar = [_lotu_iptal_et(l, kullanici, neden) for l in siparis.lotlar.exclude(durum="iptal")]
+    veri = {"siparis": siparis.pk, "siparis_durum": siparis.durum, "lotlar": lotlar}
+    siparis.durum = "iptal"
+    siparis.sevk_tarihi = None
+    siparis.save(update_fields=["durum", "sevk_tarihi"])
+    return veri
+
+
 @transaction.atomic
-def siparis_iptal(*, siparis, kullanici, neden):
-    """Çift girilmiş siparişi bütün işleriyle iptal eder."""
+def siparis_iptal(*, siparis, kullanici, neden, yetkili=False):
+    """Siparişi bütün işleriyle iptal eder. yetkili: ofis sipariş sayfasından iptal ediyor (tablet düzeltme yetkisi aranmaz)."""
     from .models import Siparis
 
     siparis = Siparis.objects.select_for_update().get(pk=siparis.pk)
     neden = _neden(neden)
-    if not siparis_iptal_edilebilir(kullanici, siparis):
+    if siparis.durum in ("iptal", "sevk") or not (yetkili or siparis_iptal_edilebilir(kullanici, siparis)):
         raise ValidationError("Bu siparişi iptal etme yetkiniz yok (bir işi Lazer / Nakış / Kaplama'yı geçmiş).")
-    lotlar = [_lotu_iptal_et(l, kullanici, neden) for l in siparis.lotlar.exclude(durum="iptal")]
-    veri = {"siparis_durum": siparis.durum, "lotlar": lotlar}
-    siparis.durum = "iptal"
-    siparis.save(update_fields=["durum"])
+    veri = _siparisi_iptal_et(siparis, kullanici, neden)
+    if siparis.toplu_id:
+        veri["toplu_durum"] = siparis.toplu.durum
+        siparis.toplu.durumu_yenile()
     return DuzeltmeKaydi.objects.create(tur="siparis_iptal", siparis=siparis, kullanici=kullanici, neden=neden,
-                                        metin=f"{siparis.siparis_no} iptal edildi ({len(lotlar)} iş)", veri=veri)
+                                        metin=f"{siparis.siparis_no} iptal edildi ({len(veri['lotlar'])} iş)", veri=veri)
 
 
 @transaction.atomic
-def iptali_geri_ac(*, kayit, kullanici):
-    """Yönetici: iptal edilen işi / siparişi eski hâline döndürür (alınan malzeme yeniden stoktan düşer)."""
-    kayit = DuzeltmeKaydi.objects.select_for_update().get(pk=kayit.pk)
+def toplu_iptal(*, toplu, kullanici, neden):
+    """🗑 Toplu siparişi iptal eder: gönderilmemiş bütün halılar + işleri iptal, malzeme ve düşülen postlar stoğa döner.
+    Sevk edilmiş halılar kalır (o zaman toplu sipariş 'Sevk edildi' olur)."""
+    neden = _neden(neden)
+    if toplu.durum in ("iptal", "sevk"):
+        raise ValidationError(f"{toplu.no} {toplu.get_durum_display().lower()}; iptal edilemez.")
+    veri = {"toplu": toplu.pk, "toplu_durum": toplu.durum, "siparisler": []}
+    postlar = 0
+    for satir in toplu.satirlar.select_related("siparis", "urun"):
+        s = satir.siparis
+        if s is None or s.durum in ("iptal", "sevk"):
+            continue
+        veri["siparisler"].append(_siparisi_iptal_et(s, kullanici, neden))
+        for fis in satir.stok_fisleri:
+            postlar += fis.toplam_adet
+            deri_satis_iptal(satis=fis, kullanici=kullanici, neden=f"{toplu.no} iptal edildi")
+    if not veri["siparisler"]:
+        raise ValidationError(f"{toplu.no}: iptal edilecek halı yok, hepsi sevk edilmiş.")
+    toplu.durumu_yenile()
+    return DuzeltmeKaydi.objects.create(
+        tur="toplu_iptal", kullanici=kullanici, neden=neden, veri=veri,
+        metin=f"{toplu.no} ({toplu.musteri}) iptal edildi: {len(veri['siparisler'])} satır"
+              + (f", {postlar} post stoğa döndü" if postlar else ""))
+
+
+def _silinecek_dosyalar(siparisler):
+    dosyalar = [f.resim for s in siparisler for f in s.fotograflar.all()]
+    return dosyalar + [m.foto for s in siparisler for m in s.mesajlar.all() if m.foto]
+
+
+def _tamamen_sil(siparisler, dosyalar, metin, kullanici):
+    pkler = [s.pk for s in siparisler]
+    dosyalar = [(d.storage, d.name) for d in dosyalar + _silinecek_dosyalar(siparisler) if d]
+    UretimLotu.objects.filter(siparis_id__in=pkler).delete()
+    for s in siparisler:
+        DuzeltmeKaydi.objects.filter(siparis=s).update(veri={})  # silinen sipariş geri açılamaz
+        s.delete()
+    DuzeltmeKaydi.objects.create(tur="silindi", kullanici=kullanici, metin=metin[:300])
+    transaction.on_commit(lambda: [depo.delete(ad) for depo, ad in dosyalar])
+
+
+def _silme_denetimi(kullanici, kayit, no):
     if not getattr(kullanici, "is_superuser", False):
-        raise ValidationError("İptali yalnız yönetici geri açabilir.")
-    if kayit.tur not in ("is_iptal", "siparis_iptal") or kayit.geri_acildi:
-        raise ValidationError("Bu kayıt geri açılamaz.")
-    for v in kayit.veri.get("lotlar", []):
+        raise ValidationError("Siparişi yalnız yönetici tamamen silebilir.")
+    if kayit.durum != "iptal":
+        raise ValidationError(f"{no}: önce iptal edin, sonra silin (malzeme stoğa dönsün).")
+
+
+def _odeme_yazisi(kayit):
+    return f"; {kayit.para(kayit.odenen)} ödeme kaydı da silindi" if kayit.odenen else ""
+
+
+@transaction.atomic
+def siparis_sil(*, siparis, kullanici):
+    """Yönetici: iptal edilmiş (deneme) siparişi ödemeleri, işleri ve fotoğraflarıyla tamamen siler (kullanıcı 2026-12-23)."""
+    _silme_denetimi(kullanici, siparis, siparis.siparis_no)
+    if siparis.toplu_id:
+        raise ValidationError(f"Bu halı {siparis.toplu.no} toplu siparişinin satırı; toplu sipariş birlikte silinir.")
+    metin = f"{siparis.siparis_no} ({siparis.musteri}) silindi{_odeme_yazisi(siparis)}"
+    _tamamen_sil([siparis], [], metin, kullanici)
+    return metin
+
+
+@transaction.atomic
+def toplu_sil(*, toplu, kullanici):
+    """Yönetici: iptal edilmiş (deneme) toplu siparişi bütün halıları, ödemeleri ve fişiyle tamamen siler."""
+    _silme_denetimi(kullanici, toplu, toplu.no)
+    siparisler = list(toplu.siparisler.all())
+    metin = f"{toplu.no} ({toplu.musteri}, {len(siparisler)} satır) silindi{_odeme_yazisi(toplu)}"
+    dosyalar = [f.resim for f in toplu.fisler.all()]
+    for k in DuzeltmeKaydi.objects.filter(tur="toplu_iptal"):
+        if k.veri.get("toplu") == toplu.pk:
+            k.veri = {}
+            k.save(update_fields=["veri"])
+    _tamamen_sil(siparisler, dosyalar, metin, kullanici)
+    toplu.delete()
+    return metin
+
+
+def _isleri_geri_ac(lotlar, kullanici):
+    for v in lotlar:
         lot = UretimLotu.objects.select_for_update().filter(pk=v["lot"]).first()
         if lot is None or lot.durum != "iptal":
             continue
@@ -867,9 +950,34 @@ def iptali_geri_ac(*, kayit, kullanici):
         lot.son_asama_id = v["son_asama"]
         lot.save(update_fields=["durum", "son_asama"])
         IsNotu.objects.create(lot=lot, metin=f"↩ Yönetici iptali geri açtı ({_kim(kullanici)}).", kullanici=kullanici)
-    if kayit.tur == "siparis_iptal" and kayit.siparis_id:
-        kayit.siparis.durum = kayit.veri.get("siparis_durum") or "acik"
-        kayit.siparis.save(update_fields=["durum"])
+
+
+@transaction.atomic
+def iptali_geri_ac(*, kayit, kullanici):
+    """Yönetici: iptal edilen işi / siparişi / toplu siparişi eski hâline döndürür (alınan malzeme yeniden stoktan düşer;
+    toplu siparişte dana post yeniden düşülmeyi bekler)."""
+    from .models import Siparis, TopluSiparis
+
+    kayit = DuzeltmeKaydi.objects.select_for_update().get(pk=kayit.pk)
+    if not getattr(kullanici, "is_superuser", False):
+        raise ValidationError("İptali yalnız yönetici geri açabilir.")
+    if kayit.tur not in ("is_iptal", "siparis_iptal", "toplu_iptal") or kayit.geri_acildi or not kayit.veri:
+        raise ValidationError("Bu kayıt geri açılamaz.")
+    toplu = None
+    if kayit.tur == "toplu_iptal":
+        toplu = TopluSiparis.objects.filter(pk=kayit.veri.get("toplu")).first()
+        for v in kayit.veri.get("siparisler", []):
+            _isleri_geri_ac(v["lotlar"], kullanici)
+            Siparis.objects.filter(pk=v["siparis"], durum="iptal").update(durum=v["siparis_durum"])
+    else:
+        _isleri_geri_ac(kayit.veri.get("lotlar", []), kullanici)
+        if kayit.tur == "siparis_iptal" and kayit.siparis_id:
+            kayit.siparis.durum = kayit.veri.get("siparis_durum") or "acik"
+            kayit.siparis.save(update_fields=["durum"])
+            toplu = kayit.siparis.toplu
+    if toplu is not None and kayit.veri.get("toplu_durum"):
+        toplu.durum = kayit.veri["toplu_durum"]
+        toplu.save(update_fields=["durum"])
     kayit.geri_acildi = True
     kayit.save(update_fields=["geri_acildi"])
     DuzeltmeKaydi.objects.create(tur="geri_ac", lot=kayit.lot, siparis=kayit.siparis, kullanici=kullanici,

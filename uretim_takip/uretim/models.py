@@ -1321,6 +1321,14 @@ class TopluSiparis(models.Model):
             sayac[s.urun.ad] = sayac.get(s.urun.ad, 0) + s.adet
         return ", ".join(f"{ad} ×{n}" if n > 1 else ad for ad, n in sayac.items())
 
+    def durumu_yenile(self):
+        """Halılar tek tek iptal edilince (2026-12-23): hepsi iptalse toplu sipariş de iptal, kalanların hepsi gittiyse sevk."""
+        kalan = list(self.siparisler.exclude(durum="iptal").values_list("durum", flat=True))
+        yeni = "iptal" if not kalan else "sevk" if self.durum == "acik" and set(kalan) == {"sevk"} else self.durum
+        if yeni != self.durum:
+            self.durum = yeni
+            self.save(update_fields=["durum"])
+
     def acik_siparisler(self):
         return [s for s in self.siparisler.all() if s.durum != "iptal"]
 
@@ -1571,7 +1579,7 @@ class UretimLotu(models.Model):
                     bul = {a.pk: a for a in istasyonlar}
                     return [(s, bul[pk]) for s, pk in kayit.adimlar if pk in bul]
                 return [(i, a) for i, a in enumerate(istasyonlar, 1)]
-        hazir = getattr(self, "_rota", None)  # istasyon ekranı bütün rotaları bir kez okur (uyarilar._rota_haritasi)
+        hazir = getattr(self, "_rota", None)  # istasyon ekranı bütün rotaları bir kez okur (uyarilar.rota_haritasi)
         if hazir is not None:
             return list(hazir)
         return rota_adimlari(self.siparis.hali_turu_id if self.siparis_id else None)
@@ -2075,7 +2083,7 @@ class DuzeltmeKaydi(models.Model):
     """Yönetici ya da düzeltme yetkili tabletin yaptığı düzeltme (geri al / iş iptal / sipariş iptal / geri aç)."""
 
     TURLER = [("geri_al", "İşlem geri alındı"), ("is_iptal", "İş iptal edildi"), ("siparis_iptal", "Sipariş iptal edildi"),
-              ("geri_ac", "İptal geri açıldı")]
+              ("geri_ac", "İptal geri açıldı"), ("toplu_iptal", "Toplu sipariş iptal edildi"), ("silindi", "Tamamen silindi")]
     tur = models.CharField(max_length=14, choices=TURLER)
     lot = models.ForeignKey("UretimLotu", on_delete=models.SET_NULL, null=True, blank=True, related_name="duzeltmeler")
     siparis = models.ForeignKey(Siparis, on_delete=models.SET_NULL, null=True, blank=True, related_name="duzeltmeler")

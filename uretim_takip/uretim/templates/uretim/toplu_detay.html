@@ -78,7 +78,7 @@ document.querySelectorAll(".td-post-form").forEach(f => {
       <td class="sayi">{{ s.m2|default_if_none:"" }}</td>
       <td class="sayi">{% if toplu.durum == "onay" and degistirir %}<input name="fiyat_{{ s.pk }}" value="{{ s.birim_fiyat|stringformat:'g' }}" inputmode="decimal" class="td-fiyat">{% else %}{{ s.birim_fiyat|floatformat:"-2" }}{% endif %} <small>{% if s.adetle %}/adet{% else %}/m²{% endif %}</small></td>
       <td class="sayi"><b>{{ s.tutar|floatformat:"-2" }}</b></td>
-      <td>{% if s.siparis %}<a href="{% url 'siparis_detay' s.siparis.pk %}">{{ s.siparis.siparis_no }}</a><br><small class="soluk">{{ s.siparis.get_durum_display }}</small>{% endif %}</td>
+      <td>{% if s.siparis %}<a href="{% url 'siparis_detay' s.siparis.pk %}">{{ s.siparis.siparis_no }}</a><br>{% for k in s.konumlar %}<small>{{ k }}</small>{% if not forloop.last %}<br>{% endif %}{% empty %}<small class="soluk">{{ s.siparis.get_durum_display }}</small>{% endfor %}{% endif %}</td>
     </tr>
     {% endfor %}
     </tbody>
@@ -153,7 +153,24 @@ document.querySelectorAll(".td-post-form").forEach(f => {
 </div>
 {% endif %}
 {% if toplu.sevk_tarihi %}<p class="soluk">Son sevk {{ toplu.sevk_tarihi|date:"d.m.Y" }}{% if toplu.sevk_bilgisi %} · {{ toplu.sevk_bilgisi }}{% endif %}</p>{% endif %}
+{% if degistirir and toplu.durum == "acik" or degistirir and toplu.durum == "odeme" %}
+<details class="kart td-iptal" id="iptal"><summary>🗑 Siparişi iptal et</summary>
+  <form method="post" action="{% url 'toplu_iptal' toplu.pk %}" onsubmit="return confirm('{{ toplu.no }} bütün halılarıyla iptal edilsin mi?')">{% csrf_token %}
+    <p class="soluk">Gönderilmemiş bütün halılar iptal olur ve istasyonlardan kalkar. Kullanılan ana malzeme ve düşülen postlar stoğa geri döner.</p>
+    {% if toplu.odenen %}<p class="uyari">⚠ Bu siparişe {{ toplu.para_odenen }} ödeme alındı. Ödeme kaydı durur; iadesini siz yaparsınız.</p>{% endif %}
+    <label>Neden iptal ediliyor?<input name="neden" maxlength="200" required placeholder="Ör. deneme siparişi, müşteri vazgeçti"></label>
+    <label class="eksik"><input type="checkbox" name="haber" value="1"> Bayiye de haber ver</label>
+    <button class="btn">🗑 Siparişi iptal et</button>
+  </form></details>
+{% elif toplu.durum == "iptal" and user.is_superuser %}
+<div class="kart td-iptal" id="iptal">
+  <p>Bu toplu sipariş iptal edildi. Yanlışlıkla iptal ettiyseniz <a href="{% url 'duzeltmeler' %}">🛠 Düzeltmeler</a>'den geri açabilirsiniz. Deneme siparişiyse tamamen silebilirsiniz.</p>
+  <form method="post" action="{% url 'toplu_sil' toplu.pk %}" onsubmit="return confirm('{{ toplu.no }} bütün halıları{% if toplu.odenen %} ve {{ toplu.para_odenen }} ödeme kaydı{% endif %} ile TAMAMEN silinsin mi? Geri alınamaz.')">{% csrf_token %}
+    <button class="btn ikincil">🗑 Tamamen sil</button></form>
+</div>
+{% endif %}
 <style>
+  .td-iptal summary { cursor:pointer; color:#a5281f; font-weight:600; padding:4px 0; } .td-iptal form label { display:flex; flex-direction:column; gap:4px; margin:8px 0; }
   .td-bas { display:flex; justify-content:space-between; gap:14px; flex-wrap:wrap; align-items:flex-start; margin-bottom:12px; }
   .td-bas h1 { margin:0 0 6px; }
   .td-dugme { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
