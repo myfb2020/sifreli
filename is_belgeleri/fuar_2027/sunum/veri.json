@@ -1,0 +1,448 @@
+{
+ "paketler": [
+  {
+   "ad": "Eko",
+   "hali": 21,
+   "liste": 3157.6,
+   "indirim": 15.0,
+   "aciklama": "KDV hariç · 3 taksit bizden, üstü müşteriye",
+   "kalemler": [
+    {
+     "urun": "Rono",
+     "adet": 4,
+     "olcu": "160 × 230",
+     "adetle": false,
+     "renkler": [
+      "Beyaz",
+      "Vizon",
+      "Kiremit",
+      "Gri"
+     ],
+     "tutar": 809.6,
+     "birim": 55.0
+    },
+    {
+     "urun": "Rono",
+     "adet": 3,
+     "olcu": "80 × 150",
+     "adetle": false,
+     "renkler": [
+      "Siyah",
+      "Antrasit",
+      "Kahve"
+     ],
+     "tutar": 198.0,
+     "birim": 55.0
+    },
+    {
+     "urun": "Bienca",
+     "adet": 4,
+     "olcu": "160 × 230",
+     "adetle": false,
+     "renkler": [
+      "Gold",
+      "Gümüş",
+      "Açık altın",
+      "Bakır"
+     ],
+     "tutar": 515.2,
+     "birim": 35.0
+    },
+    {
+     "urun": "Bienca",
+     "adet": 3,
+     "olcu": "80 × 150",
+     "adetle": false,
+     "renkler": [
+      "Siyah gold",
+      "Siyah bakır",
+      "Siyah gümüş"
+     ],
+     "tutar": 126.0,
+     "birim": 35.0
+    },
+    {
+     "urun": "Peluş",
+     "adet": 4,
+     "olcu": "160 × 230",
+     "adetle": false,
+     "renkler": [
+      "Beyaz",
+      "Gri",
+      "Vizon",
+      "Siyah"
+     ],
+     "tutar": 956.8,
+     "birim": 65.0
+    },
+    {
+     "urun": "Etali",
+     "adet": 3,
+     "olcu": "160 × 230",
+     "adetle": false,
+     "renkler": [],
+     "tutar": 552.0,
+     "birim": 50.0
+    }
+   ]
+  },
+  {
+   "ad": "Premium",
+   "hali": 32,
+   "liste": 5794.8,
+   "indirim": 15.0,
+   "aciklama": "KDV hariç · 3 taksit bizden, üstü müşteriye",
+   "kalemler": [
+    {
+     "urun": "Rono",
+     "adet": 4,
+     "olcu": "160 × 230",
+     "adetle": false,
+     "renkler": [
+      "Beyaz",
+      "Vizon",
+      "Kiremit",
+      "Gri"
+     ],
+     "tutar": 809.6,
+     "birim": 55.0
+    },
+    {
+     "urun": "Rono",
+     "adet": 3,
+     "olcu": "80 × 150",
+     "adetle": false,
+     "renkler": [
+      "Siyah",
+      "Antrasit",
+      "Kahve"
+     ],
+     "tutar": 198.0,
+     "birim": 55.0
+    },
+    {
+     "urun": "Bienca",
+     "adet": 4,
+     "olcu": "160 × 230",
+     "adetle": false,
+     "renkler": [
+      "Gold",
+      "Gümüş",
+      "Açık altın",
+      "Bakır"
+     ],
+     "tutar": 515.2,
+     "birim": 35.0
+    },
+    {
+     "urun": "Bienca",
+     "adet": 3,
+     "olcu": "80 × 150",
+     "adetle": false,
+     "renkler": [
+      "Siyah gold",
+      "Siyah bakır",
+      "Siyah gümüş"
+     ],
+     "tutar": 126.0,
+     "birim": 35.0
+    },
+    {
+     "urun": "Peluş",
+     "adet": 4,
+     "olcu": "160 × 230",
+     "adetle": false,
+     "renkler": [
+      "Beyaz",
+      "Gri",
+      "Vizon",
+      "Siyah"
+     ],
+     "tutar": 956.8,
+     "birim": 65.0
+    },
+    {
+     "urun": "Etali",
+     "adet": 3,
+     "olcu": "160 × 230",
+     "adetle": false,
+     "renkler": [],
+     "tutar": 552.0,
+     "birim": 50.0
+    },
+    {
+     "urun": "Toskana",
+     "adet": 3,
+     "olcu": "160 × 230",
+     "adetle": false,
+     "renkler": [],
+     "tutar": 883.2,
+     "birim": 80.0
+    },
+    {
+     "urun": "Dana patchwork",
+     "adet": 3,
+     "olcu": "160 × 230",
+     "adetle": false,
+     "renkler": [],
+     "tutar": 1104.0,
+     "birim": 100.0
+    },
+    {
+     "urun": "Dana post",
+     "adet": 5,
+     "olcu": "",
+     "adetle": true,
+     "renkler": [
+      "karışık"
+     ],
+     "tutar": 650.0,
+     "birim": 130.0
+    }
+   ]
+  },
+  {
+   "ad": "Exclusive",
+   "hali": 48,
+   "liste": 10750.4,
+   "indirim": 15.0,
+   "aciklama": "KDV hariç · 3 taksit bizden, üstü müşteriye",
+   "kalemler": [
+    {
+     "urun": "Rono",
+     "adet": 4,
+     "olcu": "160 × 230",
+     "adetle": false,
+     "renkler": [
+      "Beyaz",
+      "Vizon",
+      "Kiremit",
+      "Gri"
+     ],
+     "tutar": 809.6,
+     "birim": 55.0
+    },
+    {
+     "urun": "Rono",
+     "adet": 3,
+     "olcu": "80 × 150",
+     "adetle": false,
+     "renkler": [
+      "Siyah",
+      "Antrasit",
+      "Kahve"
+     ],
+     "tutar": 198.0,
+     "birim": 55.0
+    },
+    {
+     "urun": "Bienca",
+     "adet": 4,
+     "olcu": "160 × 230",
+     "adetle": false,
+     "renkler": [
+      "Gold",
+      "Gümüş",
+      "Açık altın",
+      "Bakır"
+     ],
+     "tutar": 515.2,
+     "birim": 35.0
+    },
+    {
+     "urun": "Bienca",
+     "adet": 3,
+     "olcu": "80 × 150",
+     "adetle": false,
+     "renkler": [
+      "Siyah gold",
+      "Siyah bakır",
+      "Siyah gümüş"
+     ],
+     "tutar": 126.0,
+     "birim": 35.0
+    },
+    {
+     "urun": "Peluş",
+     "adet": 4,
+     "olcu": "160 × 230",
+     "adetle": false,
+     "renkler": [
+      "Beyaz",
+      "Gri",
+      "Vizon",
+      "Siyah"
+     ],
+     "tutar": 956.8,
+     "birim": 65.0
+    },
+    {
+     "urun": "Etali",
+     "adet": 3,
+     "olcu": "160 × 230",
+     "adetle": false,
+     "renkler": [],
+     "tutar": 552.0,
+     "birim": 50.0
+    },
+    {
+     "urun": "Toskana",
+     "adet": 3,
+     "olcu": "160 × 230",
+     "adetle": false,
+     "renkler": [],
+     "tutar": 883.2,
+     "birim": 80.0
+    },
+    {
+     "urun": "Dana patchwork",
+     "adet": 3,
+     "olcu": "160 × 230",
+     "adetle": false,
+     "renkler": [],
+     "tutar": 1104.0,
+     "birim": 100.0
+    },
+    {
+     "urun": "SPC",
+     "adet": 3,
+     "olcu": "160 × 230",
+     "adetle": false,
+     "renkler": [
+      "Kahveli",
+      "Siyah-beyazlı",
+      "Multi colour"
+     ],
+     "tutar": 1214.4,
+     "birim": 110.0
+    },
+    {
+     "urun": "Rono nakışlı",
+     "adet": 2,
+     "olcu": "160 × 230",
+     "adetle": false,
+     "renkler": [
+      "Su yolu",
+      "Dört kenar"
+     ],
+     "tutar": 515.2,
+     "birim": 70.0
+    },
+    {
+     "urun": "Bienca cam kırığı",
+     "adet": 2,
+     "olcu": "160 × 230",
+     "adetle": false,
+     "renkler": [
+      "Gold",
+      "Gümüş"
+     ],
+     "tutar": 368.0,
+     "birim": 50.0
+    },
+    {
+     "urun": "Deniz aslanı",
+     "adet": 4,
+     "olcu": "160 × 230",
+     "adetle": false,
+     "renkler": [
+      "Siyah",
+      "Orenj",
+      "Multi",
+      "Naturel brown"
+     ],
+     "tutar": 2208.0,
+     "birim": 150.0
+    },
+    {
+     "urun": "Dana post",
+     "adet": 10,
+     "olcu": "",
+     "adetle": true,
+     "renkler": [
+      "karışık"
+     ],
+     "tutar": 1300.0,
+     "birim": 130.0
+    }
+   ]
+  }
+ ],
+ "fiyatlar": [
+  {
+   "ad": "Rono",
+   "birim": "m2",
+   "fiyat": 55.0
+  },
+  {
+   "ad": "Rono nakışlı",
+   "birim": "m2",
+   "fiyat": 70.0
+  },
+  {
+   "ad": "Rono simli",
+   "birim": "m2",
+   "fiyat": 70.0
+  },
+  {
+   "ad": "Bienca",
+   "birim": "m2",
+   "fiyat": 35.0
+  },
+  {
+   "ad": "Bienca nakışlı",
+   "birim": "m2",
+   "fiyat": 70.0
+  },
+  {
+   "ad": "Bienca simli",
+   "birim": "m2",
+   "fiyat": 70.0
+  },
+  {
+   "ad": "Bienca cam kırığı",
+   "birim": "m2",
+   "fiyat": 50.0
+  },
+  {
+   "ad": "Peluş",
+   "birim": "m2",
+   "fiyat": 65.0
+  },
+  {
+   "ad": "Etali",
+   "birim": "m2",
+   "fiyat": 50.0
+  },
+  {
+   "ad": "Toskana",
+   "birim": "m2",
+   "fiyat": 80.0
+  },
+  {
+   "ad": "Hamteks",
+   "birim": "m2",
+   "fiyat": 80.0
+  },
+  {
+   "ad": "Dana patchwork",
+   "birim": "m2",
+   "fiyat": 100.0
+  },
+  {
+   "ad": "Deniz aslanı",
+   "birim": "m2",
+   "fiyat": 150.0
+  },
+  {
+   "ad": "SPC",
+   "birim": "m2",
+   "fiyat": 110.0
+  },
+  {
+   "ad": "Dana post",
+   "birim": "adet",
+   "fiyat": 130.0
+  }
+ ]
+}
