@@ -171,7 +171,7 @@ def istasyon_tamir(request, pk):
             messages.success(request, f"{kayit.no} açıldı ({siparis.siparis_no}, {yol}); tamir işi "
                                       + ("başladı, bitince ■ Bitir'e basın." if basladi else "Bekleyen listesinde."))
             return redirect(f"{reverse('istasyon_ekrani', args=[asama.pk])}?sekme={'calisilan' if basladi else 'gelen'}")
-    adaylar = (Siparis.objects.filter(durum__in=("uretimde", "tamamlandi", "sevk", "tamirde"))
+    adaylar = (Siparis.objects.filter(durum__in=("uretimde", "tamamlandi", "sevk", "tamirde"), post_urunu=None)
                .select_related("musteri").order_by("-pk")[:200])
     modeller = KatalogModeli.objects.filter(aktif=True).order_by("kod") if kayitsiz else []
     return render(request, "uretim/istasyon_tamir.html", {"form": form, "asama": asama, "adaylar": adaylar,

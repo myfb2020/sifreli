@@ -715,6 +715,13 @@ class Siparis(models.Model):
     termin_hatirlatma = models.DateField("termin hatırlatması", null=True, blank=True, editable=False)
     toplu = models.ForeignKey("TopluSiparis", on_delete=models.SET_NULL, null=True, blank=True,
                               related_name="siparisler", verbose_name="toplu sipariş")
+    # 🐄 Tekli dana post siparişi (2026-12-24): adetle, stoktan; istasyona gitmez, onayda stoktan düşer
+    KALITELER = [("A", "A kalite"), ("B", "B kalite"), ("C", "C kalite")]
+    post_urunu = models.ForeignKey("UrunFiyati", on_delete=models.PROTECT, null=True, blank=True, related_name="+",
+                                   verbose_name="stoktan satılan ürün (dana post)")
+    kalite = models.CharField(max_length=1, choices=KALITELER, blank=True)
+    birim_fiyat = models.DecimalField("adet fiyatı", max_digits=10, decimal_places=2, null=True, blank=True,
+                                      validators=pozitif)
 
     class Meta:
         ordering = ["teslim_tarihi"]
@@ -754,6 +761,37 @@ class Siparis(models.Model):
     @property
     def renk_metni(self):
         return str(self.renk) if self.renk_id else self.renk_notu
+
+    # --- 🐄 dana post (tekli sipariş; TopluSatir'da aynı adlı alanlar var, servisler ikisini de düşer) ---
+    @property
+    def stoktan_satis(self):
+        """Dana post: istasyondan geçmez, stoktan verilir (tekli sipariş ya da toplu siparişin satırı)."""
+        if self.post_urunu_id:
+            return True
+        satir = getattr(self, "toplu_satir", None) if self.toplu_id else None
+        return satir is not None and satir.adetle
+
+    @property
+    def post_adi(self):
+        """'Dana post · A kalite · siyah beyaz' (renk yazısında kalite varsa ikinci kez yazılmaz)."""
+        kalite = "" if "kalite" in self.renk_notu.lower() else self.get_kalite_display()
+        return " · ".join(p for p in (self.post_urunu.ad, self.renk_notu, kalite) if p)
+
+    @property
+    def stok_fisleri(self):
+        return [f for f in self.stok_satislari.all() if not f.iptal]
+
+    @property
+    def stok_eksik(self):
+        """Stoktan henüz düşülmemiş adet; fiş iptal edilirse yine beklemeye geçer."""
+        if not self.post_urunu_id or not self.post_urunu.stok_turu_id or self.durum == "iptal":
+            return 0
+        return max(0, self.adet - sum(f.toplam_adet for f in self.stok_fisleri))
+
+    @property
+    def satis_bilgisi(self):
+        """Stok satış fişine yazılanlar."""
+        return {"musteri": self.musteri, "siparis": self, "aciklama": f"{self.siparis_no} · {self.post_adi}"[:200]}
 
     # --- 💰 ödeme ---
     @property
@@ -811,6 +849,10 @@ class Siparis(models.Model):
         return self.para(self.istenen_odeme)
 
     @property
+    def para_birim(self):
+        return self.para(self.birim_fiyat)
+
+    @property
     def form_aciklama(self):
         """Sipariş formundaki açıklama: ofis yazdıysa o, yoksa ürün · model · renk."""
         if self.form_aciklamasi.strip():
@@ -819,7 +861,7 @@ class Siparis(models.Model):
         if self.katalog_modeli_id and self.katalog_modeli.kod not in parcalar[0]:
             parcalar.append(self.katalog_modeli.kod)
         renk = getattr(self, "renk_metni", "")
-        if renk:
+        if renk and not self.post_urunu_id:  # dana postun rengi ürün adında yazılı
             parcalar.append(renk)
         return " · ".join(p for p in parcalar if p)
 
@@ -1090,6 +1132,11 @@ class UrunFiyati(models.Model):
     @property
     def fiyat_metni(self):
         return para_metni(self.fiyat, "USD") + (" / adet" if self.adetle else " / m²")
+
+    @classmethod
+    def dana_post(cls):
+        """Stoktan adetle satılan ürün (dana post); listede yoksa None."""
+        return cls.objects.filter(birim="adet", aktif=True, stok_turu__isnull=False).order_by("sira", "pk").first()
 
 
 class Paket(models.Model):
@@ -1378,7 +1425,7 @@ class TopluSatir(models.Model):
     ek = models.BooleanField("pakete ek ürün", default=False, help_text="Paketin dışında eklendi; paket indirimi uygulanmaz.")
     siparis = models.OneToOneField(Siparis, on_delete=models.SET_NULL, null=True, blank=True, related_name="toplu_satir")
     # 2026-12-23: adetle satılan üründe (dana post) istenen kalite; boşsa fark etmez, düşerken ofis seçer
-    kalite = models.CharField(max_length=1, choices=[("A", "A kalite"), ("B", "B kalite"), ("C", "C kalite")], blank=True)
+    kalite = models.CharField(max_length=1, choices=Siparis.KALITELER, blank=True)
 
     class Meta:
         ordering = ["sira", "pk"]
@@ -1391,6 +1438,16 @@ class TopluSatir(models.Model):
     @property
     def adetle(self):
         return self.urun.birim == "adet"
+
+    @property
+    def post_urunu(self):
+        return self.urun
+
+    @property
+    def satis_bilgisi(self):
+        """Stok satış fişine yazılanlar."""
+        return {"musteri": self.toplu.musteri, "toplu_satir": self, "aciklama": " · ".join(
+            p for p in (self.toplu.no, self.siparis.siparis_no if self.siparis_id else "", self.aciklama) if p)[:200]}
 
     @property
     def m2(self):
@@ -1909,6 +1966,8 @@ class DeriSatisi(models.Model):
     olusturma = models.DateTimeField(default=timezone.now)
     toplu_satir = models.ForeignKey(TopluSatir, on_delete=models.SET_NULL, null=True, blank=True,
                                     related_name="stok_satislari", verbose_name="toplu sipariş satırı")
+    siparis = models.ForeignKey(Siparis, on_delete=models.SET_NULL, null=True, blank=True,
+                                related_name="stok_satislari", verbose_name="sipariş")
     iptal = models.BooleanField(default=False)
     iptal_eden = models.ForeignKey("auth.User", on_delete=models.SET_NULL, null=True, blank=True, related_name="+")
     iptal_zamani = models.DateTimeField(null=True, blank=True)

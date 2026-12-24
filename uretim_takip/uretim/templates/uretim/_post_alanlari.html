@@ -1,0 +1,46 @@
+{# 🐄 Dana post alanları (2026-12-24): stoktaki çeşitler, kalite, renk, adet, adet fiyatı, tutar. form, cesitler, urun; para = para işareti #}
+<div class="pa" id="post-alanlari">
+  {{ form.cesit }}
+  <div class="pa-ad">Stokta olanlar <small class="soluk">dokununca kalite ve renk yazılır</small></div>
+  <div class="pa-cipler">{% for c in cesitler %}<button type="button" class="pa-cip" data-kod="{{ c.kod }}" data-kalite="{{ c.kalite }}" data-renk="{{ c.renk }}" data-kalan="{{ c.kalan }}"><b>{{ c.ad }}</b><small>{{ c.kalan }} adet</small></button>
+    {% empty %}<p class="soluk" style="margin:0">Stokta adedi yazılı post yok. Sipariş yine kaydedilir, stoktan sonra düşülür. <a href="{% url 'stok_yeni' %}?tur=post">+ Dana post girişi</a></p>{% endfor %}</div>
+  <div class="pa-iki">
+    <label>Kalite{{ form.kalite }}</label>
+    <label>Renk{{ form.renk }}</label>
+    <label>Adet{{ form.adet }}</label>
+    <label>Bir postun fiyatı ({{ para|default:"$" }}){{ form.birim_fiyat }}</label>
+  </div>
+  {% for alan in form %}{% if alan.name == "adet" or alan.name == "birim_fiyat" or alan.name == "renk" %}{% for e in alan.errors %}<div class="errorlist">{{ e }}</div>{% endfor %}{% endif %}{% endfor %}
+  <div class="pa-uyari" id="pa-uyari" role="status" hidden></div>
+  <div class="pa-toplam"><span>Toplam</span><b id="ts-toplam">–</b></div>
+</div>
+<style>
+  .pa-ad { font-weight:600; margin-bottom:6px; } .pa-ad small { font-weight:400; }
+  .pa-cipler { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:12px; }
+  .pa-cip { display:flex; flex-direction:column; align-items:flex-start; gap:2px; min-height:48px; padding:8px 14px; border:2px solid #d9cbb9; border-radius:12px; background:#fbf8f4; color:#1e1b18; font:inherit; text-align:left; cursor:pointer; }
+  .pa-cip small { color:var(--soluk); } .pa-cip.secili { border-color:var(--altin, #b8924a); background:#f6ead2; }
+  .pa-cip:focus-visible { outline:3px solid #1e1b18; outline-offset:2px; }
+  .pa-iki { display:grid; grid-template-columns:minmax(0, 1fr) minmax(0, 1fr); gap:12px; }
+  .pa-iki label { display:flex; flex-direction:column; justify-content:flex-end; gap:4px; font-weight:600; } .pa-iki input, .pa-iki select { width:100%; min-width:0; box-sizing:border-box; min-height:44px; }
+  .pa-toplam { margin-bottom:14px; display:flex; justify-content:space-between; align-items:baseline; margin-top:12px; padding-top:10px; border-top:1px solid var(--cizgi, #ddd); } .pa-toplam b { font-size:24px; }
+  .pa-uyari { margin-top:10px; padding:10px 12px; border-radius:10px; background:#fff6dd; border:1px solid #e6d3a8; }
+</style>
+<script>
+(function () {
+  const kap = document.getElementById("post-alanlari"), al = (ad) => kap.querySelector(`[name=${ad}]`), cipler = [...kap.querySelectorAll(".pa-cip")];
+  const oku = (y) => { y = y.replace(/[\s$]/g, ""); if (y.includes(",") || /^\d{1,3}(\.\d{3})+$/.test(y)) y = y.replace(/\./g, "").replace(",", "."); return parseFloat(y) || 0; };
+  const uyari = document.getElementById("pa-uyari"), isaret = "{{ para|default:'$'|escapejs }}";
+  function yaz() {
+    const t = Math.round(oku(al("birim_fiyat").value) * 100) * (parseInt(al("adet").value) || 0) / 100, yazi = t.toLocaleString("tr-TR", {maximumFractionDigits: 2});
+    document.getElementById("ts-toplam").textContent = t ? (isaret === "TL" ? yazi + " TL" : isaret + yazi) : "–";
+    const c = cipler.find((x) => x.dataset.kod === al("cesit").value);
+    cipler.forEach((x) => { x.classList.toggle("secili", x === c); x.setAttribute("aria-pressed", x === c); });
+    const az = c && (parseInt(al("adet").value) || 0) > +c.dataset.kalan;
+    uyari.hidden = !az;
+    if (az) uyari.textContent = `⚠ Stokta ${c.dataset.kalan} adet var. Onayda olan kadarı düşer, kalanı bekler.`;
+  }
+  cipler.forEach((c) => c.addEventListener("click", () => { al("cesit").value = c.dataset.kod; al("kalite").value = c.dataset.kalite; al("renk").value = c.dataset.renk; yaz(); }));
+  ["kalite", "renk"].forEach((a) => al(a).addEventListener("input", () => { al("cesit").value = ""; yaz(); }));
+  kap.addEventListener("input", yaz); yaz();
+})();
+</script>

@@ -7,7 +7,7 @@
     <div class="to-ozet"><div><small>Tutar</small><b data-degisir>{{ toplu.para_tutar }}</b></div><div class="var"><small>Alınan</small><b>{{ toplu.para_odenen }}</b></div>
       <div class="{% if toplu.kalan %}yok{% else %}var{% endif %}"><small>Kalan</small><b data-degisir>{% if toplu.kalan %}{{ toplu.para_kalan }}{% else %}✓ Yok{% endif %}</b></div></div>
     {% for o in toplu.odemeler.all %}<div class="to-odeme"><span>{{ o.tarih|date:"d.m.Y" }}</span><b>{{ o.para_metni }}</b><span>{{ o.get_yontem_display }}{% if o.cek_vade %} · vade {{ o.cek_vade|date:"d.m.Y" }}{% endif %}{% if o.cek_no %} · no {{ o.cek_no }}{% endif %}</span>
-      {% if user.is_superuser %}<button class="btn kucuk ikincil" formaction="{% url 'toplu_odeme_sil' o.pk %}" formnovalidate title="Ödeme kaydını sil" onclick="return confirm('Bu ödeme kaydı silinsin mi?')">🗑</button>{% endif %}</div>{% endfor %}
+      {% if user.is_superuser %}<button class="btn kucuk ikincil" formaction="{% if post_mu %}{% url 'odeme_sil' o.pk %}{% else %}{% url 'toplu_odeme_sil' o.pk %}{% endif %}" formnovalidate title="Ödeme kaydını sil" onclick="return confirm('Bu ödeme kaydı silinsin mi?')">🗑</button>{% endif %}</div>{% endfor %}
   </div>
   {% endif %}
   {% if not odeme_onaylar or not toplu.odenen or toplu.kalan %}
@@ -27,7 +27,7 @@
     <button class="btn altin" name="islem" value="odemesiz" data-onay data-soru="{% if toplu.kalan %}{{ toplu.para_odenen }} alınmıştı. Sipariş onaylansın, kalan borç olarak yazılsın mı?{% else %}Ödemenin tamamı alınmış. Sipariş onaylansın mı?{% endif %}">✓ {% if toplu.kalan %}{{ toplu.para_odenen }} alındı, onayla{% else %}Tamamı ödendi, onayla{% endif %}</button>
     {% if toplu.kalan %}<button class="btn" name="islem" value="odendi" data-onay data-soru="Kalan da şimdi ödendi olarak kaydedilip sipariş onaylansın mı?">✓ <span data-kalan-yazi>Kalan {{ toplu.para_kalan }} da</span> ödendi, onayla</button>{% endif %}
   </div>
-  <p class="soluk to-not">Onaylayınca halılar istasyonlara gider.{% if toplu.kalan %} İlk düğmede kalan, borç olarak yazılı kalır. Bir miktar daha aldıysanız önce sayfanın başındaki <b>💰 Ödeme al</b> ile girin.{% endif %}</p>
+  <p class="soluk to-not">{% if post_mu %}Onaylayınca post stoktan düşer, sipariş sevke hazır olur.{% else %}Onaylayınca halılar istasyonlara gider.{% endif %}{% if toplu.kalan %} İlk düğmede kalan, borç olarak yazılı kalır. Bir miktar daha aldıysanız önce sayfanın başındaki <b>💰 Ödeme al</b> ile girin.{% endif %}</p>
   {% else %}
   <div class="to-onaylar">
     <button class="btn altin" name="islem" value="odendi" data-onay>✓ Ödendi, onayla</button>
@@ -37,7 +37,7 @@
     </div>
     <button class="btn" name="islem" value="odemesiz" data-onay>✓ Ödenmeden onayla</button>
   </div>
-  <p class="soluk to-not">Üçü de siparişi onaylar ve halıları istasyonlara gönderir. Alınan para <b>Alınan ödemeler</b> sayfasına yazılır.</p>
+  <p class="soluk to-not">{% if post_mu %}Üçü de siparişi onaylar, post stoktan düşer.{% else %}Üçü de siparişi onaylar ve halıları istasyonlara gönderir.{% endif %} Alınan para <b>Alınan ödemeler</b> sayfasına yazılır.</p>
   {% endif %}
   {% endif %}
 </div>
@@ -49,10 +49,10 @@
   .to-ozet .var b { color:#2e7d4f; } .to-ozet .yok b { color:#a5481f; }
   .to-odeme { display:flex; gap:12px; flex-wrap:wrap; align-items:center; border-top:1px solid #dfe9d9; margin-top:8px; padding-top:8px; }
   .to-sekiller { display:grid; grid-template-columns:repeat(auto-fit, minmax(118px, 1fr)); gap:8px; }
-  .to-sekiller label { position:relative; display:flex; align-items:center; justify-content:center; min-height:48px; border:2px solid #d9cbb9; border-radius:12px; background:#fbf8f4; font-weight:600; cursor:pointer; text-align:center; }
+  .to-kart .to-sekiller label { position:relative; display:flex; align-items:center; justify-content:center; min-height:48px; border:2px solid #d9cbb9; border-radius:12px; background:#fbf8f4; font-weight:600; cursor:pointer; text-align:center; }
   .to-sekiller input { position:absolute; opacity:0; width:1px; height:1px; }
-  .to-sekiller label:has(input:checked) { border-color:var(--altin, #b8924a); background:#f6ead2; color:#1e1b18; }
-  .to-sekiller label:has(input:focus-visible) { outline:3px solid #1e1b18; outline-offset:2px; }
+  .to-kart .to-sekiller label:has(input:checked) { border-color:var(--altin, #b8924a); background:#f6ead2; color:#1e1b18; }
+  .to-kart .to-sekiller label:has(input:focus-visible) { outline:3px solid #1e1b18; outline-offset:2px; }
   .to-cek { display:grid; grid-template-columns:minmax(0, 1fr) minmax(0, 1fr); gap:10px; margin-top:10px; } .to-cek[hidden] { display:none; }
   .to-cek label { display:flex; flex-direction:column; gap:4px; font-size:14px; } .to-cek input { width:100%; min-width:0; box-sizing:border-box; }
   .to-onaylar { display:grid; grid-template-columns:repeat(auto-fit, minmax(240px, 1fr)); gap:10px; margin-top:14px; align-items:end; }
@@ -79,7 +79,7 @@
   const para = (x) => "$" + x.toLocaleString("tr-TR", {maximumFractionDigits: 2});
   // yukarıda fiyat ya da indirim değişince kartta yazan tutar ve kalan eskir: kayıtta yeniden hesaplanır
   form.addEventListener("input", (e) => {
-    if (!/^(fiyat_|indirim)/.test(e.target.name || "")) return;
+    if (!/^(fiyat_|indirim|birim_fiyat|adet$)/.test(e.target.name || "")) return;
     kart.querySelectorAll("[data-degisir]").forEach(x => { x.textContent = "yeniden hesaplanacak"; x.style.fontSize = "14px"; });
     kart.querySelectorAll("[data-kalan-yazi]").forEach(x => { x.textContent = "Kalan da"; });
   });
@@ -95,7 +95,7 @@
     const tutar = toplam ? " (" + toplam.textContent + ")" : "";
     const soru = d.dataset.soru || (d.value === "odendi" ? "Siparişin tamamı" + tutar + " ödendi olarak kaydedilip onaylansın mı?"
       : d.value === "kismi" ? para(paraOku(alinan.value)) + " ödeme kaydedilip sipariş onaylansın mı?"
-      : "Ödeme alınmadan onaylanıp üretime gönderilsin mi?");
+      : "{% if post_mu %}Ödeme alınmadan onaylansın mı?{% else %}Ödeme alınmadan onaylanıp üretime gönderilsin mi?{% endif %}");
     if (!confirm(soru)) e.preventDefault();
   });
 })();

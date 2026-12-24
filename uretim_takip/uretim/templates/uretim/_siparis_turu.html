@@ -1,0 +1,8 @@
+{# + Yeni sipariş: ne sipariş ediliyor? (2026-12-24) secili = hali / post #}
+<nav class="st-tur" aria-label="Ne sipariş ediliyor?">
+  <a href="{% url 'siparis_yeni' %}"{% if secili == "hali" %} class="secili" aria-current="page"{% endif %}>Halı</a>
+  <a href="{% url 'post_yeni' %}"{% if secili == "post" %} class="secili" aria-current="page"{% endif %}>🐄 Dana post</a>
+</nav>
+<style>.st-tur { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin:0 0 14px; }
+  .st-tur a { display:flex; align-items:center; justify-content:center; min-height:50px; border:2px solid #d9cbb9; border-radius:12px; background:#fbf8f4; color:#1e1b18; font-weight:600; font-size:17px; text-decoration:none; }
+  .st-tur a.secili { border-color:var(--altin, #b8924a); background:#f6ead2; }</style>

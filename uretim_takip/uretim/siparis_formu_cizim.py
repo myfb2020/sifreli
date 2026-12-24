@@ -187,6 +187,9 @@ def tablo_satirlari(siparis):
                     "EK ÜRÜNLER", *_toplu_satirlari(siparis, ekler)]
         return _toplu_satirlari(siparis, siparis.form_satirlari)
     aciklama = siparis.form_aciklama
+    if siparis.post_urunu_id:  # 🐄 dana post: adetle
+        fiyat = f"{para(siparis.birim_fiyat, siparis.para_birimi, kirp=True)}/ad." if siparis.birim_fiyat else None
+        return [(siparis.adet, aciklama, "–", None, fiyat, siparis.tutar)]
     kalemler = list(siparis.kalemler.all())
     satirlar = []
     if kalemler:

@@ -25,34 +25,7 @@
 </div>
 {% if wa_haber %}<div class="kart"><a class="btn" href="{{ wa_haber }}" target="_blank" rel="noopener">WhatsApp'tan da haber ver</a></div>{% endif %}
 
-{% if post %}
-<div class="kart td-post" id="post">
-  <h2 style="margin-top:0">🐄 {{ post.eksik }} dana post stoktan düşülecek</h2>
-  <p class="soluk">Hangi kalite ve renkten kaç adet verdiğinizi yazın, stoktan o düşer.</p>
-  {% for x in post.satirlar %}
-  <form method="post" action="{% url 'toplu_stok_dus' x.satir.pk %}" class="td-post-form" data-eksik="{{ x.eksik }}">{% csrf_token %}
-    <div class="td-post-bas"><b>{{ x.satir.sira }}. satır: {{ x.satir.aciklama }}</b><span><b class="td-post-secilen">0</b> / {{ x.eksik }} adet</span></div>
-    {% for c in x.cesitler %}<label class="td-post-cesit"><span><b>{{ c.ad }}</b><small class="soluk">stokta {{ c.kalan }} adet</small></span>
-      <input name="adet_{{ c.kod }}" type="number" min="0" max="{{ c.kalan }}" inputmode="numeric" placeholder="0"></label>{% empty %}<p>Stokta adedi yazılı {{ x.satir.urun.stok_turu }} yok. <a href="{% url 'stok_yeni' %}?tur=post">+ Dana post girişi</a></p>{% endfor %}
-    <details><summary>Listede yok mu? Stok numarasıyla düş</summary><div class="td-post-no"><input name="stok_no" maxlength="20" placeholder="BNN-…" aria-label="Stok numarası"><input name="stok_adet" type="number" min="1" inputmode="numeric" placeholder="Adet" aria-label="Adet"></div></details>
-    <button class="btn altin">Stoktan düş</button>
-  </form>
-  {% endfor %}
-  {% if post.adetsiz %}
-  <div class="td-post-adetsiz"><b>Adedi yazılmamış stoklar</b><p class="soluk">Bunlarda yalnız m² yazılı. Şu an kaç adet olduğunu yazın, yukarıdaki listeye gelsin.</p>
-    {% for h in post.adetsiz %}<form method="post" action="{% url 'toplu_stok_adedi' toplu.pk h.pk %}" class="td-post-cesit">{% csrf_token %}<span><b>{{ h.cesit_metni }}</b><small class="soluk">{{ h.lot_no }} · {{ h.kalan_m2|floatformat:"-2" }} m²</small></span>
-      <span class="td-post-no"><input name="adet" type="number" min="1" inputmode="numeric" placeholder="Kaç adet" aria-label="Kaç adet var" required><button class="btn kucuk ikincil">Kaydet</button></span></form>{% endfor %}</div>
-  {% endif %}
-</div>
-<script>
-document.querySelectorAll(".td-post-form").forEach(f => {
-  const eksik = +f.dataset.eksik, yazi = f.querySelector(".td-post-secilen");
-  const say = () => { let t = 0; f.querySelectorAll("input[name^=adet_], input[name=stok_adet]").forEach(i => t += parseInt(i.value) || 0);
-    yazi.textContent = t; yazi.classList.toggle("fazla", t > eksik); };
-  f.addEventListener("input", say); say();
-});
-</script>
-{% endif %}
+{% include "uretim/_post_dus.html" %}
 
 {% if toplu.durum == "onay" and degistirir %}<form method="post" action="{% url 'toplu_onay' toplu.pk %}" id="onay-form">{% csrf_token %}{% endif %}
 <div class="kart">
@@ -180,14 +153,6 @@ document.querySelectorAll(".td-post-form").forEach(f => {
   .td-resim { width:56px; height:68px; object-fit:contain; border-radius:6px; background:#f6f1ea; }
   .td-fiyat { width:80px; text-align:right; }
   .td-tur { margin-top:4px; max-width:190px; }
-  .td-post { border:2px solid var(--altin, #b8924a); scroll-margin-top:90px; }
-  .td-post-form { border-top:1px solid var(--cizgi, #ddd); padding:12px 0; } .td-post-form .btn { margin-top:10px; }
-  .td-post-bas { display:flex; justify-content:space-between; gap:12px; margin-bottom:6px; } .td-post-bas > span { white-space:nowrap; } .td-post-bas .fazla { color:#a5281f; }
-  .td-post-cesit { display:flex; justify-content:space-between; gap:12px; align-items:center; padding:6px 0; } .td-post-cesit small { display:block; }
-  .td-post-cesit input { width:96px; min-height:44px; font-size:17px; text-align:right; box-sizing:border-box; }
-  .td-post-form details { margin-top:6px; } .td-post-form summary { cursor:pointer; color:var(--soluk); padding:6px 0; }
-  .td-post-no { display:flex; gap:8px; align-items:center; } .td-post-no input[name=stok_no] { width:170px; min-height:44px; } .td-post-no input[name=stok_adet] { width:96px; min-height:44px; }
-  .td-post-adetsiz { border-top:1px solid var(--cizgi, #ddd); padding-top:12px; }
   .td-onay { display:grid; grid-template-columns:repeat(auto-fit, minmax(200px, 1fr)); gap:10px 14px; margin-bottom:12px; }
   .td-onay label { display:flex; flex-direction:column; gap:4px; } .td-onay .genis { grid-column:1 / -1; }
   .odeme-kart.bekliyor { border:2px solid var(--altin, #b8924a); }

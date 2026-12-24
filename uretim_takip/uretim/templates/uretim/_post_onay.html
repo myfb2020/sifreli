@@ -1,0 +1,15 @@
+{# 🐄 Bayinin istediği dana postun onay kartı (2026-12-24): kalite / renk / adet / fiyat, ödeme ve üç onay düğmesi #}
+<form method="post" action="{% url 'post_onay' siparis.pk %}" class="dikey post-onay">{% csrf_token %}
+  <div class="kart">
+    <h2 style="margin-top:0">🐄 Dana post siparişi onay bekliyor</h2>
+    {% include "uretim/_post_alanlari.html" with form=post_onay para=siparis.get_para_birimi_display %}
+    {% include "uretim/_alan.html" with alan=post_onay.teslim_tarihi %}
+    <p><label for="post-not">Bayiye not (isteğe bağlı)</label><textarea id="post-not" name="onay-ofis_notu" rows="2" maxlength="1000"></textarea></p>
+  </div>
+  {% include "uretim/_toplu_odeme.html" with toplu=siparis post_mu=1 %}
+  <div class="post-onay-alt">
+    <button class="btn ikincil" name="islem" value="odeme">💰 Sipariş formunu gönder, ödeme bekle</button>
+    <button class="btn ikincil" name="islem" value="reddet" formaction="{% url 'siparis_onay' siparis.pk %}" formnovalidate onclick="return confirm('Sipariş onaylanmasın mı? Yazdığınız not bayiye gönderilir.')">✕ Onaylanmadı, iptal et</button>
+  </div>
+</form>
+<style>.post-onay { margin-bottom:16px; } .post-onay-alt { display:flex; gap:8px; flex-wrap:wrap; margin-top:12px; } .post-onay-alt .btn { flex:1 1 240px; }</style>

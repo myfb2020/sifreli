@@ -13,7 +13,7 @@ from django.views.decorators.http import require_POST
 from . import fotograf, servisler
 from .forms import FotografForm, KayitsizHaliForm, SiparisForm, TamirForm, olcu_formseti
 from .katalog_views import secim_verisi
-from .models import Asama, IsNotu, Siparis, SiparisFotografi, UretimLotu
+from .models import Asama, IsNotu, Siparis, SiparisFotografi, UretimLotu, UrunFiyati
 
 SEKMELER = [
     ("onay", "Onay bekleyen"),
@@ -121,6 +121,7 @@ def siparis_detay(request, pk):
             kalemleri_hazirla(ham)
     siparis = get_object_or_404(_lotlu(Siparis.objects.all()), pk=pk)
     lotlar = siparis.lotlar.select_related("son_asama", "kalem").prefetch_related("kaynaklar__ham_deri__deri_turu", "olculer__kalem").order_by("lot_no")
+    from .post_views import detay_baglami
     from .tasarim_views import onay_formu
 
     wa = request.session.get("wa_haber")
@@ -131,7 +132,8 @@ def siparis_detay(request, pk):
     return render(request, "uretim/siparis_detay.html", {
         "wa_haber": wa["adres"] if wa else None,
         "siparis": siparis, "ilerleme": siparis.ilerleme(), "lotlar": lotlar,
-        "onay_formu": onay_formu(siparis) if siparis.durum == "onay" and not siparis.toplu_id
+        **detay_baglami(siparis, request.user.has_perm("uretim.change_siparis")),
+        "onay_formu": onay_formu(siparis) if siparis.durum == "onay" and not siparis.toplu_id and not siparis.post_urunu_id
         and request.user.has_perm("uretim.change_siparis")
         else None,
         "foto_formu": FotografForm() if request.user.has_perm("uretim.change_siparis") else None,
@@ -159,7 +161,7 @@ def _odeme_baglami(request, siparis):
     istenen = siparis.istenen_odeme
     varsayilan = (istenen - siparis.odenen) if siparis.durum == "odeme" and istenen else kalan
     ayar = SistemAyari.yukle()
-    return {"odeme_karti": True,
+    return {"odeme_karti": not (siparis.post_urunu_id and siparis.durum == "onay"),  # dana postta onay kartının içinde
             "odeme_formu": OdemeForm(prefix="odeme", initial={"tarih": timezone.localdate()}),
             "odeme_varsayilan": varsayilan if varsayilan and varsayilan > 0 else None,
             "tutar_formu": TutarForm(instance=siparis, prefix="tutar"),
@@ -231,7 +233,7 @@ def siparis_yeni(request):
             messages.success(request, f"{siparis.siparis_no} numaralı sipariş kaydedildi"
                                       + (f" ({n} fotoğraf)." if n else "."))
             return redirect("siparis_detay", pk=siparis.pk)
-    return render(request, "uretim/siparis_yeni.html", {"form": form, "olculer": olculer, **secim_verisi()})
+    return render(request, "uretim/siparis_yeni.html", {"form": form, "olculer": olculer, "post_var": UrunFiyati.dana_post() is not None, **secim_verisi()})
 
 
 def _toplu_tutar_yazisi(request, siparis, once):
@@ -254,6 +256,10 @@ def siparis_duzenle(request, pk):
     if siparis.durum in ("sevk", "iptal"):
         messages.error(request, f"{siparis.siparis_no} {siparis.get_durum_display().lower()}; düzenlenemez.")
         return redirect("siparis_detay", pk=pk)
+    if siparis.post_urunu_id:  # 🐄 dana post: kalite / renk / adet / fiyat
+        from .post_views import post_duzenle
+
+        return post_duzenle(request, siparis)
     silinecek = set(request.POST.getlist("foto_sil"))
     kalan = sum(1 for f in siparis.fotograflar.all() if str(f.pk) not in silinecek)
     form = SiparisForm(request.POST or None, request.FILES or None, instance=siparis, foto_sayisi=kalan)
@@ -301,12 +307,13 @@ def siparis_durum(request, pk):
         odenen, toplu_once = siparis.odenen, siparis.toplu.tutar if siparis.toplu_id else None
         servisler.siparis_iptal(siparis=siparis, kullanici=request.user, yetkili=True,
                                 neden=request.POST.get("neden") or "Sipariş sayfasından iptal edildi")
-        messages.success(request, f"{siparis.siparis_no} iptal edildi; işleri istasyonlardan kalktı, malzemesi stoğa döndü.")
+        messages.success(request, f"{siparis.siparis_no} iptal edildi; " + (
+            "post stoğa döndü." if siparis.stoktan_satis else "işleri istasyonlardan kalktı, malzemesi stoğa döndü."))
         if odenen:
             messages.warning(request, f"Bu siparişe {siparis.para(odenen)} ödeme alınmıştı; iadesini unutmayın.")
         _toplu_tutar_yazisi(request, siparis, toplu_once)
         return redirect("siparis_detay", pk=siparis.pk)
-    siparis.durum = yeni
+    siparis.durum = "tamamlandi" if yeni == "uretimde" and siparis.stoktan_satis else yeni  # post yeniden sevke hazır
     siparis.sevk_tarihi = timezone.localdate() if yeni == "sevk" else None
     siparis.save(update_fields=["durum", "sevk_tarihi", "sevk_bilgisi"])
     if siparis.toplu_id:
@@ -384,8 +391,8 @@ def siparis_foto_model(request, pk):
 def tamir_ac(request, pk):
     """İade / tamir / düzeltme kaydı ve tamir işi (yalnız ofis; bayi görmez; stoğa giriş yok)."""
     siparis = get_object_or_404(Siparis, pk=pk)
-    if siparis.durum in ("onay", "odeme", "iptal"):
-        messages.error(request, "Onay bekleyen ya da iptal edilen siparişe tamir açılmaz.")
+    if siparis.durum in ("onay", "odeme", "iptal") or siparis.stoktan_satis:
+        messages.error(request, "Dana posta tamir açılmaz." if siparis.stoktan_satis else "Onay bekleyen ya da iptal edilen siparişe tamir açılmaz.")
         return redirect("siparis_detay", pk=pk)
     form = TamirForm(request.POST or None, request.FILES or None, siparis=siparis)
     if request.method == "POST" and form.is_valid():

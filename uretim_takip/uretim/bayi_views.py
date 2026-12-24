@@ -25,7 +25,7 @@ from . import bildirim, foto_model, foto_temel, fotograf, servisler
 from .forms import CokluResimAlani, olcu_formseti
 from .models import (
     BayiDavet, BildirimAboneligi, HesapAyari, KatalogModeli, KatalogSerisi, Musteri, Renk, Siparis, SiparisMesaji,
-    TopluSiparis, UretimLotu,
+    TopluSiparis, UretimLotu, UrunFiyati,
 )
 from .views import sadece_ofis
 from .duyuru_views import bayi_bandi as duyuru_bandi
@@ -71,7 +71,7 @@ def bayi_ana(request):
         if s.durum == "iptal" and not (tasarim and tasarim.durum == "reddedildi"):
             continue
         d = s.bayi_durumu()
-        satirlar.append({"s": s, "t": tasarim, "d": d, "adimlar": _asama_cizgisi(d, deri=s.hali_turu_id in deri_turleri),
+        satirlar.append({"s": s, "t": tasarim, "d": d, "adimlar": _asama_cizgisi(d, deri=s.hali_turu_id in deri_turleri, post=bool(s.post_urunu_id)),
                          "reddedildi": bool(tasarim and tasarim.durum == "reddedildi")})
     acik = [r for r in satirlar if not r["reddedildi"]]
     teslimler = [r["s"].teslim_tarihi for r in acik if r["d"]["kod"] in ("acik", "uretimde") and r["s"].teslim_tarihi]
@@ -291,6 +291,7 @@ def son_bakilan(request):
 
 ADIMLAR = ["Onay", "Lazer", "Dikiş", "Kenar", "Sevk"]
 DERI_ADIMLARI = ["Onay", "Kesim · dikim", "Kaplama · çakım", "Kenar", "Sevk"]  # deri hattı (2026-12-16)
+POST_ADIMLARI = ["Onay", "Sevk"]  # dana post stoktan verilir (2026-12-24)
 
 
 def _tur_ornekleri():
@@ -300,11 +301,11 @@ def _tur_ornekleri():
     return {"suni": bul(("BNA-009", "IPS-457")), "deri": bul(("TOS-035", "HMK-165"))}
 
 
-def _asama_cizgisi(d, deri=False):
+def _asama_cizgisi(d, deri=False, post=False):
     """Bayiye sade aşama çizgisi: [(ad, 'dolu' | 'simdi' | '')]. Üretimdeyken en gerideki halının istasyonu esas.
     Deri hattında: Onay → Kesim · dikim → Kaplama · çakım → Kenar → Sevk."""
     kod = d["kod"]
-    adimlar = DERI_ADIMLARI if deri else ADIMLAR
+    adimlar = POST_ADIMLARI if post else DERI_ADIMLARI if deri else ADIMLAR
     if kod in ("onay", "odeme"):
         simdi = 0
     elif kod == "acik":
@@ -482,34 +483,48 @@ def bayi_siparis(request):
         "yuvarlak": _yuvarlak(secili_model.kod)})
 
 
-# --- Bayi: kendi fotoğrafıyla sipariş (2026-12-03, kullanıcı) ----------------------------
-# Katalogda model bulamayan bayi kendi fotoğrafını yükler; halı türünü / rotayı ofis onaylarken seçer.
+# --- Bayi: 📷 Kolay Sipariş (2026-12-03 'kendi fotoğrafımla'; 2026-12-24, kullanıcı: yalnız ana ekranda) --------------
+# Model seçmeden, tasarlamadan: fotoğraf ya da yazı + ölçü + adet + kenar. Halı türünü / rotayı ofis onaylarken seçer.
+# Dana post da buradan istenir (kalite, renk, adet); onayda ofisin stoğundan düşer, bayi stoğu görmez.
 
-FOTO_SIPARIS_URUN = "Bayi fotoğrafı"
+KOLAY_SIPARIS_URUN = "Kolay sipariş"
 
 
 class BayiFotoSiparisForm(forms.Form):
-    TURLER = [("suni", "Suni deri"), ("deri", "Deri / kürk"), ("bilmiyorum", "Bilmiyorum")]
+    TURLER = [("suni", "Suni deri"), ("deri", "Deri / kürk"), ("bilmiyorum", "Bilmiyorum"), ("post", "🐄 Dana post")]
+    KENARLAR = [("", "Siz karar verin"), ("biye", "Biye"), ("lanfel", "Lanfel"), ("kenar_dikisi", "Kenar dikişi")]
     SEKILLER = [("dikdortgen", "Dikdörtgen"), ("oval", "Oval"), ("yuvarlak", "Yuvarlak")]
-    fotograflar = CokluResimAlani(label="📷 Halının fotoğrafı (en az 1, en çok 3)", required=False)
-    hali = forms.ChoiceField(label="Halı türü", choices=TURLER, widget=forms.RadioSelect, initial="bilmiyorum")
+    fotograflar = CokluResimAlani(label="📷 Fotoğraf (en çok 3)", required=False)
+    hali = forms.ChoiceField(label="Ne istiyorsunuz?", choices=TURLER, widget=forms.RadioSelect, initial="bilmiyorum")
     sekil = forms.ChoiceField(label="Şekil", choices=SEKILLER, widget=forms.RadioSelect, initial="dikdortgen")
-    aciklama = forms.CharField(label="Renk ve açıklama", max_length=600,
+    kenar = forms.ChoiceField(label="Kenar", choices=KENARLAR, widget=forms.RadioSelect, required=False, initial="")
+    kalite = forms.ChoiceField(label="Kalite", choices=[("", "Fark etmez")] + Siparis.KALITELER, widget=forms.RadioSelect,
+                               required=False, initial="")
+    post_renk = forms.CharField(label="Renk", max_length=60, required=False,
+                                widget=forms.TextInput(attrs={"placeholder": "Ör. siyah beyaz (boşsa fark etmez)"}))
+    post_adet = forms.IntegerField(label="Kaç adet?", min_value=1, max_value=9999, required=False,
+                                   widget=forms.NumberInput(attrs={"inputmode": "numeric"}))
+    aciklama = forms.CharField(label="Renk ve açıklama", max_length=600, required=False,
                                widget=forms.Textarea(attrs={"rows": 3, "placeholder": "Ör. zemin krem, bordür altın; fotoğraftaki gibi"}))
-    notlar = forms.CharField(label="Notunuz (isteğe bağlı)", required=False, max_length=1000,
-                             widget=forms.Textarea(attrs={"rows": 2}))
 
     def __init__(self, *args, hazir_foto=False, **kwargs):
         super().__init__(*args, **kwargs)
-        self.hazir_foto = hazir_foto  # müşteri isteğinden gelen fotoğraflar varsa yenisi zorunlu değil
+        self.hazir_foto = hazir_foto  # müşteri isteğinden gelen fotoğraflar
+        self.post_urunu = UrunFiyati.dana_post()
+        if self.post_urunu is None:
+            self.fields["hali"].choices = [t for t in self.TURLER if t[0] != "post"]
 
     def clean(self):
         veri = super().clean()
         dosyalar = veri.get("fotograflar") or []
-        if not dosyalar and self.hazir_foto:
-            veri["foto_icerik"] = []
-        elif not dosyalar:
-            self.add_error("fotograflar", "Halının fotoğrafını ekleyin.")
+        veri["foto_icerik"] = []
+        if veri.get("hali") == "post":
+            if not veri.get("post_adet") and "post_adet" not in self.errors:
+                self.add_error("post_adet", "Kaç adet post istediğinizi yazın.")
+        elif not (dosyalar or self.hazir_foto or (veri.get("aciklama") or "").strip()):
+            self.add_error("aciklama", "Fotoğraf ekleyin ya da nasıl bir halı istediğinizi buraya yazın.")
+        if not dosyalar:
+            pass
         elif len(dosyalar) > BAYI_FOTO:
             self.add_error("fotograflar", f"En çok {BAYI_FOTO} fotoğraf ekleyebilirsiniz.")
         else:
@@ -518,6 +533,17 @@ class BayiFotoSiparisForm(forms.Form):
             except fotograf.FotografHatasi as hata:
                 self.add_error("fotograflar", str(hata))
         return veri
+
+
+def _kolay_post(request, bayi, urun, v):
+    """Kolay Sipariş'ten dana post: fiyat ve teslim tarihi ofisin onayında yazılır."""
+    siparis = Siparis(musteri=bayi, durum="onay", post_urunu=urun, kalite=v["kalite"], renk_notu=v["post_renk"].strip(),
+                      adet=v["post_adet"], teslim_tarihi=timezone.localdate() + timedelta(days=3),
+                      notlar="\n".join(p for p in ("📷 Kolay Sipariş", v["aciklama"].strip()) if p)
+                      + bayi_adina_notu(request))
+    siparis.urun = siparis.post_adi[:200]
+    siparis.save()
+    return siparis
 
 
 @login_required
@@ -535,26 +561,27 @@ def bayi_foto_siparis(request):
     if request.method == "GET" and istek and istek.en and istek.boy:
         olculer = OlcuFormSet(None, prefix="olcu", initial=[{"en_cm": istek.en, "boy_cm": istek.boy, "adet": 1}])
         olculer.gonderildi = True
-    if request.method == "POST" and form.is_valid() and olculer.is_valid():
-        satirlar = olculer.satirlar()
-        if not satirlar:
+    post = request.method == "POST" and request.POST.get("hali") == "post"
+    if request.method == "POST" and form.is_valid() and (post or olculer.is_valid()):
+        satirlar = [] if post else olculer.satirlar()
+        if not satirlar and not post:
             form.add_error(None, "En az bir ölçü (en × boy) yazın.")
         else:
             v = form.cleaned_data
             hali, sekil = dict(form.TURLER)[v["hali"]], dict(form.SEKILLER)[v["sekil"]]
             aciklama = v["aciklama"].strip()
             with transaction.atomic():
-                siparis = Siparis.objects.create(
-                    musteri=bayi, durum="onay",
-                    urun=f"{FOTO_SIPARIS_URUN} · {sekil.lower()}" + ("" if v["hali"] == "bilmiyorum" else f" · {hali.lower()}"),
+                siparis = _kolay_post(request, bayi, form.post_urunu, v) if post else Siparis.objects.create(
+                    musteri=bayi, durum="onay", kenar=v["kenar"],
+                    urun=f"{KOLAY_SIPARIS_URUN} · {sekil.lower()}" + ("" if v["hali"] == "bilmiyorum" else f" · {hali.lower()}"),
                     renk_notu=aciklama[:100],
                     teslim_tarihi=timezone.localdate() + timedelta(days=21),  # geçici: teslim tarihini ofis onayda yazar
-                    notlar=(f"📷 Bayi kendi fotoğrafıyla sipariş verdi (katalogda model yok).\nHalı türü: {hali} · Şekil: {sekil}"
-                            f"\nRenk ve açıklama: {aciklama}"
-                            + (f"\n{v['notlar'].strip()}" if v["notlar"].strip() else "")
+                    notlar=(f"📷 Kolay Sipariş (model seçilmedi, fotoğrafa / açıklamaya bakın).\nHalı türü: {hali} · Şekil: {sekil}"
+                            + (f"\nRenk ve açıklama: {aciklama}" if aciklama else "")
                             + bayi_adina_notu(request)),
                 )
-                servisler.kalemleri_kaydet(siparis, satirlar)
+                if satirlar:
+                    servisler.kalemleri_kaydet(siparis, satirlar)
                 eklenen = 0
                 for icerik in v["foto_icerik"]:
                     fotograf.kaydet(siparis, icerik)
@@ -563,10 +590,10 @@ def bayi_foto_siparis(request):
                     with f.resim.open("rb") as d:
                         fotograf.kaydet(siparis, d.read())
             bildirim.yeni_bayi_siparisi(siparis)
-            messages.success(request, f"Siparişiniz gönderildi ({siparis.siparis_no}). Fotoğrafınıza bakıp onaylayacağız.")
+            messages.success(request, f"Siparişiniz gönderildi ({siparis.siparis_no}). Bakıp onaylayacağız, haber vereceğiz.")
             return redirect("bayi_ana")
     return render(request, "uretim/bayi_foto_siparis.html", {"form": form, "olculer": olculer, "vizon": True,
-                                                            "tur": request.GET.get("tur") or "", "istek": istek,
+                                                            "istek": istek,
                                                             "istek_fotolari": istek_fotolari})
 
 

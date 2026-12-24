@@ -1,6 +1,6 @@
 from django.urls import path
 
-from . import istek_views, odeme_views, mesaj_views, aktarim_views, ar_views, showroom_views, kvkk, bayi_views, parcali_views, saglik, fason_views, katalog_views, tasarim_views, hesaplar, istasyon_views, malzeme_views, pwa, qr, satis_views, siparis_views, toplu_views, duyuru_views, stok_views, temizlik, views, yedek
+from . import istek_views, odeme_views, mesaj_views, aktarim_views, ar_views, showroom_views, kvkk, bayi_views, parcali_views, saglik, fason_views, katalog_views, tasarim_views, hesaplar, istasyon_views, malzeme_views, pwa, qr, satis_views, siparis_views, post_views, toplu_views, duyuru_views, stok_views, temizlik, views, yedek
 
 urlpatterns = [
     path("", views.pano, name="pano"),
@@ -36,7 +36,7 @@ urlpatterns = [
     path("stok/satislar/<int:pk>/", satis_views.satis_detay, name="satis_detay"),
     path("bayi/", bayi_views.bayi_ana, name="bayi_ana"),
     path("bayi/siparis/", bayi_views.bayi_siparis, name="bayi_siparis"),
-    path("bayi/siparis/fotografla/", bayi_views.bayi_foto_siparis, name="bayi_foto_siparis"),
+    path("bayi/kolay-siparis/", bayi_views.bayi_foto_siparis, name="bayi_foto_siparis"),
     path("bayi/foto-model/<str:kod>.jpg", bayi_views.foto_model_resmi, name="foto_model_resmi"),
     path("bayi/model-olcu/<str:kod>.jpg", bayi_views.model_olcu_resmi, name="model_olcu_resmi"),
     path("bayi/model-resim/<str:kod>.jpg", katalog_views.model_ortali_resim, name="model_ortali_resim"),
@@ -141,7 +141,7 @@ urlpatterns = [
     path("siparisler/toplu/<int:pk>/sevk/", toplu_views.toplu_sevk, name="toplu_sevk"),
     path("siparisler/toplu/odeme/<int:pk>/sil/", toplu_views.toplu_odeme_sil, name="toplu_odeme_sil"),
     path("siparisler/toplu/satir/<int:pk>/stok/", toplu_views.toplu_stok_dus, name="toplu_stok_dus"),
-    path("siparisler/toplu/<int:pk>/stok-adedi/<int:stok_pk>/", toplu_views.toplu_stok_adedi, name="toplu_stok_adedi"),
+    path("stok/<int:stok_pk>/post-adedi/", toplu_views.post_stok_adedi, name="post_stok_adedi"),
     path("fiyat-listesi/", toplu_views.fiyat_listesi, name="fiyat_listesi"),
     path("paketler/", toplu_views.paket_listesi, name="paket_listesi"),
     path("duyurular/", duyuru_views.duyurular, name="duyurular"),
@@ -166,6 +166,9 @@ urlpatterns = [
     path("bayi/paketler/<int:pk>/", toplu_views.paket_siparis, name="bayi_paket_siparis"),
     path("bayi/toplu-formu/<int:pk>/", toplu_views.toplu_formu, name="toplu_formu"),
     path("bayi/toplu-formu/<int:pk>/form.<str:tur>", toplu_views.toplu_formu_dosya, name="toplu_formu_dosya"),
+    path("siparisler/yeni/dana-post/", post_views.post_yeni, name="post_yeni"),
+    path("siparisler/<int:pk>/dana-post/", post_views.post_onay, name="post_onay"),
+    path("siparisler/<int:pk>/dana-post/dus/", post_views.post_dus, name="post_dus"),
     path("siparisler/<int:pk>/duzenle/", siparis_views.siparis_duzenle, name="siparis_duzenle"),
     path("siparisler/<int:pk>/tamir/", siparis_views.tamir_ac, name="tamir_ac"),
     path("siparisler/<int:pk>/fotograf/", siparis_views.siparis_foto_ekle, name="siparis_foto_ekle"),

@@ -831,7 +831,7 @@ def _siparisi_iptal_et(siparis, kullanici, neden):
     """Siparişi bütün işleriyle iptal eder (iş istasyondan kalkar, ana malzemesi stoğa döner). Geri açmak için eski hâli döner."""
     lotlar = [_lotu_iptal_et(l, kullanici, neden) for l in siparis.lotlar.exclude(durum="iptal")]
     veri = {"siparis": siparis.pk, "siparis_durum": siparis.durum, "lotlar": lotlar, "post": 0}
-    satir = getattr(siparis, "toplu_satir", None)
+    satir = siparis if siparis.post_urunu_id else getattr(siparis, "toplu_satir", None)
     for fis in satir.stok_fisleri if satir is not None else ():  # düşülen dana post da stoğa döner
         veri["post"] += fis.toplam_adet
         deri_satis_iptal(satis=fis, kullanici=kullanici, neden=f"{siparis.siparis_no} iptal edildi")
@@ -1104,7 +1104,7 @@ def deri_duzelt(*, ham_deri, neden, kg, m2, kullanici=None, aciklama=""):
 
 
 @transaction.atomic
-def deri_sat(*, musteri, satirlar, tarih=None, belge_no="", aciklama="", kullanici=None, toplu_satir=None):
+def deri_sat(*, musteri, satirlar, tarih=None, belge_no="", aciklama="", kullanici=None, toplu_satir=None, siparis=None):
     """Stoktan satış fişi: satirlar = [(stok lotu, adet, m2)]. Adeti olan stokta adet (m² ve kg bir derinin ortalamasıyla),
     adetsiz stokta (rulo) m² düşülür. Aynı stok iki satırda geçerse toplanır."""
     toplam = {}
@@ -1140,7 +1140,7 @@ def deri_sat(*, musteri, satirlar, tarih=None, belge_no="", aciklama="", kullani
     if hatalar:
         raise ValidationError(hatalar)
     satis = DeriSatisi.objects.create(musteri=musteri, tarih=tarih or timezone.localdate(), belge_no=belge_no,
-                                      aciklama=aciklama, kullanici=kullanici, toplu_satir=toplu_satir)
+                                      aciklama=aciklama, kullanici=kullanici, toplu_satir=toplu_satir, siparis=siparis)
     for stok, adet, m2, kg in dusumler:
         DeriDuzeltme.objects.create(ham_deri=stok, neden="satis", satis=satis, adet=-adet, m2=-m2, kg=-kg,
                                     kullanici=kullanici, aciklama=f"{satis.fis_no} · {musteri}"[:200])
@@ -1332,7 +1332,7 @@ def adetli_stoklar(urun):
 
 @transaction.atomic
 def adetli_stoktan_dus(satir, secimler, kullanici=None):
-    """Toplu sipariş satırını seçilen çeşitlerden düşer. secimler = [(çeşit, adet)]; çeşidin eski kayıtları önce biter."""
+    """Dana post satırını (toplu sipariş satırı ya da tekli sipariş) seçilen çeşitlerden düşer. secimler = [(çeşit, adet)]; çeşidin eski kayıtları önce biter."""
     satirlar = []
     for cesit, adet in secimler:
         if adet > cesit["kalan"]:
@@ -1346,26 +1346,41 @@ def adetli_stoktan_dus(satir, secimler, kullanici=None):
     if not toplam:
         raise ValidationError("Hangi çeşitten kaç adet verildiğini yazın.")
     if toplam > satir.stok_eksik:
-        raise ValidationError(f"Bu satırda düşülecek {satir.stok_eksik} adet kaldı, {toplam} adet yazdınız.")
-    return deri_sat(musteri=satir.toplu.musteri, satirlar=satirlar, kullanici=kullanici, toplu_satir=satir,
-                    aciklama=" · ".join(p for p in (satir.toplu.no, satir.siparis.siparis_no if satir.siparis_id else "",
-                                                    satir.aciklama) if p)[:200])
+        raise ValidationError(f"Bu siparişte düşülecek {satir.stok_eksik} adet kaldı, {toplam} adet yazdınız.")
+    return deri_sat(satirlar=satirlar, kullanici=kullanici, **satir.satis_bilgisi)
 
 
 def adetli_stoktan_kendiliginden(satir, kullanici=None):
     """Onayda: siparişte yazan kalite ve renge uyan TEK çeşit varsa ondan düşer (yetmezse olan kadar). Birden çok çeşit
     uyuyorsa tahmin etmez, ofis seçer → None."""
     from .stok_birlestir import kucuk
-    cesitler, _ = adetli_stoklar(satir.urun)
+    cesitler, _ = adetli_stoklar(satir.post_urunu)
     renk = kucuk(satir.renk_notu)
-    if renk in ("karışık", "karisik"):
+    if renk in ("karışık", "karisik") and not any(  # stokta adı 'Karışık' olan çeşit varsa istenen odur, yoksa 'fark etmez'
+            renk in c["adlar"] and (not satir.kalite or c["kalite"] == satir.kalite) for c in cesitler):
         renk = ""
     uyan = [c for c in cesitler if (not satir.kalite or c["kalite"] == satir.kalite) and (not renk or renk in c["adlar"])]
     if len(uyan) != 1 or not satir.stok_eksik:
         return None
-    if not (satir.kalite or renk) and uyan[0]["tur_id"] != satir.urun.stok_turu_id:
+    if not (satir.kalite or renk) and uyan[0]["tur_id"] != satir.post_urunu.stok_turu_id:
         return None  # adı benzeyen başka bir stok (ör. kuzu postu) sorulmadan düşülmez
     return adetli_stoktan_dus(satir, [(uyan[0], min(uyan[0]["kalan"], satir.stok_eksik))], kullanici)
+
+
+def postu_ver(siparis, kullanici=None, cesit=None):
+    """🐄 Tekli dana post siparişi onaylandı: ofisin seçtiği çeşitten (yoksa siparişteki kalite + renge uyan tek çeşitten)
+    düşer. Ofise söylenecek yazıları döndürür."""
+    yazilar = []
+    if cesit is not None and siparis.stok_eksik:
+        fis = adetli_stoktan_dus(siparis, [(cesit, min(cesit["kalan"], siparis.stok_eksik))], kullanici)
+    else:
+        fis = adetli_stoktan_kendiliginden(siparis, kullanici)
+    if fis is not None:
+        yazilar.append(f"✓ {fis.toplam_adet} adet {siparis.post_urunu.ad.lower()} stoktan düşüldü ({fis.fis_no}).")
+    if siparis.stok_eksik:
+        yazilar.append(f"🐄 {siparis.stok_eksik} adet {siparis.post_urunu.ad.lower()} stoktan düşülmeyi bekliyor: sipariş "
+                       "sayfasındaki 🐄 kutusunda hangi kalite ve renkten verildiğini yazın.")
+    return yazilar
 
 
 def stok_adedini_yaz(stok, var):

@@ -4003,8 +4003,9 @@ class UcuncuGuncellemeTesti(TasarimStudyosuTesti):
         # öteki bayi ekranları vizon değil
         self.assertNotIn("vizon", self.client.get(reverse("bayi_ana")).content.decode().split("<body", 1)[1][:80])
 
-    def test_bayi_kendi_fotografiyla_siparis(self):
-        """2026-12-03: katalogda model bulamayan bayi kendi fotoğrafını yükleyip sipariş verir; ofis onayda halı türünü seçer."""
+    def test_bayi_kolay_siparis(self):
+        """2026-12-24 (önce 2026-12-03 'kendi fotoğrafımla'): bayi ana ekranından model seçmeden fotoğraf ya da yazıyla sipariş
+        verir; düğme yalnız ana ekranda; ofis onayda halı türünü seçer."""
         import io
 
         from django.core.files.uploadedfile import SimpleUploadedFile
@@ -4018,32 +4019,38 @@ class UcuncuGuncellemeTesti(TasarimStudyosuTesti):
             return SimpleUploadedFile("hali.jpg", t.getvalue(), content_type="image/jpeg")
 
         self.client.force_login(self.bayi_hesap)
-        self.assertIn(reverse("bayi_foto_siparis"), self.client.get(reverse("bayi_siparis")).content.decode())
-        self.assertIn(reverse("bayi_foto_siparis"), self.client.get(reverse("bayi_siparis") + "?tur=deri").content.decode())
         adres = reverse("bayi_foto_siparis")
-        self.assertContains(self.client.get(adres), "Kendi fotoğrafımla sipariş")
+        self.assertContains(self.client.get(reverse("bayi_ana")), adres)
+        for ek in ("", "?tur=deri", "?tur=suni"):
+            self.assertNotContains(self.client.get(reverse("bayi_siparis") + ek), adres)
+        self.assertContains(self.client.get(adres), "Kolay Sipariş")
         olcu = {"olcu-TOTAL_FORMS": "1", "olcu-INITIAL_FORMS": "0", "olcu-0-en_cm": "160", "olcu-0-boy_cm": "230", "olcu-0-adet": "2"}
         temel = {"hali": "suni", "sekil": "oval", "aciklama": "zemin krem, bordür altın", **olcu}
         once = Siparis.objects.count()
-        # fotoğrafsız gönderilmez
-        self.assertContains(self.client.post(adres, temel), "Halının fotoğrafını ekleyin.")
+        # fotoğraf da yazı da yoksa gönderilmez
+        self.assertContains(self.client.post(adres, {**temel, "aciklama": " "}), "Fotoğraf ekleyin ya da")
         # ölçüsüz gönderilmez
         self.assertContains(self.client.post(adres, {**temel, "olcu-0-en_cm": "", "olcu-0-boy_cm": "", "fotograflar": [foto()]}),
                             "En az bir ölçü")
         # 3'ten çok fotoğraf olmaz
         self.assertContains(self.client.post(adres, {**temel, "fotograflar": [foto() for _ in range(4)]}), "En çok 3")
         self.assertEqual(Siparis.objects.count(), once)
-        yanit = self.client.post(adres, {**temel, "fotograflar": [foto(), foto()]})
+        yanit = self.client.post(adres, {**temel, "kenar": "lanfel", "fotograflar": [foto(), foto()]})
         self.assertRedirects(yanit, reverse("bayi_ana"))
         s = Siparis.objects.latest("pk")
         self.assertEqual((s.durum, s.musteri, s.hali_turu, s.katalog_modeli), ("onay", hesap_bayisi(self.bayi_hesap), None, None))
         self.assertEqual(s.fotograflar.count(), 2)
         self.assertEqual(s.kalemler.get().adet, 2)
-        self.assertIn("Bayi fotoğrafı", s.urun)
+        self.assertIn("Kolay sipariş", s.urun)
+        self.assertEqual((s.kenar, s.kenar_turu()), ("lanfel", "lanfel"))
         self.assertIn("oval", s.urun)
         self.assertEqual(s.renk_notu, "zemin krem, bordür altın")
-        self.assertIn("kendi fotoğrafıyla", s.notlar)
+        self.assertIn("Kolay Sipariş", s.notlar)
         self.assertIn(s.siparis_no, self.client.get(reverse("bayi_ana")).content.decode())
+        # yalnız yazıyla, kenar 'siz karar verin'
+        self.assertRedirects(self.client.post(adres, {**temel, "kenar": ""}), reverse("bayi_ana"))
+        s = Siparis.objects.latest("pk")
+        self.assertEqual((s.fotograflar.count(), s.kenar, s.kenar_turu()), (0, "", ""))
 
     def test_yeni_modeller_ve_kartela_2026_12_15(self):
         """Drive 'Yeni Eklenecek' 20 model, yeni çerçeveliler tasarlanır (fotoğraf esaslı), serbest biçimli SUE-001'de
@@ -6123,7 +6130,7 @@ class TopluSiparisTesti(TemelVeri):
         self.assertContains(dus(**{f"adet_{a1.pk}": "16"}), "düşülecek 15 adet kaldı")
         self.assertEqual(bir.stok_eksik, 15)
         # adedi yazılmamış m² stoku: adedi yazılır, sonra adetle düşülür
-        self.client.post(reverse("toplu_stok_adedi", args=[toplu.pk, adetsiz.pk]), {"adet": "7"})
+        self.client.post(reverse("post_stok_adedi", args=[adetsiz.pk]), {"adet": "7", "geri": reverse("toplu_detay", args=[toplu.pk])})
         adetsiz.refresh_from_db()
         self.assertEqual(adetsiz.kalan_adet, 7)
         yanit = dus(**{f"adet_{a1.pk}": "8", f"adet_{b.pk}": "2", "stok_no": adetsiz.lot_no, "stok_adet": "3"})
@@ -6314,6 +6321,127 @@ class TopluSiparisTesti(TemelVeri):
         self.assertEqual({k.lot.pk for k in uyarilar.gelenler(kenar)}, set(lotlar))
         self.assertFalse({k.lot.pk for k in uyarilar.gelenler(Asama.objects.get(ad="Biye"))} & set(lotlar))
         self.assertEqual(len(uyarilar.gelenler(zigzag)), 1)
+
+    def _post_stogu(self, **ek):
+        t = Tedarikci.objects.first() or Tedarikci.objects.create(ad="Postçu")
+        return HamDeriGirisi.objects.create(**{"tedarikci": t, "deri_turu": DeriTuru.objects.get(ad="Dana / inek"), "kalite": "A",
+                                               "renk": "Siyah beyaz", "giris_birimi": "m2", "giris_miktari": Decimal("40"),
+                                               "m2": Decimal("40"), "kg": Decimal("0"), "adet": 10, **ek})
+
+    def _postlar(self):
+        return Siparis.objects.exclude(post_urunu=None)
+
+    def test_tekli_dana_post_siparisi(self):
+        """2026-12-24 (kullanıcı): 'tekli siparişte de dana postu girelim, bizim dana stoğundan düşsün'."""
+        from .models import DuzeltmeKaydi, SiparisOdemesi
+        a, b = self._post_stogu(), self._post_stogu(kalite="B", renk="Kahve", adet=4, m2=Decimal("16"))
+        self.client.force_login(self.yonetici)
+        self.assertContains(self.client.get(reverse("siparis_yeni")), reverse("post_yeni"))
+        adres = reverse("post_yeni")
+        sayfa = self.client.get(adres)
+        self.assertContains(sayfa, "Siyah beyaz")
+        self.assertContains(sayfa, "10 adet")
+        self.assertContains(sayfa, 'value="130"')
+        veri = {"yeni_musteri": "Post Müşterisi", "cesit": a.pk, "kalite": "A", "renk": "Siyah beyaz", "adet": "3",
+                "birim_fiyat": "130", "teslim_tarihi": ILERI}
+        # ödeme şekli seçilmeden 'ödendi' olmaz, hiçbir şey kaydedilmez
+        self.assertContains(self.client.post(adres, {**veri, "islem": "odendi"}), "Ödeme şeklini seçin")
+        self.assertFalse(self._postlar().exists() or Musteri.objects.filter(ad="Post Müşterisi").exists())
+        yanit = self.client.post(adres, {**veri, "islem": "kismi", "alinan": "100", "odeme_sekli": "nakit"}, follow=True)
+        s = self._postlar().get()
+        self.assertEqual((s.durum, s.adet, s.tutar, s.kalan, s.urun, s.lotlar.count()),
+                         ("tamamlandi", 3, Decimal("390.00"), Decimal("290.00"), "Dana post · Siyah beyaz · A kalite", 0))
+        self.assertEqual((a.kalan_adet, b.kalan_adet, s.stok_eksik), (7, 4, 0))
+        self.assertEqual(SiparisOdemesi.objects.get().yontem, "nakit")
+        self.assertContains(yanit, "sevke hazır")
+        self.assertContains(yanit, "3 adet stoktan düşüldü")
+        self.assertNotContains(yanit, 'id="post"')
+        self.assertNotContains(yanit, "Tamir / iade")
+        self.assertContains(self.client.get(reverse("siparis_listesi") + "?durum=tamamlandi"), "Stoktan verilir")
+        from .siparis_formu_cizim import tablo_satirlari
+        satir = tablo_satirlari(s)[0]
+        self.assertEqual((satir[0], satir[1], satir[5]), (3, "Dana post · Siyah beyaz · A kalite", Decimal("390.00")))
+        self.assertIn("130 $/ad.", satir[4])
+        self.assertEqual(self.client.get(reverse("siparis_formu_dosya", args=[s.pk, "pdf"])).status_code, 200)
+        # düzenle: kalite düşülen postla uyuşmalı; adet artınca eksik kalan kutuda bekler
+        duzenle = reverse("siparis_duzenle", args=[s.pk])
+        self.assertContains(self.client.post(duzenle, {**veri, "kalite": "B"}), "satış fişini iptal edin")
+        self.assertContains(self.client.post(duzenle, {**veri, "adet": "2"}), "daha azı için")
+        yanit = self.client.post(duzenle, {**veri, "adet": "4"}, follow=True)
+        self.assertContains(yanit, "1 dana post stoktan düşülecek")
+        s = self._postlar().get()
+        self.assertEqual((s.tutar, s.stok_eksik), (Decimal("520.00"), 1))
+        self.client.post(reverse("post_dus", args=[s.pk]), {f"adet_{a.pk}": "1"})
+        self.assertEqual((a.kalan_adet, self._postlar().get().stok_eksik), (6, 0))
+        # sevk → geri al → iptal: post stoğa döner; geri açılınca yeniden düşülmeyi bekler
+        self.client.post(reverse("siparis_durum", args=[s.pk]), {"durum": "sevk", "eksik_tamam": "1"})
+        self.assertEqual(self._postlar().get().durum, "sevk")
+        self.client.post(reverse("siparis_durum", args=[s.pk]), {"durum": "uretimde"})
+        self.assertEqual(self._postlar().get().durum, "tamamlandi")
+        self.assertContains(self.client.post(reverse("siparis_durum", args=[s.pk]), {"durum": "iptal"}, follow=True), "post stoğa döndü")
+        self.assertEqual(a.kalan_adet, 10)
+        servisler.iptali_geri_ac(kayit=DuzeltmeKaydi.objects.get(tur="siparis_iptal"), kullanici=self.yonetici)
+        self.assertEqual(self._postlar().get().stok_eksik, 4)
+        self.client.post(reverse("siparis_durum", args=[s.pk]), {"durum": "iptal"})
+        self.client.post(reverse("siparis_sil", args=[s.pk]))
+        self.assertFalse(self._postlar().exists())
+
+    def test_tekli_dana_post_stok_yetmezse_ve_belirsizse(self):
+        """Stokta az varsa olan kadarı düşer; kalite yazılmadıysa tahmin edilmez, kutu bekler."""
+        a, b = self._post_stogu(adet=2, m2=Decimal("8")), self._post_stogu(kalite="B", renk="Kahve")
+        self.client.force_login(self.yonetici)
+        veri = {"yeni_musteri": "X", "adet": "3", "birim_fiyat": "120,50", "teslim_tarihi": ILERI, "islem": "odemesiz"}
+        self.client.post(reverse("post_yeni"), {**veri, "cesit": a.pk, "kalite": "A", "renk": "Siyah beyaz"})
+        s = self._postlar().latest("pk")
+        self.assertEqual((s.tutar, a.kalan_adet, b.kalan_adet, s.stok_eksik), (Decimal("361.50"), 0, 10, 1))
+        self.client.post(reverse("post_yeni"), {**veri, "odeme_sekli": "havale"})
+        self._post_stogu()
+        self.client.post(reverse("post_yeni"), veri)
+        s = self._postlar().latest("pk")
+        self.assertEqual(s.stok_eksik, 3)
+        self.assertContains(self.client.get(reverse("siparis_detay", args=[s.pk])), "3 dana post stoktan düşülecek")
+        self.assertIn("Havale", self._postlar().order_by("pk")[1].notlar)
+        # onaylamadan kaydedilen onay kartından onaylanır
+        self.client.post(reverse("post_yeni"), {**veri, "kalite": "B", "islem": "kaydet"})
+        s = self._postlar().latest("pk")
+        self.assertEqual((s.durum, s.stok_fisleri), ("onay", []))
+        self.assertContains(self.client.get(reverse("siparis_detay", args=[s.pk])), "Şu kadarı ödendi")
+
+    def test_bayi_kolay_siparisten_dana_post(self):
+        """Bayi kalite, renk ve adet yazar; stoğu görmez; ofis onaylayınca stoktan düşer, bayiye haber gider."""
+        from .models import HesapAyari, SiparisMesaji
+        a = self._post_stogu()
+        musteri = Musteri.objects.create(ad="Post Bayisi")
+        hesap = get_user_model().objects.create_user("postbayi", password="x")
+        HesapAyari.objects.create(kullanici=hesap, musteri=musteri)
+        self.client.force_login(hesap)
+        adres = reverse("bayi_foto_siparis")
+        sayfa = self.client.get(adres)
+        self.assertContains(sayfa, "Dana post")
+        self.assertNotContains(sayfa, "Siyah beyaz ·")
+        bos = {"olcu-TOTAL_FORMS": "1", "olcu-INITIAL_FORMS": "0", "hali": "post", "sekil": "dikdortgen"}
+        self.assertContains(self.client.post(adres, bos), "Kaç adet post")
+        self.assertRedirects(self.client.post(adres, {**bos, "kalite": "A", "post_renk": "siyah beyaz", "post_adet": "2"}), reverse("bayi_ana"))
+        s = self._postlar().get()
+        self.assertEqual((s.durum, s.kalite, s.adet, s.tutar, s.kalemler.count()), ("onay", "A", 2, None, 0))
+        self.assertContains(self.client.get(reverse("bayi_ana")), "2 adet")
+        self.assertNotEqual(self.client.get(reverse("post_yeni")).status_code, 200)  # ofis ekranı bayiye kapalı
+        self.client.force_login(self.yonetici)
+        sayfa = self.client.get(reverse("siparis_detay", args=[s.pk]))
+        self.assertContains(sayfa, "Dana post siparişi onay bekliyor")
+        self.assertContains(sayfa, "$260")
+        onay = {"kalite": "A", "renk": "siyah beyaz", "adet": "2", "birim_fiyat": "130", "teslim_tarihi": ILERI}
+        # önce form gönderilir, ödeme gelince kendiliğinden onaylanır ve stoktan düşer
+        self.client.post(reverse("post_onay", args=[s.pk]), {**onay, "islem": "odeme"})
+        s.refresh_from_db()
+        self.assertEqual((s.durum, s.tutar, a.kalan_adet), ("odeme", Decimal("260.00"), 10))
+        self.client.post(reverse("odeme_ekle", args=[s.pk]), {
+            "odeme-tutar": "260", "odeme-yontem": "havale", "odeme-tarih": timezone.localdate().isoformat()})
+        s.refresh_from_db()
+        self.assertEqual((s.durum, a.kalan_adet, s.stok_eksik), ("tamamlandi", 8, 0))
+        self.assertIn("hazırlanıyor", SiparisMesaji.objects.filter(siparis=s).latest("pk").metin)
+        self.client.force_login(hesap)
+        self.assertContains(self.client.get(reverse("bayi_ana")), "Hazır")
 
     def test_dana_post_giris_ekrani(self):
         self.client.force_login(self.yonetici)

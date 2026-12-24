@@ -42,6 +42,8 @@
   {% include "uretim/_onay_formu.html" %}
 </div>
 {% endif %}
+{% if post_onay %}{% include "uretim/_post_onay.html" %}{% endif %}
+{% include "uretim/_post_dus.html" %}
 {% if siparis.toplu %}<div class="kart toplu-bant">📦 Bu sipariş <a href="{% url 'toplu_detay' siparis.toplu_id %}"><b>{{ siparis.toplu.no }}</b> toplu siparişin</a> bir satırı.
   Onay, sipariş formu, ödeme ve toplu sevk oradan yapılır.</div>
 <style>.toplu-bant { background:#fbf6ea; border-color:#e6d3a8; }</style>{% endif %}
@@ -70,9 +72,10 @@
     <h2>Sipariş</h2>
     <table>
       <tr><th>Müşteri</th><td><b>{{ siparis.musteri }}</b>{% if siparis.musteri.telefon %}<br><span class="soluk">{{ siparis.musteri.telefon }}</span>{% endif %}</td></tr>
-      <tr><th>Halı türü</th><td>{% if siparis.hali_turu %}<b>{{ siparis.hali_turu }}</b><br><span class="soluk">{{ siparis.hali_turu.rota_metni }}</span>{% else %}–{% endif %}</td></tr>
+      {% if not siparis.stoktan_satis %}<tr><th>Halı türü</th><td>{% if siparis.hali_turu %}<b>{{ siparis.hali_turu }}</b><br><span class="soluk">{{ siparis.hali_turu.rota_metni }}</span>{% else %}–{% endif %}</td></tr>{% endif %}
       <tr><th>Ürün</th><td>{% if siparis.acil %}<span class="rozet acil">⚡ ACİL</span> {% endif %}{{ siparis.urun }}</td></tr>
-      {% with kt=siparis.kenar_turu %}{% if kt %}<tr><th>Kenar</th><td>{% if kt == "biye" %}Biye{% elif kt == "lanfel" %}Lanfel{% else %}Kenar dikişi{% endif %}{% if not siparis.kenar %} <span class="soluk">(sipariş yazısından bulundu; iş yalnız bu istasyona düşer)</span>{% endif %}</td></tr>{% endif %}{% endwith %}
+      {% if siparis.birim_fiyat %}<tr><th>Bir postun fiyatı</th><td>{{ siparis.para_birim }}</td></tr>{% endif %}
+      {% with kt=siparis.kenar_turu %}{% if kt and not siparis.stoktan_satis %}<tr><th>Kenar</th><td>{% if kt == "biye" %}Biye{% elif kt == "lanfel" %}Lanfel{% else %}Kenar dikişi{% endif %}{% if not siparis.kenar %} <span class="soluk">(sipariş yazısından bulundu; iş yalnız bu istasyona düşer)</span>{% endif %}</td></tr>{% endif %}{% endwith %}
       {% if siparis.olcu_metni and siparis.kalemler.all|length < 2 %}<tr><th>Ölçü</th><td><b>{{ siparis.olcu_metni }}</b></td></tr>{% endif %}
       {% if not siparis.tasarim %}{% if siparis.katalog_modeli or siparis.lazer_deseni %}<tr><th>Model / desen</th><td>{% include "uretim/_siparis_resim.html" with s=siparis boy=180 fotosuz=1 %}</td></tr>{% endif %}{% endif %}
       <tr><th>📷 Fotoğraf</th><td>
@@ -87,9 +90,9 @@
           <label class="btn kucuk ikincil">📷 Fotoğraf ekle ({{ foto_yer }} yer)<input type="file" name="fotograflar" accept="image/*" multiple hidden onchange="this.form.submit()"></label>
         </form>{% endif %}
       </td></tr>
-      <tr><th>Deri türü</th><td>{{ siparis.deri_turu|default:"–" }}</td></tr>
+      {% if not siparis.stoktan_satis %}<tr><th>Deri türü</th><td>{{ siparis.deri_turu|default:"–" }}</td></tr>{% endif %}
       {% if siparis.kalemler.all|length > 1 %}<tr><th>Ölçüler</th><td>{% for k in siparis.kalemler.all %}{{ k.olcu_metni }}{% if not forloop.last %}<br>{% endif %}{% endfor %}</td></tr>{% endif %}
-      <tr><th>Adet / m²</th><td>{{ siparis.adet }} adet{% if siparis.toplam_m2 %} · {{ siparis.toplam_m2|floatformat:"-2" }} m²{% endif %}</td></tr>
+      <tr><th>{% if siparis.stoktan_satis %}Adet{% else %}Adet / m²{% endif %}</th><td>{{ siparis.adet }} adet{% if siparis.toplam_m2 %} · {{ siparis.toplam_m2|floatformat:"-2" }} m²{% endif %}</td></tr>
       <tr><th>Sipariş tarihi</th><td>{{ siparis.tarih|date:"d.m.Y" }}</td></tr>
       {% if siparis.sevk_bilgisi %}<tr><th>Kargo / araç</th><td>{{ siparis.sevk_bilgisi }}</td></tr>{% endif %}
       <tr><th>Teslim tarihi</th><td>{{ siparis.teslim_tarihi|date:"d.m.Y" }}
@@ -115,17 +118,17 @@
       </form></details>
       {% endif %}
       {% if siparis.durum == "acik" or siparis.durum == "uretimde" or siparis.durum == "odeme" or siparis.durum == "tamamlandi" or siparis.durum == "sevk" and user.is_superuser %}
-      <form method="post" action="{% url 'siparis_durum' siparis.pk %}" onsubmit="return confirm('{% if siparis.durum == "sevk" %}Bu sipariş sevk edilmiş. Yalnız deneme ya da yanlış kayıtsa iptal edin. {% endif %}Sipariş iptal edilsin mi? İşleri istasyonlardan kalkar, malzemesi stoğa döner.')">
+      <form method="post" action="{% url 'siparis_durum' siparis.pk %}" onsubmit="return confirm('{% if siparis.durum == "sevk" %}Bu sipariş sevk edilmiş. Yalnız deneme ya da yanlış kayıtsa iptal edin. {% endif %}Sipariş iptal edilsin mi? {% if siparis.stoktan_satis %}Post stoğa döner.{% else %}İşleri istasyonlardan kalkar, malzemesi stoğa döner.{% endif %}')">
         {% csrf_token %}<button class="btn ikincil" name="durum" value="iptal">İptal et</button></form>
       {% endif %}
       {% if siparis.durum == "iptal" and user.is_superuser and not siparis.toplu_id %}
       <form method="post" action="{% url 'siparis_sil' siparis.pk %}" onsubmit="return confirm('{{ siparis.siparis_no }}{% if siparis.odenen %} ve {{ siparis.para_odenen }} ödeme kaydı{% endif %} TAMAMEN silinsin mi? Geri alınamaz.')">
         {% csrf_token %}<button class="btn ikincil">🗑 Tamamen sil</button></form>
       {% endif %}
-      {% if siparis.durum != "onay" and siparis.durum != "iptal" and siparis.durum != "odeme" %}
+      {% if siparis.durum != "onay" and siparis.durum != "iptal" and siparis.durum != "odeme" and not siparis.stoktan_satis %}
       <a class="btn ikincil" href="{% url 'tamir_ac' siparis.pk %}">↩ Tamir / iade aç</a>
       {% endif %}
-      {% if siparis.durum == "acik" or siparis.durum == "uretimde" or siparis.durum == "tamirde" or siparis.durum == "onay" or siparis.durum == "odeme" %}
+      {% if siparis.stoktan_satis %}{% elif siparis.durum == "acik" or siparis.durum == "uretimde" or siparis.durum == "tamirde" or siparis.durum == "onay" or siparis.durum == "odeme" %}
       <form method="post" action="{% url 'oncelik_degistir' siparis.pk %}">
         {% csrf_token %}<input type="hidden" name="geri" value="{{ request.path }}">
         {% if siparis.oncelik_sira or siparis.acil %}<button class="btn" name="islem" value="cikar" title="İstasyonlarda ⚡ Öncelikli sekmesinden çıkar">⚡ Öne alındı · geri al</button>
@@ -141,7 +144,7 @@
   </div>
 </div>
 
-<div class="kart tablo-kap">
+{% if not siparis.stoktan_satis %}<div class="kart tablo-kap">
   <h2>İşler ({{ lotlar|length }})</h2>
   <table>
     <tr><th>İş</th><th>Ölçü</th><th>Stok lotları</th><th>Son aşama</th><th>Durum</th><th class="sayi">Başl. m²</th><th class="sayi">Mevcut m²</th><th class="sayi">Mevcut kg</th></tr>
@@ -158,7 +161,7 @@
     <tr><td colspan="8" class="soluk">Bu sipariş için henüz iş başlamadı. Çalışanlar “İşlem Başlat → Yeni iş” ekranında bu siparişi seçip stoktan malzeme alarak işe başlar.</td></tr>
     {% endfor %}
   </table>
-</div>
+</div>{% endif %}
 {% if siparis.tamirler.all %}
 <div class="kart">
   <h2>🔧 Tamir / iade</h2>

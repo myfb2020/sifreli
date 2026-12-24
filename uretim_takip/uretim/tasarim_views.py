@@ -396,6 +396,8 @@ def siparis_onay(request, pk):
     if siparis.toplu_id:  # 📦 toplu siparişin satırı: onay toplu sipariş sayfasında
         return redirect("toplu_detay", pk=siparis.toplu_id)
     tasarim = getattr(siparis, "tasarim", None)
+    if siparis.post_urunu_id and request.POST.get("islem") != "reddet":  # 🐄 kendi onay kartı var
+        return redirect("siparis_detay", pk=siparis.pk)
     if request.POST.get("islem") == "reddet":
         siparis.durum = "iptal"
         siparis.save(update_fields=["durum"])
@@ -459,8 +461,13 @@ def siparis_onay(request, pk):
     return redirect("siparis_detay", pk=siparis.pk)
 
 
-def uretime_al(siparis):
-    """Onaylanan (ya da ödemesi gelen) bayi siparişini üretime alır: durum açık, tasarım onaylandı, işler açılır."""
+def uretime_al(siparis, kullanici=None, cesit=None):
+    """Onaylanan (ya da ödemesi gelen) bayi siparişini üretime alır: durum açık, tasarım onaylandı, işler açılır.
+    🐄 Dana postta iş açılmaz: sevke hazır olur, stoktan düşer. Ofise söylenecek yazıları döndürür."""
+    if siparis.post_urunu_id:
+        siparis.durum = "tamamlandi"
+        siparis.save(update_fields=["durum"])
+        return servisler.postu_ver(siparis, kullanici, cesit)
     siparis.durum = "acik"
     siparis.save(update_fields=["durum"])
     tasarim = getattr(siparis, "tasarim", None)
@@ -475,3 +482,4 @@ def uretime_al(siparis):
                 SiparisKalemi.objects.create(siparis=siparis, en_cm=Decimal(str(en)), boy_cm=Decimal(str(boy)),
                                              adet=siparis.adet or 1)
     servisler.siparis_islerini_ac(siparis)
+    return []

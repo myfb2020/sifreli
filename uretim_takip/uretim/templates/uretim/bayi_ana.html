@@ -1,6 +1,12 @@
 {% extends "base.html" %}
 {% block baslik %}Ana sayfa · Bienna Fur{% endblock %}
 {% block icerik %}
+<a class="kolay" href="{% url 'bayi_foto_siparis' %}"><span class="kolay-ikon" aria-hidden="true">📷</span>
+  <span><b>Kolay Sipariş</b><small>Fotoğrafı ekleyin ya da yazın, ölçüyü ve adedi girin, gönderin. Model seçmek gerekmez.</small></span><i aria-hidden="true">›</i></a>
+<style>.resimsiz { display:flex; align-items:center; justify-content:center; width:100%; min-height:84px; border-radius:12px; background:#f6f1ea; font-size:30px; color:var(--altin-yazi, #8a6a2c); }
+  .kolay { display:flex; align-items:center; gap:14px; margin:0 0 14px; padding:16px 18px; border-radius:18px; background:var(--altin, #b8924a); color:#1e1b18; text-decoration:none; }
+  .kolay-ikon { font-size:32px; line-height:1; } .kolay b { display:block; font:600 25px/1.1 var(--serif); } .kolay small { display:block; margin-top:3px; font-size:14px; line-height:1.35; color:#1e1b18; }
+  .kolay i { margin-left:auto; font-style:normal; font-size:30px; } .kolay:focus-visible { outline:3px solid #1e1b18; outline-offset:2px; }</style>
 {% if duyuru %}{% with d=duyuru.d %}
 <div class="duyuru-bant" id="duyuru-{{ d.pk }}" hidden>
   {% if d.resim %}<img src="{{ d.resim.url }}" alt="">{% endif %}
@@ -21,7 +27,7 @@
   .duyuru-bant img { width:84px; height:110px; object-fit:cover; border-radius:10px; flex:none; }
   .duyuru-bant small { display:block; color:#E2C992; letter-spacing:.5px; } .duyuru-bant b { display:block; font:600 20px/1.2 var(--serif); margin:2px 0 4px; }
   .duyuru-bant span { font-size:14px; } .db-dugme { display:flex; gap:8px; flex-wrap:wrap; margin-top:10px; }
-  .duyuru-bant .btn.ikincil { color:#f5ecdc; background:transparent; border:1px solid #b8924a; }
+  .duyuru-bant .db-dugme .btn.ikincil.kucuk { color:#f5ecdc !important; background:transparent; border:1px solid #b8924a; }
   .db-kapat { position:absolute; top:8px; right:8px; border:0; background:transparent; color:#f5ecdc; font-size:18px; cursor:pointer; }
 </style>
 {% endwith %}{% endif %}
@@ -102,13 +108,13 @@
   <div class="bayi-resim">{% with fotolar=s.fotograflar.all %}{% if fotolar %}{% for f in fotolar %}<a href="{{ f.resim.url }}" class="buyut"><img src="{{ f.resim.url }}" alt="" loading="lazy"{% if not forloop.first %} class="kucuk-foto"{% endif %}></a>{% endfor %}
     {% elif t %}<a href="{% url 'tasarim_resim' t.pk %}?b=1200" class="buyut"><img src="{% url 'tasarim_resim' t.pk %}?b=300" alt="" loading="lazy"></a>
     {% elif s.katalog_modeli.resim %}<a href="{{ s.katalog_modeli.resim.url }}" class="buyut"><img src="{{ s.katalog_modeli.kesik_kucuk }}" alt="" loading="lazy"></a>
-    {% elif s.renk %}<img src="{{ s.renk.resim_adresi }}" alt="">{% endif %}{% endwith %}</div>
+    {% elif s.renk %}<img src="{{ s.renk.resim_adresi }}" alt="">{% else %}<span class="resimsiz" aria-hidden="true">{% if s.post_urunu_id %}🐄{% else %}✎{% endif %}</span>{% endif %}{% endwith %}</div>
   <div style="min-width:0">
     <div class="bayi-satir"><b>{{ s.siparis_no }}</b>
       {% if r.reddedildi %}<span class="rozet iptal">Reddedildi</span>
       {% else %}<span class="rozet {% if d.kod == 'onay' or d.kod == 'odeme' %}bekliyor{% elif d.kod == 'tamamlandi' or d.kod == 'sevk' %}tamamlandi{% else %}islemde{% endif %}">{{ d.etiket }}{% if d.istasyonlar %} · {{ d.istasyonlar|join:", " }}{% endif %}</span>{% endif %}
     </div>
-    <div class="soluk bayi-ayrinti">{{ s.urun }}{% if s.olcu_metni %} · {{ s.olcu_metni }}{% endif %}{% if d.kod == "onay" %} · teslim tarihi onayda yazılır{% elif d.kod != "iptal" %} · teslim {{ s.teslim_tarihi|date:"d.m.Y" }}{% endif %}
+    <div class="soluk bayi-ayrinti">{{ s.urun }}{% if s.olcu_metni %} · {{ s.olcu_metni }}{% elif s.post_urunu_id %} · {{ s.adet }} adet{% endif %}{% if d.kod == "onay" %} · teslim tarihi onayda yazılır{% elif d.kod != "iptal" %} · teslim {{ s.teslim_tarihi|date:"d.m.Y" }}{% endif %}
       {% if d.kod == "uretimde" and d.toplam > 1 %} · {{ d.toplam }} halıdan {{ d.hazir }}'i hazır{% endif %}</div>
     {% if s.tutar and d.kod != "iptal" %}<div class="bayi-odeme{% if d.kod == 'odeme' %} bekliyor{% endif %}">💰 {% if d.kod == "odeme" %}<b>Ödemeniz bekleniyor</b> · {{ s.para_istenen }}{% if s.odenen %} (alınan {{ s.para_odenen }}){% endif %}{% else %}Tutar {{ s.para_tutar }}{% if s.kalan %} · kalan {{ s.para_kalan }}{% else %} · ödendi{% endif %}{% endif %}
       · <a href="{% url 'siparis_formu' s.pk %}">📄 Sipariş formu</a></div>{% endif %}

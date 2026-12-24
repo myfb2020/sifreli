@@ -15,12 +15,12 @@
       <td>{% if user.is_superuser %}<form method="post" action="{% url 'odeme_sil' o.pk %}" onsubmit="return confirm('Bu ödeme kaydı silinsin mi?')">{% csrf_token %}<button class="btn kucuk ikincil" title="Yanlış girildiyse sil">🗑</button></form>{% endif %}</td></tr>{% endfor %}
   </table>{% endif %}{% endwith %}
   {% if odeme_formu %}
-  {% if siparis.durum == "odeme" %}<p class="soluk" style="margin:4px 0 0">İstenen ödeme ({{ siparis.para_istenen }}) tamamlanınca sipariş kendiliğinden üretime geçer ve bayiye teşekkür mesajı gider.</p>
+  {% if siparis.durum == "odeme" %}<p class="soluk" style="margin:4px 0 0">İstenen ödeme ({{ siparis.para_istenen }}) tamamlanınca sipariş kendiliğinden {% if siparis.post_urunu_id %}onaylanır, post stoktan düşer{% else %}üretime geçer{% endif %} ve bayiye teşekkür mesajı gider.</p>
   {% elif siparis.durum == "onay" %}<p class="soluk" style="margin:4px 0 0">Sipariş henüz onaylanmadı; alınan ödeme kaydedilir. Onayda istenen ödeme tamamsa sipariş doğrudan üretime geçer.</p>{% endif %}
   <div class="odeme-alt">
     {% if siparis.durum == "odeme" %}
-    <form method="post" action="{% url 'odemesiz_onay' siparis.pk %}" onsubmit="return confirm('Ödeme beklenmeden üretime alınsın mı? Bayiye teşekkür mesajı gider.')">{% csrf_token %}
-      <button class="btn" type="submit">✓ Ödemesiz onayla, üretime al</button></form>
+    <form method="post" action="{% url 'odemesiz_onay' siparis.pk %}" onsubmit="return confirm('Ödeme beklenmeden {% if siparis.post_urunu_id %}onaylansın{% else %}üretime alınsın{% endif %} mı? Bayiye teşekkür mesajı gider.')">{% csrf_token %}
+      <button class="btn" type="submit">✓ Ödemesiz onayla{% if not siparis.post_urunu_id %}, üretime al{% endif %}</button></form>
     {% endif %}
     {% if siparis.tutar and siparis.durum != "onay" %}<a class="btn ikincil" href="{% url 'siparis_formu' siparis.pk %}" target="_blank">📄 Sipariş formu</a>
     <a class="btn ikincil" href="{% url 'siparis_formu_dosya' siparis.pk 'pdf' %}" download>⬇ PDF indir</a>{% endif %}

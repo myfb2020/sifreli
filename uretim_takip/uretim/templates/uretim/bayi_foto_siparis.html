@@ -1,30 +1,39 @@
 {% extends "base.html" %}
-{% block baslik %}Kendi fotoğrafımla sipariş{% endblock %}
+{% block baslik %}Kolay Sipariş{% endblock %}
 {% block icerik %}
-<p style="margin:0 0 8px"><a href="{% url 'bayi_siparis' %}{% if tur %}?tur={{ tur }}{% endif %}">← Kataloğa dön</a></p>
-<div class="kucuk-baslik">Sipariş ver</div>
-<h1 style="margin:4px 0 6px">📷 Kendi fotoğrafımla sipariş</h1>
-<p class="soluk" style="margin:0 0 14px">Katalogda istediğiniz modeli bulamadıysanız halının fotoğrafını ekleyin. Fotoğrafa bakıp siparişinizi onaylarız.</p>
+<p style="margin:0 0 8px"><a href="{% url 'bayi_ana' %}">← Ana sayfa</a></p>
+<h1 style="margin:4px 0 6px">📷 Kolay Sipariş</h1>
+<p class="soluk" style="margin:0 0 14px">Fotoğrafı ekleyin ya da ne istediğinizi yazın, ölçüyü ve adedi girip gönderin.</p>
 <form method="post" class="dikey bayi-siparis" enctype="multipart/form-data" id="foto-siparis">
   {% csrf_token %}
   {% if form.non_field_errors %}<div class="mesaj error">{% for e in form.non_field_errors %}{{ e }}<br>{% endfor %}</div>{% endif %}
   <div class="kart">
-    <h2>1. Fotoğraf</h2>
+    <h2>1. Fotoğraf <small class="soluk">(varsa)</small></h2>
     {% if istek %}<input type="hidden" name="istek" value="{{ istek.pk }}">
-    <p class="mesaj info" style="margin:0 0 8px">📨 Müşteri isteğinden: {% if istek_fotolari %}aşağıdaki {{ istek_fotolari|length }} fotoğraf siparişe eklenecek; isterseniz başka fotoğraf da ekleyin.{% else %}fotoğraf ekleyin.{% endif %}</p>
+    <p class="mesaj info" style="margin:0 0 8px">📨 Müşteri isteğinden: {% if istek_fotolari %}aşağıdaki {{ istek_fotolari|length }} fotoğraf siparişe eklenecek; isterseniz başka fotoğraf da ekleyin.{% else %}isterseniz fotoğraf ekleyin.{% endif %}</p>
     <div class="foto-onizle" style="margin-bottom:8px">{% for f in istek_fotolari %}<img src="{{ f.resim.url }}" alt="Müşterinin fotoğrafı">{% endfor %}</div>{% endif %}
     {% include "uretim/_alan.html" with alan=form.fotograflar %}
     <div id="foto-onizle" class="foto-onizle"></div>
   </div>
   <div class="kart">
-    <h2>2. Halı</h2>
+    <h2>2. Ürün</h2>
     <p class="secim-baslik">{{ form.hali.label }}</p>
     <div class="cip-secim">{% for r in form.hali %}<label>{{ r.tag }}<span>{{ r.choice_label }}</span></label>{% endfor %}</div>
-    <p class="secim-baslik">{{ form.sekil.label }}</p>
-    <div class="cip-secim">{% for r in form.sekil %}<label>{{ r.tag }}<span>{{ r.choice_label }}</span></label>{% endfor %}</div>
+    <div data-yalniz="hali">
+      <p class="secim-baslik">{{ form.sekil.label }}</p>
+      <div class="cip-secim">{% for r in form.sekil %}<label>{{ r.tag }}<span>{{ r.choice_label }}</span></label>{% endfor %}</div>
+      <p class="secim-baslik">{{ form.kenar.label }}</p>
+      <div class="cip-secim">{% for r in form.kenar %}<label>{{ r.tag }}<span>{{ r.choice_label }}</span></label>{% endfor %}</div>
+    </div>
+    <div data-yalniz="post" hidden>
+      <p class="secim-baslik">{{ form.kalite.label }}</p>
+      <div class="cip-secim">{% for r in form.kalite %}<label>{{ r.tag }}<span>{{ r.choice_label }}</span></label>{% endfor %}</div>
+      {% include "uretim/_alan.html" with alan=form.post_renk %}
+      {% include "uretim/_alan.html" with alan=form.post_adet %}
+    </div>
     {% include "uretim/_alan.html" with alan=form.aciklama %}
   </div>
-  <div class="kart">
+  <div class="kart" data-yalniz="hali">
     <h2>3. Ölçüler (cm)</h2>
     {{ olculer.management_form }}
     <div class="olcu-baslik soluk"><span id="en-yazi">En</span><span id="boy-yazi">Boy</span><span>Adet</span><span></span></div>
@@ -33,10 +42,9 @@
     <div id="olcu-toplam" class="soluk"></div>
   </div>
   <div class="kart">
-    <h2>4. Teslim ve not</h2>
-    {% include "uretim/_alan.html" with alan=form.notlar %}
+    <h2><span id="son-no">4</span>. Gönder</h2>
     <button class="btn buyuk" type="submit" style="width:100%">📤 Siparişi gönder</button>
-    <p class="soluk">Siparişiniz Bienna Fur'a "Onay bekliyor" olarak gider; fotoğrafa bakıp onaylarız, teslim tarihi yazılır.</p>
+    <p class="soluk">Siparişiniz Bienna Fur'a "Onay bekliyor" olarak gider. Onaylayınca fiyatı ve teslim tarihini yazarız.</p>
   </div>
 </form>
 <script>
@@ -48,6 +56,16 @@
     [...giris.files].slice(0, 3).forEach((d) => { const r = document.createElement("img"); r.src = URL.createObjectURL(d); r.alt = ""; onizle.appendChild(r); });
     if (giris.files.length > 3) onizle.insertAdjacentHTML("beforeend", '<p class="errorlist">En çok 3 fotoğraf ekleyebilirsiniz.</p>');
   });
+  // halı mı, dana post mu: gerekmeyen sorular görünmez
+  function turUygula() {
+    const post = (document.querySelector("input[name=hali]:checked") || {}).value === "post";
+    document.querySelectorAll("#foto-siparis [data-yalniz]").forEach((x) => { x.hidden = (x.dataset.yalniz === "post") !== post; });
+    document.getElementById("son-no").textContent = post ? 3 : 4;
+    const a = document.querySelector("label[for=id_aciklama]"), kutu = document.getElementById("id_aciklama");
+    a.textContent = post ? "Açıklama (isteğe bağlı)" : "Renk ve açıklama";
+    kutu.placeholder = post ? "Ör. büyük boy olsun" : "Ör. zemin krem, bordür altın; fotoğraftaki gibi";
+  }
+  document.querySelectorAll("input[name=hali]").forEach((r) => r.addEventListener("change", turUygula));
   // yuvarlakta tek ölçü: çap (boy = en)
   const kap = document.getElementById("olcu-satirlari"), toplamForm = document.getElementById("id_olcu-TOTAL_FORMS");
   const yuvarlak = () => (document.querySelector('input[name=sekil]:checked') || {}).value === "yuvarlak";
@@ -93,7 +111,7 @@
     if (yuvarlak() && e.target.name.endsWith("-en_cm")) e.target.closest(".olcu-satir").querySelector('[name$="-boy_cm"]').value = e.target.value;
     toplamYaz();
   });
-  sekilUygula();
+  sekilUygula(); turUygula();
 })();
 </script>
 <style>
@@ -101,7 +119,7 @@
   #foto-siparis h2 { margin:0 0 8px; }
   .foto-onizle { display:flex; gap:8px; flex-wrap:wrap; }
   .foto-onizle img { width:96px; height:96px; object-fit:cover; border-radius:10px; border:1px solid var(--cizgi); }
-  .secim-baslik { margin:8px 0 6px; font-weight:600; }
+  #foto-siparis .secim-baslik { margin:16px 0 6px; font-weight:600; }
   .cip-secim { display:flex; gap:8px; flex-wrap:wrap; }
   .cip-secim label { position:relative; cursor:pointer; }
   .cip-secim input { position:absolute; opacity:0; pointer-events:none; }
