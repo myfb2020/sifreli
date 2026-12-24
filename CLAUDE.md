@@ -81,7 +81,7 @@ Yalnızca işin ilgili olduğu **dala** in ve orada adı geçen dosyaları aç. 
     ├─ kurulum.sh: güncelleme öncesi yedek + migrate hatasında geri dönüş + sürüm arşivi ~/uretim_surumler
     ├─ geri_al.sh surum | veri | temizle ; manage.py yedekle [--onek gunluk]
     ├─ belgeler/acil_durum_karti.pdf (nöbetçi kurulumu + acil durum)
-    └─ belgeler/kullanim_rehberi.html → PDF: büro (3 s), istasyon (1 s, asılır), bayi (2 s); Playwright ile basılır
+    └─ belgeler/kullanim_rehberi.html → DÖRT ayrı kılavuz PDF'i (2026-12-24 baştan yazıldı, siyah-altın): rehber_yonetici (3 s), rehber_buro (3 s), rehber_istasyon (2 s, ilk sayfası asılır), rehber_bayi (2 s); basım `cd uretim_takip/belgeler && NODE_PATH=$(npm root -g) node rehber_bas.js`. acil_durum_karti ESKİ (PythonAnywhere anlatıyor, yenilenecek)
 ```
 
 ## Dal → dosyalar (`uretim_takip/uretim/`)
@@ -150,6 +150,7 @@ Formlar `forms.py`, ekranlar `templates/uretim/`, menü `../templates/base.html`
 - İş kolu: programı çok müşterili yapmak (firma adı/logo/istasyon/ürün ayardan).
 
 ## Günlük (en yeni üstte, bir satır)
+- 2026-12-24: KULLANIM KILAVUZLARI (kullanıcı: 'tüm kullanıcılar için ayrı ayrı'): 4 PDF baştan yazıldı + gönderildi (yönetici YENİ), düğme adları ekranlarla betikle karşılaştırıldı; eskimiş yerler (Ana Ekrana Ekle, Tasarla → Showroom, Android Paylaş: Play uygulamasında share target yok) çıkarıldı. Program değişmedi. Görülen: `tamirler.html` alt yazısı hâlâ 'Zig-zag, Biye, Lanfel ve Kenar dikişi' diyor (artık her istasyon) ve acil durum kartı eski → sonraki güncellemede. Sırada iPhone bildirimi 2. adım (plan).
 - 2026-12-23 (10): 33. İŞ DÜZELTMELERİ YAZILDI + canlıda (migration yok): 6 mantık hatası + fazla düğmeler. 283 test, bayi denemesi 2/2, rehber büro bir söz (3/1/2 s). Sırada iPhone bildirimi 2. adım (plan).
 - 2026-12-23 (9): 32. İŞ İPTAL + SİLME YAZILDI + canlıda (migrate 0083, sağlık TAMAM), 33. İŞ PROGRAM KONTROLÜ taraması yapıldı (İş sırası 33: 6 mantık hatası + 6 fazla düğme, düzeltme onayı bekleniyor). 281 test, bayi denemesi 2/2.
 - 2026-12-23 (8): 29 + 30 + 31 YAZILDI + canlıda (migrate 0082, sağlık TAMAM). 278 test, iPad + iPhone 13 (Exclusive 19 halı tek kart), rehber büro/istasyon bir söz (3/1/2 s). Sırada iPhone bildirimi 2. adım (plan).

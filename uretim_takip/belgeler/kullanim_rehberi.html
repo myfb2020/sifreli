@@ -3,240 +3,374 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Bienna Fur Üretim Takip – Kullanım Rehberi</title>
+<title>Bienna Fur Üretim Takip – Kullanım Kılavuzları</title>
+<!-- Dört ayrı kılavuz: yonetici, buro, istasyon, bayi. PDF'ler: node rehber_bas.js (bu klasörde) -->
 <style>
-  @page { size: A4; margin: 13mm 14mm 15mm; }
-  :root { --ana:#7a4a2a; --acik:#fbf6f1; --cizgi:#e6ddd3; --yazi:#2b2522; --soluk:#6f655d; }
+  @font-face { font-family:J; font-weight:400; src:url(../uretim/static/uretim/yazi/plus-jakarta-sans-latin-400-normal.woff2); unicode-range:U+0-FF,U+131,U+152-153,U+2000-206F,U+20AC,U+2122; }
+  @font-face { font-family:J; font-weight:400; src:url(../uretim/static/uretim/yazi/plus-jakarta-sans-latin-ext-400-normal.woff2); unicode-range:U+100-130,U+132-151,U+154-24F,U+1E00-1EFF; }
+  @font-face { font-family:J; font-weight:700; src:url(../uretim/static/uretim/yazi/plus-jakarta-sans-latin-700-normal.woff2); unicode-range:U+0-FF,U+131,U+152-153,U+2000-206F,U+20AC,U+2122; }
+  @font-face { font-family:J; font-weight:700; src:url(../uretim/static/uretim/yazi/plus-jakarta-sans-latin-ext-700-normal.woff2); unicode-range:U+100-130,U+132-151,U+154-24F,U+1E00-1EFF; }
+  @page { size:A4; margin:13mm 15mm 14mm; }
+  :root { --koyu:#1e1b18; --altin:#a07a2c; --acik:#faf6ee; --cizgi:#e5dccb; --soluk:#6f655d; }
   * { box-sizing:border-box; }
-  body { font-family: "DejaVu Sans", Arial, sans-serif; color:var(--yazi); font-size:11.5pt; line-height:1.45; margin:0; background:#fff; }
-  .bolum { page-break-after:always; break-after:page; }
-  .bolum:last-child { page-break-after:auto; break-after:auto; }
-  header.kapak { border-bottom:3px solid var(--ana); padding-bottom:8px; margin-bottom:14px; display:flex; justify-content:space-between; align-items:flex-end; }
-  header.kapak h1 { margin:0; font-size:22pt; color:var(--ana); }
-  header.kapak .alt { color:var(--soluk); font-size:10pt; }
-  .marka { font-weight:bold; letter-spacing:3px; color:#a8862f; font-size:10pt; }
-  h2 { color:var(--ana); font-size:14pt; margin:16px 0 6px; border-bottom:1px solid var(--cizgi); padding-bottom:3px; break-after:avoid; }
-  h3 { font-size:12pt; margin:12px 0 4px; break-after:avoid; }
-  p { margin:4px 0 8px; }
-  ol, ul { margin:4px 0 8px; padding-left:22px; }
-  li { margin:2px 0; }
-  .kutu { background:var(--acik); border:1px solid var(--cizgi); border-left:5px solid var(--ana); border-radius:6px; padding:8px 12px; margin:8px 0; break-inside:avoid; }
-  .uyari { border-left-color:#c0392b; background:#fdf0ee; }
-  .ipucu { border-left-color:#2f7a3a; background:#eff8f0; }
-  table { width:100%; border-collapse:collapse; margin:6px 0 10px; font-size:10.5pt; break-inside:avoid; }
-  th, td { border:1px solid var(--cizgi); padding:5px 7px; text-align:left; vertical-align:top; }
+  body { font-family:J,"DejaVu Sans",Arial,sans-serif; color:var(--koyu); font-size:11pt; line-height:1.45; margin:0; background:#fff; }
+  .bolum { break-after:page; }
+  .bolum:last-child { break-after:auto; }
+  header.kapak { background:var(--koyu); color:#fff; border-bottom:4px solid var(--altin); border-radius:6px; padding:14px 18px; margin-bottom:12px; display:flex; justify-content:space-between; align-items:center; gap:20px; }
+  header.kapak h1 { margin:2px 0 0; font-size:21pt; line-height:1.15; }
+  header.kapak .alt { color:#ddd2bd; font-size:9.5pt; text-align:right; }
+  .marka { font-weight:700; letter-spacing:3px; color:#d9b665; font-size:9pt; }
+  h2 { font-size:14pt; margin:17px 0 6px; border-bottom:2px solid var(--altin); padding-bottom:3px; break-after:avoid; }
+  h3 { font-size:11.5pt; margin:11px 0 3px; color:#7d5d1c; break-after:avoid; }
+  p { margin:4px 0 7px; orphans:3; widows:3; }
+  ol, ul { margin:4px 0 8px; padding-left:21px; }
+  li { margin:3px 0; break-inside:avoid; }
+  .kutu { background:var(--acik); border:1px solid var(--cizgi); border-left:5px solid var(--altin); border-radius:6px; padding:8px 12px; margin:9px 0; break-inside:avoid; }
+  .kutu ol, .kutu ul { margin:2px 0; }
+  .uyari { border-left-color:#b9382b; background:#fdf1ef; }
+  .ipucu { border-left-color:#2f7a3a; background:#f0f8f1; }
+  table { width:100%; border-collapse:collapse; margin:6px 0 10px; font-size:10.3pt; }
+  tr { break-inside:avoid; }
+  th, td { border:1px solid var(--cizgi); padding:5px 8px; text-align:left; vertical-align:top; }
   th { background:var(--acik); }
-  b.d { background:#efe6dc; border:1px solid #d9cfc4; border-radius:4px; padding:0 5px; font-weight:600; white-space:nowrap; }
-  .adres { font-family:"DejaVu Sans Mono", monospace; background:#f3efea; padding:1px 5px; border-radius:3px; }
+  b.d { background:#f1e8d6; border:1px solid #dccfae; border-radius:5px; padding:0 5px; font-weight:700; -webkit-box-decoration-break:clone; }
   .iki { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
-  .buyuk-adim { counter-reset:a; list-style:none; padding:0; }
-  .buyuk-adim > li { counter-increment:a; position:relative; padding:8px 10px 8px 52px; margin:8px 0; border:1px solid var(--cizgi); border-radius:8px; break-inside:avoid; font-size:13pt; }
-  .buyuk-adim > li::before { content:counter(a); position:absolute; left:10px; top:8px; width:32px; height:32px; border-radius:50%; background:var(--ana); color:#fff; font-weight:bold; text-align:center; line-height:32px; font-size:15pt; }
+  .adimlar { counter-reset:a; list-style:none; padding:0; }
+  .adimlar > li { counter-increment:a; position:relative; padding:7px 10px 7px 48px; margin:6px 0; border:1px solid var(--cizgi); border-radius:8px; min-height:42px; }
+  .adimlar > li::before { content:counter(a); position:absolute; left:10px; top:7px; width:27px; height:27px; border-radius:50%; background:var(--koyu); color:#e8c878; font-weight:700; text-align:center; line-height:27px; font-size:13pt; }
   .kucuk { font-size:9.5pt; color:var(--soluk); }
-  #istasyon { font-size:10pt; line-height:1.26; }
-  #istasyon header.kapak { margin-bottom:8px; }
-  #istasyon footer { margin-top:6px; }
-  #istasyon .kutu ul { margin:2px 0; }
-  #istasyon .kutu { padding:6px 10px; margin:6px 0; }
-  #istasyon th, #istasyon td { padding:3px 6px; }
-  #istasyon h2 { margin:8px 0 3px; }
-  #istasyon .buyuk-adim > li { font-size:11pt; padding:4px 8px 4px 42px; margin:4px 0; }
-  #istasyon .buyuk-adim > li::before { width:26px; height:26px; line-height:26px; font-size:13pt; top:5px; left:9px; }
-  #istasyon table { margin:4px 0 6px; }
-  footer { margin-top:14px; font-size:9pt; color:var(--soluk); border-top:1px solid var(--cizgi); padding-top:5px; }
-  #buro footer { margin-top:2px; }
-  #buro { line-height:1.24; font-size:10.7pt; }
-  #bayi { line-height:1.32; font-size:10.8pt; }
-  #buro h2 { margin-top:7px; }
+  footer { margin-top:12px; font-size:8.8pt; color:var(--soluk); border-top:1px solid var(--cizgi); padding-top:5px; }
+  #buro { font-size:10.4pt; line-height:1.38; }
+  #buro table { font-size:9.9pt; }
+  #buro h2 { margin-top:12px; }
+  #istasyon { font-size:12pt; }
+  #istasyon table { font-size:11.3pt; }
+  .yeni-sayfa { break-before:page; margin-top:0; }
 </style>
 </head>
 <body>
 
+<!-- ============================ YÖNETİCİ ============================ -->
+<section class="bolum" id="yonetici">
+<header class="kapak">
+  <div><div class="marka">BIENNA FUR</div><h1>Yönetici Kılavuzu</h1></div>
+  <div class="alt">Üretim Takip programı<br>uretim.biennafur.com</div>
+</header>
+
+<p>Yönetici programdaki her şeyi yapabilir. Sipariş, ödeme, stok ve bayi işleri <b>Büro Kılavuzu</b>'nda, istasyon ekranı <b>İstasyon Kılavuzu</b>'nda anlatılır. Burada <b>yalnız yöneticinin yapabildiği</b> işler var.</p>
+
+<h2>1. Her gün bakılacaklar</h2>
+<table>
+  <tr><th style="width:33%">▦ Pano</th><td>Üstteki kutular: onay bekleyen sipariş, çalışılan iş, bugün biten halı, süresi aşan iş, teslimi geçen sipariş, 7 gün içinde teslim, azalan stok. Altta her istasyonda kaç iş olduğu ve <b>Bugün kim ne yaptı?</b> tablosu.</td></tr>
+  <tr><th>💰 Alınan ödemeler</th><td><b>Siparişler</b> ya da <b>Raporlar</b> sayfasından. Bugün, dün ya da bu ay alınan para; nakit, kart, havale, çek ayrı ayrı. Vadesi gelecek çekler de burada. Excel'e aktarılır.</td></tr>
+  <tr><th>💬 Mesajlar</th><td>Malzeme isteği, arıza, sorun ve "iş bitti" mesajlarını <b>kim kime yazarsa yazsın</b> görürsünüz. İki kişinin birbirine yazdığı serbest mesajlar size görünmez.</td></tr>
+  <tr><th>📈 Raporlar</th><td>Tarih seçin: kim kaç iş yaptı, fire, istasyonlar arası bekleme, makineler, tamir ve iadeler. <b class="d">📱 Tablet girişleri</b> hangi cihazdan ne zaman girildiğini gösterir.</td></tr>
+</table>
+
+<h2>2. Çalışan ve hesap açmak</h2>
+<p>İki ayrı kayıt vardır: <b>Personel</b> çalışanın adı ve PIN'idir, <b>Hesap</b> programa giriş yapılan kullanıcı adı ve şifredir.</p>
+<ol class="adimlar">
+  <li><b>Önce personeli ekleyin:</b> <b class="d">⚙ Yönetim paneli</b> → <b>Personel</b> → ekle. Adını ve 4-6 rakamlı <b>PIN</b>'ini yazın.</li>
+  <li><b>Sonra hesabı açın:</b> <b class="d">👥 Hesaplar</b> → <b class="d">+ Yeni hesap</b>. Kullanıcı adı, şifre ve hesap türünü girin.</li>
+</ol>
+<table>
+  <tr><th style="width:24%">Hesap türü</th><th>Neyi görür, ne yapar</th></tr>
+  <tr><td><b>İstasyon tableti</b></td><td>İstasyon ekranı, QR okutma, işi başlatma ve bitirme. Ödeme ve rapor görmez.</td></tr>
+  <tr><td><b>Ofis</b></td><td>Sipariş, ödeme, stok, bayiler, raporlar. Hesap, yedek, fiyat değiştirme ve silme yapamaz.</td></tr>
+  <tr><td><b>Yönetici</b></td><td>Her şey.</td></tr>
+  <tr><td><b>Bayi</b></td><td>Katalog, tasarım ve yalnız kendi siparişleri. Bayiyi buradan değil, <b class="d">🤝 Bayiler</b> → <b>+ Yeni bayi</b> ile açın; davet kodu orada verilir.</td></tr>
+</table>
+<h3>İstasyon hesabında üç seçim</h3>
+<ul>
+  <li><b>Bu tablet hangi istasyonda?</b> Seçerseniz menüde o istasyon çıkar. Hesap öteki istasyonları da açabilir.</li>
+  <li><b>Bu hesap kimin?</b> Çalışanın kendi telefonuysa adını seçin; ad ve PIN sorulmaz, iş onun adına yazılır. Ortak tablette boş bırakın.</li>
+  <li><b>Düzeltme yetkisi:</b> Lazer ustasına verin. Lazer, nakış ve kaplamada yanlış başlatmayı geri alır, çift girilen işi ve siparişi iptal eder.</li>
+</ul>
+<div class="kutu"><b>İşten ayrılan çalışan:</b> Hesabını <b>Düzenle</b>'den kapatın, Personel listesinde <b>aktif</b> işaretini kaldırın. Eski işlerdeki adı kalır, PIN'i silinir. <b>Şifresini unutan çalışan:</b> Hesaplar → Düzenle → yeni şifre yazın.</div>
+
+<h2>3. Yanlış girişi düzeltmek</h2>
+<table>
+  <tr><th style="width:38%">Ne oldu?</th><th>Ne yapın?</th></tr>
+  <tr><td>Yanlışlıkla Başlat ya da Bitir'e basıldı</td><td><b class="d">☰ İşler</b> → işi açın → son işlemin yanında <b>↩ Bitirmeyi geri al</b> ya da <b>↩ Başlatmayı geri al</b>. Düşen malzeme stoğa döner.</td></tr>
+  <tr><td>İş istasyonlarda yapıldı ama programa girilmedi</td><td>İşin sayfasında <b class="d">✓ Kalan istasyonlar yapıldı</b>.</td></tr>
+  <tr><td>Ödeme yanlış girildi</td><td>Siparişin ödeme bölümünde satırın yanındaki <b class="d">🗑</b>, sonra doğrusunu girin.</td></tr>
+  <tr><td>Sipariş yanlış ya da deneme</td><td>Siparişi açın → <b class="d">İptal et</b>. Sonra yalnız sizde çıkan <b class="d">🗑 Tamamen sil</b>. Toplu siparişte de aynıdır; ödeme alınmış ya da sevk edilmiş olsa da silinir.</td></tr>
+  <tr><td>Yanlış sipariş iptal edildi</td><td><b class="d">🛠 Düzeltmeler</b> → <b class="d">↩ Geri aç</b>. Kimin neyi neden iptal ettiği de bu sayfada yazar.</td></tr>
+</table>
+<div class="kutu uyari"><b>Tamamen sil geri alınamaz.</b> Siparişin ödemesi, işleri ve fotoğrafları da silinir. Gerçek siparişte yalnız <b>İptal et</b> kullanın.</div>
+
+<h2>4. Fiyatlar, paketler ve ödeme bilgileri</h2>
+<ul>
+  <li><b>Fiyat:</b> Siparişler → <b class="d">💲 Fiyat listesi</b>. Fiyatı değiştirip kaydedin. Yeni siparişlerde geçerli olur, eski siparişin fiyatı değişmez. Paket fiyatları da buradan hesaplanır.</li>
+  <li><b>Paketler:</b> Siparişler → <b class="d">🎁 Paketler</b> → <b class="d">✏️ Paketleri düzenle</b>. Eko, Premium ve Exclusive'in halılarını, renklerini, resimlerini ve indirimini değiştirin.</li>
+  <li><b>Ödeme ayarları:</b> <b class="d">🤝 Bayiler</b> → <b class="d">💰 Ödeme ayarları</b>. Havale bilgisi (IBAN) sipariş formunda, müşteri temsilcisi telefonu teşekkür mesajında çıkar. Kâğıt fiş okuma anahtarı da buradadır.</li>
+</ul>
+
+<h2>5. Atölye ayarları</h2>
+<table>
+  <tr><th style="width:38%">Ayar</th><th>Nerede</th></tr>
+  <tr><td>İstasyonda bekleme ve çalışma süresi sınırı (aşılınca kırmızı uyarı)</td><td>⚙ Yönetim paneli → <b>Aşamalar</b></td></tr>
+  <tr><td>Yeni makine</td><td>⚙ Yönetim paneli → <b>Makineler</b></td></tr>
+  <tr><td>Halı türünün hangi istasyonlardan geçeceği</td><td>⚙ Yönetim paneli → <b>Halı türleri</b></td></tr>
+  <tr><td>Azalan stok uyarısının sınırı</td><td>⚙ Yönetim paneli → <b>Malzeme türleri</b> (deri, rulo) ve <b>Malzemeler</b> (iplik, yapıştırıcı)</td></tr>
+  <tr><td>Stok okutma zorunlu mu?</td><td>▦ Pano'nun en altı. İsteğe bağlıyken iş yalnız sipariş seçilerek açılır.</td></tr>
+  <tr><td>Modeli bayiye açmak ya da kapatmak</td><td>📚 Katalog → modelin altındaki <b class="d">Bayiye aç</b> / <b class="d">Bayiden gizle</b>, <b class="d">Aktif yap</b> / <b class="d">Pasif yap</b></td></tr>
+  <tr><td>Bayinin hesabını kapatmak</td><td>🤝 Bayiler → bayinin satırında <b class="d">Hesabı kapat</b></td></tr>
+</table>
+
+<h2>6. Yedek ve güvenlik</h2>
+<ul>
+  <li>Program her gece kendiliğinden yedek alır. Haftada bir <b class="d">💾 Yedek</b>'e basıp dosyayı kendi bilgisayarınızda da saklayın. İçinde müşteri bilgileri vardır, kimseye göndermeyin.</li>
+  <li>Yönetici şifresini kimseyle paylaşmayın. Büroda çalışana <b>Ofis</b> hesabı açın.</li>
+</ul>
+<div class="kutu uyari"><b>🧹 Deneme kayıtlarını sil</b> (Pano'nun altında) düğmesine <b>basmayın</b>. Tek tek deneme siparişlerini değil, programdaki <b>bütün siparişleri, işleri ve stokları</b> siler. Deneme siparişi için 3. bölümdeki <b>İptal et → Tamamen sil</b> yolunu kullanın.</div>
+<footer>Bienna Fur · Üretim Takip · Yönetici kılavuzu · Aralık 2026</footer>
+</section>
+
 <!-- ============================ BÜRO ============================ -->
 <section class="bolum" id="buro">
 <header class="kapak">
-  <div><div class="marka">BIENNA FUR</div><h1>Büro (Ofis) Rehberi</h1></div>
-  <div class="alt">Üretim Takip programı<br><span class="adres">uretim.biennafur.com</span></div>
+  <div><div class="marka">BIENNA FUR</div><h1>Büro (Ofis) Kılavuzu</h1></div>
+  <div class="alt">Üretim Takip programı<br>uretim.biennafur.com</div>
 </header>
 
-<p>Bu rehber siparişleri, stoğu ve bayi tasarımlarını yöneten büro çalışanı içindir. Program telefonda, tablette ve bilgisayarda aynı şekilde çalışır.</p>
+<p>Siparişleri, ödemeleri, stoğu ve bayileri yöneten büro çalışanı içindir. Bilgisayarda tarayıcıdan <b>uretim.biennafur.com</b> adresini açın. Telefonda <b>Bienna Fur</b> uygulamasını App Store ya da Google Play'den indirin. İkisinde de aynı kullanıcı adı ve şifreyle girilir.</p>
 
-<h2>1. Giriş ve telefona kurma</h2>
-<ol>
-  <li>Tarayıcıda <span class="adres">uretim.biennafur.com</span> adresini açın; size verilen kullanıcı adı ve şifreyle girin.</li>
-  <li><b>Android telefonda:</b> üstteki <b class="d">Uygulamayı yükle</b> düğmesine basın. Program ana ekranda simge olarak durur.</li>
-  <li><b>iPhone'da:</b> Safari'de <b class="d">Paylaş ⬆</b> → <b class="d">Ana Ekrana Ekle</b>.</li>
-</ol>
-
-<h2>2. Yeni sipariş girmek</h2>
-<p>Menüden <b class="d">Siparişler</b> → <b class="d">+ Yeni sipariş</b>.</p>
+<h2>1. Hangi siparişi nasıl gireceğim?</h2>
 <table>
-  <tr><th style="width:32%">Alan</th><th>Ne yazılır</th></tr>
-  <tr><td>Müşteri</td><td>Listeden seçin. Listede yoksa altındaki <b>yeni müşteri adı</b> kutusuna yazın; program kendisi ekler.</td></tr>
-  <tr><td>📷 Müşterinin gönderdiği fotoğraf(lar)</td><td>WhatsApp'tan gelen ürün fotoğrafları (en çok 3). İş bitene kadar her istasyonda görünür.</td></tr>
-  <tr><td>Katalog modeli</td><td>Katalogdaki kod, örn. <b>TOS-034</b>, <b>IPS-449</b>, <b>MM-001</b>. Yazınca resmi görünür.</td></tr>
-  <tr><td>Lazer deseni</td><td>Varsa DB kodu.</td></tr>
-  <tr><td>Halı türü</td><td>İşin hangi istasyonlardan geçeceğini belirler (Lazerli, Nakışlı, Peluş, Suni deri; <b>Deri halı</b> ve <b>Deniz aslanı halı</b> deri hattına: Kesim ve dikim → Kaplama ve çakım → Kenar dikişi). Katalog modeli seçildiyse kendiliğinden gelir.</td></tr>
-  <tr><td>Ürün açıklaması</td><td>Renk, özel istek. Örn: <i>krem, altın biye</i>.</td></tr>
-  <tr><td>Ölçüler: En, Boy, Adet</td><td>Örn. <b>160 × 230</b>, 2 adet. Aynı modelden başka ölçü için <b class="d">+ Ölçü ekle</b>. Bütün ölçüler <b>tek iş emrinde</b> (ör. <b>160 × 230 ×2 · 200 × 300</b>) kendiliğinden açılır ve lazerin ekranına düşer; m²'yi program hesaplar.</td></tr>
-  <tr><td>Teslim tarihi</td><td>Müşteriye söz verilen tarih. İstasyonlarda "2 gün kaldı / gecikti" diye görünür; yakın olan üstte durur.</td></tr>
-  <tr><td>⚡ Acil · Not · Kenar</td><td>Acil iş istasyonlarda en üstte. Notta <b>biye / lanfel / kenar dikişi</b> yazıyorsa iş yalnız o istasyona düşer.</td></tr>
+  <tr><th style="width:40%">Durum</th><th>Siparişler sayfasındaki düğme</th></tr>
+  <tr><td>Tek model halı (birkaç ölçü olabilir)</td><td><b class="d">+ Yeni sipariş</b></td></tr>
+  <tr><td>Bir müşteriye birden çok ürün</td><td><b class="d">📦 Toplu sipariş ver</b></td></tr>
+  <tr><td>Eko, Premium ya da Exclusive paket</td><td><b class="d">🎁 Paketler</b></td></tr>
+  <tr><td>Elle doldurulmuş kâğıt sipariş fişi</td><td><b class="d">📷 Fişten sipariş</b></td></tr>
 </table>
-<p><b class="d">Kaydet</b>'e basınca sipariş numarası (SP-2026-…) verilir ve iş ilk istasyonun ekranına <b>"Yeni sipariş"</b> olarak düşer.</p>
 
-<h2>3. WhatsApp'tan gelen fotoğraf</h2>
-<div class="iki">
-  <div class="kutu ipucu"><b>Android – en kolay yol</b>
-    <ol>
-      <li>WhatsApp'ta fotoğrafa uzun basın → <b class="d">Paylaş ↗</b> → <b class="d">Üretim Takip</b>.</li>
-      <li><b class="d">🆕 Yeni sipariş aç</b>: fotoğraflar forma eklenmiş gelir; müşteri, ölçü ve tarihi yazın.</li>
-      <li>ya da listeden <b>var olan siparişi</b> seçin; fotoğraf ona eklenir.</li>
-    </ol>
-  </div>
-  <div class="kutu"><b>Her telefonda</b>
-    <ol>
-      <li>WhatsApp'ta fotoğrafı galeriye kaydedin (⋮ → Kaydet).</li>
-      <li>Sipariş formunda ya da sipariş sayfasında <b class="d">📷 Fotoğraf ekle</b> → galeriden seçin.</li>
-    </ol>
-  </div>
-</div>
-<p class="kucuk">Fotoğraflara dokununca tam ekran açılır, ✕ ya da geri tuşuyla kapanır. Yanlış fotoğraf 🗑 ile silinir.</p>
-<div class="kutu"><b>⭐ Modellere ekle:</b> sipariş sayfasında fotoğrafın altındaki düğme, fotoğrafı <b>"Müşteri modelleri"</b> serisine yeni katalog modeli yapar (MM-001, MM-002…). Aynı ürün tekrar istenince yeni siparişte kodunu yazmanız yeter; bayiler de bu modeli görüp sipariş edebilir.</div>
+<h2>2. Tek sipariş: + Yeni sipariş</h2>
+<table>
+  <tr><th style="width:27%">Alan</th><th>Ne yazılır</th></tr>
+  <tr><td>Müşteri</td><td>Listeden seçin. Yoksa altındaki <b>yeni müşteri adı</b> kutusuna yazın.</td></tr>
+  <tr><td>📷 Fotoğraf</td><td>Müşterinin gönderdiği fotoğraflar. Her istasyonda görünür.</td></tr>
+  <tr><td>Katalog modeli</td><td>Modelin kodu, örneğin <b>TOS-034</b>. Yazınca resmi görünür.</td></tr>
+  <tr><td>Halı türü</td><td>Halının hangi istasyonlardan geçeceğini belirler. Model seçtiyseniz çoğunda kendiliğinden gelir; boş kaldıysa siz seçin.</td></tr>
+  <tr><td>Ürün açıklaması</td><td>Renk ve özel istek, örneğin <i>krem, altın biye</i>.</td></tr>
+  <tr><td>En, Boy, Adet</td><td>Santimetre olarak, örneğin <b>160 × 230</b>, 2 adet. Başka ölçü için <b class="d">+ Ölçü ekle</b>.</td></tr>
+  <tr><td>Teslim tarihi</td><td>Müşteriye söz verilen gün. Geçmiş bir tarih girilemez.</td></tr>
+  <tr><td>⚡ Acil · Kenar</td><td>Acil iş istasyonda en üste çıkar. Kenar (Biye, Lanfel, Kenar dikişi) seçilirse iş yalnız o istasyona düşer.</td></tr>
+</table>
+<p><b class="d">Kaydet</b>'e basınca sipariş numarası verilir ve iş ilk istasyonun ekranına düşer.</p>
+<div class="kutu ipucu"><b>WhatsApp'tan gelen fotoğraf:</b> Fotoğrafı telefona kaydedin, sipariş formunda <b class="d">📷 Fotoğraf</b> alanından seçin. Sonradan sipariş sayfasında <b class="d">📷 Fotoğraf ekle</b> ile de eklenir.</div>
 
-<h2>4. Bayi siparişlerini onaylamak</h2>
-<ol>
-  <li>Bayi sipariş gönderince menüde <b class="d">Siparişler</b> yanında sayı çıkar. <b>Onay bekleyen</b> sekmesine girin.</li>
-  <li>Siparişi açın: tasarım ya da modelin resmi, ölçüsü ve bayinin notu görünür.</li>
-  <li><b>Halı türü</b>, <b>teslim tarihi</b> ve her ölçüye <b>m² fiyatı</b> (toplamı program hesaplar) yazıp <b class="d">💰 Sipariş formunu gönder</b>; <b class="d">💰 Ödeme al</b> (listede de; nakit, kart, havale, çek + vade; onaydan önce de) girilince üretime geçer, bayiye teşekkür gider (ya da <b class="d">Ödemesiz onayla</b> / <b class="d">Onaylanmadı, iptal et</b>). Formu <b class="d">⬇ PDF indir</b> ile alırsınız.</li>
-  <li><b class="d">📦 Toplu sipariş ver</b> (Siparişler): birçok ürünü tek siparişte girin; fiyat <b class="d">💲 Fiyat listesi</b>nden gelir, her ürün kendi istasyonundan geçer, halıların altında ödeme şeklini seçip <b class="d">Ödendi / Şu kadarı ödendi / Ödenmeden onayla</b>’ya basın. Dana postta hangi kalite ve renkten verdiğinizi sipariş sayfasındaki 🐄 kutuya yazın, stoktan düşer. Halıları yalnız <b class="d">📦 Toplu siparişler</b>’de açılır. <b class="d">📷 Fişten sipariş</b>: kâğıt fişin fotoğrafını çekin, satırlar dolu gelir; sarı satırları fişle karşılaştırıp kaydedin. <b class="d">🎁 Paketler</b>: Eko/Premium/Exclusive’i aynı ekranda seçin, altına ek ürün ekleyin (indirim yalnız pakete).</li>
-  <li>Suni deri tasarımlarda <b class="d">✂️ Kesim listesi ve parçalar</b> sayfasında parça planı, rulo ihtiyacı, nakış adedi ve malzeme bazlı <b>lazer DXF</b> dosyası vardır.</li>
+<h2>3. Toplu sipariş</h2>
+<ol class="adimlar">
+  <li>Müşteriyi ve teslim tarihini seçin.</li>
+  <li>Her satırda ürünü, modeli, rengi, ölçüyü ve adedi seçin. Fiyat, fiyat listesinden kendiliğinden gelir. Yeni satır için <b class="d">＋ Ürün ekle</b>.</li>
+  <li>Paketse <b>🎁 Hazır paket</b>'ten seçin. Her halı ayrı satır olur, renklerini seçersiniz. Altına ek ürün ekleyebilirsiniz; indirim yalnız pakete uygulanır.</li>
+  <li>Halıların altında <b>💰 Ödeme ve onay</b> bölümü var. Nasıl ödeyeceğini seçin ve <b>bir</b> düğmeye basın:</li>
 </ol>
-<p class="kucuk">Onaylanmadan sipariş istasyonlara düşmez.</p>
-
-<h2>5. Sipariş takibi ve sevk</h2>
+<table>
+  <tr><td style="width:42%"><b class="d">✓ Ödendi, onayla</b></td><td>Paranın hepsi alındı.</td></tr>
+  <tr><td><b class="d">✓ Şu kadarı ödendi, onayla</b></td><td>Bir kısmı alındı. Alınan tutarı yazın, kalanı borç görünür.</td></tr>
+  <tr><td><b class="d">✓ Ödenmeden onayla</b></td><td>Para daha sonra alınacak.</td></tr>
+</table>
+<p>Üçü de siparişi onaylar ve halıları istasyonlara gönderir. Yalnız kaydetmek için <b class="d">Onaylamadan kaydet</b>.</p>
 <ul>
-  <li><b>Siparişler</b> sayfası: her sipariş bir kart; ilerleme çubuğu, kalan gün, gecikenler en üstte kırmızı. <b class="d">Girildiği gün</b> kutusu ya da <b>Bugün / Dün</b> düğmesi o gün programa girilen siparişleri gösterir.</li>
-  <li>Sipariş ilk iş başlayınca kendiliğinden <b>Üretimde</b>, bütün işler bitince <b>Tamamlandı</b> olur.</li>
-  <li>Değişiklik için sipariş sayfasında <b class="d">✏️ Düzenle</b>: ölçü satırı, tarih, not; fotoğraf ekle / sil. Başlamış işin ölçü satırı silinemez.</li>
-  <li>Sonradan acil olursa sipariş sayfasında <b class="d">⚡ Öne al</b>. Yanlış sipariş: <b class="d">İptal et</b> (malzeme stoğa döner), yönetici sonra <b class="d">🗑 Tamamen sil</b> der.</li>
-  <li>İşin nerede olduğu yazılı görünür: <i>"Zig-zag bekliyor"</i>, <i>"Biye – çalışılıyor (Ahmet, 2 sa)"</i>, <i>"Bitti"</i>.</li>
-  <li>Mal gönderilince sipariş sayfasından <b class="d">Sevk edildi</b> işaretleyin.</li>
-  <li><b>Pano</b>: kim hangi işte, hangi istasyonda kaç iş bekliyor, süresi aşan işler, azalan stok; <b>Teslimi geçen</b> / <b>7 gün</b> kutusu siparişleri listeler; üstte hat seçilir. "Bugün kim ne yaptı": bitirdiği iş sayısı, biten halı m²'si (son istasyonda sayılır), lazer firesi.</li>
-  <li>Ustaların yazdığı <b>📝 notlar</b> sipariş sayfasının altında görünür. Sevk edileli 6 ay olan siparişlerin fotoğrafları kendiliğinden küçültülür (silinmez).</li>
+  <li>Toplu siparişler menüde <b class="d">📦 Toplu siparişler</b> sayfasındadır. Halıları tek sipariş listesinde tek tek görünmez; siparişin üstüne basınca açılır ve her halının hangi istasyonda olduğu yazar.</li>
+  <li><b>Dana post:</b> İstasyondan geçmez, stoktan verilir. Onaydan sonra sayfadaki <b>🐄</b> kutusuna hangi kalite ve renkten kaç adet verdiğinizi yazıp <b class="d">Stoktan düş</b>'e basın.</li>
+  <li><b>Tek halıyı değiştirmek ya da iptal etmek:</b> Halının sipariş numarasına basın → <b class="d">✏️ Düzenle</b> ya da <b class="d">İptal et</b>. Toplam tutar kendiliğinden düzelir.</li>
 </ul>
 
-<h2>6. Stok girişi ve etiket</h2>
+<h2>4. Kâğıt fişten sipariş</h2>
 <ol>
-  <li>Mal gelince <b class="d">Stok</b> → <b class="d">+ Ana malzeme girişi</b>: tedarikçi, malzeme türü, renk/model. <b>Rulo:</b> en (cm) × boy (metre), örn. 140 cm × 30 m. <b>Plaka/parça:</b> en × boy (cm). m²'yi program hesaplar. <b>Rono, suni deri, keçe, süet, lamine, taban:</b> aynı renk + model + firmadan gelen mal eskisinin üstüne eklenir (aynı etiket); deriler hep ayrı kayıt.</li>
-  <li>Kaydedince numara verilir (BNN-2026-…). <b class="d">🏷 Etiket bas</b> ile QR etiketini yazdırın.</li>
-  <li><b>Rulo etiketi:</b> etiketi lastik bantla ruloya takılan bir karta yapıştırın; ikinci etiketi rulonun en iç ucuna, keçe tarafına yapıştırın. Kumaşın dış yüzüne yapıştırmayın.</li>
+  <li><b class="d">📷 Fişten sipariş</b> → fişin fotoğrafını çekin (düz, aydınlık, bütün görünsün) → <b class="d">Fişi oku</b>. 15-30 saniye sürer.</li>
+  <li>Toplu sipariş ekranı dolu gelir. <b>Her satırı fişle karşılaştırın.</b> Sarı satırda hesap tutmuyor ya da yazı tam okunamamıştır.</li>
+  <li>Doğruysa ödeme düğmelerinden birine basın. Fişin fotoğrafı siparişte saklanır.</li>
 </ol>
+
+<h2>5. Bayiden gelen siparişi onaylamak</h2>
+<p>Bayi sipariş gönderince ekranda ses ve yeşil bant çıkar, menüde sayı görünür. Onaylanmadan hiçbir halı istasyona düşmez.</p>
+<ol>
+  <li>Siparişi <b>Onay bekleyen</b> sekmesinden açın. Halı türünü, teslim tarihini ve m² fiyatını yazın; toplamı program hesaplar.</li>
+  <li>Birini seçin:
+    <ul>
+      <li><b class="d">💰 Sipariş formunu gönder, ödeme bekle</b>: Bayiye tutar ve havale bilgisi gider. Ödemeyi girince halı kendiliğinden üretime geçer.</li>
+      <li><b class="d">✓ Ödemesiz onayla, üretime al</b>: Güvendiğiniz bayide.</li>
+      <li><b class="d">✕ Onaylanmadı, iptal et</b>: Nedenini nota yazın, bayi görür.</li>
+    </ul></li>
+</ol>
+<p>Bayinin toplu siparişinde 3. bölümdeki üç ödeme düğmesi çıkar.</p>
+
+<h2>6. Ödeme almak</h2>
 <ul>
-  <li><b>Fason:</b> Stok → Fason → <b class="d">📤 Fasona gönder</b> (giden rulolar okutulur, stoktan düşer). Mal gelince <b class="d">Teslim al</b>: yeni lot açılır, fire görünür.</li>
-  <li><b>Malzemeler</b> (iplik, yapıştırıcı…): Stok → Malzemeler → <b class="d">📥 Gelen malzemeyi gir</b>.</li>
-  <li><b>Sayım farkı / fire:</b> lot ya da malzeme sayfasında <b class="d">Düzeltme</b>. <b>Deri satışı:</b> Stok → <b class="d">💰 Satış</b>: müşteri, etiketleri okutun, adet → stoktan düşer.</li>
-  <li>Lazerci bitirirken malzemeleri (birden çoksa satır satır) ve en × boyu yazar; m² <b>en eski rulodan</b> düşer, fire hesaplanır.</li>
-  <li>Pano'daki <b class="d">Stok okutma zorunlu</b> düğmesi şimdilik <b>kapalı</b>; herkes alışınca yönetici açar.</li>
+  <li>Siparişler listesinde ya da siparişin sayfasında <b class="d">💰 Ödeme al</b>. Tutarı yazın; nakit, kart, havale, çek ya da diğer seçin. Çekte vade tarihi şarttır.</li>
+  <li>Ödeme onaydan önce de girilebilir. Kalan borçtan fazla ödeme girilemez; önce siparişin tutarını düzeltin.</li>
+  <li><b class="d">📄 Sipariş formu</b> ve <b class="d">⬇ PDF indir</b> ile formu alıp müşteriye gönderebilirsiniz.</li>
+  <li><b class="d">💰 Alınan ödemeler</b>: Gün gün alınan para ve vadesi gelecek çekler.</li>
+  <li>Yanlış girilen ödemeyi yalnız yönetici siler.</li>
 </ul>
 
-<h2>Bayiler</h2>
-<p><b class="d">🤝 Bayiler</b> → <b>+ Yeni bayi</b> (ad, telefon) → <b class="d">📲 WhatsApp'ta gönder</b>: mesajda iPhone/Android bağlantısı ve 6 haneli davet kodu gider (7 gün, tek kullanım); bayi uygulamada <b>Davet kodum var</b> ile kendi kullanıcı adını ve şifresini koyar. Şifresini unutan bayiye <b class="d">🔑 Yeni davet kodu</b>. Bayi sipariş gönderince ekranda ses + yeşil bant çıkar; telefona bildirim için bu sayfada <b class="d">🔔 Bildirimleri aç</b>. <b class="d">💬 Bayi mesajı</b> cevabı sipariş sayfasından; <b class="d">👁 Bayi gözüyle</b> bayinin ekranı (sipariş bayi adına). <b>Yanlışlıkla Başla / Bitti:</b> yönetici işin sayfasında son işlemin yanındaki <b class="d">↩ Geri al</b> ile düzeltir. Düzeltme yetkili lazer tableti de geri alır, çift işi/siparişi iptal eder (<b class="d">🛠 Düzeltmeler</b>).</p>
-<p><b>Tamir:</b> <b class="d">🔧 Tamirler</b> → sipariş no → <b class="d">+ Yeni tamir</b> (kaydı olmayan halıda <b class="d">+ Sipariş numarası yok</b>); her istasyon da kendi ekranından açar (halı baştan yapılacaksa <b class="d">Buradan sonuna kadar</b>). Bayi görmez. <b>Öncelik:</b> siparişte <b class="d">⚡ Öne al</b>, sıra istasyonda ↑ ↓. <b>Katalog:</b> bayi Tasarla'da seçili 18 modeli tasarlar, ötekileri olduğu gibi sipariş eder; <b>Pasif modeller</b> iyi fotoğraf gelince <b class="d">Aktif yap</b> / <b class="d">Bayiye aç</b>.</p>
+<h2>7. Takip, öne alma, sevk, iptal</h2>
+<ul>
+  <li><b>Halı nerede?</b> Sipariş kartında yazar: <i>"Zig-zag bekliyor"</i>, <i>"Biye – çalışılıyor"</i>, <i>"Bitti"</i>. <b>Girildiği gün</b> kutusu o gün girilen siparişleri gösterir.</li>
+  <li><b>Öne almak:</b> Sipariş sayfasında <b class="d">⚡ Öne al</b>. Bütün istasyonlarda Öncelikli listesine çıkar.</li>
+  <li><b>Değiştirmek:</b> <b class="d">✏️ Düzenle</b>. Üretime başlamış ölçü silinemez.</li>
+  <li><b>Sevk:</b> Kargo ya da plakayı yazıp <b class="d">🚚 Sevk edildi olarak işaretle</b>. Toplu siparişte <b class="d">🚚 Hazır olanları sevk et</b> yalnız biten halıları gönderir. Ödeme eksikse program uyarır. Bayiye "yola çıktı" mesajı gider.</li>
+  <li><b>İptal:</b> <b class="d">İptal et</b> (toplu siparişte <b class="d">🗑 Siparişi iptal et</b>). İşler istasyonlardan kalkar, malzeme stoğa döner. Tamamen silmeyi yönetici yapar.</li>
+</ul>
 
-<h2>Mesajlar</h2>
-<p><b class="d">💬 Mesajlar</b>: istasyon, ofis ve personel birbirine yazar. <b class="d">📦 Malzeme talebi</b> → getirince <b class="d">✓ Getirildi</b>. Liste son 7 gün; <b class="d">✕ Kaldır</b> yalnız sizin listenizden kaldırır. Yönetici bütün hazır mesajları (malzeme, arıza, sorun, iş bitti) görür. Bayi yazışması <b class="d">✉️ Bayi mesajları</b>'nda (cevap bayinin telefonuna gider; <b class="d">➜ İstasyona ilet</b>).</p>
+<h2>8. Tamir ve iade</h2>
+<p><b class="d">🔧 Tamirler</b> → <b class="d">+ Yeni tamir</b> → sipariş numarası, neden ve halının geçeceği istasyonlar. Programda kaydı olmayan eski halı için <b class="d">+ Sipariş numarası yok</b>. Bayi tamiri görmez.</p>
 
-<h2>Çalışan hesapları (yönetici)</h2>
-<p><b class="d">Hesaplar</b> → hesabı açın → tür <b>İstasyon tableti</b>. <b>"Bu hesap kimin?"</b> kutusundan çalışanı, <b>"Hangi istasyonda?"</b> kutusundan istasyonunu seçin. Kendi telefonunu kullanan çalışana artık <b>ad ve PIN sorulmaz</b>, iş onun adına yazılır. Kimin olduğu seçilmeyen ortak tablet ise ad ve PIN sormaya devam eder.</p>
+<h2>9. Stok</h2>
+<table>
+  <tr><th style="width:36%">Ne geldi / ne oldu?</th><th>Ne yapın?</th></tr>
+  <tr><td>Deri, Rono, suni deri, keçe, süet geldi</td><td>Stok → <b class="d">+ Ana malzeme girişi</b>. Rulo: en (cm) × boy (metre). Plaka: en × boy (cm). m²'yi program hesaplar. Kaydedince <b class="d">🏷 Etiket bas</b>.</td></tr>
+  <tr><td>Dana post geldi</td><td>Stok → <b class="d">🐄 Dana post girişi</b>. Kalite (A, B, C), renk, adet ve toplam m² ya da ayak.</td></tr>
+  <tr><td>İplik, yapıştırıcı geldi</td><td>Stok → <b>🧪 Malzemeler</b> → <b class="d">📥 Gelen malzemeyi gir</b></td></tr>
+  <tr><td>Deri satıldı</td><td>Stok → <b>💰 Satış</b>. Müşteriyi seçin, etiketi okutun, adedi yazın.</td></tr>
+  <tr><td>Fasona mal gitti / geldi</td><td>Stok → <b>🔥 Fason</b> → <b class="d">📤 Fasona gönder</b>; dönünce <b class="d">Teslim al</b></td></tr>
+  <tr><td>Sayım tutmadı</td><td>Malın sayfasında <b class="d">Düzeltme (sayım / fire)</b></td></tr>
+</table>
+<p class="kucuk">Rono, suni deri, keçe ve süette aynı renk, model ve firmadan gelen mal eskisinin üstüne eklenir, aynı etiketi kullanır. Deriler her gelişte ayrı kaydedilir. Halılarda kullanılan malzemeyi ilk istasyon yazar, stoktan kendiliğinden düşer.</p>
 
-<h2>7. Raporlar</h2>
-<p><b class="d">Raporlar</b>: tarih aralığına göre personel, istasyon ve makine bazında iş, süre ve fire; bekleme; Excel'e aktarma. <b class="d">💰 Alınan ödemeler</b>: gün gün ödeme şekline göre toplam, vadesi gelecek çekler.</p>
-
-<div class="kutu uyari"><b>Önemli:</b> Programı güncellemeden önce yönetici <b class="d">💾 Yedek</b> indirir. Program açılmazsa <b>acil durum kartına</b> bakın.</div>
-<footer>Bienna Fur · Üretim Takip · Büro rehberi</footer>
+<h2>10. Bayiler ve mesajlar</h2>
+<ul>
+  <li><b>Yeni bayi:</b> <b class="d">🤝 Bayiler</b> → + Yeni bayi (ad, telefon) → <b class="d">📲 WhatsApp'ta gönder</b>. Uygulama bağlantısı ve 6 haneli davet kodu gider. Kod 7 gün geçerlidir. Bayi kendi şifresini kendisi koyar.</li>
+  <li><b>Şifresini unutan bayi:</b> Satırında <b class="d">🔑 Yeni davet kodu</b>.</li>
+  <li><b class="d">👁 Bayi gözüyle</b>: Bayinin ekranını açar; verdiğiniz sipariş o bayi adına girer. Çıkmak için sarı şeritteki <b>✕ Çık</b>.</li>
+  <li><b class="d">📣 Bayilere duyuru gönder</b>: Bütün bayilere aynı anda gider. Göndermeden önce yazıyı iyi okuyun.</li>
+  <li><b class="d">✉️ Bayi mesajları</b>: Bayinin yazdıkları. Cevabınız uygulamasına gider; <b class="d">➜ İstasyona ilet</b> ile ustaya aktarabilirsiniz.</li>
+  <li><b class="d">💬 Mesajlar</b>: Atölye içi yazışma. İstasyon malzeme istediğinde götürünce <b class="d">✓ Getirildi</b>'ye basın.</li>
+</ul>
+<footer>Bienna Fur · Üretim Takip · Büro kılavuzu · Aralık 2026</footer>
 </section>
 
 <!-- ============================ İSTASYON ============================ -->
 <section class="bolum" id="istasyon">
 <header class="kapak">
-  <div><div class="marka">BIENNA FUR</div><h1>İstasyon Rehberi</h1></div>
-  <div class="alt">Ustalar için · istasyonun yanına asın</div>
+  <div><div class="marka">BIENNA FUR</div><h1>İstasyon Kılavuzu</h1></div>
+  <div class="alt">Ustalar için<br>İstasyonun yanına asın</div>
 </header>
 
-<div class="kutu ipucu"><b>Sabah tablet açılınca:</b> menüden <b class="d">🏭 İstasyon</b> (ya da Pano'daki <b class="d">🏭 İstasyon ekranım</b>) → kendi istasyonunuzu seçin. Ekranda bir kez <b class="d">🔔 Sesli uyarıyı aç</b>'a basın. Ekranı kapatmayın; kendisi 20 saniyede bir yenilenir. <b>📡 Bağlantı yok</b> çıkarsa interneti kontrol edin.</div>
-
-<h2>Ekranda ne var?</h2>
-<table>
-  <tr><th style="width:34%">⚡ Öncelikli · 🔧 Devam eden · 📥 Bekleyen</th><td>Üstteki üç düğme. <b>Öncelikli</b> = ofisin / lazer ustasının öne aldığı ve acil işler, <b>önce bunlar, bu sırayla</b>. <b>Devam eden</b> = sizde yapılan işler (sorun varsa <b class="d">📝 Not</b>). <b>Bekleyen</b> = size gelen işler; yeni iş gelince <b>kırmızı bant</b>, ses ve <b>YENİ</b>.</td></tr>
-  <tr><th>Resim</th><td>Siparişin fotoğrafı, katalog modeli ya da bayi tasarımı. <b>Dokunun, büyüsün</b>; ✕ ile kapatın.</td></tr>
-  <tr><th>Sıra · 🔧 Tamir</th><td>Öncelikli işler en üstte, sonra teslimi yakın olanlar; lazer ustası <b class="d">⚡ Öne al</b>, ↑ ↓ ile sıralar. Hatalı halıya <b class="d">🔧 Tamir</b> → sipariş no, sorun; baştan yapılacaksa <b class="d">Buradan sonuna kadar</b>.</td></tr>
-  <tr><th>💬 Mesajlar · 📦</th><td><b class="d">📦 Malzeme lazım</b>: ofise gider, getirilince haber gelir. <b class="d">💬 Mesajlar</b>: ofise, istasyona, kişiye yazın. Yanlış mesajı <b class="d">🗑 Sil</b> (malzeme, arıza, sorun silinmez).</td></tr>
-  <tr><th>Kırmızı satır</th><td>Süre aşıldı: iş çok bekledi ya da çok uzun sürüyor. Ofise haber verin.</td></tr>
-</table>
+<div class="kutu ipucu"><b>Sabah:</b> Menüden <b class="d">🏭</b> işaretli istasyonunuza girin, bir kez <b class="d">🔔 Sesli uyarıyı aç</b>'a basın. Ekran 20 saniyede bir kendisi yenilenir.</div>
 
 <h2>İşe başlamak</h2>
-<ol class="buyuk-adim">
-  <li><b class="d">📥 Bekleyen</b>'e basın, işinizi bulun (📦 toplu siparişte önce karta basın, halılar tipine göre açılır) → <b class="d">▶ Başlat</b>.<br><span class="kucuk">İlk istasyonda (örn. lazer) bu düğmenin adı <b>🆕 İşi başlat</b>'tır.</span></li>
-  <li><b>Makineyi</b> seçin (örn. Lazer 1, Zig-zag 2). <span class="kucuk">Kendi telefonunuzda ad ve PIN sorulmaz; ortak tablette adınızı seçip PIN'inizi girin.</span></li>
-  <li><b class="d">Başlat</b>'a basın. İş <b>🔧 Devam eden</b> listesine geçer, ekran oraya döner.</li>
+<ol class="adimlar">
+  <li>Önce <b class="d">⚡ Öncelikli</b> listesine, sonra <b class="d">📥 Bekleyen</b> listesine bakın.</li>
+  <li>İşinizi bulup <b class="d">▶ Başlat</b>'a basın. İlk istasyonda düğmenin adı <b class="d">🆕 İşi başlat</b>'tır.</li>
+  <li>Makineyi seçin. Ortak tablette adınızı seçip PIN'inizi girin; kendi telefonunuzda bunlar sorulmaz.</li>
+  <li><b class="d">Başlat</b>. İş <b>🔧 Devam eden</b> listesine geçer.</li>
 </ol>
 
 <h2>İşi bitirmek</h2>
-<ol class="buyuk-adim">
-  <li><b class="d">🔧 Devam eden</b> listesinde işinizde <b class="d">■ Bitir</b>.</li>
-  <li><b>İlk istasyonda</b> (lazer, nakış ya da kaplama): malzemeyi seçin (ya da rulo kartını 📷 okutun), kullanılan <b>en × boyu (cm)</b> yazın; m² stoktan düşer (<b>Kesim ve dikimde</b> deriyi seçip <b>kaç deri</b> ya da m² yazın). Birden çok malzemeyi <b class="d">+ Malzeme ekle</b> ile ayrı satırlara yazın. <span class="kucuk">Lazerde ayrıca isteğe bağlı: giren / çıkan en × boy ve fire (m²).</span></li>
-  <li>Diğer istasyonlarda yazacak bir şey yok; Bekleyen'de <b class="d">✓ Bitti</b> de olur (başlat + bitir). <b>"Kaç halı bitti?"</b> sorulursa: hepsi bittiyse dokunmayın, yoksa sayısını yazın. <b>"Sonra nereye?"</b> sorulursa Biye / Lanfel / Kenar dikişinden birini seçin.</li>
-  <li><b class="d">Bitir</b>. İş kendiliğinden sıradaki istasyonun ekranına düşer.</li>
+<ol class="adimlar">
+  <li><b class="d">🔧 Devam eden</b> listesinde işinizin yanındaki <b class="d">■ Bitir</b>'e basın.</li>
+  <li><b>İlk istasyonda</b> (lazer, nakış, kaplama): Kullandığınız malzemeyi ve en × boyunu (cm) yazın. Birden çoksa <b class="d">+ Malzeme ekle</b>.<br><b>Kesim ve dikimde:</b> Deriyi seçin, kaç deri ya da kaç m² olduğunu yazın.</li>
+  <li><b>"Kaç halı bitti?"</b> sorulursa: Hepsi bittiyse dokunmayın, bitmediyse bitenin sayısını yazın.</li>
+  <li><b class="d">Bitir</b>. İş sıradaki istasyonun ekranına kendiliğinden düşer.</li>
 </ol>
+<div class="kutu"><b>Kısa yol:</b> İlk istasyon dışında, Bekleyen listesinde <b class="d">✓ Bitti</b>'ye basmak yeter; başlatır ve bitirir.</div>
 
-<div class="kutu uyari"><b>Unutmayın:</b> Telefonunuzu ve PIN'inizi kimseye vermeyin. Başka birinin işini <b>bitirmeyin</b>; başlayan bitirir. Lazerci, büyük parçanın keçe tarafına <b>sipariş numarasını</b> yazar. Ekranda bir terslik görürseniz <b>ofise söyleyin</b> (💬 Mesajlar); kendiniz silmeye çalışmayın.</div>
-<footer>Bienna Fur · Üretim Takip · İstasyon rehberi</footer>
+<h2 class="yeni-sayfa">📦 Toplu sipariş</h2>
+<ul>
+  <li>Bir müşterinin çok halısı varsa ekranda <b>tek kart</b> görünür. Üstüne basın; halılar tipine göre açılır (Rono, Bienca, Peluş…).</li>
+  <li>Her halıyı ayrı ayrı başlatıp bitirebilirsiniz.</li>
+  <li>Bir tipin hepsi bittiyse o tipin yanındaki <b class="d">✓ Hepsi bitti</b>'ye basın. Hepsi birden sıradaki istasyona geçer.</li>
+</ul>
+
+<h2>Ekrandaki düğmeler ve işaretler</h2>
+<table>
+  <tr><th style="width:34%">"Sonra nereye?"</th><td>Halı Biye'ye mi, Lanfel'e mi, Kenar dikişine mi gidecek, seçin. Bilmiyorsanız <b>Bilmiyorum</b> deyin.</td></tr>
+  <tr><th>Halının resmi</th><td>Dokunun, büyür. ✕ ile kapanır.</td></tr>
+  <tr><th>Kırmızı satır, ⏰</th><td>İş çok beklemiş ya da çok uzun sürmüş. Önce buna bakın, sorun varsa ofise yazın.</td></tr>
+  <tr><th>📝 Not</th><td>Halıyla ilgili bir şey yazın. Ofis ve sonraki istasyon görür.</td></tr>
+  <tr><th>📦 Malzeme lazım</th><td>Ofise malzeme isteği gider. Getirilince size haber gelir.</td></tr>
+  <tr><th>💬 Mesajlar</th><td>Ofise, başka istasyona ya da kişiye yazın. Makine arızasını da buradan bildirin.</td></tr>
+  <tr><th>🔧 Tamir</th><td>Hatalı halı için: sipariş numarası ve sorunu yazın. Halı yalnız sizde düzelecekse <b>Yalnız bu istasyon</b>, baştan yapılacaksa <b>Buradan sonuna kadar</b> seçin.</td></tr>
+  <tr><th>👤 📅 Süzgeç</th><td>Yalnız bir müşterinin ya da tarihin işlerini gösterir. "Bazı işler gizli" yazıyorsa <b class="d">✕ Süzgeci temizle</b>.</td></tr>
+  <tr><th>📡 Bağlantı yok</th><td>İnternet kesilmiştir, liste eski olabilir. Gelince kendisi yenilenir.</td></tr>
+  <tr><th>⚡ Öne al, ↑ ↓</th><td>Yalnız lazer ustasında çıkar. İşlerin sırasını değiştirir.</td></tr>
+</table>
+
+<div class="kutu uyari"><b>Unutmayın</b>
+  <ul>
+    <li>PIN'inizi kimseye vermeyin. İşi başlatan bitirir.</li>
+    <li>İş biter bitmez programda da bitirin; yoksa sonraki istasyon göremez.</li>
+    <li>Lazerci, büyük parçanın keçe tarafına <b>sipariş numarasını</b> yazar.</li>
+    <li>Yanlış düğmeye bastıysanız hemen ofise söyleyin, düzeltilir.</li>
+  </ul>
+</div>
+<footer>Bienna Fur · Üretim Takip · İstasyon kılavuzu · Aralık 2026</footer>
 </section>
 
 <!-- ============================ BAYİ ============================ -->
 <section class="bolum" id="bayi">
 <header class="kapak">
-  <div><div class="marka">BIENNA FUR</div><h1>Bayi Sipariş Rehberi</h1></div>
-  <div class="alt">Halınızı seçin, renklerini belirleyin, takip edin<br><span class="adres">uretim.biennafur.com</span></div>
+  <div><div class="marka">BIENNA FUR</div><h1>Bayi Kılavuzu</h1></div>
+  <div class="alt">Halınızı seçin, tasarlayın,<br>siparişinizi takip edin</div>
 </header>
 
-<p>WhatsApp'la gelen mesajdaki bağlantıdan <b>Bienna Fur</b> uygulamasını indirin (iPhone: App Store, Android: Google Play). Giriş ekranında <b class="d">Davet kodum var</b>'a dokunun, 6 haneli kodu yazın, kendi kullanıcı adınızı ve şifrenizi belirleyin. Şifrenizi unutursanız giriş ekranında <b class="d">Atölyeye yazın</b>: size yeni kod gönderilir. Şifrenizi <b class="d">👤 Hesabım</b>'dan değiştirebilirsiniz.</p>
+<h2 style="margin-top:4px">1. İlk giriş</h2>
+<ol class="adimlar">
+  <li>WhatsApp'tan gelen mesajdaki bağlantıyla <b>Bienna Fur</b> uygulamasını indirin (iPhone: App Store, Android: Google Play).</li>
+  <li>Giriş ekranında <b class="d">🎟 Davet kodum var</b>'a dokunun, 6 haneli kodu yazın.</li>
+  <li>Kullanıcı adınızı ve şifrenizi kendiniz belirleyin.</li>
+</ol>
+<p>Kod 7 gün geçerlidir. Şifrenizi unutursanız giriş ekranındaki <b class="d">Atölyeye yazın</b> ile yeni kod isteyin.</p>
 
+<h2>2. Alttaki menü</h2>
 <table>
-  <tr><th style="width:30%">🏠 Ana sayfa</th><td>Arama, siparişlerinizin durumu, Seçimim, son baktıklarınız, atölyeden gelen mesajlar.</td></tr>
-  <tr><th>🛒 Katalog</th><td>Önce halı türü (<b>Suni deri</b> ya da <b>Deri / kürk</b>), sonra model, renk, ölçü → gönder. ♡ ile modeli favorilere alın.</td></tr>
-  <tr><th>✎ Tasarla (ortada)</th><td>Renklerini sizin seçtiğiniz (tasarlanabilir) modeller. Müşteriye sunum için üstteki <b>✦ Showroom</b> (aşağıda 5).</td></tr>
-  <tr><th>📦 Siparişlerim</th><td>Gönderdiğiniz siparişlerin durumu, teslim tarihi ve atölyeye mesaj.</td></tr>
+  <tr><th style="width:27%">Ana sayfa</th><td>Siparişlerinizin durumu, favorileriniz, atölyeden mesajlar.</td></tr>
+  <tr><th>Katalog</th><td>Bütün modeller. Sipariş buradan verilir.</td></tr>
+  <tr><th>Tasarla</th><td>Renklerini, bordürünü ve desenini kendiniz seçtiğiniz modeller.</td></tr>
+  <tr><th>Siparişlerim</th><td>Verdiğiniz siparişler ve hangi aşamada oldukları.</td></tr>
+  <tr><th>Hesabım</th><td>Şifre, bildirim, mağaza vitrininizin QR'ı.</td></tr>
 </table>
 
-<h2>1. Suni deri halı (Rono · Bienca · peluş)</h2>
-<ol>
-  <li><b class="d">🛒 Sipariş ver → Suni deri halı</b>. Modeller seri seri alt alta dizilir (en üstte <b>🎨 Tasarlanabilir</b>, sonra <b>Rono · Bienca · İpek Peluş</b>); üstteki küçük düğmeler o seriye götürür.</li>
-  <li>Bir modele dokunun, modelin sayfası açılır. Olduğu gibi istiyorsanız <b class="d">📷 Fotoğraftaki renklerle</b> seçili kalsın (başka renk için karteladan seçin ya da notunuza yazın), ölçüleri girip gönderin. Ölçüyü yazınca halı <b>o ölçüde</b> gösterilir: bordürler gerçek genişliğinde, orta ölçüye göre. Deri / kürk dahil her modelde (serbest biçimli asimetrik halı hariç) <b class="d">🧊 3B görünüm</b> var; <b class="d">🏠 Odamda gör</b> halıyı telefon kamerasında gerçek ölçüsünde yere koyar (iki parmakla büyütülüp küçültülebilir; ekrandaki %100 gerçek ölçüdür), <b class="d">📤 Müşteriye gönder</b> aynı görünümü WhatsApp'tan müşterinize yollar (bağlantı 1 gün açık). 3B görünümde <b class="d">📷 Fotoğraf</b> o anki görüntüyü fotoğraf yapar, paylaşabilir ya da kaydedebilirsiniz. <b class="d">🛋 Salonda gör</b> halıyı eşyalı örnek bir salona serer: odada dönün, halıyı ve eşyaları sürükleyin, ölçüyü, duvar ve eşya renklerini, gündüz / akşamı değiştirin, fotoğrafını alın. iPhone uygulamasında ekranın sol kenarından sağa çekince bir önceki sayfaya dönersiniz.</li>
-  <li><b>Tasarlanabilir</b> modellerin sayfasında <b class="d">🎨 Tasarla</b>'ya dokunun. Halı üstte büyük durur; altındaki sekmelerden (<b>Zemin · Bordür · Orta · Kenar · Şekil-ölçü</b>) parçayı seçin (Bordür sekmesinde − / + ile bordür sayısı, <b>Dış · İç</b> ile hangi bordür), seçtiğiniz parça halıda altın kesik çizgiyle görünür, renk / desen / genişlik hemen değişir. <b class="d">🧊 3B</b> ile halıyı parmakla çevirin; model adına dokunarak başka modele geçin. Kararsızsanız <b class="d">📌 Sabitle</b>: o hâl solda kalır, sağda başka renk denersiniz, ikisi yan yana görünür (<b class="d">⇄ A'ya geç</b> ile ilkine dönersiniz). Bitince <b class="d">Siparişe geç</b>: özeti görür, isterseniz <b class="d">+ Başka ölçü ekle</b> ile gönderirsiniz.</li>
+<h2>3. Katalogdan sipariş vermek</h2>
+<ol class="adimlar">
+  <li><b>Katalog</b>'a girin; <b>Suni deri</b> ya da <b>Deri / kürk</b> halıyı seçin.</li>
+  <li>Modele dokunun. Suni deride halı fotoğraftaki gibi olsun istiyorsanız <b class="d">📷 Fotoğraftaki renklerle</b> seçili kalsın. Başka renk için karteladan seçin ya da nota yazın.</li>
+  <li>En, boy ve adedi yazın. Başka ölçü için <b class="d">+ Ölçü ekle</b>. Yuvarlak halıda yalnız çapı yazın.</li>
+  <li>İsterseniz not ve fotoğraf ekleyin → <b class="d">📤 Siparişi gönder</b>. Teslim tarihini Bienna Fur onaylarken yazar.</li>
 </ol>
 
-<h2>2. Deri / kürk halı</h2>
-<p><b class="d">🛒 Sipariş ver → Deri / kürk halı</b>: Toskana, tilki, dana, tavşan… katalogdan modeli seçin, rengi yazın, ölçüleri girin, gönderin.</p>
-<p><b class="d">📷 Kendi fotoğrafımla sipariş</b>: katalogda istediğiniz model yoksa halının fotoğrafını (en çok 3) ekleyin, halı türünü, şekli, rengi ve ölçüleri yazıp gönderin; fotoğrafa bakıp onaylarız.</p>
-<p><b class="d">📦 Toplu sipariş</b>: Rono, Bienca, Deniz aslanı, dana post… birçok ürünü tek siparişte verin; ölçüyü seçin, fiyatı ve toplamı hemen görürsünüz. <b class="d">🎁 Fuar paketleri</b>: aynı ekranda paketi ve renklerini seçin, isterseniz ek ürün ekleyin.</p>
+<h2>4. Halıyı kendiniz tasarlamak</h2>
+<ol>
+  <li><b>Tasarla</b>'ya girin, bir model seçip <b class="d">🎨 Tasarla</b>'ya dokunun.</li>
+  <li>Halının altındaki bölümlerden (Zemin, Bordür, Orta, Kenar, Şekil-ölçü) birini seçin. Seçtiğiniz parça halıda altın çizgiyle görünür; rengini ve desenini değiştirin.</li>
+  <li>Kararsızsanız <b class="d">📌 Sabitle</b>: ilk hâl yanda kalır, ikisini karşılaştırırsınız.</li>
+  <li>Bitince <b class="d">Siparişe geç</b>, özeti kontrol edip gönderin.</li>
+</ol>
 
-<h2>3. Ölçü, teslim, not</h2>
-<p>Aynı modelden farklı ölçüler için <b class="d">+ Ölçü ekle</b>. İsterseniz not ve <b class="d">📷 Fotoğraf</b> (en çok 3) ekleyin; teslim tarihini Bienna Fur onaylarken yazar → <b class="d">📤 Siparişi gönder</b>. Sipariş "Onay bekliyor" olarak gider.</p>
+<h2>5. Müşterinize göstermek</h2>
+<table>
+  <tr><th style="width:34%">🧊 3B görünüm</th><td>Halıyı parmağınızla çevirin.</td></tr>
+  <tr><th>🛋 Salonda gör</th><td>Halı eşyalı örnek bir salonda görünür. Halıyı ve eşyaları taşıyın, renkleri değiştirin.</td></tr>
+  <tr><th>🏠 Odamda gör</th><td>Telefon kamerasıyla halıyı kendi odanıza gerçek ölçüsünde koyar.</td></tr>
+  <tr><th>📤 Müşteriye gönder</th><td>Müşteriniz halıyı WhatsApp'tan açıp kendi odasında görür. Bağlantı 1 gün açıktır.</td></tr>
+  <tr><th>✦ Showroom (üstte)</th><td>Müşterinizin yanında açacağınız sunum ekranı. Siparişleriniz ve fiyat görünmez. Beğenilenleri <b>♡ Seçimim</b>'e ekleyin, sonra siparişe çevirin. Çıkmak için <b class="d">‹ Panele dön</b>.</td></tr>
+</table>
 
-<h2>4. Siparişinizi takip etmek</h2>
+<h2>6. Öteki sipariş yolları</h2>
 <ul>
-  <li>Gönderdiğiniz tasarım önce <b>"Onay bekliyor"</b> olur. Bienna Fur kontrol edip onaylayınca üretime girer ve teslim tarihi yazılır.</li>
-  <li><b class="d">📦 Siparişlerim</b>'de her sipariş tek satırdır: <i>Onay bekliyor → Sipariş alındı → Üretimde · istasyon → Hazır → Sevk edildi</i>. WhatsApp'tan verdiğiniz ve Bienna Fur'un girdiği siparişler de burada görünür.</li>
-  <li>Onaylanınca ya da onaylanmazsa telefonunuza bildirim gelir; siparişin altında teslim tarihi ve Bienna Fur'un notu görünür. Ödeme istenirse siparişte <b class="d">📄 Sipariş formu</b> (tutar, havale bilgisi; PDF indirilir) çıkar; ödemeniz alınınca sipariş üretime geçer.</li>
-  <li>Siparişin altındaki <b class="d">💬 Atölyeye yaz</b> ile o sipariş için, ana sayfadakiyle genel olarak yazabilirsiniz; fotoğraf da eklenir. Cevap gelince 🔔'de görünür; telefona bildirim için <b>Hesabım → 🔔 Bildirimleri aç</b> (iPhone'da yakında).</li>
-  <li><b class="d">📨 Müşteri istekleri</b>: müşteriniz vitrininizden ya da "Odamda gör"den beğendiği halıyı veya kendi halı fotoğrafını gönderir (ad, telefon isteğe bağlı). <b class="d">🛒 Siparişe çevir</b>, <b class="d">💬 WhatsApp'tan yaz</b> ya da Sil; istekler 30 gün sonra silinir.</li>
-  <li><b class="d">👤 Hesabım</b>: mağaza vitrini QR'ı (müşteri telefonuyla okutup katalogu fiyatsız görür, <b>Bayime yaz</b> ile size WhatsApp'tan ulaşır), kampanya iletisi tercihiniz ve <b>Hesabımı sil</b>. Kişisel verileriniz hakkında: sayfanın altındaki <b>Gizlilik ve KVKK</b>.</li>
+  <li><b class="d">📦 Toplu sipariş</b>: Birçok ürünü tek siparişte verin. Ürün, renk, ölçü ve adedi seçin; fiyat ve toplam hemen görünür.</li>
+  <li><b class="d">🎁 Fuar paketleri</b>: Eko, Premium ya da Exclusive paketi ve renklerini seçin. Altına ek ürün ekleyebilirsiniz.</li>
+  <li><b class="d">📷 Kendi fotoğrafımla sipariş</b>: Katalogda olmayan halının fotoğrafını ekleyin; şekli, rengi ve ölçüyü yazın.</li>
 </ul>
-<h2>5. Showroom (müşterinizle birlikte)</h2>
-<p><b class="d">✎ Tasarla</b> açık renkli sunum ekranını açar: <b>Vitrin · Stüdyo · Odamda Gör · Kartela</b>. Müşteri zemin, bordür (peluşta desen rengi ve bordür zemini), desen ve ölçüyü seçer; <b>☀ ışık kaydırıcısı</b> halıyı gün ışığında ve akşam salon ışığında gösterir. Beğenilenler <b class="d">♡ Seçimime ekle</b> ile 30 gün saklanır (kısa not yazılabilir); sonra <b class="d">Seçimim → Siparişe çevir</b>. Fiyat görünmez. Sunumdan çıkmak için sağ üstteki <b class="d">‹ Panele dön</b>.</p>
-<div class="kutu"><b>Not:</b> Ekrandaki resim gerçeğe yakın bir çizimdir; doku ve renk tonları gerçek malzemede biraz farklı görünebilir.</div>
-<footer>Bienna Fur · Bayi rehberi · Sorularınız için Bienna Fur ile iletişime geçin.</footer>
+
+<h2>7. Siparişinizi takip etmek</h2>
+<ul>
+  <li>Sipariş önce <b>Onay bekliyor</b> görünür. Onaylanınca teslim tarihi yazılır, sonra hangi aşamada olduğunu görürsünüz: üretimde, hazır, sevk edildi.</li>
+  <li><b>Ödeme bekleniyor</b> yazıyorsa <b class="d">📄 Sipariş formu</b>'nda tutar ve havale bilgisi vardır. Ödemeniz alınınca üretim başlar.</li>
+  <li>Toplu siparişte <b class="d">Halıları göster</b>'e basınca her halının durumu açılır.</li>
+  <li>Soru için siparişin altındaki <b class="d">💬 Atölyeye yaz</b>. Cevap üstteki 🔔 işaretinde görünür.</li>
+</ul>
+
+<h2>8. Mağazanız için QR</h2>
+<p><b>Hesabım</b> → <b class="d">Vitrin bağlantımı aç</b> → <b class="d">QR'ı yazdır</b>. Müşteri telefonuyla okutunca halıları <b>fiyatsız</b> görür, kendi odasında dener ve size yazar. Gönderdiği istekler ana sayfada <b class="d">📨 Müşteri istekleri</b>'nde çıkar; tek dokunuşla siparişe çevirirsiniz. İstekler 30 gün sonra silinir.</p>
+
+<div class="kutu"><b>Not:</b> Tasarım resimleri gerçeğe yakın çizimdir; renk ve doku gerçek malzemede biraz farklı görünebilir. Telefona bildirim için <b>Hesabım</b> → <b>🔔 Bu telefonda bildirimleri aç</b> (iPhone uygulamasında henüz yok).</div>
+<footer>Bienna Fur · Bayi kılavuzu · Aralık 2026 · Sorularınız için uygulamadan “Atölyeye yaz”</footer>
 </section>
 
 </body>
