@@ -5,3 +5,9 @@ Yapılan 12 (kullanıcıya gönderildi; videolar depoda yok): Altin_V_Bordur, de
 KALAN 8 (>10 MB, Drive bağlayıcısı indirmiyor; klasör bağlantıyla paylaşılırsa drive.usercontent ile iner): 6D82266A, Flamenco_Reels_V17, Bayi_Tanitim_v4_9x16, Rono_renk_uyumu, Halilar_2x3_Temiz_Final, Bayi_Uygulamasi_Tanitim, Altin_V2, Gumus_V2.
 Onaydan sonra: hepsi Drive'da aynı klasörde 'Logolu' alt klasörüne; asıllara dokunulmaz.
 2. tur (kullanıcı: 'bazılarında iyi gözükmüyor, siyah mı koysak; sıra sıra değişen halılarda renk değiştirmesi çok güzel'): `TUR=daire` (logonun aslı: siyah daire + altın) 11 videoda; demo.MP4 (Rono, değişen halılar) `TUR=cizgi` kaldı. `Logo_karsilastirma.jpg` A/B/C. Onay bekleniyor.
+
+## 3. tur (kullanıcı: "logo daha güzel ve kaliteli, yapıştırma gibi değil doğal dursun" + büyük 8 video)
+- `logo2.py` (kaynak logo `mobil/magaza/ikon/ios_1024.png`, 1024 px): füme cam plaka (arkadaki görüntü hafif yansır), kabartma altın harf/halka, ışıklı kenar, yumuşak gölge, 6,5 sn'de bir geçen ince ışık; altının tonu sahnenin ışığına uyar. 720p videolar 1080p'ye büyütülür (logo keskin olsun). `demo` (Rono renkleri) renk değiştiren çizgi logoyla kaldı (kullanıcı çok beğendi).
+- `yerler.json`: video başına yer / zaman (x orta, y üst, çap; oran) ve `sil` (düz zemindeki eski yazı). `calis2.sh HAM CIKTI PYTHON` 20 videoyu işler, `dogrula2.sh HAM CIKTI` süre/ses/görüntü denetler.
+- Özel yerler: Altın/Gümüş seri: halı sahnelerinde üstteki küçük "BIENNA FUR" yazısının yerine logo; Bayi tanıtım: üst dolu → sağda, sunucunun başının üstünde; Bayi uygulaması: sağ üst; Rono renk uyumu: "Halını sen tasarla" sahnesinde alt orta, kapanışta zaten logo var → konmadı; Flamenko (13): dansçının yüzü üstten geçerken logo kısa süre söner.
+- Asıl videolar Drive'da değişmedi. Bayi tanıtım + Bayi uygulaması videolarında sağ altta yapay zekâ aracının (HeyGen) yazısı var, asıllarında da var.
