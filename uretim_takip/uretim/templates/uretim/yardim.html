@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block baslik %}Yardım{% endblock %}
+{% block icerik %}
+<div class="yrd{% if video.dik %} dik{% endif %}">
+  <h1>❓ Yardım</h1>
+  <p class="soluk">{{ video.baslik }} · {{ video.sure }} dakika</p>
+  {% if secenekler %}<div class="yrd-sec">{% for s in secenekler %}<a class="btn kucuk{% if not s.secili %} ikincil{% endif %}" href="?video={{ s.ad }}"{% if s.secili %} aria-current="page"{% endif %}>{{ s.etiket }}</a>{% endfor %}</div>{% endif %}
+  <div class="yrd-izgara">
+    <video id="yrd-video" src="{{ video.adres }}" poster="{{ video.kapak }}" controls playsinline preload="metadata"
+           width="{% if video.dik %}1080{% else %}1920{% endif %}" height="{% if video.dik %}1920{% else %}1080{% endif %}">Bu tarayıcı videoyu açamıyor.</video>
+    <div class="kart yrd-bolumler">
+      <h2>Bölümler</h2>
+      <p class="soluk">Bir başlığa basın, video oradan başlasın.</p>
+      {% for b in video.bolumler %}<button type="button" data-sn="{{ b.sn|stringformat:'s' }}"><span>{{ b.baslik }}</span><small>{{ b.saat }}</small></button>{% endfor %}
+    </div>
+  </div>
+</div>
+<style>
+  .yrd { max-width:1180px; margin:0 auto; } .yrd h1 { margin:0 0 2px; } .yrd > p { margin:0 0 12px; }
+  .yrd-sec { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px; }
+  .yrd-izgara { display:grid; grid-template-columns:minmax(0,1fr) 270px; gap:16px; align-items:start; }
+  .yrd.dik .yrd-izgara { grid-template-columns:minmax(0,400px) minmax(0,340px); justify-content:center; }
+  .yrd video { display:block; width:100%; height:auto; border-radius:14px; background:#181512; }
+  .yrd.dik video { max-height:calc(100vh - 230px); max-height:calc(100dvh - 230px); object-fit:contain; }
+  .yrd-bolumler { margin:0; } .yrd-bolumler h2 { margin:0 0 2px; } .yrd-bolumler p { margin:0 0 6px; font-size:13px; }
+  .yrd-bolumler button { display:flex; justify-content:space-between; align-items:center; gap:10px; width:100%; min-height:44px; padding:8px 4px; margin:0;
+    background:none; border:0; border-top:1px solid var(--cizgi, #e6ddd3); color:inherit; font:inherit; text-align:left; cursor:pointer; }
+  .yrd-bolumler button small { color:var(--soluk, #7d7468); } .yrd-bolumler button.etkin { font-weight:700; color:var(--altin-yazi, #7a5a1e); }
+  @media (max-width:820px) { .yrd-izgara, .yrd.dik .yrd-izgara { grid-template-columns:minmax(0,1fr); } }
+</style>
+<script>
+(function () {
+  const v = document.getElementById("yrd-video"), d = [...document.querySelectorAll(".yrd-bolumler button")];
+  d.forEach((b) => b.addEventListener("click", () => {
+    const git = () => { v.currentTime = parseFloat(b.dataset.sn); };
+    if (v.readyState >= 1) git(); else v.addEventListener("loadedmetadata", git, { once: true });
+    v.play().catch(() => {});
+    v.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  }));
+  v.addEventListener("timeupdate", () => {
+    let son = null; d.forEach((b) => { if (v.currentTime + 0.2 >= parseFloat(b.dataset.sn)) son = b; });
+    d.forEach((b) => b.classList.toggle("etkin", b === son)); });
+})();
+</script>
+{% endblock %}

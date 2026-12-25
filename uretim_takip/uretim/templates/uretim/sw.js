@@ -41,7 +41,7 @@ self.addEventListener("fetch", (e) => {
     return;
   }
   const url = new URL(istek.url);
-  if (url.origin === location.origin && url.pathname.startsWith("/static/")) {
+  if (url.origin === location.origin && url.pathname.startsWith("/static/") && !url.pathname.endsWith(".mp4")) {  // yardım videosu parça parça iner: tarayıcı kendisi istesin
     e.respondWith(caches.match(istek).then((kayitli) => kayitli || fetch(istek)));
   }
 });

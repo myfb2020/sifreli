@@ -1,0 +1,37 @@
+{
+ "sure": 143,
+ "bolumler": [
+  {
+   "baslik": "İstasyon ekranı",
+   "sn": 2.8
+  },
+  {
+   "baslik": "İşe başlamak",
+   "sn": 22.4
+  },
+  {
+   "baslik": "İşi bitirmek",
+   "sn": 42.6
+  },
+  {
+   "baslik": "Tek düğmeyle bitirmek",
+   "sn": 67.6
+  },
+  {
+   "baslik": "Toplu sipariş",
+   "sn": 81.8
+  },
+  {
+   "baslik": "Malzeme istemek",
+   "sn": 97.4
+  },
+  {
+   "baslik": "Tamir",
+   "sn": 110.7
+  },
+  {
+   "baslik": "Unutmayın",
+   "sn": 125.9
+  }
+ ]
+}

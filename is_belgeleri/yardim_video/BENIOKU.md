@@ -1,0 +1,17 @@
+# Yardım videoları (2026-12-25) — istasyon, bayi, ofis
+
+Programdaki ❓ Yardım sayfasının videoları. Program değişince yalnız ilgili `adim(...)` düzeltilir, o video yeniden çekilir.
+Ekranlar ayrı bir deneme veritabanından gelir; müşteri ve çalışan adları uydurmadır (`veri.py`).
+
+1. Hazırlık (bir kez): `export YARDIM_KLASORU=<geçici klasör> PYTHONPATH=$PWD NODE_PATH=$(npm root -g)`; `uretim_takip` içinde
+   `manage.py migrate --settings ayar_yardim`, sonra `cp $YARDIM_KLASORU/db.sqlite3 $YARDIM_KLASORU/bos.sqlite3`;
+   `ornek_foto.jpg` (Kolay Sipariş'e eklenen halı fotoğrafı, katalog RNO-012) aynı klasöre.
+2. `./hazirla.sh istasyon 8771 && YARDIM_ADRES=http://127.0.0.1:8771 node istasyon.js` (bayi 8772, ofis 8773; ~1–2 dk).
+   Bayi videosundaki salon karesi: `S=$YARDIM_KLASORU node salon_cek.js` (8772 açıkken, ~1,5 dk).
+3. Kontrol: `python tabaka.py $YARDIM_KLASORU/film_istasyon.json tabaka` (her adımın kareleri tek resimde).
+4. `python birlestir.py istasyon CIKTI` → mp4 + kapak + bölüm saniyeleri; üçü `uretim/static/uretim/yardim/` altına kopyalanır.
+   Anlatım: `$YARDIM_KLASORU/ses/istasyon_01.wav` … (cümle sırasıyla) varsa kendiliğinden eklenir ve süre sese göre uzar.
+5. `ayar_yardim_canli.py`: sayfayı sunucudaki gibi (WhiteNoise, parça parça video) denemek için.
+
+Süre/harf: istasyon 143 sn / 1.396, bayi 134 sn / 1.243, ofis 177 sn / 1.791 harf.
+SES: ElevenLabs ücretsiz plan ticari kullanıma izin vermiyor → ses üretilmedi, kullanıcı kararı bekleniyor.

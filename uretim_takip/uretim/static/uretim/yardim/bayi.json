@@ -1,0 +1,33 @@
+{
+ "sure": 134,
+ "bolumler": [
+  {
+   "baslik": "Ana sayfa",
+   "sn": 2.8
+  },
+  {
+   "baslik": "Kolay Sipariş",
+   "sn": 14.2
+  },
+  {
+   "baslik": "Katalogdan sipariş",
+   "sn": 40.0
+  },
+  {
+   "baslik": "Kendiniz tasarlayın",
+   "sn": 57.1
+  },
+  {
+   "baslik": "Müşterinize gösterin",
+   "sn": 78.0
+  },
+  {
+   "baslik": "Paket ve toplu sipariş",
+   "sn": 99.6
+  },
+  {
+   "baslik": "Siparişim nerede?",
+   "sn": 117.2
+  }
+ ]
+}

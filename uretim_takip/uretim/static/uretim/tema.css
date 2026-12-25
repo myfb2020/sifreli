@@ -52,6 +52,9 @@ body.bayili header.by-ust .marka span.yazilar { display: flex; flex-direction: c
   place-items: center; padding: 0 !important; color: var(--yazi) !important; }
 .by-zil i { position: absolute; top: -3px; right: -3px; background: #B3362B; color: #fff; font-style: normal; font-size: 10px; font-weight: 700;
   min-width: 17px; height: 17px; border-radius: 9px; display: grid; place-items: center; padding: 0 4px; }
+.by-yardim { font-weight: 700; font-size: 17px; }
+@media (max-width: 430px) { body.bayili header.by-ust { gap: 7px; } .by-ust .by-showroom { padding: 7px 9px !important; font-size: 11.5px; }
+  body.bayili header.by-ust .marka { gap: 8px; } body.bayili header.by-ust .marka-yazi { letter-spacing: .06em; font-size: 13px; white-space: nowrap; } }
 body.bayili header.by-ust .menu a { color: var(--soluk); }
 body.bayili header.by-ust .menu a.etkin { background: var(--altin-acik); color: var(--yazi); }
 body.bayili header.by-ust .menu .tasarla-orta { background: var(--koyu); color: #F1E4C4 !important; }

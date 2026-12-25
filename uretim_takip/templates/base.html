@@ -35,6 +35,7 @@
     .sp-resim { display:flex; align-items:center; gap:6px; flex-wrap:wrap; margin-top:6px; }
     .sp-resim img { border-radius:6px; display:block; max-width:100%; object-fit:contain; }
     header .menu { display:flex; align-items:center; gap:4px; flex-wrap:wrap; }
+    header .ust-yardim { border:1px solid #d8b874; color:#f4e3b8; padding:7px 14px; white-space:nowrap; font-size:15px; }
     header .menu small { display:none; }
     header .menu .rozet { background:#d8b874; color:var(--koyu); font-weight:700; }
     header form { margin:0; }
@@ -178,6 +179,8 @@
       /* iPhone: logo saatin / çentiğin altında kalsın (padding-top üstteki genel kuralı eziyordu, 2026-12-15) */
       header { flex-direction:column; flex-wrap:nowrap; align-items:stretch; gap:0; padding:calc(4px + env(safe-area-inset-top)) 12px 0; }
       header .marka img { height:38px; width:38px; }
+      body.tabletli header .marka-alt { display:none; }
+      header .ust-yardim { position:absolute; right:12px; top:calc(7px + env(safe-area-inset-top)); }
       .marka-yazi { font-size:16px; }
       header .menu { flex-wrap:nowrap; overflow-x:auto; white-space:nowrap; gap:6px; padding-bottom:6px;
                      min-width:0; max-width:100%;
@@ -200,7 +203,7 @@
     }
   </style>
 {% if bayi or showroom or giris_sayfasi %}<link rel="stylesheet" href="{% static 'uretim/yazi/yazi.css' %}">
-<link rel="stylesheet" href="{% static 'uretim/tema.css' %}?v=5">{% endif %}
+<link rel="stylesheet" href="{% static 'uretim/tema.css' %}?v=6">{% endif %}
 <script>
   // Sayfa büyütüldüyse (iki parmak / kendiliğinden) altta "⊖ Normal boyut" düğmesi; basınca ölçek 1'e döner (2026-12-11).
   (function () {
@@ -359,6 +362,7 @@
     <span class="marka-alt">{{ bayi }}</span></span></a>
   <a class="by-showroom" href="{% url 'showroom_vitrin' %}">✦ Showroom</a>
   <a class="by-zil" href="{% url 'bayi_mesajlarim' %}" aria-label="Atölyeden mesajlar">🔔{% if bayi_yeni_mesaj %}<i>{{ bayi_yeni_mesaj }}</i>{% endif %}</a>
+  <a class="by-zil by-yardim" href="{% url 'bayi_yardim' %}" aria-label="Yardım videosu" title="Yardım">?</a>
   <nav class="menu by-menu" aria-label="Bayi menüsü">
     <a href="{% url 'bayi_ana' %}"><i class="ikon">⌂</i>Ana sayfa</a>
     <a href="{% url 'bayi_siparis' %}"><i class="ikon">▦</i>Katalog</a>
@@ -372,6 +376,7 @@
   <a class="marka" href="{% if bayi %}{% url 'bayi_ana' %}{% else %}{% url 'pano' %}{% endif %}" aria-label="{{ marka_adi }}">
     {% if marka_logo %}<img src="{{ marka_logo }}" alt="">{% endif %}<span class="marka-yazi">{{ marka_adi }}</span>
     <span class="marka-alt">{% if bayi %}{{ bayi }}{% else %}Üretim Takip{% endif %}</span></a>
+  {% if not user.is_staff %}<a class="ust-yardim" href="{% url 'yardim' %}">❓ Yardım</a>{% endif %}{# istasyon: telefonda da hep görünür #}
   <nav class="menu">
   <a href="{% url 'pano' %}">▦ Pano</a>
   {# Üretim ekranları: tablet hesabı ve yönetici. Ofis hesabı (personel durumlu) görmez. #}
@@ -403,6 +408,7 @@
   {% if user.is_superuser %}<a href="{% url 'hesap_listesi' %}">👥 Hesaplar</a>
   <a href="{% url 'excel_aktar' %}">📥 Excel'den aktar</a>
   <a href="{% url 'yedek_indir' %}" title="Veritabanının yedeğini indir">💾 Yedek</a>{% endif %}
+  {% if user.is_staff %}<a href="{% url 'yardim' %}">❓ Yardım</a>{% endif %}
   <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button type="submit">Çıkış</button></form>
   </nav>
 </header>

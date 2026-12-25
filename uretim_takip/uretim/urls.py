@@ -1,6 +1,6 @@
 from django.urls import path
 
-from . import istek_views, odeme_views, mesaj_views, aktarim_views, ar_views, showroom_views, kvkk, bayi_views, parcali_views, saglik, fason_views, katalog_views, tasarim_views, hesaplar, istasyon_views, malzeme_views, pwa, qr, satis_views, siparis_views, post_views, toplu_views, duyuru_views, stok_views, temizlik, views, yedek
+from . import istek_views, odeme_views, mesaj_views, aktarim_views, ar_views, showroom_views, kvkk, bayi_views, parcali_views, saglik, fason_views, katalog_views, tasarim_views, hesaplar, istasyon_views, malzeme_views, pwa, qr, satis_views, siparis_views, post_views, toplu_views, duyuru_views, stok_views, temizlik, views, yardim_views, yedek
 
 urlpatterns = [
     path("", views.pano, name="pano"),
@@ -61,6 +61,8 @@ urlpatterns = [
     path("bayi/secimim/", bayi_views.bayi_secimim, name="bayi_secimim"),
     path("bayi/siparis/<int:pk>/mesaj/", bayi_views.bayi_mesaj, name="bayi_mesaj"),
     path("bayi/mesaj/", bayi_views.bayi_mesaj, name="bayi_genel_mesaj"),
+    path("yardim/", yardim_views.yardim, name="yardim"),
+    path("bayi/yardim/", yardim_views.yardim, name="bayi_yardim"),
     path("bayi/mesajlarim/", bayi_views.bayi_mesajlarim, name="bayi_mesajlarim"),
     path("bayi/musteri-istekleri/", istek_views.musteri_istekleri, name="musteri_istekleri"),
     path("bayi/musteri-istekleri/<int:pk>/sil/", istek_views.musteri_istek_sil, name="musteri_istek_sil"),

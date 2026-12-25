@@ -1,3 +1,4 @@
+import json
 from datetime import timedelta
 from pathlib import Path
 from decimal import Decimal
@@ -5940,6 +5941,34 @@ class TopluSiparisTesti(TemelVeri):
         toplu.refresh_from_db()
         self.assertEqual(toplu.durum, "acik")  # ödeme önceden alınmıştı → doğrudan üretim
         self.assertTrue(toplu.siparisler.get().lotlar.exists())
+
+    def test_yardim_dugmesi_ve_videolari(self):
+        """2026-12-25 (kullanıcı): ❓ Yardım — bayi bayi videosunu, istasyon istasyon videosunu, ofis ofis videosunu görür."""
+        from . import yardim_views
+        for ad in yardim_views.VIDEOLAR:  # dosyalar yerinde, bölüm saniyeleri artan ve videonun içinde
+            v, bilgi = yardim_views.video(ad), json.loads((yardim_views.KLASOR / f"{ad}.json").read_text(encoding="utf-8"))
+            saniyeler = [b["sn"] for b in v["bolumler"]]
+            self.assertEqual(saniyeler, sorted(saniyeler))
+            self.assertLess(saniyeler[-1], bilgi["sure"])
+            self.assertTrue((yardim_views.KLASOR / f"{ad}.jpg").exists())
+        self.client.force_login(self.bayi_hesap)
+        self.assertContains(self.client.get(reverse("bayi_ana")), reverse("bayi_yardim"))
+        sayfa = self.client.get(reverse("bayi_yardim"))
+        self.assertContains(sayfa, "yardim/bayi.mp4")
+        self.assertNotContains(sayfa, "?video=")  # bayi yalnız kendi videosunu görür
+        self.assertContains(self.client.get(reverse("bayi_yardim") + "?video=ofis"), "yardim/bayi.mp4")
+        self.assertRedirects(self.client.get(reverse("yardim")), reverse("bayi_ana"), fetch_redirect_response=False)
+        self.assertNotContains(self.client.get(reverse("showroom_vitrin")), reverse("bayi_yardim"))  # müşterinin yanında yok
+        tablet = get_user_model().objects.create_user("lazer1", password="x")
+        self.client.force_login(tablet)
+        self.assertContains(self.client.get(reverse("pano")), reverse("yardim"))
+        sayfa = self.client.get(reverse("yardim") + "?video=ofis")
+        self.assertContains(sayfa, "yardim/istasyon.mp4")
+        self.client.force_login(self.yonetici)
+        self.assertContains(self.client.get(reverse("yardim")), "yardim/ofis.mp4")
+        self.assertContains(self.client.get(reverse("yardim") + "?video=istasyon"), "yardim/istasyon.mp4")
+        self.client.logout()
+        self.assertEqual(self.client.get(reverse("yardim")).status_code, 302)
 
     def test_fiyat_listesi_spc_rotasi_ve_seriler(self):
         from decimal import Decimal
