@@ -39,7 +39,19 @@ for s, e in zip(kes, kes[1:]):
     acik_zemin[s:e] = np.convolve(t, g / g.sum(), "valid")
 print(Path(gir).name, f"{W}x{H} {len(isik)} kare, logo {D}px, parlaklık {min(isik):.0f}-{max(isik):.0f}, kesme {kes[1:-1]}, açık zemin payı {acik_zemin.mean():.2f}")
 def yumusak(x, a, b): x = np.clip((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x)
+TUR = os.environ.get("TUR", "cizgi")   # cizgi: sahneye göre altın/bronz çizgi · daire: logonun aslı (siyah daire + altın) · siyah: yalnız siyah çizgi
+asil = cv2.resize(lg / np.array([255, 255, 255, 255], np.float32), (D, D), interpolation=cv2.INTER_AREA)
+def daire(k, guc=0.94):
+    k = k.copy(); a = k[y0:y1, x0:x1].astype(np.float32); g = np.zeros(M.shape, np.float32); s_ = np.s_[Y - y0:Y - y0 + D, X - x0:X - x0 + D]
+    g[s_] = asil[..., 3]; a *= 1 - 0.35 * np.clip(cv2.GaussianBlur(g, (0, 0), D / 22) - g * 0, 0, 1)[..., None]
+    m = asil[..., 3:] * guc; a[s_] = a[s_] * (1 - m) + asil[..., 2::-1] * 255 * m
+    k[y0:y1, x0:x1] = np.clip(a + 0.5, 0, 255).astype(np.uint8); return k
+def siyah(k):
+    k = k.copy(); a = k[y0:y1, x0:x1].astype(np.float32); o = np.clip(0.22 * perde + 0.45 * hale, 0, 0.6)[..., None]
+    a = a * (1 - o) + np.array([252, 248, 240], np.float32) * o; m = M[..., None]; k[y0:y1, x0:x1] = np.clip(a * (1 - m) + 14 * m + 0.5, 0, 255).astype(np.uint8); return k
 def koy(k, q):
+    if TUR == "daire": return daire(k)
+    if TUR == "siyah": return siyah(k)
     k = k.copy(); a = k[y0:y1, x0:x1].astype(np.float32)
     yer = cv2.GaussianBlur(a @ np.array([0.299, 0.587, 0.114], np.float32), (0, 0), D / 9)   # yarısı açık yarısı koyuysa parça parça uyar
     q = ((1 - q) * yumusak(yer, 180, 222) + q * yumusak(yer, 62, 108))[..., None]
