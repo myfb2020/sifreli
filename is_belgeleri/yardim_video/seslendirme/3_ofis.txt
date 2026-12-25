@@ -1,0 +1,53 @@
+Pano, atölyenin özetidir. Onay bekleyen siparişler ve geciken işler üstte görünür.
+
+Altta her istasyonda kaç iş olduğu yazar.
+
+Sipariş girmek için Siparişler sayfasında Yeni sipariş’e basın.
+
+Müşteriyi seçin. Listede yoksa adını altına yazın.
+
+Model kodunu yazın. Müşterinin fotoğrafı varsa onu da ekleyin.
+
+Halı türü, halının hangi istasyonlardan geçeceğini belirler.
+
+Ölçüyü, adedi ve teslim tarihini yazın.
+
+Kaydet’e basın. İş, ilk istasyonun ekranına kendiliğinden düşer.
+
+Bir müşteriye birden çok ürün için Toplu sipariş ver’i kullanın.
+
+Her satırda ürünü, ölçüyü ve adedi seçin. Fiyat listeden kendiliğinden gelir.
+
+Hazır paket satıyorsanız yukarıdan paketi seçmeniz yeter.
+
+Altta nasıl ödeyeceğini seçin.
+
+Para alındıysa Ödendi, bir kısmı alındıysa Şu kadarı ödendi, sonra alınacaksa Ödenmeden onayla.
+
+Üç düğme de siparişi onaylar ve halıları istasyonlara gönderir.
+
+Elle doldurulmuş kâğıt fişiniz varsa Fişten sipariş ile fotoğrafını çekin, program okur.
+
+Bayi sipariş gönderince Onay bekleyen’de görünür. Üstüne basıp açın.
+
+Teslim tarihini ve metrekare fiyatını yazın, toplamı program hesaplar.
+
+Formu gönderip ödeme bekleyebilir ya da ödemesiz onaylayıp üretime alabilirsiniz.
+
+Sonradan gelen parayı sipariş kartındaki Ödeme al ile girin.
+
+Tutarı ve ödeme şeklini seçip kaydedin. Çekte vade tarihi de yazılır.
+
+Halının hangi istasyonda olduğu kartın altında yazar.
+
+Biten sipariş Tamamlanan’da durur. Açıp kargo ya da plaka bilgisini yazın.
+
+Sevk edildi’ye basın. Müşteri bayiyse ona yola çıktı mesajı gider.
+
+Mal gelince Stok sayfasında Ana malzeme girişi’ne basın.
+
+Türünü, rengini ve ölçüsünü yazıp kaydedin. Program metrekareyi hesaplar, etiketi basarsınız.
+
+İstasyonlar malzeme isterse Mesajlar’a düşer. Götürünce Getirildi’ye basın.
+
+Yanlış girilen siparişi, sayfasındaki Düzenle ile değiştirir, İptal et ile iptal edersiniz.

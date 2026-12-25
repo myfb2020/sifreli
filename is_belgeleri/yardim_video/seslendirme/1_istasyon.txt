@@ -1,0 +1,43 @@
+Bu, istasyonunuzun ekranı. Size gelen işler burada görünür.
+
+Üç liste var: Öncelikli, Devam eden ve Bekleyen. Önce Öncelikli’ye bakın.
+
+Sabah bir kez Sesli uyarıyı aç’a basın. Yeni iş gelince ekran ses çıkarır.
+
+Bekleyen listesinde işinizi bulun. Halının resmine dokununca büyür.
+
+Başlat’a basın.
+
+Makineyi seçin. Ortak tablette adınızı ve pin kodunuzu de girin. Sonra Başlat’a basın.
+
+İş, Devam eden listesine geçti.
+
+İş bitince Bitir’e basın.
+
+Lazerde kullandığınız malzemeyi seçin.
+
+Kestiğiniz parçanın enini ve boyunu santimetre olarak yazın.
+
+Başka malzeme de kullandıysanız Malzeme ekle’ye basın.
+
+Bitir’e basın. Halı sıradaki istasyonun ekranına kendiliğinden düşer.
+
+Lazerden sonraki istasyonlarda tek düğme yeter: Halı bitince Bitti’ye basın.
+
+Program “Sonra nereye?” diye sorarsa halının gideceği istasyonu seçin.
+
+Bir müşterinin çok halısı varsa tek kart görünür. Üstüne basınca halılar açılır.
+
+Bir tipin hepsi bittiyse Hepsi bitti’ye basın. Halılar birlikte sonraki istasyona geçer.
+
+Malzemeniz bittiyse Malzeme lazım’a basın.
+
+Ne istediğinizi yazıp gönderin. Haber ofise gider, malzeme getirilince size de haber gelir.
+
+Halı hatalıysa Tamir’e basın. Sipariş numarasını ve sorunu yazın.
+
+Yalnız sizde düzelecekse Yalnız bu istasyon’u, baştan yapılacaksa Buradan sonuna kadar’ı seçin.
+
+İşiniz bitince programda da hemen bitirin. Yoksa sonraki istasyon halıyı göremez.
+
+Yanlış düğmeye bastıysanız hemen ofise söyleyin, düzeltilir.

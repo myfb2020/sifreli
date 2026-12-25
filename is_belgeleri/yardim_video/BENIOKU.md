@@ -15,3 +15,4 @@ Ekranlar ayrı bir deneme veritabanından gelir; müşteri ve çalışan adları
 
 Süre/harf: istasyon 143 sn / 1.396, bayi 134 sn / 1.243, ofis 177 sn / 1.791 harf.
 SES: ElevenLabs ücretsiz plan ticari kullanıma izin vermiyor → ses üretilmedi, kullanıcı kararı bekleniyor.
+Seslendirme metinleri: `seslendirme/` (film_*.json ile aynı cümle sırası; yalnız 'pin kodunuzu' ve 'Üç boyutlu' okunuşa göre yazıldı).
