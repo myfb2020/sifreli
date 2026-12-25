@@ -14,5 +14,5 @@ Ekranlar ayrı bir deneme veritabanından gelir; müşteri ve çalışan adları
 5. `ayar_yardim_canli.py`: sayfayı sunucudaki gibi (WhiteNoise, parça parça video) denemek için.
 
 Süre/harf: istasyon 143 sn / 1.396, bayi 134 sn / 1.243, ofis 177 sn / 1.791 harf.
-SES: ElevenLabs ücretsiz plan ticari kullanıma izin vermiyor → ses üretilmedi, kullanıcı kararı bekleniyor.
+SES: Gemini gemini-3.8-flash-tts, 'Iapetus'. `seslendirme/betik/`: hepsi.py (cümle cümle üretir, eksikleri tamamlar) → dinle.py + denetle.py (yazıya geri çevirip kontrol) → kirp.py (sessizlik kırpma + ses düzeyi → `$YARDIM_KLASORU/ses/`); 'Bienna Fur' metne 'Biyenna För' yazılarak okutuldu.
 Seslendirme metinleri: `seslendirme/` (film_*.json ile aynı cümle sırası; yalnız 'pin kodunuzu' ve 'Üç boyutlu' okunuşa göre yazıldı).

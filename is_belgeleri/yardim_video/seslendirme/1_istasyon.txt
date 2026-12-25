@@ -8,7 +8,7 @@ Bekleyen listesinde işinizi bulun. Halının resmine dokununca büyür.
 
 Başlat’a basın.
 
-Makineyi seçin. Ortak tablette adınızı ve pin kodunuzu de girin. Sonra Başlat’a basın.
+Makineyi seçin. Ortak tablette adınızı ve pin kodunuzu da girin. Sonra Başlat’a basın.
 
 İş, Devam eden listesine geçti.
 
