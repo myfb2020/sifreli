@@ -11,3 +11,9 @@ Onaydan sonra: hepsi Drive'da aynı klasörde 'Logolu' alt klasörüne; asıllar
 - `yerler.json`: video başına yer / zaman (x orta, y üst, çap; oran) ve `sil` (düz zemindeki eski yazı). `calis2.sh HAM CIKTI PYTHON` 20 videoyu işler, `dogrula2.sh HAM CIKTI` süre/ses/görüntü denetler.
 - Özel yerler: Altın/Gümüş seri: halı sahnelerinde üstteki küçük "BIENNA FUR" yazısının yerine logo; Bayi tanıtım: üst dolu → sağda, sunucunun başının üstünde; Bayi uygulaması: sağ üst; Rono renk uyumu: "Halını sen tasarla" sahnesinde alt orta, kapanışta zaten logo var → konmadı; Flamenko (13): dansçının yüzü üstten geçerken logo kısa süre söner.
 - Asıl videolar Drive'da değişmedi. Bayi tanıtım + Bayi uygulaması videolarında sağ altta yapay zekâ aracının (HeyGen) yazısı var, asıllarında da var.
+
+## 4. tur (kullanıcı: "Küçültüp sen yükle; 19 ve 20 için kişiyi konuşan olarak sen yap")
+- Drive 'Logolu' klasörü (1rwt0eAlP3m-BUH6vzEJou8cA_Y1gO39g): bağlayıcı dosya başına ~7 MB alıyor → `kucult.sh` (iki geçişli H.264, ~6,5 MB, SSIM 0,985–0,997); tam kalite kopyalar sohbette gönderildi.
+- 19 + 20: HeyGen'in kişisi, sesi ve damgası tamamen çıktı. Yeni sunucu GERÇEK BİRİ DEĞİL (yapay zekâ ile uydurma yüz, `sunucu/yuz.py`, `sunucu_referans.jpg`), konuşan görüntü + ses kullanıcının Canva'sında H3 Max (ücretsiz motor) ile 4 parça: A2 10 sn, B 8 sn, C 8 sn, D5 11 sn (yeşil perde, 768×1344, 24 kare).
+- `sunucu/`: `ince.py` (eski kişinin maskesi, u2net_human_seg), `plaka.py` (durağan zemin), `ortak.py` (yeşil perde kesimi), `yap.py` (yeni kişi + zemin onarımı + parça geçişleri; `--kare`, `--gecis` deneme), `sesyap.py` (ses −15 LUFS, 25/24 hız), `hepsi.sh`. Söz ve zamanlar eskisiyle aynı. Sonra `logo2.py` (bayi_tanitim / bayi_uygulama).
+- DİKKAT: ses motoru 'eğitim'i 'eğitilim' okudu (ilk D parçaları) → söz metninde 'ey itim' yazınca doğru (D5); marka 'Biyenna Fur' yazılır. Her parça hem Whisper hem Gemini ile (sözcük sözcük) dinletilmeli.
