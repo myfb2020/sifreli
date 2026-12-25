@@ -479,9 +479,11 @@
       if (e.defaultPrevented || f.target || f.hasAttribute("data-bekleme-yok")) return;
       const u = new URL(f.action || location.href, location.href);
       if (indirme(u.pathname, u.search)) return;
+      if (f._gitti && Date.now() - f._gitti < 8000) { e.preventDefault(); return; }  // çift dokunuşta iki kayıt olmasın
+      f._gitti = Date.now();
       goster(true);
     });
-    window.addEventListener("pageshow", () => goster(false));
+    window.addEventListener("pageshow", () => { goster(false); [...document.forms].forEach((f) => { f._gitti = 0; }); });
     const kilit = document.getElementById("sr-kilit"), perde = document.getElementById("sr-cikis");
     if (kilit && perde) {
       kilit.addEventListener("click", () => { perde.hidden = false; });

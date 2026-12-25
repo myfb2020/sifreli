@@ -48,6 +48,39 @@ def toplusu_bir_kez(siparisler):
     return sonuc
 
 
+def _kalemin_hatti(k, deri_turleri):
+    """Bekleyen / çalışılan işin hattı halının türünden: ortak istasyonda (Kenar dikişi) işler böyle ayrılır."""
+    return "deri" if k.siparis is not None and k.siparis.hali_turu_id in deri_turleri else "suni"
+
+
+def _hat_kutulari(asamalar, gelen, calisilan, hat, tek=False):
+    """Panodaki istasyon kutuları: [(hat adı, [kutu])]. Kenar dikişi tek istasyondur ama iki hatta da çalışır; 'Hepsi'de
+    iki başlıkta da görünür, her birinde yalnız o hattın işleri sayılır (2026-12-25, kullanıcı). Ortak istasyon öteki
+    hattın en sonundadır. tek: istasyon hesabı, yalnız kendi kutusu."""
+    from .models import hat_istasyonlari, hat_turleri
+
+    adlar, deri_turleri = dict(Asama.HATLAR), set(hat_turleri("deri"))
+
+    def kutu(asama, hangi=None):
+        g, c = ([k for k in liste if k.asama.pk == asama.pk and (hangi is None or _kalemin_hatti(k, deri_turleri) == hangi)]
+                for liste in (gelen, calisilan))
+        return {"asama": asama, "bekleyen": len(g), "islemde": len(c), "geciken": sum(1 for k in g + c if k.gecikti)}
+
+    if tek:
+        return [(adlar.get(a.hat, ""), [kutu(a)]) for a in asamalar]
+    ortak = hat_istasyonlari("deri") & {a.pk for a in asamalar if a.hat == "suni"}
+    sonuc = []
+    for kod in ([hat] if hat else list(adlar)):
+        kendi = [a for a in asamalar if a.hat == kod]
+        kutular = [kutu(a, kod if a.pk in ortak else None) for a in kendi]
+        if kod == "deri":
+            kutular += [kutu(a, kod) for a in asamalar if a.pk in ortak]
+        if kutular:
+            sonuc.append((adlar[kod], kutular))
+    return sonuc
+
+
+
 @login_required
 def pano(request):
     bugun = timezone.localdate()
@@ -86,19 +119,8 @@ def pano(request):
 
             acik, asama_qs = acik.filter(hat_siparis_q(hat, "lot__siparis__")), asama_qs.filter(pk__in=hat_istasyonlari(hat))
             deri_turleri = set(hat_turleri("deri"))
-            hattaki = lambda k: ((k.siparis is not None and k.siparis.hali_turu_id in deri_turleri) == (hat == "deri"))  # noqa: E731
-            gelen, calisilan = [k for k in gelen if hattaki(k)], [k for k in calisilan if hattaki(k)]
-    asamalar = []
-    for asama in asama_qs:
-        g = [k for k in gelen if k.asama.pk == asama.pk]
-        c = [k for k in calisilan if k.asama.pk == asama.pk]
-        asamalar.append({"asama": asama, "bekleyen": len(g), "islemde": len(c),
-                         "geciken": sum(1 for k in g + c if k.gecikti)})
-    hat_adlari = dict(Asama.HATLAR)
-    hatlar = {}  # {hat adı: [istasyon kutuları]}: iki hat varsa iki başlık
-    for a in asamalar:
-        hatlar.setdefault(hat_adlari.get(hat or a["asama"].hat, ""), []).append(a)
-    hatlar = list(hatlar.items())
+            gelen, calisilan = ([k for k in liste if _kalemin_hatti(k, deri_turleri) == hat] for liste in (gelen, calisilan))
+    hatlar = _hat_kutulari(list(asama_qs), gelen, calisilan, hat, tek=istasyon is not None)
     kim = raporlar.bugun_kim_ne_yapti(bugun)
     siparis_q = Q()
     if hat:
@@ -109,7 +131,7 @@ def pano(request):
         "biten_hali": sum(k.get("biten_hali") or 0 for k in kim),
         "biten_m2": sum((k.get("biten_m2") or 0) for k in kim),
         "biten_islem": sum(k.get("islem_sayisi") or 0 for k in kim),
-        "asamalar": asamalar,
+        "asamalar": [k for _, kutular in hatlar for k in kutular],
         "hatlar": hatlar,
         "hat": hat,
         "hat_secenekleri": Asama.HATLAR,

@@ -7,6 +7,7 @@
   {% if not siparis %}{% include "uretim/_siparis_turu.html" with secili="post" %}
   <p class="soluk">Post istasyona gitmez. Onaylayınca stoktan düşer, sipariş sevke hazır olur.</p>{% endif %}
   <form method="post" class="dikey">{% csrf_token %}
+    {% include "uretim/_tekrar.html" %}
     {% if hata %}<div class="mesaj error">{{ hata }}</div>{% endif %}
     {% for e in form.non_field_errors %}<div class="mesaj error">{{ e }}</div>{% endfor %}
     <div class="kart">

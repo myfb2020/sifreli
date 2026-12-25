@@ -21,6 +21,7 @@
 {% endif %}
 {% if hatalar %}<div class="kart ts-hata">{% for h in hatalar %}<div>⚠ {{ h }}</div>{% endfor %}<div class="soluk">Eklediğiniz fotoğrafları yeniden seçin.</div></div>{% endif %}
 <form method="post" id="ts-form" enctype="multipart/form-data">{% csrf_token %}{% if fis %}<input type="hidden" name="fis" value="{{ fis.anahtar }}">{% endif %}
+  {% include "uretim/_tekrar.html" %}
   <div class="kart ts-bas">
     {% if not bayi_ekrani %}
     <label>Müşteri / bayi

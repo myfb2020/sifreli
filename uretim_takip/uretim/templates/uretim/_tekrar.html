@@ -1,0 +1,10 @@
+{# ⚠ Aynı sipariş zaten girilmiş (2026-12-25). Formun içinde durur; yeni düğme yok, aynı düğmeye bir kez daha basılınca kaydedilir. #}
+{% if tekrar %}<div class="tekrar-uyari" role="alert" id="tekrar">
+  <b>⚠ Bu siparişin aynısı zaten {% if bayi_ekrani or request.bayi %}gönderilmiş{% else %}girilmiş{% endif %}</b>
+  <div><a href="{{ tekrar.adres }}" target="_blank">{{ tekrar.no }}</a> · {{ tekrar.zaman }} · {{ tekrar.icerik }}</div>
+  <div>Henüz kaydedilmedi. Gerçekten ikinci bir siparişse aynı düğmeye bir kez daha basın. Yanlışlıkla girdiyseniz bu sayfadan çıkın.</div>
+  <input type="hidden" name="tekrar_tamam" value="{{ tekrar.pk }}">{% for f in tekrar.fotolar %}<input type="hidden" name="tekrar_foto" value="{{ f }}">{% endfor %}
+  {% if tekrar.fotolar %}<div>📷 Fotoğrafı yeniden seçmeniz gerekmez.</div>{% elif tekrar.foto_sec %}<div>📷 Satırlara eklediğiniz fotoğrafları yeniden seçin.</div>{% endif %}
+</div>
+<style>.tekrar-uyari { margin:0 0 14px; padding:14px 16px; border:2px solid #d9a23b; border-radius:14px; background:#fff4d6; color:#3b2c08; line-height:1.45; }
+  .tekrar-uyari b { font-size:18px; } .tekrar-uyari > div { margin-top:6px; } .tekrar-uyari a { color:inherit; font-weight:700; }</style>{% endif %}

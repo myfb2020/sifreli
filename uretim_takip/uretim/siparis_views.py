@@ -10,7 +10,7 @@ from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
-from . import fotograf, servisler
+from . import fotograf, servisler, tekrar
 from .forms import FotografForm, KayitsizHaliForm, SiparisForm, TamirForm, olcu_formseti
 from .katalog_views import secim_verisi
 from .models import Asama, IsNotu, Siparis, SiparisFotografi, UretimLotu, UrunFiyati
@@ -197,8 +197,11 @@ def _toplu_satirina_yansit(siparis, form):
 
 def _siparis_kaydet(request, form, olculer, siparis=None):
     """Formu, ölçü satırlarını ve fotoğrafları birlikte kaydeder; hata olursa form hatası olarak döner."""
+    yeni = siparis is None
     try:
         icerikler = [fotograf.kucult(d) for d in form.cleaned_data["fotograflar"]]
+        if yeni and not icerikler:
+            icerikler = tekrar.onceki_fotolar(request)
     except fotograf.FotografHatasi as e:
         form.add_error("fotograflar", str(e))
         return None
@@ -208,6 +211,10 @@ def _siparis_kaydet(request, form, olculer, siparis=None):
             if olculer.gonderildi:
                 servisler.kalemleri_kaydet(siparis, olculer.satirlar(siparis))
             _toplu_satirina_yansit(siparis, form)
+            if not yeni and "hali_turu" in form.changed_data:  # tür değişti: iş yeni türün sırasıyla sürer
+                siparis.lotlar.update(ozel_rota=None)
+            if yeni:
+                tekrar.siparis_denetle(request, siparis, icerikler)
             if siparis is not None:
                 silinecek = siparis.fotograflar.filter(pk__in=request.POST.getlist("foto_sil"))
                 for f in silinecek:
@@ -224,16 +231,22 @@ def _siparis_kaydet(request, form, olculer, siparis=None):
 @login_required
 @permission_required("uretim.add_siparis", raise_exception=True)
 def siparis_yeni(request):
-    form = SiparisForm(request.POST or None, request.FILES or None, initial={"model_kodu": request.GET.get("model", "")})
+    onceki = 0 if request.FILES else len(tekrar.onceki_fotolar(request))
+    form = SiparisForm(request.POST or None, request.FILES or None, initial={"model_kodu": request.GET.get("model", "")},
+                       foto_sayisi=onceki)
     olculer = olcu_formseti(request.POST or None)
+    uyari = None
     if request.method == "POST" and form.is_valid() and olculer.is_valid():
-        sonuc = _siparis_kaydet(request, form, olculer)
+        try:
+            sonuc = _siparis_kaydet(request, form, olculer)
+        except tekrar.Tekrar as e:
+            sonuc, uyari = None, tekrar.uyari(e)
         if sonuc:
             siparis, n = sonuc
             messages.success(request, f"{siparis.siparis_no} numaralı sipariş kaydedildi"
                                       + (f" ({n} fotoğraf)." if n else "."))
             return redirect("siparis_detay", pk=siparis.pk)
-    return render(request, "uretim/siparis_yeni.html", {"form": form, "olculer": olculer, "post_var": UrunFiyati.dana_post() is not None, **secim_verisi()})
+    return render(request, "uretim/siparis_yeni.html", {"form": form, "olculer": olculer, "tekrar": uyari, "post_var": UrunFiyati.dana_post() is not None, **secim_verisi()})
 
 
 def _toplu_tutar_yazisi(request, siparis, once):

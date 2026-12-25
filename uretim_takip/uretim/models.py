@@ -1605,6 +1605,8 @@ class UretimLotu(models.Model):
                                        help_text="Bu işte birlikte giden halı sayısı; bitenler ayrı işe bölünüp geçer.")
     ana_lot = models.ForeignKey("self", on_delete=models.SET_NULL, null=True, blank=True, related_name="bolunenler",
                                 verbose_name="bölündüğü iş")
+    # 2026-12-25: rota değişmeden önce başlamış iş kendi sırasıyla biter [[adım, istasyon], …]; boşsa halı türünün rotası
+    ozel_rota = models.JSONField("işin kendi rotası", null=True, blank=True, editable=False)
     tur = models.CharField("iş türü", max_length=8, choices=[("uretim", "Üretim"), ("tamir", "Tamir / iade")],
                            default="uretim")
     olusturma = models.DateTimeField("oluşturma", default=timezone.now)
@@ -1661,6 +1663,9 @@ class UretimLotu(models.Model):
                     bul = {a.pk: a for a in istasyonlar}
                     return [(s, bul[pk]) for s, pk in kayit.adimlar if pk in bul]
                 return [(i, a) for i, a in enumerate(istasyonlar, 1)]
+        if self.ozel_rota:
+            bul = Asama.objects.filter(aktif=True).in_bulk([pk for _, pk in self.ozel_rota])
+            return [(sira, bul[pk]) for sira, pk in self.ozel_rota if pk in bul]
         hazir = getattr(self, "_rota", None)  # istasyon ekranı bütün rotaları bir kez okur (uyarilar.rota_haritasi)
         if hazir is not None:
             return list(hazir)

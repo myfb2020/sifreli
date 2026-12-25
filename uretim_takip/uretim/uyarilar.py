@@ -149,10 +149,10 @@ def gelenler(asama=None):
     simdi = timezone.now()
     rotalar = rota_haritasi()
 
-    def hedefler(hali_turu_id, son_asama, siparis=None):
+    def hedefler(rota, son_asama, siparis=None):
         # Alternatif istasyonlar (ör. Biye / Lanfel): siparişte kenar türü yazıyorsa yalnız o istasyona, yoksa hepsinin
         # ekranına düşer; hangisi başlarsa o alır.
-        sonuc = kenara_gore(sonraki_asamalar(rotalar.get(hali_turu_id, []), son_asama), siparis)
+        sonuc = kenara_gore(sonraki_asamalar(rota, son_asama), siparis)
         return [h for h in sonuc if asama is None or h.pk == asama.pk]
 
     sonuc = []
@@ -172,7 +172,7 @@ def gelenler(asama=None):
         if lot.tur == "tamir":  # tamir işi ofisin seçtiği istasyonlardan geçer
             tamir_hedefleri = [h for h in lot.asama_sonrasi(lot.son_asama) if asama is None or h.pk == asama.pk]
         for hedef in (tamir_hedefleri if lot.tur == "tamir" else
-                      hedefler(lot.siparis.hali_turu_id if lot.siparis else None, lot.son_asama, lot.siparis)):
+                      hedefler(lot.rota(), lot.son_asama, lot.siparis)):
             sonuc.append(Kalem("gelen", f"l{lot.pk}-{lot.son_asama_id}", hedef, bekleme, hedef.azami_bekleme_saat,
                                lot=lot, siparis=lot.siparis))
             if not secilenler or secilenler[-1] is not lot:
@@ -183,7 +183,7 @@ def gelenler(asama=None):
     for sp in (Siparis.objects.filter(durum="acik", lotlar__isnull=True)
                .select_related("musteri", "katalog_modeli", "lazer_deseni", "tasarim", "toplu__musteri", "toplu_satir__urun")
                .prefetch_related("kalemler", "fotograflar")):
-        for hedef in hedefler(sp.hali_turu_id, None, sp):
+        for hedef in hedefler(rotalar.get(sp.hali_turu_id, []), None, sp):
             sonuc.append(Kalem("siparis", f"s{sp.pk}", hedef, simdi - sp.olusturma, hedef.azami_bekleme_saat,
                                siparis=sp))
     return sorted(sonuc, key=oncelik)

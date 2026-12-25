@@ -8,6 +8,7 @@
   <button type="button" class="kalp-dugme{% if m.kod in favoriler %} dolu{% endif %}" data-favori="{{ m.kod }}" aria-label="Favorilere ekle">{% if m.kod in favoriler %}♥{% else %}♡{% endif %}</button></div>
 <form method="post" class="dikey bayi-siparis" enctype="multipart/form-data">
   {% csrf_token %}<input type="hidden" name="tur" value="{{ tur }}">
+  {% include "uretim/_tekrar.html" %}
   {% if form.non_field_errors %}<div class="mesaj error">{% for e in form.non_field_errors %}{{ e }}<br>{% endfor %}</div>{% endif %}
   {{ form.model }}{{ form.renk }}{{ form.bolgeler }}{{ form.foto_renk }}
   <div class="kart model-sayfa">

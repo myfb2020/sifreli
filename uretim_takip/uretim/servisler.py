@@ -287,7 +287,7 @@ def _bol(islem, adet):
         lot_no=f"{kok.lot_no}/{sira}", siparis_id=lot.siparis_id, kalem_id=lot.kalem_id, tur=lot.tur, adet=adet,
         ana_lot=kok, baslangic_kg=yuvarla(lot.baslangic_kg), baslangic_m2=yuvarla(lot.baslangic_m2),
         mevcut_kg=yuvarla(lot.mevcut_kg), mevcut_m2=yuvarla(lot.mevcut_m2), son_asama=lot.son_asama,
-        durum=lot.durum, eski_stok_turu=lot.eski_stok_turu, notlar=lot.notlar)
+        durum=lot.durum, eski_stok_turu=lot.eski_stok_turu, notlar=lot.notlar, ozel_rota=lot.ozel_rota)
     for alan in ("baslangic_kg", "baslangic_m2", "mevcut_kg", "mevcut_m2"):
         deger = getattr(lot, alan)
         if deger is not None:

@@ -6,6 +6,7 @@
 <p class="soluk" style="margin:0 0 14px">Fotoğrafı ekleyin ya da ne istediğinizi yazın, ölçüyü ve adedi girip gönderin.</p>
 <form method="post" class="dikey bayi-siparis" enctype="multipart/form-data" id="foto-siparis">
   {% csrf_token %}
+  {% include "uretim/_tekrar.html" %}
   {% if form.non_field_errors %}<div class="mesaj error">{% for e in form.non_field_errors %}{{ e }}<br>{% endfor %}</div>{% endif %}
   <div class="kart">
     <h2>1. Fotoğraf <small class="soluk">(varsa)</small></h2>

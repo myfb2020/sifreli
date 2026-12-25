@@ -224,6 +224,7 @@
     <div class="as-bas"><h2>Sipariş özeti</h2><button type="button" class="as-kapat" aria-label="Kapat">✕</button></div>
     <div class="siparis-ozet"><img id="siparis-resim" alt=""><ul id="siparis-liste"></ul></div>
       <div class="yerinde-uyari" data-uyari-adim="5" hidden></div>
+      {% include "uretim/_tekrar.html" %}
       {% if form.non_field_errors %}<div class="mesaj error">{{ form.non_field_errors|join:" " }}</div>{% endif %}
       <label class="alt-baslik">Ölçüler ve adet</label>
       <div class="olcu-listesi" id="olcu-listesi">
@@ -498,7 +499,7 @@
   const kendiZemin = JSON.parse(document.getElementById("kendi-zemin").textContent);
   const resimAdresi = "{% url 'parcali_onizleme_resmi' %}";
   const veriAdresi = "{% url 'parcali_onizleme' %}";
-  const siparisAlanlari = ["adet", "notlar", "csrfmiddlewaretoken", "ek_en", "ek_boy", "ek_adet"];
+  const siparisAlanlari = ["adet", "notlar", "csrfmiddlewaretoken", "tekrar_tamam", "ek_en", "ek_boy", "ek_adet"];
   const enCok = {{ en_cok_halka }};
   const kac = (t) => String(t).replace(/[&<>"']/g, (c) => "&#" + c.charCodeAt(0) + ";");
   const deger = (ad) => (form.querySelector(`[name="${ad}"]:checked`) || form.querySelector(`[name="${ad}"]:not([type=radio])`) || {}).value;
@@ -507,7 +508,7 @@
   let aynaKur = null;
   const sekmeNav = document.getElementById("parca-sekme"), uyariSekmeleri = new Set();  // Showroom: sade seçimleri asıl seçimlerden yeniden kurar
   let sabit = null;  // 📌 sabitlenen tasarım {veri, foto, resim, yazi}
-  let zamanlayici = null, sira = 0, adim = {% if form.errors or siparis_adimi %}5{% else %}1{% endif %}, parca = "zemin";
+  let zamanlayici = null, sira = 0, adim = {% if form.errors or tekrar or siparis_adimi %}5{% else %}1{% endif %}, parca = "zemin";
   if (!SHOWROOM) document.body.classList.add("tasarla-ekrani");
   const ustAyarla = () => {  // yan menülü (sabit) düzende üstte şerit yok
     const h = document.querySelector("header");

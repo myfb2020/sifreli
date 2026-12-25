@@ -1043,15 +1043,42 @@ class HaliTuruRotaTesti(TemelVeri):
 
     def test_pelus_hali_biye_ya_da_kenar_dikisiyle_biter(self):
         sp = self.siparis_ac("Peluş halı")
-        self.assertEqual(sp.ilk_asamalar(), [self.ist("Kaplama")])
+        # 2026-12-25 (kullanıcı): Lazer → Kaplama → Zig-zag → Biye / Kenar dikişi
+        self.assertEqual(sp.ilk_asamalar(), [self.ist("Lazer kesim 1"), self.ist("Lazer kesim 2")])
         lot = self.yeni_lot(siparis=sp)
-        self.asamayi_yap(lot, self.ist("Kaplama"))
-        self.assertEqual(lot.siradaki_asamalar, [self.ist("Lazer kesim 1"), self.ist("Lazer kesim 2")])
         self.asamayi_yap(lot, self.ist("Lazer kesim 1"))
+        self.assertEqual(lot.siradaki_asamalar, [self.ist("Kaplama")])
+        self.assertTrue(servisler.hizli_bitirilir_mi(lot, self.ist("Kaplama")))  # malzeme lazerde girildi
+        self.asamayi_yap(lot, self.ist("Kaplama"))
+        self.assertEqual(lot.siradaki_metni, "Zig-zag")
         self.asamayi_yap(lot, self.ist("Zig-zag"))
         self.assertEqual(lot.siradaki_metni, "Biye / Kenar dikişi")
         self.asamayi_yap(lot, self.ist("Kenar dikişi"))
         self.assertEqual(lot.durum, "tamamlandi")
+
+    def test_pelus_rotasi_degisince_baslamis_isler(self):
+        """Yeni sıraya geçişte: Kaplama'sı bitmiş iş lazeri atlamaz, ikisi bitmiş iş Kaplama'ya dönmez, başlamamış iş yeni
+        sırayla gider."""
+        import importlib
+
+        from django.apps import apps
+        from .models import RotaAdimi, UretimLotu
+        pelus, kaplama, lazer = HaliTuru.objects.get(ad="Peluş halı"), self.ist("Kaplama"), self.ist("Lazer kesim 1")
+        RotaAdimi.objects.filter(hali_turu=pelus, asama=kaplama).update(sira=1)
+        RotaAdimi.objects.filter(hali_turu=pelus, asama__ad__startswith="Lazer").update(sira=2)
+        bas, orta, yok = (self.yeni_lot(siparis=self.siparis_ac("Peluş halı")) for _ in range(3))
+        self.asamayi_yap(bas, kaplama)
+        self.asamayi_yap(orta, kaplama)
+        self.asamayi_yap(orta, lazer)
+        importlib.import_module("uretim.migrations.0085_pelus_rotasi").yukle(apps, None)
+        bas, orta, yok = (UretimLotu.objects.get(pk=l.pk) for l in (bas, orta, yok))
+        self.assertEqual(bas.siradaki_asamalar[0], lazer)
+        self.assertEqual(orta.siradaki_metni, "Zig-zag")
+        self.assertEqual((yok.siradaki_asamalar[0], yok.ozel_rota), (lazer, None))
+        self.assertIn(bas, [k.lot for k in uyarilar.gelenler(lazer)])
+        self.assertNotIn(orta, [k.lot for k in uyarilar.gelenler(kaplama)])
+        self.asamayi_yap(yok, lazer)
+        self.assertEqual(yok.siradaki_metni, "Kaplama")
 
     def test_suni_deri_hali_lazerden_baslar(self):
         sp = self.siparis_ac("Suni deri halı")
@@ -4048,7 +4075,7 @@ class UcuncuGuncellemeTesti(TasarimStudyosuTesti):
         self.assertIn("Kolay Sipariş", s.notlar)
         self.assertIn(s.siparis_no, self.client.get(reverse("bayi_ana")).content.decode())
         # yalnız yazıyla, kenar 'siz karar verin'
-        self.assertRedirects(self.client.post(adres, {**temel, "kenar": ""}), reverse("bayi_ana"))
+        self.assertRedirects(self.client.post(adres, {**temel, "kenar": "", "olcu-0-adet": "3"}), reverse("bayi_ana"))
         s = Siparis.objects.latest("pk")
         self.assertEqual((s.fotograflar.count(), s.kenar, s.kenar_turu()), (0, "", ""))
 
@@ -5622,7 +5649,7 @@ class DeriHattiTesti(TemelVeri):
         self.assertContains(pano, "Suni deri hattı")
         self.assertEqual([h for h, _ in pano.context["hatlar"]], ["Suni deri hattı", "Deri hattı"])
         pano = self.client.get(reverse("pano") + "?hat=deri")
-        self.assertEqual([a["asama"].ad for a in pano.context["asamalar"]], ["Kenar dikişi", "Dizilim", "Pres", "Kesim ve dikim", "Kaplama ve çakım"])
+        self.assertEqual([a["asama"].ad for a in pano.context["asamalar"]], ["Dizilim", "Pres", "Kesim ve dikim", "Kaplama ve çakım", "Kenar dikişi"])
         self.assertEqual([h for h, _ in pano.context["hatlar"]], ["Deri hattı"])
         self.assertEqual([s.pk for s in pano.context["geciken_siparisler"]], [deri.pk])
         self.assertEqual(self.client.get(reverse("pano")).context["hat"], "deri")  # seçim oturumda kalır
@@ -6328,6 +6355,92 @@ class TopluSiparisTesti(TemelVeri):
                                                "renk": "Siyah beyaz", "giris_birimi": "m2", "giris_miktari": Decimal("40"),
                                                "m2": Decimal("40"), "kg": Decimal("0"), "adet": 10, **ek})
 
+    def test_ayni_siparis_ikinci_kez_girilince_uyari(self):
+        """2026-12-25 (kullanıcı): 'yanlışlıkla bir sipariş 3 kere girilmiş' → kaydetmeden uyarı, aynı düğmeye bir daha
+        basılınca kaydedilir."""
+        import io
+
+        from django.core.files.uploadedfile import SimpleUploadedFile
+        from PIL import Image
+
+        from .models import TopluSiparis
+
+        def foto(renk):
+            t = io.BytesIO()
+            Image.new("RGB", (300, 200), renk).save(t, "JPEG")
+            return SimpleUploadedFile("x.jpg", t.getvalue(), content_type="image/jpeg")
+
+        self.client.force_login(self.yonetici)
+        ilk = Siparis.objects.count()
+        adres, say = reverse("siparis_yeni"), lambda: Siparis.objects.count() - ilk  # noqa: E731
+        veri = {"yeni_musteri": "Erkuş Halı", "hali_turu": HaliTuru.objects.get(ad="Suni deri halı").pk, "urun": "Rono beyaz",
+                "teslim_tarihi": ILERI, "olcu-TOTAL_FORMS": "1", "olcu-INITIAL_FORMS": "0", "olcu-0-en_cm": "160",
+                "olcu-0-boy_cm": "230", "olcu-0-adet": "1"}
+        self.assertEqual(self.client.post(adres, veri).status_code, 302)
+        s = Siparis.objects.latest("pk")
+        yanit = self.client.post(adres, {**veri, "urun": " rono  BEYAZ"})
+        self.assertContains(yanit, "Bu siparişin aynısı zaten girilmiş")
+        self.assertContains(yanit, s.siparis_no)
+        self.assertEqual((say(), Musteri.objects.filter(ad="Erkuş Halı").count()), (1, 1))
+        self.assertEqual(self.client.post(adres, {**veri, "olcu-0-adet": "2"}).status_code, 302)  # adet başka: ayrı sipariş
+        self.assertEqual(self.client.post(adres, {**veri, "yeni_musteri": "Başka"}).status_code, 302)
+        self.assertEqual(self.client.post(adres, {**veri, "tekrar_tamam": s.pk}).status_code, 302)  # ikinci kez basıldı
+        self.assertEqual(say(), 4)
+        # iptal edilen ve bir günden eski sipariş uyarı vermez
+        Siparis.objects.filter(musteri__ad="Erkuş Halı").update(durum="iptal")
+        self.assertEqual(self.client.post(adres, veri).status_code, 302)
+        Siparis.objects.update(olusturma=timezone.now() - timedelta(hours=25))
+        self.assertEqual(self.client.post(adres, veri).status_code, 302)
+        # fotoğraflı: başka fotoğraf ayrı sipariştir; aynı fotoğrafta sorar ve onaylanınca fotoğraf yeniden istenmez
+        fveri = {**veri, "urun": ""}
+        for renk in ("red", "blue"):
+            self.assertEqual(self.client.post(adres, {**fveri, "fotograflar": [foto(renk)]}).status_code, 302)
+        once = say()
+        yanit = self.client.post(adres, {**fveri, "fotograflar": [foto("blue")]})
+        self.assertContains(yanit, "Fotoğrafı yeniden seçmeniz gerekmez")
+        t = yanit.context["tekrar"]
+        self.assertEqual(self.client.post(adres, {**fveri, "tekrar_tamam": t["pk"], "tekrar_foto": t["fotolar"]}).status_code, 302)
+        self.assertEqual((say(), Siparis.objects.latest("pk").fotograflar.count()), (once + 1, 1))
+        # toplu sipariş: satır sırası değişse de aynısı sayılır, onay düğmesi ve ödeme de bekler
+        satirlar = [("Rono", "", "Beyaz", "160", "230", "1"), ("Dana post", "", "", "", "", "2")]
+        tveri = {"yeni_musteri": "Orion", "teslim_tarihi": ILERI, "islem": "odemesiz"}
+        self.client.post(reverse("toplu_yeni"), {**self._satirlar(*satirlar), **tveri})
+        yanit = self.client.post(reverse("toplu_yeni"), {**self._satirlar(*satirlar[::-1]), **tveri})
+        self.assertContains(yanit, "zaten girilmiş")
+        toplu = TopluSiparis.objects.get()
+        self.client.post(reverse("toplu_yeni"), {**self._satirlar(*satirlar), **tveri, "tekrar_tamam": toplu.pk})
+        self.assertEqual(TopluSiparis.objects.count(), 2)
+        # dana post
+        post = {"yeni_musteri": "X", "adet": "3", "birim_fiyat": "130", "teslim_tarihi": ILERI, "islem": "odemesiz"}
+        self.client.post(reverse("post_yeni"), post)
+        self.assertContains(self.client.post(reverse("post_yeni"), post), "zaten girilmiş")
+        self.assertEqual(self._postlar().count(), 1)
+        # bayi: Kolay Sipariş
+        self.client.force_login(self.bayi_hesap)
+        kolay = {"hali": "suni", "sekil": "oval", "aciklama": "krem zemin", **{k: v for k, v in veri.items() if k.startswith("olcu")}}
+        self.assertEqual(self.client.post(reverse("bayi_foto_siparis"), kolay).status_code, 302)
+        yanit = self.client.post(reverse("bayi_foto_siparis"), kolay)
+        self.assertContains(yanit, "zaten gönderilmiş")
+        self.assertEqual(self.client.post(reverse("bayi_foto_siparis"), {**kolay, "tekrar_tamam": yanit.context["tekrar"]["pk"]}).status_code, 302)
+
+    def test_panoda_kenar_dikisi_iki_hatta_da(self):
+        """2026-12-25 (kullanıcı): derinin son istasyonu Kenar dikişi panoda deri hattında da görünsün, işler ayrı sayılsın."""
+        self.client.force_login(self.yonetici)
+        kenar = Asama.objects.get(ad="Kenar dikişi")
+        from .models import UretimLotu
+        for ad, onceki, n in (("Deri halı", "Kaplama ve çakım", 2), ("Suni deri halı", "Zig-zag", 1)):
+            for _ in range(n):
+                s = Siparis.objects.create(musteri=Musteri.objects.get_or_create(ad="M")[0], urun="H", durum="uretimde", kenar="kenar_dikisi",
+                                           hali_turu=HaliTuru.objects.get(ad=ad), teslim_tarihi=timezone.localdate())
+                UretimLotu.objects.create(siparis=s, durum="bekliyor", son_asama=Asama.objects.get(ad=onceki),
+                                          **{a: Decimal(1) for a in ("baslangic_kg", "baslangic_m2", "mevcut_kg", "mevcut_m2")})
+        hatlar = dict(self.client.get(reverse("pano") + "?hat=").context["hatlar"])
+        suni, deri = hatlar["Suni deri hattı"], hatlar["Deri hattı"]
+        self.assertEqual(deri[-1]["asama"], kenar)
+        self.assertEqual((deri[-1]["bekleyen"], next(k for k in suni if k["asama"] == kenar)["bekleyen"]), (2, 1))
+        deri = self.client.get(reverse("pano") + "?hat=deri").context["hatlar"]
+        self.assertEqual([len(deri), deri[0][1][-1]["asama"], deri[0][1][-1]["bekleyen"]], [1, kenar, 2])
+
     def _postlar(self):
         return Siparis.objects.exclude(post_urunu=None)
 
@@ -6396,7 +6509,7 @@ class TopluSiparisTesti(TemelVeri):
         self.assertEqual((s.tutar, a.kalan_adet, b.kalan_adet, s.stok_eksik), (Decimal("361.50"), 0, 10, 1))
         self.client.post(reverse("post_yeni"), {**veri, "odeme_sekli": "havale"})
         self._post_stogu()
-        self.client.post(reverse("post_yeni"), veri)
+        self.client.post(reverse("post_yeni"), {**veri, "yeni_musteri": "Y"})
         s = self._postlar().latest("pk")
         self.assertEqual(s.stok_eksik, 3)
         self.assertContains(self.client.get(reverse("siparis_detay", args=[s.pk])), "3 dana post stoktan düşülecek")
@@ -6477,7 +6590,7 @@ class TopluSiparisTesti(TemelVeri):
         self.assertNotContains(yanit, "Ödeme alınmadı")
         self.assertEqual(toplu.odemeler.count(), 1)
         # tamamı önceden ödenmişse tek düğme
-        self.client.post(reverse("toplu_yeni"), veri)
+        self.client.post(reverse("toplu_yeni"), {**veri, "alici": "Ayşe"})
         iki = TopluSiparis.objects.exclude(pk=toplu.pk).get()
         TopluOdeme.objects.create(toplu=iki, tutar=1300, yontem="nakit")
         sayfa = self.client.get(reverse("toplu_detay", args=[iki.pk]))
@@ -6542,7 +6655,7 @@ class TopluSiparisTesti(TemelVeri):
                  "yeni_musteri": "Stand", "teslim_tarihi": ILERI}  # 202,40 + 552 = 754,40
 
         def ver(**ek):
-            return self.client.post(adres, {**temel, **ek})
+            return self.client.post(adres, {**temel, "alici": ek.get("islem", ""), **ek})  # her biri başka müşterinin
 
         # hatalarda hiçbir şey kaydedilmez, yazılanlar geri gelir
         self.assertContains(ver(islem="odendi"), "Ödeme şeklini seçin (nakit, kart, havale, çek).")

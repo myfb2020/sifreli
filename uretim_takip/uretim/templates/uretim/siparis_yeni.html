@@ -10,6 +10,7 @@
   <p class="soluk">Sipariş numarası otomatik verilir. Aynı modelden farklı ölçüler için <b>+ Ölçü ekle</b>; her ölçü satırı için ayrı iş açılır ve lazerin ekranına düşer. Not ve teslim tarihi istasyon ekranlarında görünür; acil sipariş en üstte durur.</p>{% endif %}
   <form method="post" class="dikey" enctype="multipart/form-data">
     {% csrf_token %}
+    {% include "uretim/_tekrar.html" %}
     {% if form.non_field_errors %}<div class="mesaj error">{% for e in form.non_field_errors %}{{ e }}<br>{% endfor %}</div>{% endif %}
     {% for alan in form %}
     {% if alan.name == "teslim_tarihi" %}

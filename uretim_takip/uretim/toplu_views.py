@@ -322,17 +322,28 @@ def _paket_bilgisi(paket, notlar):
     return {"paket": paket.ad, "indirim": paket.indirim, "notlar": "\n".join(p for p in (ilk, notlar) if p)}
 
 
-def _yeni_ekran(request, bayi, hatalar=(), eski=None, fis=None):
+def _yeni_ekran(request, bayi, hatalar=(), eski=None, fis=None, tekrar=None):
     eski = eski or {}
     if not eski.get("paket") and (request.GET.get("paket") or "").isdigit():  # Paketler sayfasından gelindi
         eski = {**eski, "paket": request.GET["paket"]}
     paket_eski = {"paket": eski.get("paket") or "", "renk": eski.get("paket_renk") or {}}
     return render(request, "uretim/toplu_yeni.html", {
-        "veri": sayfa_verisi(bayi), "bayi_ekrani": bayi is not None, "hatalar": hatalar, "fis": fis,
+        "veri": sayfa_verisi(bayi), "bayi_ekrani": bayi is not None, "hatalar": hatalar, "fis": fis, "tekrar": tekrar,
         "musteriler": Musteri.objects.order_by("ad") if bayi is None else [],
         **_odeme_ekrani(eski, bayi is None and request.user.has_perm("uretim.change_siparis")),
         "eski": eski, "paket_eski": paket_eski, "eski_satirlar": json.dumps(eski.get("satirlar", []), ensure_ascii=False).replace("<", "\\u003c"),
         "teslim_degeri": eski.get("teslim_tarihi") or (timezone.localdate() + datetime.timedelta(days=TESLIM_GUN)).isoformat()})
+
+
+def _tekrar_uyarisi(request, musteri, satirlar, paket):
+    """⚠ Aynı toplu sipariş son 24 saatte girilmişse uyarı (2026-12-25)."""
+    from . import tekrar
+
+    uyari = tekrar.toplu_denetle(request, musteri, satirlar, (request.POST.get("alici") or "").strip()[:120],
+                                 paket.ad[:60] if paket else "")
+    if uyari:
+        uyari["foto_sec"] = bool(request.FILES)
+    return uyari
 
 
 def _eski_satirlar(post):
@@ -385,12 +396,15 @@ def toplu_yeni(request):
             alinan = alinan_tutar(islem, request.POST, plan, tutar, tutar)
     except OnayHatasi as e:
         hatalar.append(str(e))
-    if hatalar:
+    if musteri is None and yeni_ad:
+        musteri = Musteri.objects.filter(ad__iexact=yeni_ad).first()
+    uyari = None if hatalar else _tekrar_uyarisi(request, musteri, satirlar, paket)
+    if hatalar or uyari:
         eski = _yazilanlar(request.POST, ("musteri", "yeni_musteri", "teslim_tarihi", "adres", "notlar", "alici")
                            + ODEME_ALANLARI)
-        return _yeni_ekran(request, None, hatalar, eski, fis=fis)
+        return _yeni_ekran(request, None, hatalar, eski, fis=fis, tekrar=uyari)
     if musteri is None:
-        musteri = Musteri.objects.filter(ad__iexact=yeni_ad).first() or Musteri.objects.create(ad=yeni_ad)
+        musteri = Musteri.objects.create(ad=yeni_ad)
     adres = (request.POST.get("adres") or "").strip()
     if adres and not (musteri.adres or "").strip():
         musteri.adres = adres[:300]
@@ -427,8 +441,10 @@ def bayi_toplu_yeni(request):
         plan = odeme_plani(request.POST)  # bayi yalnız nasıl ödeyeceğini seçer; onay ofiste
     except OnayHatasi as e:
         hatalar.append(str(e))
-    if hatalar:
-        return _yeni_ekran(request, bayi, hatalar, _yazilanlar(request.POST, ("adres", "notlar", "alici") + ODEME_ALANLARI))
+    uyari = None if hatalar else _tekrar_uyarisi(request, bayi, satirlar, paket)
+    if hatalar or uyari:
+        return _yeni_ekran(request, bayi, hatalar, _yazilanlar(request.POST, ("adres", "notlar", "alici") + ODEME_ALANLARI),
+                           tekrar=uyari)
     toplu = toplu_olustur(musteri=bayi, satirlar=satirlar,
                           teslim=timezone.localdate() + datetime.timedelta(days=TESLIM_GUN),
                           olusturan=request.user, bayiden=True, alici=(request.POST.get("alici") or "").strip(),

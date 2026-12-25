@@ -8,7 +8,7 @@ from django.http import FileResponse, Http404, HttpResponse, JsonResponse
 from django.shortcuts import redirect, render
 from django.urls import reverse
 
-from . import parcali, parcali_gorsel
+from . import parcali, parcali_gorsel, tekrar
 from .models import KatalogModeli, LazerDeseni, Tasarim
 from .tasarim_views import (
     GonderForm, _bayi_gerekli, ek_olculer, _boyut, _desen_kodlari, _jpeg, _tasarim_erisim, tasarim_gonder, tasarim_temizle,
@@ -61,6 +61,7 @@ def bayi_hesap(v):
 def studyo(request):
     bayi = _bayi_gerekli(request)
     form = GonderForm(request.POST or None)
+    uyari = None
     if request.method == "POST" and bayi is None:
         messages.error(request, "Yönetici önizlemesi: tasarım buradan gönderilemez.")
         return redirect(request.path)
@@ -82,6 +83,8 @@ def studyo(request):
                                    else f"{ad} bu modelde kullanılamaz; kartelasından bir renk seçin.")
                     break
         if form.is_valid():
+            uyari = tekrar.tasarim_denetle(request, bayi, veri, form.cleaned_data["adet"], ek)
+        if form.is_valid() and not uyari:
             from .bayi_views import bayi_adina_notu
             alanlar = {**form.cleaned_data}
             alanlar["notlar"] = (alanlar.get("notlar") or "") + bayi_adina_notu(request)
@@ -135,7 +138,7 @@ def studyo(request):
                  "desen": veri[f"h{i}_desen"], "nakis": veri[f"h{i}_nakis"], "ara": veri.get(f"a{i}_gen", 0),
                  "ad_malzeme": f"h{i}_malzeme", "ad_desen": f"h{i}_desen", "ad_nakis": f"h{i}_nakis"} for i in range(1, parcali.EN_COK_HALKA + 1)]
     return render(request, "uretim/tasarim_parcali.html", {
-        "form": form, "v": veri, "h": bayi_hesap(veri), "halkalar": halkalar,
+        "form": form, "v": veri, "h": bayi_hesap(veri), "halkalar": halkalar, "tekrar": uyari,
         "ek_satirlar": list(zip(request.POST.getlist("ek_en"), request.POST.getlist("ek_boy"), request.POST.getlist("ek_adet")))
         if request.method == "POST" else [], "malzemeler": _gruplu_malzemeler(),
         "ara_secenek": parcali.ARA_SECENEK,

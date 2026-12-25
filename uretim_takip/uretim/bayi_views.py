@@ -21,7 +21,7 @@ from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
-from . import bildirim, foto_model, foto_temel, fotograf, servisler
+from . import bildirim, foto_model, foto_temel, fotograf, servisler, tekrar
 from .forms import CokluResimAlani, olcu_formseti
 from .models import (
     BayiDavet, BildirimAboneligi, HesapAyari, KatalogModeli, KatalogSerisi, Musteri, Renk, Siparis, SiparisMesaji,
@@ -442,6 +442,7 @@ def bayi_siparis(request):
         from .forms import OlcuFormSet
         olculer = OlcuFormSet(None, prefix="olcu", initial=[{"en_cm": en_, "boy_cm": boy_, "adet": 1}])
         olculer.gonderildi = True
+    uyari = None
     if request.method == "POST" and form.is_valid() and olculer.is_valid():
         satirlar = olculer.satirlar()
         if secili_model is not None and _yuvarlak(secili_model.kod):  # yuvarlak halı: çap = en = boy
@@ -451,7 +452,9 @@ def bayi_siparis(request):
         else:
             v = form.cleaned_data
             model, renk = v["model"], v["renk"]
-            with transaction.atomic():
+            icerikler = v.get("foto_icerik") or tekrar.onceki_fotolar(request, bayi)
+
+            def kaydet():
                 siparis = Siparis.objects.create(
                     musteri=bayi, durum="onay", katalog_modeli=model, hali_turu=model.seri.hali_turu,
                     renk=renk, renk_notu="" if renk else v["renk_notu"].strip(),
@@ -462,18 +465,27 @@ def bayi_siparis(request):
                     + bayi_adina_notu(request),
                 )
                 servisler.kalemleri_kaydet(siparis, satirlar)
+                tekrar.siparis_denetle(request, siparis, icerikler)
                 # resim yalnız 'Fotoğraftaki renklerle': kartela rengi seçildiyse çizim başka renkte olurdu
                 _olcu_resmi_ekle(siparis, model.kod, satirlar, resim=bool(v.get("foto_renk")) and not renk and not v["foto_secim"])
                 if v["foto_secim"]:  # bayinin gördüğü boyanmış fotoğraf siparişin resmi olur (ofis + istasyon görür)
                     fotograf.kaydet(siparis, foto_model.jpeg(model.kod, v["foto_secim"]))
-                for icerik in v.get("foto_icerik") or []:  # bayinin eklediği fotoğraflar
+                for icerik in icerikler:  # bayinin eklediği fotoğraflar
                     fotograf.kaydet(siparis, icerik)
-            bildirim.yeni_bayi_siparisi(siparis)
-            messages.success(request, f"Siparişiniz gönderildi ({siparis.siparis_no}). Onaylanınca üretime alınacak.")
-            return redirect("bayi_ana")
+                return siparis
+
+            try:
+                with transaction.atomic():
+                    siparis = kaydet()
+            except tekrar.Tekrar as e:
+                uyari = tekrar.uyari(e, bayi)
+            else:
+                bildirim.yeni_bayi_siparisi(siparis)
+                messages.success(request, f"Siparişiniz gönderildi ({siparis.siparis_no}). Onaylanınca üretime alınacak.")
+                return redirect("bayi_ana")
     kartelalar = {g: list(Renk.objects.filter(grup=g, aktif=True)) for g, _ in Renk.GRUPLAR}
     return render(request, "uretim/bayi_siparis.html", {
-        "form": form, "olculer": olculer, "kartelalar": kartelalar, "tur": tur, "vizon": True,
+        "form": form, "olculer": olculer, "tekrar": uyari, "kartelalar": kartelalar, "tur": tur, "vizon": True,
         "m": secili_model, "seri": secili_model.seri,
         # fotoğraf boyama kapalı (kullanıcı 2026-11-06); seçili modeller parçalı stüdyoda
         "foto_modeller": {}, "duzenlenir": set(),
@@ -556,11 +568,13 @@ def bayi_foto_siparis(request):
     istek = bayinin_istegi(request, bayi)  # 📨 müşteri isteğinden: fotoğrafları siparişe eklenir
     istek_fotolari = list(istek.fotograflar.all()) if istek else []
     ilk = {"aciklama": istek_notu(istek)[:600]} if istek else {}
-    form = BayiFotoSiparisForm(request.POST or None, request.FILES or None, initial=ilk, hazir_foto=bool(istek_fotolari))
+    form = BayiFotoSiparisForm(request.POST or None, request.FILES or None, initial=ilk,
+                              hazir_foto=bool(istek_fotolari or tekrar.onceki_fotolar(request, bayi)))
     olculer = olcu_formseti(request.POST or None)
     if request.method == "GET" and istek and istek.en and istek.boy:
         olculer = OlcuFormSet(None, prefix="olcu", initial=[{"en_cm": istek.en, "boy_cm": istek.boy, "adet": 1}])
         olculer.gonderildi = True
+    uyari = None
     post = request.method == "POST" and request.POST.get("hali") == "post"
     if request.method == "POST" and form.is_valid() and (post or olculer.is_valid()):
         satirlar = [] if post else olculer.satirlar()
@@ -570,7 +584,9 @@ def bayi_foto_siparis(request):
             v = form.cleaned_data
             hali, sekil = dict(form.TURLER)[v["hali"]], dict(form.SEKILLER)[v["sekil"]]
             aciklama = v["aciklama"].strip()
-            with transaction.atomic():
+            icerikler = v["foto_icerik"] or tekrar.onceki_fotolar(request, bayi)
+
+            def kaydet():
                 siparis = _kolay_post(request, bayi, form.post_urunu, v) if post else Siparis.objects.create(
                     musteri=bayi, durum="onay", kenar=v["kenar"],
                     urun=f"{KOLAY_SIPARIS_URUN} · {sekil.lower()}" + ("" if v["hali"] == "bilmiyorum" else f" · {hali.lower()}"),
@@ -582,18 +598,27 @@ def bayi_foto_siparis(request):
                 )
                 if satirlar:
                     servisler.kalemleri_kaydet(siparis, satirlar)
+                tekrar.siparis_denetle(request, siparis, icerikler)
                 eklenen = 0
-                for icerik in v["foto_icerik"]:
+                for icerik in icerikler:
                     fotograf.kaydet(siparis, icerik)
                     eklenen += 1
                 for f in istek_fotolari[:max(0, BAYI_FOTO + 1 - eklenen)]:
                     with f.resim.open("rb") as d:
                         fotograf.kaydet(siparis, d.read())
-            bildirim.yeni_bayi_siparisi(siparis)
-            messages.success(request, f"Siparişiniz gönderildi ({siparis.siparis_no}). Bakıp onaylayacağız, haber vereceğiz.")
-            return redirect("bayi_ana")
+                return siparis
+
+            try:
+                with transaction.atomic():
+                    siparis = kaydet()
+            except tekrar.Tekrar as e:
+                uyari = tekrar.uyari(e, bayi)
+            else:
+                bildirim.yeni_bayi_siparisi(siparis)
+                messages.success(request, f"Siparişiniz gönderildi ({siparis.siparis_no}). Bakıp onaylayacağız, haber vereceğiz.")
+                return redirect("bayi_ana")
     return render(request, "uretim/bayi_foto_siparis.html", {"form": form, "olculer": olculer, "vizon": True,
-                                                            "istek": istek,
+                                                            "istek": istek, "tekrar": uyari,
                                                             "istek_fotolari": istek_fotolari})
 
 

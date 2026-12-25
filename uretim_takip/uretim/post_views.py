@@ -17,7 +17,7 @@ from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
-from . import servisler
+from . import servisler, tekrar
 from .models import Musteri, Siparis, SiparisOdemesi, UrunFiyati
 from .toplu_views import (ODEME_ALANLARI, ONAY_ISLEMLERI, OnayHatasi, _odeme_ekrani, _para_oku, _para_yazisi,
                           alinan_tutar, odeme_plani, post_karti, stoktan_dus)
@@ -164,16 +164,19 @@ def post_yeni(request):
         return redirect("siparis_yeni")
     onaylar = request.user.has_perm("uretim.change_siparis")
     form = PostForm(request.POST or None, initial={"birim_fiyat": _para_yazisi(urun.fiyat).lstrip("$"), "teslim_tarihi": timezone.localdate()})
-    hata = ""
+    hata, uyari = "", None
     if request.method == "POST" and form.is_valid():
         islem = request.POST.get("islem")
         onay = onaylar and islem in ONAY_ISLEMLERI
         try:
             with transaction.atomic():
                 siparis = form.yaz(Siparis(musteri=form.musteri_bul(), durum="onay", post_urunu=urun))
+                tekrar.siparis_denetle(request, siparis)
                 alinan = _odemeyi_yaz(request, siparis, islem) if onay else None
         except OnayHatasi as e:
             hata = str(e)
+        except tekrar.Tekrar as e:
+            uyari = tekrar.uyari(e)
         else:
             if onay:
                 _onayla(request, siparis, alinan, _secilen_cesit(form, urun))
@@ -181,7 +184,7 @@ def post_yeni(request):
                 messages.success(request, f"{siparis.siparis_no} kaydedildi; onay bekliyor.")
             return redirect("siparis_detay", pk=siparis.pk)
     return render(request, "uretim/post_yeni.html", {
-        "form": form, "urun": urun, "cesitler": _cesitler(urun), "hata": hata,
+        "form": form, "urun": urun, "cesitler": _cesitler(urun), "hata": hata, "tekrar": uyari,
         **_odeme_ekrani({a: request.POST.get(a, "") for a in ODEME_ALANLARI}, onaylar)})
 
 
