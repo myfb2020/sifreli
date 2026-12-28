@@ -51,7 +51,7 @@ def _ozet_yaz(sureler, gecen):
     try:
         y1, y5, _ = os.getloadavg()
         yuk = f"{y1:.2f}/{y5:.2f}"
-    except OSError:
+    except (OSError, AttributeError):  # Windows'ta getloadavg yok
         yuk = "-"
     simdi, once = _stat(), _ozet["stat"]
     if simdi and once and simdi[0] > once[0]:

@@ -301,6 +301,8 @@ class YedekTesti(TestCase):
     def test_yedek_komutu_eski_yedekleri_temizler(self):
         import sqlite3
         import tempfile
+        from contextlib import closing
+        from io import StringIO
         from pathlib import Path
         from unittest import mock
 
@@ -318,10 +320,11 @@ class YedekTesti(TestCase):
             for i in range(3):
                 (hedef / f"uretim_yedek_2020-01-0{i + 1}_0000.sqlite3").write_bytes(b"")
             with mock.patch("uretim.yedek.veritabani_yolu", return_value=kaynak):
-                call_command("yedekle", klasor=str(hedef), tut=2, stdout=open(Path(klasor) / "log", "w"))
+                call_command("yedekle", klasor=str(hedef), tut=2, stdout=StringIO())
             yedekler = sorted(hedef.glob("uretim_yedek_*.sqlite3"))
             self.assertEqual(len(yedekler), 2)
-            self.assertEqual(sqlite3.connect(yedekler[-1]).execute("select x from t").fetchone(), (42,))
+            with closing(sqlite3.connect(yedekler[-1])) as yedek:  # açık kalırsa Windows klasörü sildirmez
+                self.assertEqual(yedek.execute("select x from t").fetchone(), (42,))
 
 
 class ExcelAktarimTesti(TestCase):
@@ -3334,7 +3337,9 @@ class FotoModelTesti(TasarimStudyosuTesti):
         self.assertEqual(sp.fotograflar.count(), 2)  # bayinin 2 fotoğrafı (boyama kapalı)
         url = sp.fotograflar.last().resim.url
         self.assertContains(self.client.get(reverse("bayi_ana")), url)
-        self.assertEqual(self.client.get(url).status_code, 200)
+        yanit = self.client.get(url)
+        self.assertEqual(yanit.status_code, 200)
+        self.assertTrue(b"".join(yanit.streaming_content))  # sonuna kadar okununca dosya kapanır (Windows)
         # başka müşterinin fotoğrafı bayiye kapalı
         baska = Siparis.objects.create(musteri=Musteri.objects.create(ad="Başka"), urun="x", teslim_tarihi=timezone.localdate())
         f = fotograf_kaydet = __import__("uretim.fotograf", fromlist=["kaydet"]).kaydet(baska, foto().read())
