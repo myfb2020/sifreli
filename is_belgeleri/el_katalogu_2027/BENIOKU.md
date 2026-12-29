@@ -4,6 +4,6 @@
 - `yerlestir.py KOD ODA CIKTI`: halının GERÇEK katalog resmini yer tutucuya perspektif + oda ışığıyla oturtur (OpenCV). `sahne/`: sonuçlar (`_k` = kırpılmış; spc.jpg tanitim_video/oda.jpg üstüne elle hesaplanan perspektifle).
 - `katalog_yap.py` → katalog.html, `bas.sh PYTHON` → PDF'ler (Edge; opencv, segno, pymupdf). Yazı tipleri Google Fonts (OFL).
 - 3. TASLAK (2026-12-29, kullanıcı): ODALAR İLK TASLAKTAKİ GİBİ KALIR, yalnız halı değişir. `ilk_odalar.sh PYTHON` yeni halıları aynı odalara koyar (`spc_oda.py` yuvarlak SPC; `--notr` açık halının rengini korur; `PELUCHE=PCH-…` ile başka Peluche). 2. taslaktaki Adobe Stock odaları BEĞENİLMEDİ, kaldırıldı (git 8e334ba).
-- `peluche_secenekler.jpg`: Peluche için dört seçenek (PCH-002, 013, 005, 003); katalogda PCH-013.
+- 4. TASLAK (2026-12-29): SPC yamuktu → `spc_oda.py` perspektifi parke çizgilerinden ölçülen gerçek daire; İpek Peluş IPS-486 → IPS-465, Peluche PCH-013 → PCH-005. `pelus_secenekler.jpg`: öteki adaylar.
 - Seri adı FOX yalnız bu katalogda; programda Tilki Kafa / Tilki Karınaltı kalır (kullanıcı kararı).
-- Halılar: TOS-050, HMK-165, DPT-539, FDA-653, TKA-335, LTS-005, RNO-025, BNA-030, SPC-734, IPS-486, PCH-013, ETL-001.
+- Halılar: TOS-050, HMK-165, DPT-539, FDA-653, TKA-335, LTS-005, RNO-025, BNA-030, SPC-734, IPS-465, PCH-005, ETL-001.

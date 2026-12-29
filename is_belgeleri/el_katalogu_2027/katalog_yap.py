@@ -33,8 +33,8 @@ SERI = [  # sahne, kod, ad, alt ad, özellikler, gerçek deri mi
  ("spc", "SPC-734", "SPC", "Yuvarlak halıda zarafet", ["Daire kesim deri parçalar", "Merkezden kenara renk geçişi", "Tek tek elde dizilir", "İstediğiniz çapta üretilir"], 1),
  ("rono_k", "RNO-025", "RONO", "Sade zemin, zarif bordür", ["Üç katlı, dolgun yapı", "Lazer kesim desenli bordür", "Kartelada 7 renk", "Dikdörtgen, oval, yuvarlak, yolluk"], 0),
  ("bienca", "BNA-030", "BIENCA", "Varak ışıltısı", ["Altın ve gümüş varak desenler", "Lazer kesim bordür", "Kartelada 5 renk", "İstediğiniz ölçüde üretilir"], 0),
- ("ipekpelus", "IPS-486", "İPEK PELUŞ", "Yumuşacık bir dokunuş", ["İpek dokulu peluş", "Metalik parçalarla patchwork", "Yatak odası ve salon için", "Yeni sezon modeli"], 0),
- ("peluche", "PCH-013", "PELUCHE", "Aydınlık mekânlara", ["Yumuşak peluş zemin", "Lazer kesim gümüş bordür", "Orta motif seçenekleri", "İstediğiniz ölçüde üretilir"], 0),
+ ("ipekpelus", "IPS-465", "İPEK PELUŞ", "Yumuşacık bir dokunuş", ["İpek dokulu peluş", "Altın Grek desenli bordür", "Yatak odası ve salon için", "İstediğiniz ölçüde üretilir"], 0),
+ ("peluche", "PCH-005", "PELUCHE", "Aydınlık mekânlara", ["Yumuşak peluş zemin", "Lazer kesim gümüş bordür", "Orta motif seçenekleri", "İstediğiniz ölçüde üretilir"], 0),
  ("etali", "ETL-001", "ETALİ", "Yeni seri", ["Kadife görünümlü zemin", "Altın lazer kesim süsleme", "Klasik salonlara uygun", "2027'nin yeni serisi"], 0),
 ]
 for ad, u in (("ios", "https://apps.apple.com/app/bienna-fur/id6844920841"), ("android", "https://play.google.com/store/apps/details?id=com.biennafur.uygulama")):
