@@ -383,7 +383,7 @@ class BayiSiparisForm(forms.Form):
 
 
 # Bayi Sipariş ver'de iki bölüm: suni deri (Rono, Bienca, peluş – fotoğraf üzerinde renk seçerek tasarlar) ve deri/kürk.
-SUNI_SERILER = {"rono", "bienca", "ipek peluş", "peluche", "süet"}
+SUNI_SERILER = {"rono", "bienca", "ipek peluş", "peluche", "etali"}
 HER_IKISI = {"müşteri modelleri"}
 
 
@@ -664,7 +664,7 @@ def _yuvarlak(kod):
 
 def uc3_var(kod):
     """3B / Salonda gör / Odamda gör bu modelde açılabilir mi (ölçüye göre çizilir ya da fotoğrafın kutusu ölçülmüş;
-    asimetrik serbest biçimli SUE-001 gibi modellerde yok, 2026-12-15)."""
+    asimetrik serbest biçimli ETL-002 gibi modellerde yok, 2026-12-15)."""
     from . import ucboyut
 
     return olcuye_gore_mu(kod) or ucboyut.foto_mu(kod)
