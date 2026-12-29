@@ -7,3 +7,4 @@
 - 4. TASLAK (2026-12-29): SPC yamuktu → `spc_oda.py` perspektifi parke çizgilerinden ölçülen gerçek daire; İpek Peluş IPS-486 → IPS-465, Peluche PCH-013 → PCH-005. `pelus_secenekler.jpg`: öteki adaylar.
 - Seri adı FOX yalnız bu katalogda; programda Tilki Kafa / Tilki Karınaltı kalır (kullanıcı kararı).
 - Halılar: TOS-050, HMK-165, DPT-539, FDA-653, TKA-335, LTS-005, RNO-025, BNA-030, SPC-734, IPS-465, PCH-005, ETL-001.
+- SPC + Fox yeniden (kullanıcı 2026-12-29: 'resimlerini değiştirelim'): `spc_secenekler.jpg` (1 SPC-736, 2 737, 3 734, 4 735; aynı odanın geniş kesimi) + `fox_secenekler.jpg` (5 TKA-336, 6 TKK-236, 7 TKK-234, 8 TKK-238 pasif) gönderildi; seçim gelince `ilk_odalar.sh` + `katalog_yap.py` değişir. PDF henüz 4. taslak.
