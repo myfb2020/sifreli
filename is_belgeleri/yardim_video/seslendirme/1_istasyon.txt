@@ -36,7 +36,7 @@ Ne istediğinizi yazıp gönderin. Haber ofise gider, malzeme getirilince size d
 
 Halı hatalıysa Tamir’e basın. Sipariş numarasını ve sorunu yazın.
 
-Yalnız sizde düzelecekse Yalnız bu istasyon’u, baştan yapılacaksa Buradan sonuna kadar’ı seçin.
+Tamirin geçeceği istasyonları işaretleyin. İş sizde değilse kendi işaretinizi kaldırın.
 
 İşiniz bitince programda da hemen bitirin. Yoksa sonraki istasyon halıyı göremez.
 

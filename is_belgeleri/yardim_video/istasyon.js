@@ -30,7 +30,7 @@ require('./ortak').cek('istasyon', 'tablet', async x => {
   bolum('Tamir');
   await git('/istasyon/14/');
   await adim('Halı hatalıysa Tamir’e basın. Sipariş numarasını ve sorunu yazın.', async () => { await dokun('a.btn:has-text("Tamir")', 0.8); await yaz('[name=siparis_no]', 'SP-2026-0005'); await yaz('textarea[name=aciklama]', 'Köşede dikiş atmış'); });
-  await adim('Yalnız sizde düzelecekse Yalnız bu istasyon’u, baştan yapılacaksa Buradan sonuna kadar’ı seçin.', async () => { await goster('#id_kapsam label >> nth=0', 1.5); await goster('#id_kapsam label >> nth=1', 1.5); });
+  await adim('Tamirin geçeceği istasyonları işaretleyin. İş sizde değilse kendi işaretinizi kaldırın.', async () => { await goster('#id_istasyonlar', 2.5); });
   bolum('Unutmayın');
   await git('/istasyon/14/');
   await adim('İşiniz bitince programda da hemen bitirin. Yoksa sonraki istasyon halıyı göremez.', async () => { await kare(1.5, { gecis: true }); });

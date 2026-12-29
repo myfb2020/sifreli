@@ -595,52 +595,82 @@ def tamir_ac(*, siparis, istasyonlar, neden, kaynak_lot=None, aciklama="", foto=
     return kayit
 
 
-TAMIR_ISTASYONLARI = ("zig", "biye", "lanfel", "kenar", "kesim ve", "kaplama ve")  # dikiş tarafı: varsayılan 'yalnız burası'
-
-
 def tamir_istasyonu_mu(asama):
     """🔧 Tamir düğmesi her istasyonda (2026-12-22, kullanıcı: halı çok kötüyse lazerde baştan kesilir)."""
     return bool(asama and asama.aktif)
 
 
-def dikis_istasyonu_mu(asama):
-    """Zig-zag, Biye, Lanfel, Kenar dikişi, Kesim ve dikim, Kaplama ve çakım: tamir çoğu zaman yalnız orada yapılır."""
-    ad = asama.ad.replace("İ", "i").replace("I", "ı").lower()
-    return any(ad.startswith(on) for on in TAMIR_ISTASYONLARI)
+def _tamir_grubu(asama):
+    """Birbirinin yerine geçen istasyonlar: Lazer kesim 1 / 2 ve Biye / Lanfel / Kenar dikişi; ötekiler tek başına."""
+    from .uyarilar import kenar_anahtari
+
+    return "lazer" if asama.lazer_mi else "kenar" if kenar_anahtari(asama) else asama.pk
 
 
-def tamir_adimlari(siparis, asama):
-    """'Buradan sonuna kadar': bu istasyon + siparişin rotasında sonra gelen adımlar [(adım, istasyon)].
-    Aynı adımdaki seçenekler (Biye / Lanfel / Kenar dikişi) siparişin kenarına göre süzülür; rota yoksa ya da bu
-    istasyon rotada değilse yalnız bu istasyon."""
+def _tamir_yeri(asama, rota):
+    """İstasyonun tamirdeki yeri: halının rotasındaysa oradaki sırası (benzeri rotadaysa onun sırası), değilse genel
+    sırada kendinden sonra gelen ilk rota adımının önü."""
+    for s, a in rota:
+        if a.pk == asama.pk:
+            return s
+    grup = _tamir_grubu(asama)
+    benzer = [s for s, a in rota if _tamir_grubu(a) == grup]
+    if benzer:
+        return benzer[0]
+    sonra = [s for s, a in rota if a.sira > asama.sira]
+    return min(sonra) - 0.5 if sonra else max((s for s, _ in rota), default=0) + 0.5
+
+
+def tamir_onerisi(asama, siparis=None, model=None):
+    """İstasyonda tamir açılırken işaretli gelecek istasyonlar: ([kendi istasyonu, sonrakiler…], yol biliniyor mu).
+    Halının türü bilinmiyorsa ya da tür başka hattınsa yalnız kendi istasyonu gelir; sonrakileri istasyon işaretler."""
     from .uyarilar import kenara_gore
 
+    if siparis is not None and model is None:
+        model = siparis.katalog_modeli
+    tur = (siparis.hali_turu_id if siparis is not None else None) or (model.seri.hali_turu_id if model is not None else None)
+    rota = rota_adimlari(tur)
+    if not rota or (asama.hat != rota[0][1].hat and all(a.pk != asama.pk for _, a in rota)):
+        return [asama], False
+    yer, sonuc = _tamir_yeri(asama, rota), [asama]
+    for s in sorted({s for s, _ in rota if s > yer}):
+        sonuc += kenara_gore([a for t, a in rota if t == s], siparis)
+    return sonuc, True
+
+
+def tamir_sirasi(siparis, asama, istasyonlar):
+    """İşaretlenen istasyonlar geçiş sırasıyla [(adım, istasyon)]. Birbirinin yerine geçenler (Lazer kesim 1 / 2; kenarı
+    belli olmayan siparişte Biye / Lanfel / Kenar dikişi) aynı adımdadır, biri yapar. Tamiri açan istasyon hep kendi
+    başına bir adımdır: yanında benzeri işaretlenirse iş ikisinden de geçer (2026-12-29)."""
     rota = rota_adimlari(siparis.hali_turu_id)
-    siralar = [s for s, a in rota if a.pk == asama.pk]
-    if not siralar:
-        return [(1, asama)]
-    gruplar = {}
-    for s, a in rota:
-        if s > siralar[0]:
-            gruplar.setdefault(s, []).append(a)
-    adimlar = [(1, asama)]
-    for i, s in enumerate(sorted(gruplar), 2):
-        adimlar += [(i, a) for a in kenara_gore(gruplar[s], siparis)]
+    yerler = {a.pk: _tamir_yeri(a, rota) for a in istasyonlar}
+    if not rota:  # tür bilinmiyor: genel istasyon sırası, benzerler ilkinin yerinde
+        ilk = {}
+        for a in sorted(istasyonlar, key=lambda a: a.sira):
+            yerler[a.pk] = ilk.setdefault(_tamir_grubu(a), a.sira)
+    sirali = sorted(istasyonlar, key=lambda a: (yerler[a.pk], a.pk != asama.pk, a.sira))
+    kenar_belli = bool(siparis.kenar_turu())
+    adimlar, adim, onceki = [], 0, None
+    for a in sirali:
+        grup = _tamir_grubu(a)
+        if a.pk == asama.pk or (grup == "kenar" and kenar_belli):
+            grup = f"tek-{a.pk}"
+        if grup != onceki:
+            adim += 1
+        adimlar.append((adim, a))
+        onceki = grup
     return adimlar
 
 
 @transaction.atomic
-def istasyon_tamiri(*, siparis, asama, neden, aciklama="", foto=None, personel=None, kullanici=None, kapsam="yalniz"):
-    """İstasyonda açılan tamir. kapsam 'yalniz': iş yalnız bu istasyondan geçer; 'sonrasi': bu istasyondan başlar,
-    rotadaki sonraki istasyonlardan da geçer (lazerde baştan kesim). Personel biliniyorsa hemen başlar."""
-    adimlar = tamir_adimlari(siparis, asama) if kapsam == "sonrasi" else [(1, asama)]
+def istasyon_tamiri(*, siparis, asama, istasyonlar, neden, aciklama="", foto=None, kullanici=None):
+    """İstasyonda açılan tamir: işaretlenen bütün istasyonlardan sırayla geçer, sonuncusu bitirince kapanır.
+    Kendiliğinden başlamaz; ilk istasyonun Bekleyen listesine düşer (2026-12-29, kullanıcı)."""
+    adimlar = tamir_sirasi(siparis, asama, list(istasyonlar))
     kayit = tamir_ac(siparis=siparis, istasyonlar=[a for _, a in adimlar], neden=neden, aciklama=aciklama, foto=foto,
                      kullanici=kullanici)
-    if len(adimlar) > 1:
-        kayit.adimlar = [[s, a.pk] for s, a in adimlar]
-        kayit.save(update_fields=["adimlar"])
-    if personel is not None:
-        islem_baslat(lot=kayit.lot, asama=asama, personel=personel)
+    kayit.adimlar = [[s, a.pk] for s, a in adimlar]
+    kayit.save(update_fields=["adimlar"])
     return kayit
 
 

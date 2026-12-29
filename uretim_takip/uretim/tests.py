@@ -4275,11 +4275,14 @@ class UcuncuGuncellemeTesti(TasarimStudyosuTesti):
         self.assertContains(self.client.get(reverse("istasyon_ekrani", args=[lazer.pk])),
                             reverse("istasyon_tamir", args=[lazer.pk]))
         yanit = self.client.post(reverse("istasyon_tamir", args=[biye.pk]), {
-            "siparis_no": self.siparis.siparis_no.lower(), "neden": "uretim", "aciklama": "Biye kaydı", "personel": self.ayse.pk})
-        self.assertRedirects(yanit, reverse("istasyon_ekrani", args=[biye.pk]) + "?sekme=calisilan", fetch_redirect_response=False)
+            "siparis_no": self.siparis.siparis_no.lower(), "yol_icin": self.siparis.siparis_no, "neden": "uretim",
+            "aciklama": "Biye kaydı", "istasyonlar": [biye.pk]})
+        self.assertRedirects(yanit, reverse("istasyon_ekrani", args=[biye.pk]) + "?sekme=gelen", fetch_redirect_response=False)
         self.siparis.refresh_from_db()
         tamir = self.siparis.tamirler.get()
-        self.assertEqual((self.siparis.durum, tamir.neden, tamir.lot.durum), ("uretimde", "uretim", "islemde"))
+        # 2026-12-29: kendiliğinden başlamaz, Bekleyen listesine düşer
+        self.assertEqual((self.siparis.durum, tamir.neden, tamir.lot.durum), ("uretimde", "uretim", "bekliyor"))
+        self.assertIn(tamir.lot, [k.lot for k in uyarilar.gelenler(biye)])
         self.assertEqual([a.ad for _, a in tamir.lot.rota()], ["Biye"])
         # ofis Tamirler sayfasında görür
         self.client.force_login(self.ofis)
@@ -4288,42 +4291,126 @@ class UcuncuGuncellemeTesti(TasarimStudyosuTesti):
         Siparis.objects.filter(pk=self.siparis.pk).update(durum="onay")
         self.client.force_login(self.yonetici)
         yanit = self.client.post(reverse("istasyon_tamir", args=[biye.pk]), {
-            "siparis_no": self.siparis.siparis_no, "neden": "iade", "aciklama": "x"})
+            "siparis_no": self.siparis.siparis_no, "neden": "iade", "aciklama": "x", "istasyonlar": [biye.pk]})
         self.assertContains(yanit, "tamir açılmaz")
 
-    def test_lazerde_tamir_buradan_sonuna_kadar(self):
-        """2026-12-22: halı çok kötüyse lazerde baştan kesilir: tamir bu istasyondan başlar, rotadaki sonraki
-        istasyonlardan da geçer; aynı adımdaki seçenekler (Biye / Lanfel) siparişin kenarına göre."""
+    def _yol(self, asama, siparis=None, secilen=None):
+        """Tamirin geçeceği adımlar: ['Lazer kesim 1', 'Zig-zag', 'Biye / Lanfel'] (aynı adımdakiler ' / ')."""
+        siparis = siparis or self.siparis
+        if secilen is None:
+            secilen = servisler.tamir_onerisi(asama, siparis=siparis)[0]
+        adimlar = {}
+        for s, a in servisler.tamir_sirasi(siparis, asama, secilen):
+            adimlar.setdefault(s, []).append(a.ad)
+        return [" / ".join(adimlar[s]) for s in sorted(adimlar)]
+
+    def test_tamirin_gececegi_istasyonlar(self):
+        """2026-12-29: istasyon tamirin geçeceği yerleri işaretler; programın bildiği sonraki istasyonlar işaretli gelir.
+        Aynı adımdaki seçenekler (Biye / Lanfel) siparişin kenarı belli değilse birbirinin yerine geçer."""
         from .models import HaliTuru
-        lazer, zig = Asama.objects.get(ad="Lazer kesim 1"), Asama.objects.get(ad="Zig-zag")
+        ist = {a.ad: a for a in Asama.objects.all()}
+        lazer, zig, kaplama = ist["Lazer kesim 1"], ist["Zig-zag"], ist["Kaplama"]
         Siparis.objects.filter(pk=self.siparis.pk).update(durum="uretimde",
                                                           hali_turu=HaliTuru.objects.get(ad="Lazerli halı"), kenar="")
-        self.client.force_login(self.yonetici)
-        sayfa = self.client.get(reverse("istasyon_tamir", args=[lazer.pk]))
-        self.assertContains(sayfa, "Buradan sonuna kadar")
-        self.assertContains(sayfa, 'value="sonrasi"')
-        self.assertEqual(sayfa.context["form"].fields["kapsam"].initial, "sonrasi")  # lazerde varsayılan baştan
-        self.assertEqual(self.client.get(reverse("istasyon_tamir", args=[zig.pk])).context["form"]
-                         .fields["kapsam"].initial, "yalniz")  # dikişte varsayılan yalnız burası
-        self.client.post(reverse("istasyon_tamir", args=[lazer.pk]), {
-            "siparis_no": self.siparis.siparis_no, "neden": "uretim", "aciklama": "Halı bozuk, baştan kesilecek",
-            "kapsam": "sonrasi", "personel": self.ayse.pk})
-        tamir = self.siparis.tamirler.get()
-        lot = tamir.lot
-        self.assertEqual([a.ad for _, a in lot.rota()], ["Lazer kesim 1", "Zig-zag", "Biye", "Lanfel"])
-        self.assertEqual([a.ad for a in lot.asama_sonrasi(lazer)], ["Zig-zag"])
-        self.assertEqual({a.ad for a in lot.asama_sonrasi(zig)}, {"Biye", "Lanfel"})  # biri yapar, yeter
-        self.assertEqual(lot.durum, "islemde")
-        # kenarı belli siparişte yalnız o istasyon
+        self.siparis.refresh_from_db()
+        self.assertEqual(self._yol(lazer), ["Lazer kesim 1", "Zig-zag", "Biye / Lanfel"])
+        self.assertEqual(self._yol(zig), ["Zig-zag", "Biye / Lanfel"])
+        self.assertEqual(self._yol(ist["Biye"]), ["Biye"])
+        # halının normal yolunda olmayan istasyon: sıradaki yerine girer, sonrakiler yine gelir
+        self.assertEqual(self._yol(kaplama), ["Kaplama", "Zig-zag", "Biye / Lanfel"])
+        # kendi istasyonu işaretli değil: iş doğrudan işaretlenen istasyona gider
+        self.assertEqual(self._yol(zig, secilen=[ist["Biye"], lazer]), ["Lazer kesim 1", "Biye"])
+        # kendi istasyonu ile aynı adımdaki istasyon işaretlenirse ikisinden de geçer (iş erken bitmez)
+        self.assertEqual(self._yol(ist["Biye"], secilen=[ist["Biye"], ist["Lanfel"]]), ["Biye", "Lanfel"])
+        # kenarı belli siparişte yalnız o istasyon önerilir
         Siparis.objects.filter(pk=self.siparis.pk).update(kenar="lanfel")
         self.siparis.refresh_from_db()
-        kayit = servisler.istasyon_tamiri(siparis=self.siparis, asama=lazer, neden="uretim", kapsam="sonrasi")
-        self.assertEqual([a.ad for _, a in kayit.lot.rota()], ["Lazer kesim 1", "Zig-zag", "Lanfel"])
-        # rotası olmayan siparişte yalnız bu istasyon
+        self.assertEqual(self._yol(lazer), ["Lazer kesim 1", "Zig-zag", "Lanfel"])
+        # deri halıda deri hattının sırası; suni deri istasyonunda öneri yok
+        Siparis.objects.filter(pk=self.siparis.pk).update(hali_turu=HaliTuru.objects.get(ad="Deri halı"), kenar="")
+        self.siparis.refresh_from_db()
+        self.assertEqual(self._yol(ist["Kesim ve dikim"]), ["Kesim ve dikim", "Kaplama ve çakım", "Kenar dikişi"])
+        oneri, bilinen = servisler.tamir_onerisi(zig, siparis=self.siparis)
+        self.assertEqual(([a.ad for a in oneri], bilinen), (["Zig-zag"], False))
+        # türü bilinmeyen halı: yalnız kendi istasyonu önerilir ama işaretlenenlerin hepsinden geçer
         Siparis.objects.filter(pk=self.siparis.pk).update(hali_turu=None)
         self.siparis.refresh_from_db()
-        kayit = servisler.istasyon_tamiri(siparis=self.siparis, asama=lazer, neden="uretim", kapsam="sonrasi")
-        self.assertEqual([a.ad for _, a in kayit.lot.rota()], ["Lazer kesim 1"])
+        oneri, bilinen = servisler.tamir_onerisi(lazer, siparis=self.siparis)
+        self.assertEqual(([a.ad for a in oneri], bilinen), (["Lazer kesim 1"], False))
+        self.assertEqual(self._yol(lazer, secilen=[ist["Biye"], ist["Lanfel"], zig, lazer]),
+                         ["Lazer kesim 1", "Zig-zag", "Biye / Lanfel"])
+
+    def test_benden_bitmiyor_diyen_istasyonda_tamir_kapanmaz(self):
+        """2026-12-29 (kullanıcı): istasyon 'benden bitmiyor' dediği hâlde tamir o istasyonda başlayıp bitiyordu."""
+        from .models import TamirKaydi
+        ist = {a.ad: a for a in Asama.objects.all()}
+        kaplama, zig, biye, lanfel = ist["Kaplama"], ist["Zig-zag"], ist["Biye"], ist["Lanfel"]
+        self.client.force_login(self.yonetici)
+        adres = reverse("istasyon_tamir", args=[kaplama.pk])
+        sayfa = self.client.get(adres + "?kayitsiz=1")
+        self.assertContains(sayfa, "Tamir nerelerden geçecek?")
+        self.assertContains(sayfa, "sonraki istasyonları siz işaretleyin")
+        self.assertNotContains(sayfa, 'name="personel"')
+        self.client.post(adres, {"kayitsiz": "1", "yol_icin": "", "h-yeni_musteri": "Yeni Halıcı", "h-urun": "Peluş gri",
+                                 "neden": "iade", "aciklama": "Köşe kalkmış",
+                                 "istasyonlar": [kaplama.pk, zig.pk, lanfel.pk]})
+        kayit = TamirKaydi.objects.get()
+        lot = kayit.lot
+        self.assertEqual((lot.durum, kayit.siparis.durum), ("bekliyor", "tamirde"))
+        for asama, sonra in ((kaplama, "bekliyor"), (zig, "bekliyor"), (lanfel, "tamamlandi")):
+            self.assertEqual([k.asama for k in uyarilar.gelenler() if k.lot == lot], [asama])
+            islem = servisler.islem_baslat(lot=lot, asama=asama, personel=self.ayse)
+            servisler.islem_bitir(islem=islem, personel=self.ayse)
+            lot.refresh_from_db()
+            kayit.refresh_from_db()
+            self.assertEqual((lot.durum, kayit.bitis is not None), (sonra, asama == lanfel), asama.ad)
+        kayit.siparis.refresh_from_db()
+        self.assertEqual(kayit.siparis.durum, "sevk")
+        # kendi istasyonunu işaretlemedi: iş bu istasyona hiç düşmez
+        yanit = self.client.post(adres, {"kayitsiz": "1", "yol_icin": "", "h-yeni_musteri": "Yeni Halıcı", "h-urun": "Rono",
+                                         "neden": "iade", "aciklama": "Biye söküldü", "istasyonlar": [biye.pk]}, follow=True)
+        self.assertContains(yanit, "Biye")
+        ikinci = TamirKaydi.objects.exclude(pk=kayit.pk).get()
+        self.assertEqual([k.asama for k in uyarilar.gelenler() if k.lot == ikinci.lot], [biye])
+        # hiçbir istasyon işaretli değilse açılmaz
+        self.client.post(adres, {"kayitsiz": "1", "yol_icin": "", "h-yeni_musteri": "Yeni Halıcı", "h-urun": "Rono",
+                                 "neden": "iade", "aciklama": "x"})
+        self.assertEqual(TamirKaydi.objects.count(), 2)
+
+    def test_tamir_yolu_siparis_yazilinca_isaretlenir(self):
+        """Sipariş no / model yazılınca istasyonlar kendiliğinden işaretlenir; işaretler o siparişe göre gelmediyse
+        (sayfa yetişemediyse) tamir açılmadan önce bir kez gösterilir."""
+        from .models import HaliTuru, KatalogModeli
+        ist = {a.ad: a for a in Asama.objects.all()}
+        zig, biye, lanfel = ist["Zig-zag"], ist["Biye"], ist["Lanfel"]
+        Siparis.objects.filter(pk=self.siparis.pk).update(durum="sevk", hali_turu=HaliTuru.objects.get(ad="Lazerli halı"),
+                                                          kenar="")
+        self.client.force_login(self.yonetici)
+        yol = reverse("istasyon_tamir_yolu", args=[zig.pk])
+        veri = self.client.get(yol, {"no": self.siparis.siparis_no.lower()}).json()
+        self.assertEqual((set(veri["istasyonlar"]), veri["bilinen"]), ({zig.pk, biye.pk, lanfel.pk}, True))
+        self.assertEqual(self.client.get(yol, {"no": "SP-1900-1"}).json(), {"istasyonlar": [zig.pk], "bilinen": False})
+        model = KatalogModeli.objects.filter(seri__hali_turu__ad="Deri halı").first()
+        veri = self.client.get(reverse("istasyon_tamir_yolu", args=[ist["Kesim ve dikim"].pk]), {"model": model.kod}).json()
+        self.assertEqual(len(veri["istasyonlar"]), 3)
+        self.client.force_login(self.bayi_hesap)
+        self.assertNotEqual(self.client.get(yol).status_code, 200)
+        self.client.force_login(self.yonetici)
+        adres = reverse("istasyon_tamir", args=[zig.pk])
+        self.assertEqual(set(self.client.get(adres + "?siparis=" + self.siparis.siparis_no).context["form"]["istasyonlar"]
+                             .value()), {zig.pk, biye.pk, lanfel.pk})
+        veri = {"siparis_no": self.siparis.siparis_no, "yol_icin": "", "neden": "iade", "aciklama": "Dikiş atmış",
+                "istasyonlar": [zig.pk]}
+        yanit = self.client.post(adres, veri)
+        self.assertContains(yanit, "İstasyonları kontrol edin")
+        self.assertEqual({int(x) for x in yanit.context["form"]["istasyonlar"].value()}, {zig.pk, biye.pk, lanfel.pk})
+        self.assertEqual(yanit.context["yol_icin"], self.siparis.siparis_no)
+        # başka bir alan eksikse sayfa işaretleri kontrol edilmiş saymaz
+        yanit = self.client.post(adres, {**veri, "neden": ""})
+        self.assertEqual(yanit.context["yol_icin"], "")
+        self.assertFalse(self.siparis.tamirler.exists())
+        self.client.post(adres, {**veri, "yol_icin": self.siparis.siparis_no})  # kontrol etti: yalnız Zig-zag
+        self.assertEqual([a.ad for _, a in self.siparis.tamirler.get().lot.rota()], ["Zig-zag"])
 
     def test_siparis_numarasi_olmayan_halinin_tamiri(self):
         """2026-11-27: sisteme girilmeden gönderilmiş halı tamire gelince kayıt + tamir birlikte; kayıt bayide görünmez."""
@@ -4356,7 +4443,7 @@ class UcuncuGuncellemeTesti(TasarimStudyosuTesti):
         ana = self.client.get(reverse("bayi_ana"))
         self.assertContains(ana, f"<b>{self.siparis.siparis_no}</b>")
         self.assertNotContains(ana, f"<b>{sp.siparis_no}</b>")
-        # istasyon: 🔧 Tamir → Sipariş numarası yok, yeni müşteri adıyla; iş hemen başlar
+        # istasyon: 🔧 Tamir → Sipariş numarası yok, yeni müşteri adıyla; iş Bekleyen'e düşer
         self.client.force_login(self.yonetici)
         ekran = reverse("istasyon_tamir", args=[biye.pk])
         self.assertContains(self.client.get(ekran), "?kayitsiz=1")
@@ -4364,15 +4451,15 @@ class UcuncuGuncellemeTesti(TasarimStudyosuTesti):
         self.assertNotContains(sayfa, 'name="siparis_no"')
         self.assertContains(sayfa, 'name="h-yeni_musteri"')
         yanit = self.client.post(ekran, {"kayitsiz": "1", "h-yeni_musteri": "  Yeni   Halıcı ", "h-model": "yok-999",
-                                         "neden": "iade", "aciklama": "Köşe kalkmış", "personel": self.ayse.pk})
+                                         "neden": "iade", "aciklama": "Köşe kalkmış", "istasyonlar": [biye.pk]})
         self.assertContains(yanit, "kodlu model yok")
         yanit = self.client.post(ekran, {"kayitsiz": "1", "h-yeni_musteri": "  Yeni   Halıcı ", "h-urun": "Peluş gri",
-                                         "neden": "iade", "aciklama": "Köşe kalkmış", "personel": self.ayse.pk})
-        self.assertRedirects(yanit, reverse("istasyon_ekrani", args=[biye.pk]) + "?sekme=calisilan",
+                                         "neden": "iade", "aciklama": "Köşe kalkmış", "istasyonlar": [biye.pk]})
+        self.assertRedirects(yanit, reverse("istasyon_ekrani", args=[biye.pk]) + "?sekme=gelen",
                              fetch_redirect_response=False)
         ikinci = TamirKaydi.objects.exclude(pk=kayit.pk).get()
         self.assertEqual((ikinci.siparis.musteri.ad, ikinci.siparis.bayide_gizli, ikinci.lot.durum),
-                         ("Yeni Halıcı", True, "islemde"))
+                         ("Yeni Halıcı", True, "bekliyor"))
         self.assertEqual(Musteri.objects.filter(ad__iexact="yeni halıcı").count(), 1)
 
     def test_kenar_istasyonu_yazidan(self):
@@ -5632,10 +5719,7 @@ class DeriHattiTesti(TemelVeri):
             self.assertEqual(seriler["Deniz Aslanı"], "Deniz aslanı halı")
         self.assertTrue(servisler.tamir_istasyonu_mu(self.kaplama))
         self.assertTrue(servisler.tamir_istasyonu_mu(self.kesim))
-        # 2026-12-22: tamir her istasyonda; dikiş tarafında varsayılan 'yalnız burası', ötekilerinde 'buradan sonuna kadar'
-        self.assertTrue(servisler.tamir_istasyonu_mu(Asama.objects.get(ad="Kaplama")))
-        self.assertTrue(servisler.dikis_istasyonu_mu(self.kesim))
-        self.assertFalse(servisler.dikis_istasyonu_mu(Asama.objects.get(ad="Kaplama")))
+        self.assertTrue(servisler.tamir_istasyonu_mu(Asama.objects.get(ad="Kaplama")))  # 2026-12-22: tamir her istasyonda
 
     def test_kesimde_deri_adetle_stoktan_duser_sonra_kaplama(self):
         s = Siparis.objects.create(musteri=self.siparis.musteri, urun="Toskana", hali_turu=self.deri_turu, durum="acik",

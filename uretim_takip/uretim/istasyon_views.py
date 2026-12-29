@@ -4,7 +4,7 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
 from django.db import transaction
-from django.http import HttpResponse
+from django.http import HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils.http import url_has_allowed_host_and_scheme
@@ -132,50 +132,80 @@ def oncelik_degistir(request, pk):
     return redirect(geri)
 
 
+def _tamir_onerisi(asama, no="", model=""):
+    """Sipariş numarası ya da model koduna göre işaretli gelecek istasyonlar: ([pk, …], yol biliniyor mu)."""
+    siparis = (Siparis.objects.filter(siparis_no=no.strip().upper()).select_related("katalog_modeli__seri", "tasarim").first()
+               if no.strip() else None)
+    katalog = (KatalogModeli.objects.filter(kod=model.strip().upper()).select_related("seri").first()
+               if model.strip() else None)
+    oneri, bilinen = servisler.tamir_onerisi(asama, siparis=siparis, model=katalog)
+    return [a.pk for a in oneri], bilinen
+
+
+@login_required
+def istasyon_tamir_yolu(request, pk):
+    """Tamir formunda sipariş no / model yazılınca işaretlenecek istasyonlar (JSON)."""
+    asama = get_object_or_404(Asama, pk=pk, aktif=True)
+    oneri, bilinen = _tamir_onerisi(asama, request.GET.get("no", ""), request.GET.get("model", ""))
+    return JsonResponse({"istasyonlar": oneri, "bilinen": bilinen})
+
+
 @login_required
 def istasyon_tamir(request, pk):
-    """🔧 Tamir (her istasyonda, 2026-12-22): müşteriden dönen ya da üretimde fark edilen halının tamiri yalnız bu
-    istasyonda ya da buradan sonuna kadar (lazerde baştan kesim) yapılır; kişisel hesapta iş hemen başlar."""
+    """🔧 Tamir (her istasyonda): müşteriden dönen ya da üretimde fark edilen halı. İstasyon tamirin geçeceği yerleri
+    işaretler (kendi istasyonu + programın bildiği sonrakiler işaretli gelir); iş ilk istasyonun Bekleyen listesine düşer."""
     asama = get_object_or_404(Asama, pk=pk, aktif=True)
     if not servisler.tamir_istasyonu_mu(asama):
         raise PermissionDenied
-    personel = hesap_personeli(request.user)
     kayitsiz = request.GET.get("kayitsiz") == "1" or request.POST.get("kayitsiz") == "1"
-    form = IstasyonTamirForm(request.POST or None, request.FILES or None, personel_belli=personel is not None,
-                             kayitsiz=kayitsiz, sonrasi_varsayilan=not servisler.dikis_istasyonu_mu(asama),
-                             initial={"siparis_no": request.GET.get("siparis", "")})
+    veri = request.POST if request.method == "POST" else request.GET
+    yazilan = (veri.get("h-model") if kayitsiz else veri.get("siparis_no" if request.method == "POST" else "siparis")) or ""
+    yol_icin = yazilan.strip().upper()  # işaretler hangi sipariş / model için gösterildi
+    oneri, bilinen = _tamir_onerisi(asama, **({"model": yol_icin} if kayitsiz else {"no": yol_icin}))
+    form = IstasyonTamirForm(request.POST or None, request.FILES or None, kayitsiz=kayitsiz,
+                             initial={"siparis_no": yol_icin, "istasyonlar": oneri})
     hali = KayitsizHaliForm(request.POST or None, prefix="h") if kayitsiz else None
+    gosterilen = request.POST.get("yol_icin", "") if request.method == "POST" else yol_icin
     if request.method == "POST" and form.is_valid() and (hali is None or hali.is_valid()):
         v = form.cleaned_data
-        try:
-            foto = fotograf.kucult(v["foto"]) if v.get("foto") else None
-            with transaction.atomic():
-                if hali is not None:  # sisteme girilmemiş halı: kayıt da açılır (bayide görünmez)
-                    h = hali.cleaned_data
-                    siparis = servisler.kayitsiz_siparis(
-                        musteri=h.get("musteri"), yeni_musteri=h.get("yeni_musteri", ""),
-                        katalog_modeli=h["katalog_modeli"], urun=h.get("urun", ""), en=h.get("en"), boy=h.get("boy"),
-                        kullanici=request.user)
-                else:
-                    siparis = form.siparis
-                kayit = servisler.istasyon_tamiri(siparis=siparis, asama=asama, neden=v["neden"],
-                                                  aciklama=v["aciklama"], foto=foto,
-                                                  personel=personel or v.get("personel"), kullanici=request.user,
-                                                  kapsam=v.get("kapsam") or "yalniz")
-        except (fotograf.FotografHatasi, ValidationError) as e:
-            form.add_error(None, str(e) if isinstance(e, fotograf.FotografHatasi) else " ".join(e.messages))
+        # Numara yazılınca işaretler yenilenemediyse (bağlantı yavaş) usta sonraki istasyonları hiç görmemiştir:
+        # tamir erken kapanmasın diye önce doğru işaretlerle bir kez gösterilir.
+        if gosterilen != yol_icin and {a.pk for a in v["istasyonlar"]} != set(oneri):
+            form.data = form.data.copy()
+            form.data.setlist("istasyonlar", [str(x) for x in oneri])
+            gosterilen = yol_icin
+            form.add_error("istasyonlar", "İstasyonları kontrol edin, sonra “Tamiri aç”a bir daha basın.")
         else:
-            kayit.lot.refresh_from_db()
-            basladi = kayit.lot.durum == "islemde"
-            yol = " → ".join(a.ad for _, a in kayit.lot.rota()) if kayit.adimlar else asama.ad
-            messages.success(request, f"{kayit.no} açıldı ({siparis.siparis_no}, {yol}); tamir işi "
-                                      + ("başladı, bitince ■ Bitir'e basın." if basladi else "Bekleyen listesinde."))
-            return redirect(f"{reverse('istasyon_ekrani', args=[asama.pk])}?sekme={'calisilan' if basladi else 'gelen'}")
+            try:
+                foto = fotograf.kucult(v["foto"]) if v.get("foto") else None
+                with transaction.atomic():
+                    if hali is not None:  # sisteme girilmemiş halı: kayıt da açılır (bayide görünmez)
+                        h = hali.cleaned_data
+                        siparis = servisler.kayitsiz_siparis(
+                            musteri=h.get("musteri"), yeni_musteri=h.get("yeni_musteri", ""),
+                            katalog_modeli=h["katalog_modeli"], urun=h.get("urun", ""), en=h.get("en"), boy=h.get("boy"),
+                            kullanici=request.user)
+                    else:
+                        siparis = form.siparis
+                    kayit = servisler.istasyon_tamiri(siparis=siparis, asama=asama, istasyonlar=v["istasyonlar"],
+                                                      neden=v["neden"], aciklama=v["aciklama"], foto=foto,
+                                                      kullanici=request.user)
+            except (fotograf.FotografHatasi, ValidationError) as e:
+                form.add_error(None, str(e) if isinstance(e, fotograf.FotografHatasi) else " ".join(e.messages))
+            else:
+                adimlar = {}
+                for adim, a in kayit.lot.rota():
+                    adimlar.setdefault(adim, []).append(a.ad)
+                yol = [" / ".join(adlar) for _, adlar in sorted(adimlar.items())]
+                messages.success(request, f"{kayit.no} açıldı ({siparis.siparis_no}): {' → '.join(yol)}. "
+                                          f"İş {yol[0]} istasyonunun Bekleyen listesinde.")
+                return redirect(f"{reverse('istasyon_ekrani', args=[asama.pk])}?sekme=gelen")
     adaylar = (Siparis.objects.filter(durum__in=("uretimde", "tamamlandi", "sevk", "tamirde"), post_urunu=None)
                .select_related("musteri").order_by("-pk")[:200])
     modeller = KatalogModeli.objects.filter(aktif=True).order_by("kod") if kayitsiz else []
-    return render(request, "uretim/istasyon_tamir.html", {"form": form, "asama": asama, "adaylar": adaylar,
-                                                          "hali": hali, "kayitsiz": kayitsiz, "modeller": modeller})
+    return render(request, "uretim/istasyon_tamir.html", {
+        "form": form, "asama": asama, "adaylar": adaylar, "hali": hali, "kayitsiz": kayitsiz, "modeller": modeller,
+        "yol_icin": gosterilen, "bilinen": bilinen})
 
 
 @login_required

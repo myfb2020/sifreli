@@ -2331,7 +2331,7 @@ class TamirKaydi(models.Model):
     aciklama = models.TextField("açıklama", blank=True)
     foto = models.FileField("fotoğraf", upload_to="tamir/%Y/%m/", blank=True, validators=[resim_dogrulayici])
     istasyonlar = models.ManyToManyField(Asama, related_name="tamirler", verbose_name="geçeceği istasyonlar")
-    # 'Buradan sonuna kadar' tamirde rotanın sırası [[adım, istasyon pk], …]: aynı adımdaki istasyonlar (ör. Lazer
+    # İstasyonun açtığı tamirde geçiş sırası [[adım, istasyon pk], …]: aynı adımdaki istasyonlar (ör. Lazer
     # kesim 1 / 2) birbirinin yerine geçer. Boşsa istasyonlar sırayla tek tek (ofisin seçtiği tamir) (2026-12-22).
     adimlar = models.JSONField("rota adımları", default=list, blank=True)
     hata_asama = models.ForeignKey(Asama, on_delete=models.SET_NULL, null=True, blank=True, related_name="+",

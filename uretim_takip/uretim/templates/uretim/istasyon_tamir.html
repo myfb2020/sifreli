@@ -4,12 +4,18 @@
 <div class="kart" style="max-width:600px;margin:0 auto">
   <p style="margin:0 0 8px"><a href="{% url 'istasyon_ekrani' asama.pk %}">← {{ asama.ad }}</a></p>
   <h1>🔧 Tamir aç</h1>
-  <p class="soluk">Müşteriden dönen ya da üretimde hatası fark edilen halı. Küçük düzeltmede tamir <b>yalnız bu istasyonda
-    ({{ asama.ad }})</b> yapılır; halı baştan yapılacaksa <b>buradan sonuna kadar</b> seçin: bu istasyondan sonra siparişin
-    öteki istasyonlarından da sırayla geçer. Ofis bütün tamirleri <b>Tamirler</b> sayfasında görür. Bayi görmez.</p>
-  <form method="post" class="dikey" enctype="multipart/form-data">
+  <p class="soluk">Müşteriden dönen ya da üretimde hatası fark edilen halı. Tamir aşağıda işaretli istasyonlardan sırayla geçer,
+    <b>sonuncusu bitirince</b> kapanır. Ofis bütün tamirleri <b>Tamirler</b> sayfasında görür. Bayi görmez.</p>
+  <form method="post" class="dikey" enctype="multipart/form-data" id="tamir-formu">
     {% if kayitsiz %}<input type="hidden" name="kayitsiz" value="1">{% include "uretim/_kayitsiz_hali.html" %}{% endif %}
+    <input type="hidden" name="yol_icin" id="yol-icin" value="{{ yol_icin }}">
     {% include "uretim/_form.html" %}
+    <div id="yol-not" class="soluk">
+      <p id="yol-bilinmiyor"{% if bilinen %} hidden{% endif %}><b>Bu halının sırasını program bilmiyor:</b> sonraki istasyonları siz işaretleyin.</p>
+      <p>İş sizde değilse <b>{{ asama.ad }}</b> işaretini kaldırın. Lazer kesim 1 ile 2, Biye ile Lanfel gibi benzer istasyonlar
+        birlikte işaretliyse biri yapar.</p>
+      <p id="yol-bitis" hidden></p>
+    </div>
     {% if kayitsiz %}<p style="margin:0"><a href="{% url 'istasyon_tamir' asama.pk %}">← Sipariş numarası var</a></p>
     {% else %}<p style="margin:0"><a href="{% url 'istasyon_tamir' asama.pk %}?kayitsiz=1">Sipariş numarası yok mu? (sisteme girilmemiş halı)</a></p>{% endif %}
     <datalist id="tamir-siparisleri">{% for s in adaylar %}<option value="{{ s.siparis_no }}">{{ s.musteri }} · {{ s.urun|truncatechars:40 }}</option>{% endfor %}</datalist>
@@ -17,9 +23,50 @@
   </form>
 </div>
 <style>
-  #id_neden, #id_kapsam { display:flex; gap:10px; flex-wrap:wrap; }
-  #id_neden label, #id_kapsam label { font-weight:normal; display:flex; gap:6px; align-items:center; font-size:18px; padding:10px 14px; border:2px solid #e6ddd3; border-radius:12px; }
-  #id_kapsam label { font-size:16px; flex:1 1 100%; }
-  #id_neden input, #id_kapsam input { width:auto; }
+  #id_neden, #id_istasyonlar { display:flex; gap:10px; flex-wrap:wrap; }
+  #id_neden label, #id_istasyonlar label { font-weight:normal; display:flex; gap:6px; align-items:center; font-size:18px; padding:10px 14px; border:2px solid #e6ddd3; border-radius:12px; }
+  #id_istasyonlar { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+  #id_istasyonlar label { font-size:16px; padding:10px; height:100%; box-sizing:border-box; }
+  #id_istasyonlar label:has(input:checked) { border-color:var(--altin); background:#fbf6ec; font-weight:700; }
+  #id_neden input, #id_istasyonlar input { width:auto; }
+  #yol-not p { margin:0 0 6px; }
+  #yol-bitis { color:#8a5a00; font-weight:700; }
 </style>
+<script>
+(function () {
+  // Sipariş no / model yazılınca o halının geçeceği istasyonlar işaretlenir; usta istediğini değiştirir.
+  const form = document.getElementById("tamir-formu"), icin = document.getElementById("yol-icin");
+  const kutu = form.querySelector("[name=siparis_no], [name=h-model]");
+  const isaretler = [...form.querySelectorAll("[name=istasyonlar]")];
+  const adi = (i) => i.closest("label").textContent.trim();
+  const yazilan = () => kutu.value.trim().toUpperCase();
+  function bitisYaz() {
+    const s = isaretler.filter((i) => i.checked), p = document.getElementById("yol-bitis");
+    p.hidden = s.length !== 1;
+    if (s.length === 1) p.textContent = "Yalnız " + adi(s[0]) + " işaretli: orası bitirince tamir kapanır.";
+  }
+  let son = 0, bekle;
+  async function yolGetir() {
+    clearTimeout(bekle);
+    const no = yazilan(), sira = ++son;
+    if (no === icin.value) return true;
+    try {
+      const y = await fetch("{% url 'istasyon_tamir_yolu' asama.pk %}?{% if kayitsiz %}model{% else %}no{% endif %}=" + encodeURIComponent(no));
+      if (!y.ok) return false;
+      const v = await y.json();
+      if (sira !== son || no !== yazilan()) return false;  // bu arada başka numara yazıldı
+      isaretler.forEach((i) => { i.checked = v.istasyonlar.includes(+i.value); });
+      document.getElementById("yol-bilinmiyor").hidden = v.bilinen;
+      icin.value = no;
+      bitisYaz();
+      return true;
+    } catch (e) { return false; }
+  }
+  kutu.addEventListener("input", () => { clearTimeout(bekle); bekle = setTimeout(yolGetir, 350); });
+  kutu.addEventListener("change", yolGetir);
+  isaretler.forEach((i) => i.addEventListener("change", bitisYaz));
+  bitisYaz();
+  yolGetir();  // sayfa hatayla geri geldiyse işaretler yazılan numaraya göre yenilenir
+})();
+</script>
 {% endblock %}

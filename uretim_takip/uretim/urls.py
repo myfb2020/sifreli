@@ -9,6 +9,7 @@ urlpatterns = [
     path("istasyon/<int:pk>/parca/", istasyon_views.istasyon_parca, name="istasyon_parca"),
     path("oncelik/<int:pk>/", istasyon_views.oncelik_degistir, name="oncelik_degistir"),
     path("istasyon/<int:pk>/tamir/", istasyon_views.istasyon_tamir, name="istasyon_tamir"),
+    path("istasyon/<int:pk>/tamir/yol/", istasyon_views.istasyon_tamir_yolu, name="istasyon_tamir_yolu"),
     path("istasyon/<int:pk>/bitti/", istasyon_views.hizli_bitir, name="istasyon_hizli_bitir"),
     path("istasyon/<int:pk>/hepsi-bitti/", istasyon_views.toplu_bitir, name="istasyon_toplu_bitir"),
     path("tamirler/", siparis_views.tamirler, name="tamirler"),
