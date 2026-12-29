@@ -3,6 +3,7 @@
 - `oda/`: halısız odalar, yerde yeşil yer tutucu (toskana, klasik, loft, koyu, aydinlik: Canva 2026-12-29, tasarım DAHfGWOYySI; gunduz/aksam/yesilduvar: oda_deneme_2026-12-14; *2 = aynalı / yastık-kanepe rengi değişmiş).
 - `yerlestir.py KOD ODA CIKTI`: halının GERÇEK katalog resmini yer tutucuya perspektif + oda ışığıyla oturtur (OpenCV). `sahne/`: sonuçlar (`_k` = kırpılmış; spc.jpg tanitim_video/oda.jpg üstüne elle hesaplanan perspektifle).
 - `katalog_yap.py` → katalog.html, `bas.sh PYTHON` → PDF'ler (Edge; opencv, segno, pymupdf). Yazı tipleri Google Fonts (OFL).
-- 2. TUR (2026-12-29, kullanıcı): Tilki Kürk → FOX; Fox, Lazerli Toskana, Rono, Bienca, SPC, Peluche yeni halı + yeni oda. Bu odalar GERÇEK/hazır fotoğraf: Adobe Stock ücretsiz lisans (kullanıcının Adobe hesabı), numaralar: s_deri 469924221, s_dag 607661189, s_beyaz 248589719, s_yesil 419849229, s_mavi 365013173, s_yuvarlak 489260788 (s_dag/beyaz/yesil/mavi'de zemin Adobe 'generative expand' ile öne uzatıldı). `oda/s_*.jpg` yalnız bu bilgisayarda, depoda yok. Lisanslanıp kullanılmayan: 286258734 (deniz manzaralı salon), 488798218 (lacivert kadife kanepe).
-- `kamera.py [SAHNE …]`: odanın ufuk/odak/kamera boyundan halıyı gerçek cm ölçüsüyle yere serer (eski halıyı siler, gölge, tüy kenarı); çıktı `sahne/*2.jpg`, `sahne/fox.jpg`.
-- Halılar: TOS-050, HMK-165, DPT-539, FDA-653, TKA-335, LTS-005, RNO-025, SPC-734, BNA-030, IPS-486, PCH-012, ETL-001.
+- 3. TASLAK (2026-12-29, kullanıcı): ODALAR İLK TASLAKTAKİ GİBİ KALIR, yalnız halı değişir. `ilk_odalar.sh PYTHON` yeni halıları aynı odalara koyar (`spc_oda.py` yuvarlak SPC; `--notr` açık halının rengini korur; `PELUCHE=PCH-…` ile başka Peluche). 2. taslaktaki Adobe Stock odaları BEĞENİLMEDİ, kaldırıldı (git 8e334ba).
+- `peluche_secenekler.jpg`: Peluche için dört seçenek (PCH-002, 013, 005, 003); katalogda PCH-013.
+- Seri adı FOX yalnız bu katalogda; programda Tilki Kafa / Tilki Karınaltı kalır (kullanıcı kararı).
+- Halılar: TOS-050, HMK-165, DPT-539, FDA-653, TKA-335, LTS-005, RNO-025, BNA-030, SPC-734, IPS-486, PCH-013, ETL-001.

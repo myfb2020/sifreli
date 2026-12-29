@@ -25,16 +25,16 @@ logo = np.dstack([np.full_like(a, 62), np.full_like(a, 185), np.full_like(a, 236
 
 SERI = [  # sahne, kod, ad, alt ad, özellikler, gerçek deri mi
  ("toskana", "TOS-050", "TOSKANA", "Kuzu derisinin en yumuşak hâli", ["Orijinal kuzu derisi", "Uzun tüylü, dolgun doku", "Altın renkli Grek bordür", "Her parça elde eşlenir"], 1),
- ("lazerli2", "LTS-005", "LAZERLİ TOSKANA", "Kürk ile lazer kesimin buluşması", ["Kürk zemin", "Lazer kesim desenli bordür", "Zengin renk seçenekleri", "İstediğiniz ölçüde üretilir"], 0),
+ ("lazerli", "LTS-005", "LAZERLİ TOSKANA", "Kürk ile lazer kesimin buluşması", ["Kürk zemin", "Lazer kesim desenli bordür", "Zengin renk seçenekleri", "İstediğiniz ölçüde üretilir"], 0),
  ("hamteks", "HMK-165", "HAMTEKS", "Doğanın çizdiği desen", ["Orijinal koyun derisi", "Kısa tüylü, canlı renkler", "Parça parça birleştirilir", "Her halının deseni farklıdır"], 1),
  ("fox", "TKA-335", "FOX", "Gösterişli ve sıcak", ["Orijinal tilki kürkü", "Yoğun ve parlak tüy", "Doğal kürk renkleri", "İstediğiniz ölçüde üretilir"], 0),
  ("danapatchwork_k", "DPT-539", "DANA PATCHWORK", "Ustalıkla dizilen kareler", ["Orijinal dana derisi", "Geometrik desenler", "Doğal renk geçişleri", "Yolluktan salona her ölçü"], 1),
  ("denizaslani", "FDA-653", "DENİZ ASLANI", "Yeni koleksiyon", ["Yeni patchwork desenler", "Derin ve sıra dışı renkler", "Altın renkli ince çerçeve", "Her halı tek ve özeldir"], 0),
- ("spc2", "SPC-734", "SPC", "Yuvarlak halıda zarafet", ["Daire kesim deri parçalar", "Merkezden kenara renk geçişi", "Tek tek elde dizilir", "İstediğiniz çapta üretilir"], 1),
- ("rono2", "RNO-025", "RONO", "Sade zemin, zarif bordür", ["Üç katlı, dolgun yapı", "Lazer kesim desenli bordür", "Kartelada 7 renk", "Dikdörtgen, oval, yuvarlak, yolluk"], 0),
- ("bienca2", "BNA-030", "BIENCA", "Varak ışıltısı", ["Altın ve gümüş varak desenler", "Lazer kesim bordür", "Kartelada 5 renk", "İstediğiniz ölçüde üretilir"], 0),
+ ("spc", "SPC-734", "SPC", "Yuvarlak halıda zarafet", ["Daire kesim deri parçalar", "Merkezden kenara renk geçişi", "Tek tek elde dizilir", "İstediğiniz çapta üretilir"], 1),
+ ("rono_k", "RNO-025", "RONO", "Sade zemin, zarif bordür", ["Üç katlı, dolgun yapı", "Lazer kesim desenli bordür", "Kartelada 7 renk", "Dikdörtgen, oval, yuvarlak, yolluk"], 0),
+ ("bienca", "BNA-030", "BIENCA", "Varak ışıltısı", ["Altın ve gümüş varak desenler", "Lazer kesim bordür", "Kartelada 5 renk", "İstediğiniz ölçüde üretilir"], 0),
  ("ipekpelus", "IPS-486", "İPEK PELUŞ", "Yumuşacık bir dokunuş", ["İpek dokulu peluş", "Metalik parçalarla patchwork", "Yatak odası ve salon için", "Yeni sezon modeli"], 0),
- ("peluche2", "PCH-012", "PELUCHE", "Aydınlık mekânlara", ["Yumuşak peluş zemin", "Lazer kesim altın bordür", "Orta motif seçenekleri", "İstediğiniz ölçüde üretilir"], 0),
+ ("peluche", "PCH-013", "PELUCHE", "Aydınlık mekânlara", ["Yumuşak peluş zemin", "Lazer kesim gümüş bordür", "Orta motif seçenekleri", "İstediğiniz ölçüde üretilir"], 0),
  ("etali", "ETL-001", "ETALİ", "Yeni seri", ["Kadife görünümlü zemin", "Altın lazer kesim süsleme", "Klasik salonlara uygun", "2027'nin yeni serisi"], 0),
 ]
 for ad, u in (("ios", "https://apps.apple.com/app/bienna-fur/id6844920841"), ("android", "https://play.google.com/store/apps/details?id=com.biennafur.uygulama")):
@@ -65,7 +65,7 @@ def cift(a, b):
         ic += f'<div class="yari y{n}"><img src="sahne/{sahne}.jpg"><div class="met">{ad_kutu(ad)}<h3>{e(alt)}</h3>{li(oz[:3])}<div class="kod">{kod}</div>{ROZ if gercek else ""}</div></div>'
     sayfa("cift", ic)
 tek("TOSKANA", 75); cift("HAMTEKS", "DANA PATCHWORK"); tek("DENİZ ASLANI", 66); cift("FOX", "LAZERLİ TOSKANA")
-tek("RONO", 50); cift("SPC", "BIENCA"); cift("İPEK PELUŞ", "PELUCHE"); tek("ETALİ", 82)
+tek("RONO", 2); cift("BIENCA", "SPC"); cift("İPEK PELUŞ", "PELUCHE"); tek("ETALİ", 82)
 IC = ["ADANA ADIYAMAN AFYON ANKARA ANTALYA AYDIN BALIKESİR BURSA DENİZLİ DİYARBAKIR ELAZIĞ ERZURUM HATAY".split(), "ISPARTA|İSTANBUL|İZMİR|İZMİT|KAHRAMANMARAŞ|KAYSERİ|KONYA|MERSİN|NEVŞEHİR|SAMSUN|ŞANLIURFA|VAN".split("|")]
 DIS = ["ALMANYA|AMERİKA|ARNAVUTLUK|AZERBAYCAN|BELÇİKA|FAS|FİLİSTİN|GÜNEY AFRİKA|GÜRCİSTAN|HOLLANDA|IRAK".split("|"), "KANADA|KATAR|LÜBNAN|MISIR|ROMANYA|RUSYA|SUUDİ ARABİSTAN|SURİYE|UKRAYNA|ÜRDÜN".split("|")]
 sut = lambda L: "".join("<div>" + "".join(f"<span>{x}</span>" for x in s) + "</div>" for s in L)

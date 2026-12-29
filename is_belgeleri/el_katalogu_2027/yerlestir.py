@@ -43,7 +43,7 @@ def oran(q, w, h):
     if not (.4*w)**2 < f2 < (2.5*w)**2: f2 = (1.0*w)**2
     n = lambda v: np.sqrt((v[0]**2+v[1]**2)/f2 + v[2]**2); return n(a)/n(b), np.sqrt(f2)/w
 
-def yerlestir(kod, oda, cevir=None):
+def yerlestir(kod, oda, cevir=None, notr=False):
     im = cv2.imdecode(np.fromfile(oda, np.uint8), 1); h, w = im.shape[:2]; m, c = yesil(im); R, A, s = hali(kod); f = im.astype(np.float32)
     if s == "yuvarlak":
         (cx, cy), (a, b), t = cv2.fitEllipse(c); a, b = (a, b) if a > b else (b, a); k = b/a  # yatay elips
@@ -62,7 +62,7 @@ def yerlestir(kod, oda, cevir=None):
     isik = y/np.median(I[ic > 0]); isik = np.clip(isik, .35, 1.6)**.85
     lum = np.median(I[ic > 0])/178.; isik *= np.clip(lum, .72, 1.12)
     # ışığın rengi: yerin / duvarın değil, açık tonların ortalaması
-    ac = f[(f.sum(2) > np.percentile(f.sum(2), 90)) & (m == 0)].mean(0); renk = (ac/ac.mean())**.45
+    ac = f[(f.sum(2) > np.percentile(f.sum(2), 90)) & (m == 0)].mean(0); renk = (ac/ac.mean())**(.12 if notr else .45)  # notr: açık renkli halı sarı odada kendi rengini korur
     g = g*isik[..., None]*renk; g = 255*(1-np.exp(-g/255*1.0*1.25))/(1-np.exp(-1.25))*.55 + g*.45 if 0 else g
     a = bl(cv2.dilate(m, np.ones((3, 3), np.uint8)).astype(np.float32), .9*r+.3)
     # yeşil yansımayı çevreden al
@@ -74,5 +74,5 @@ def yerlestir(kod, oda, cevir=None):
     return out.clip(0, 255).astype(np.uint8), bilgi
 
 if __name__ == "__main__":
-    a = [x for x in sys.argv[1:] if x[:2] != "--"]; o, b = yerlestir(a[0], a[1], True if "--cevir" in sys.argv else False if "--duz" in sys.argv else None)
+    a = [x for x in sys.argv[1:] if x[:2] != "--"]; o, b = yerlestir(a[0], a[1], True if "--cevir" in sys.argv else False if "--duz" in sys.argv else None, "--notr" in sys.argv)
     cv2.imencode(".jpg", o, [1, 94])[1].tofile(a[2]); print(a[0], o.shape[1::-1], b)
