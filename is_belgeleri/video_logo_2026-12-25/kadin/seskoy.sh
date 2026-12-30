@@ -1,0 +1,2 @@
+# görüntüye dokunmadan bitmiş videoların sesini ses_*.wav ile değiştirir
+for x in 19_Bayi_Tanitim:bayi_tanitim 20_Bayi_Uygulamasi:bayi_uygulama; do n=${x%:*}; v=${x#*:}; for d in gonder5 kucuk; do b=192k; [ $d = kucuk ] && b=126k; mv ../$d/${n}_kadin_logolu.mp4 _in.mp4; ffmpeg -nostdin -v error -y -i _in.mp4 -i ses_$v.wav -map 0:v -map 1:a -c:v copy -c:a aac -b:a $b -shortest -movflags +faststart ../$d/${n}_kadin_logolu.mp4; echo $d $(for f in _in.mp4 ../$d/${n}_kadin_logolu.mp4; do ffmpeg -nostdin -v error -i $f -map 0:v -c copy -f md5 -; done); done; done
