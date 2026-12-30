@@ -6584,6 +6584,49 @@ class TopluSiparisTesti(TemelVeri):
                                                "renk": "Siyah beyaz", "giris_birimi": "m2", "giris_miktari": Decimal("40"),
                                                "m2": Decimal("40"), "kg": Decimal("0"), "adet": 10, **ek})
 
+    def test_tekli_siparis_onaylamadan_kaydet(self):
+        """2026-12-30: önce fiyat + form, müşteri kabul edince onay; o zamana kadar istasyona iş düşmez."""
+        from decimal import Decimal
+
+        self.client.force_login(self.yonetici)
+        adres = reverse("siparis_yeni")
+        self.assertContains(self.client.get(adres), "Onaylamadan kaydet")
+        veri = {"yeni_musteri": "Fiyat Soran", "urun": "Rono beyaz", "teslim_tarihi": ILERI,
+                "hali_turu": HaliTuru.objects.get(ad="Suni deri halı").pk, "olcu-TOTAL_FORMS": "1", "olcu-INITIAL_FORMS": "0",
+                "olcu-0-en_cm": "160", "olcu-0-boy_cm": "230", "olcu-0-adet": "1"}
+        self.client.post(adres, {**veri, "islem": "onaysiz"})
+        s = Siparis.objects.latest("pk")
+        self.assertEqual((s.durum, s.ofis_girdi, s.lotlar.count()), ("onay", True, 0))
+        self.assertEqual(self.client.get(reverse("bildirim_durum")).json()["sayi"], 0)  # ofisin kendi siparişi için ses çalmaz
+        detay, form = reverse("siparis_detay", args=[s.pk]), reverse("siparis_formu", args=[s.pk])
+        self.assertContains(self.client.get(detay), "Fiyatı kaydet, sipariş formunu aç")
+        self.assertNotContains(self.client.get(detay), form)
+        onay, k = reverse("siparis_onay", args=[s.pk]), s.kalemler.get()
+        temel = {"onay-teslim_tarihi": ILERI, "onay-para_birimi": "USD"}
+        self.client.post(onay, {**temel, "islem": "fiyat"})  # fiyat yok
+        s.refresh_from_db()
+        self.assertIsNone(s.tutar)
+        temel["onay-hali_turu"] = veri["hali_turu"]
+        fiyatli = {**temel, f"onay-fiyat_{k.pk}": "50"}
+        self.assertRedirects(self.client.post(onay, {**fiyatli, "islem": "fiyat"}), form)
+        s.refresh_from_db()
+        self.assertEqual((s.durum, s.tutar, s.lotlar.count()), ("onay", Decimal("184.00"), 0))
+        self.assertContains(self.client.get(detay), form)
+        self.assertEqual(self.client.get(reverse("siparis_formu_dosya", args=[s.pk, "pdf"])).status_code, 200)
+        # müşteri başka ölçü istedi: tutar da değişir, yine iş açılmaz
+        duzen = {**veri, "musteri": s.musteri_id, "yeni_musteri": "", "olcu-0-kalem": k.pk, "olcu-0-adet": "2"}
+        self.assertEqual(self.client.post(reverse("siparis_duzenle", args=[s.pk]), duzen).status_code, 302)
+        s.refresh_from_db()
+        self.assertEqual((s.durum, s.tutar, s.lotlar.count()), ("onay", Decimal("368.00"), 0))
+        # kabul etti
+        self.client.post(onay, {**fiyatli, "islem": "onayla"})
+        s.refresh_from_db()
+        self.assertEqual((s.durum, s.tutar, s.lotlar.count()), ("acik", Decimal("368.00"), 1))
+        # normal Kaydet eskisi gibi hemen istasyona düşer
+        self.client.post(adres, {**veri, "yeni_musteri": "Hemen"})
+        s = Siparis.objects.latest("pk")
+        self.assertEqual((s.durum, s.ofis_girdi, s.lotlar.count()), ("acik", False, 1))
+
     def test_ayni_siparis_ikinci_kez_girilince_uyari(self):
         """2026-12-25 (kullanıcı): 'yanlışlıkla bir sipariş 3 kere girilmiş' → kaydetmeden uyarı, aynı düğmeye bir daha
         basılınca kaydedilir."""

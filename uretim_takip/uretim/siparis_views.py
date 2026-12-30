@@ -13,7 +13,7 @@ from django.views.decorators.http import require_POST
 from . import fotograf, servisler, tekrar
 from .forms import FotografForm, KayitsizHaliForm, SiparisForm, TamirForm, olcu_formseti
 from .katalog_views import secim_verisi
-from .models import Asama, IsNotu, Siparis, SiparisFotografi, UretimLotu, UrunFiyati
+from .models import Asama, IsNotu, Siparis, SiparisFotografi, SiparisKalemi, UretimLotu, UrunFiyati
 
 SEKMELER = [
     ("onay", "Onay bekleyen"),
@@ -195,6 +195,18 @@ def _toplu_satirina_yansit(siparis, form):
     satir.save()
 
 
+def _onaysiz_tutari_yenile(siparis):
+    """Onay bekleyen siparişte ölçü değişince m² fiyatıyla yazılmış tutar da değişir (form eski tutarı göstermesin).
+    Fiyatsız yeni satır eklendiyse tutar silinir, fiyat yeniden yazılır."""
+    if not siparis.ofis_girdi or siparis.durum != "onay" or not siparis.tutar:
+        return
+    kalemler = list(SiparisKalemi.objects.filter(siparis=siparis))
+    if not any(k.birim_fiyat for k in kalemler):
+        return  # tutar elle yazılmış
+    siparis.tutar = sum(k.tutar for k in kalemler) if all(k.birim_fiyat for k in kalemler) else None
+    siparis.save(update_fields=["tutar"])
+
+
 def _siparis_kaydet(request, form, olculer, siparis=None):
     """Formu, ölçü satırlarını ve fotoğrafları birlikte kaydeder; hata olursa form hatası olarak döner."""
     yeni = siparis is None
@@ -207,9 +219,12 @@ def _siparis_kaydet(request, form, olculer, siparis=None):
         return None
     try:
         with transaction.atomic():
+            if yeni and request.POST.get("islem") == "onaysiz":  # 2026-12-30: önce fiyat verilecek, iş açılmaz
+                form.instance.durum, form.instance.ofis_girdi = "onay", True
             siparis = form.save()
             if olculer.gonderildi:
                 servisler.kalemleri_kaydet(siparis, olculer.satirlar(siparis))
+                _onaysiz_tutari_yenile(siparis)
             _toplu_satirina_yansit(siparis, form)
             if not yeni and "hali_turu" in form.changed_data:  # tür değişti: iş yeni türün sırasıyla sürer
                 siparis.lotlar.update(ozel_rota=None)
@@ -244,7 +259,8 @@ def siparis_yeni(request):
         if sonuc:
             siparis, n = sonuc
             messages.success(request, f"{siparis.siparis_no} numaralı sipariş kaydedildi"
-                                      + (f" ({n} fotoğraf)." if n else "."))
+                                      + (f" ({n} fotoğraf)." if n else ".")
+                                      + (" Onay bekliyor, istasyonlara gitmedi." if siparis.durum == "onay" else ""))
             return redirect("siparis_detay", pk=siparis.pk)
     return render(request, "uretim/siparis_yeni.html", {"form": form, "olculer": olculer, "tekrar": uyari, "post_var": UrunFiyati.dana_post() is not None, **secim_verisi()})
 

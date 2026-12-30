@@ -418,6 +418,9 @@ def siparis_onay(request, pk):
         messages.error(request, fiyat.hata)
         return redirect("siparis_detay", pk=siparis.pk)
     form = onay_formu(siparis, fiyat.veri(request.POST, "onay-tutar"))
+    yalniz_fiyat = request.POST.get("islem") == "fiyat" and siparis.ofis_girdi  # 2026-12-30: form önce, onay sonra
+    if yalniz_fiyat:
+        form.fields["hali_turu"].required = False
     if not form.is_valid():
         hatalar = " ".join(e for k, l in form.errors.items() if k in ("tutar", "on_odeme", "__all__") for e in l)
         messages.error(request, hatalar or "Onay için halı türünü ve teslim tarihini girin.")
@@ -426,8 +429,15 @@ def siparis_onay(request, pk):
     siparis.hali_turu, siparis.teslim_tarihi = v["hali_turu"], v["teslim_tarihi"]
     siparis.tutar, siparis.para_birimi, siparis.on_odeme = v["tutar"] or None, v["para_birimi"] or "USD", v["on_odeme"] or None
     siparis.form_aciklamasi = v["form_aciklamasi"].strip()
+    if yalniz_fiyat and not siparis.tutar:
+        messages.error(request, "Sipariş formu için fiyatı yazın.")
+        return redirect("siparis_detay", pk=siparis.pk)
     fiyat.kaydet()
 
+    if yalniz_fiyat:
+        siparis.save(update_fields=["hali_turu", "teslim_tarihi", "tutar", "para_birimi", "on_odeme", "form_aciklamasi"])
+        messages.success(request, f"{siparis.siparis_no}: fiyat kaydedildi, form hazır. Müşteri kabul edince siparişi onaylayın.")
+        return redirect("siparis_formu", pk=siparis.pk)
     if request.POST.get("islem") == "odeme":  # 💰 sipariş formu gider, ödeme beklenir
         if not siparis.tutar:
             messages.error(request, "Sipariş formunu göndermek için tutarı yazın (ya da 'Ödemesiz onayla').")

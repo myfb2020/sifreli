@@ -1167,7 +1167,7 @@ def bildirim_durum(request):
         from .odeme_views import termin_hatirlat
 
         termin_hatirlat()  # günde bir kez: teslimi yaklaşan siparişler için ofise hatırlatma
-    bekleyen = Siparis.objects.filter(durum="onay").select_related("musteri", "toplu").order_by("-pk")
+    bekleyen = Siparis.objects.filter(durum="onay", ofis_girdi=False).select_related("musteri", "toplu").order_by("-pk")
     son = bekleyen.first()
     sayi = (bekleyen.filter(toplu=None).count()  # toplu sipariş bir kez sayılır
             + TopluSiparis.objects.filter(durum="onay").count())

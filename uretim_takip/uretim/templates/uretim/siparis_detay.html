@@ -37,8 +37,9 @@
 {% endif %}
 {% if onay_formu and not siparis.tasarim %}
 <div class="kart onay-kart">
-  <h2 style="margin-top:0">✓ Bayi siparişi onay bekliyor</h2>
-  <p class="soluk" style="margin:0 0 6px">Halı türünü, teslim tarihini ve tutarı yazıp sipariş formunu gönderin; ödeme gelince iş istasyonlara düşer. Güvendiğiniz bayide ödemesiz onaylayabilirsiniz.</p>
+  <h2 style="margin-top:0">✓ {% if siparis.ofis_girdi %}Sipariş onay bekliyor{% else %}Bayi siparişi onay bekliyor{% endif %}</h2>
+  {% if siparis.ofis_girdi %}<p class="soluk" style="margin:0 0 6px">Halı henüz istasyonlara gitmedi. Fiyatı yazıp formu müşteriye gönderin; müşteri kabul edince onaylayın.</p>{% else %}
+  <p class="soluk" style="margin:0 0 6px">Halı türünü, teslim tarihini ve tutarı yazıp sipariş formunu gönderin; ödeme gelince iş istasyonlara düşer. Güvendiğiniz bayide ödemesiz onaylayabilirsiniz.</p>{% endif %}
   {% include "uretim/_onay_formu.html" %}
 </div>
 {% endif %}

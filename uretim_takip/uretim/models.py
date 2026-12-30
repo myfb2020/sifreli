@@ -701,6 +701,9 @@ class Siparis(models.Model):
     bayide_gizli = models.BooleanField(
         "bayide gizli", default=False,
         help_text="Sisteme sonradan girilen kayıt (ör. kaydı yokken tamir için gelen halı); bayinin Siparişlerim'inde görünmez.")
+    ofis_girdi = models.BooleanField(
+        "ofis onaylamadan kaydetti", default=False, editable=False,
+        help_text="+ Yeni sipariş'te 'Onaylamadan kaydet': önce fiyat verilir, müşteri kabul edince onaylanır (2026-12-30).")
     notlar = models.TextField(blank=True)
     # 💰 Ödeme (2026-12-17, kullanıcı): ofis tutarı yazar, bayiye sipariş formu gider; istenen ödeme (ön ödeme ya da
     # tamamı) gelince sipariş kendiliğinden üretime geçer. Kartla internetten ödeme (AHL Pay, taksit + vade farkı) SONRA.

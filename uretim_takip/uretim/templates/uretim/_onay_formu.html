@@ -4,7 +4,8 @@
   {% with form=onay_formu %}{% include "uretim/_form.html" %}{% endwith %}
   {% include "uretim/_fiyat_satirlari.html" with onek="onay" %}
   <div style="display:flex;gap:8px;flex-wrap:wrap">
-    <button class="btn buyuk altin" type="submit" name="islem" value="odeme" style="flex:1">💰 Sipariş formunu gönder, ödeme bekle</button>
+    {% if siparis.ofis_girdi %}<button class="btn buyuk altin" type="submit" name="islem" value="fiyat" style="flex:1 1 100%">📄 Fiyatı kaydet, sipariş formunu aç</button>{% endif %}
+    <button class="btn buyuk{% if siparis.ofis_girdi %} ikincil{% else %} altin{% endif %}" type="submit" name="islem" value="odeme" style="flex:1">💰 Sipariş formunu gönder, ödeme bekle</button>
     <button class="btn buyuk" type="submit" name="islem" value="onayla" style="flex:1"
             onclick="return confirm('Ödeme beklenmeden üretime alınsın mı?')">✓ Ödemesiz onayla, üretime al</button>
     <button class="btn buyuk ikincil" type="submit" name="islem" value="reddet" formnovalidate

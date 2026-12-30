@@ -41,6 +41,8 @@
     </p>
     {% endfor %}
     <button class="btn buyuk" type="submit" style="width:100%">Kaydet</button>
+    {% if not siparis %}<p style="text-align:center;margin:14px 0 0"><button class="btn ikincil" type="submit" name="islem" value="onaysiz">Onaylamadan kaydet</button>
+      <span class="soluk" style="display:block;margin-top:6px">Önce fiyat verecekseniz: halı siz onaylayana kadar istasyonlara gitmez.</span></p>{% endif %}
   </form>
 </div>
 <datalist id="model-kodlari">{% for m in katalog_modelleri %}<option value="{{ m.kod }}">{{ m.seri }}</option>{% endfor %}</datalist>
