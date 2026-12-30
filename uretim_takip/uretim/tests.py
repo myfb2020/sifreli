@@ -5721,6 +5721,76 @@ class DeriHattiTesti(TemelVeri):
         self.assertTrue(servisler.tamir_istasyonu_mu(self.kesim))
         self.assertTrue(servisler.tamir_istasyonu_mu(Asama.objects.get(ad="Kaplama")))  # 2026-12-22: tamir her istasyonda
 
+    def test_hat_hat_hali_toplami(self):
+        """2026-12-30: biten, üretimde ve tamirde olan halılar hat hat; halı sayısı gerçek, tamir ayrı sayılır."""
+        from io import BytesIO
+
+        from openpyxl import load_workbook
+
+        from .models import HaliTuru
+
+        def siparis(tur, adet, en="100", boy="200"):
+            s = Siparis.objects.create(musteri=self.siparis.musteri, urun="Halı", hali_turu=tur, durum="acik",
+                                       teslim_tarihi=timezone.localdate())
+            servisler.kalemleri_kaydet(s, [(None, Decimal(en), Decimal(boy), adet)])
+            servisler.siparis_islerini_ac(s)
+            return s
+
+        def bitir(lot):
+            while lot.durum != "tamamlandi":
+                i = servisler.islem_baslat(lot=lot, asama=lot.siradaki_asama, personel=self.ahmet)
+                servisler.islem_bitir(islem=i, personel=self.ahmet)
+                lot.refresh_from_db()
+
+        bugun = timezone.localdate()
+
+        def oku(kod, gun=bugun):
+            t = raporlar.hali_toplamlari(gun, gun)[kod]
+            return [(t[h]["hali"], t[h]["m2"]) for h in ("suni", "deri", "toplam")]
+
+        UretimLotu.objects.all().delete()
+        suni, deri = siparis(HaliTuru.objects.get(ad="Lazerli halı"), 5), siparis(self.deri_turu, 2, "200", "300")
+        turu_bos = siparis(None, 1)
+        D = Decimal
+        self.assertEqual(oku("uretimde"), [(6, D("12")), (2, D("12")), (8, D("24"))])  # türü boş olan suni deride
+        self.assertEqual(oku("biten"), [(0, 0)] * 3)
+        for s in (suni, deri):
+            bitir(s.lotlar.get())
+        self.assertEqual(oku("biten"), [(5, D("10")), (2, D("12")), (7, D("22"))])
+        self.assertEqual(oku("uretimde"), [(1, D("2")), (0, 0), (1, D("2"))])
+        self.assertEqual(oku("biten", bugun - timedelta(days=1)), [(0, 0)] * 3)
+        kim = raporlar.bugun_kim_ne_yapti(bugun)
+        self.assertEqual((sum(k["biten_hali"] for k in kim), sum(k["biten_m2"] for k in kim)), (7, D("22")))
+
+        # 5 halılık işten bir halının tamiri: 1 halı, bir halının m²'si; biten halıya katılmaz
+        suni.refresh_from_db()
+        kayit = servisler.tamir_ac(siparis=suni, istasyonlar=[Asama.objects.get(ad="Zig-zag")], neden="tamir",
+                                   kaynak_lot=suni.lotlar.get())
+        self.assertEqual(oku("tamirde"), [(1, D("2")), (0, 0), (1, D("2"))])
+        self.client.force_login(self.yonetici)
+        pano = self.client.get(reverse("pano"))
+        self.assertContains(pano, "7 halı · 22 m²")
+        self.assertContains(pano, "Suni deri: <strong>5 halı · 10 m²</strong>")
+        self.assertContains(pano, "Deri: <strong>2 halı · 12 m²</strong>")
+        self.assertContains(pano, "<span>Tamirde</span>")
+        bitir(kayit.lot)
+        self.assertEqual(oku("tamirde"), [(0, 0)] * 3)
+        self.assertEqual(oku("tamir_biten"), [(1, D("2")), (0, 0), (1, D("2"))])
+        self.assertEqual(oku("biten")[2], (7, D("22")))
+        self.assertEqual(sum(k["biten_hali"] for k in raporlar.bugun_kim_ne_yapti(bugun)), 7)
+        self.assertContains(self.client.get(reverse("pano")), "Bugün tamiri biten: <strong>1 halı · 2 m²</strong>")
+
+        # iptal ve sevk edilen siparişin yarım işi üretimde sayılmaz
+        for durum in ("iptal", "sevk"):
+            Siparis.objects.filter(pk=turu_bos.pk).update(durum=durum)
+            self.assertEqual(oku("uretimde")[2], (0, 0))
+        self.assertContains(self.client.get(reverse("rapor")), "Halı toplamı")
+        sayfa = load_workbook(BytesIO(self.client.get(reverse("rapor_excel")).content))["Halı toplamı"]
+        self.assertEqual([h.value for h in sayfa[2]], ["Biten halı", 5, 10, 2, 12, 7, 22])
+        # istasyon hesabı üretim ve tamir toplamını görmez
+        self.client.force_login(self.tablet)
+        self.assertNotContains(self.client.get(reverse("pano")), "<span>Üretimde</span>")
+
     def test_kesimde_deri_adetle_stoktan_duser_sonra_kaplama(self):
         s = Siparis.objects.create(musteri=self.siparis.musteri, urun="Toskana", hali_turu=self.deri_turu, durum="acik",
                                    en_cm=Decimal("100"), boy_cm=Decimal("200"), teslim_tarihi=timezone.localdate())

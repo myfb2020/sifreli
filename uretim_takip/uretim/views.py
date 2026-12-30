@@ -128,8 +128,7 @@ def pano(request):
     baglam = {
         "bugun": bugun,
         "calisan_kisi": len({i.personel_id for i in acik}),
-        "biten_hali": sum(k.get("biten_hali") or 0 for k in kim),
-        "biten_m2": sum((k.get("biten_m2") or 0) for k in kim),
+        "toplam": raporlar.hali_toplamlari(bugun, bugun),
         "biten_islem": sum(k.get("islem_sayisi") or 0 for k in kim),
         "asamalar": [k for _, kutular in hatlar for k in kutular],
         "hatlar": hatlar,
@@ -425,6 +424,7 @@ def rapor(request):
     personel_istasyon = raporlar.personel_istasyon_ozeti(bas, son)
     for satir in personel + asama + makine + personel_istasyon:
         satir["sure_metni"] = raporlar.sure_metni(satir["toplam_sure"])
+    toplam = raporlar.hali_toplamlari(bas, son)
     bekleme = raporlar.bekleme_ozeti(bas, son)
     for satir in bekleme:
         satir["ortalama_metni"] = uyarilar.sure_metni(satir["ortalama"])
@@ -432,7 +432,8 @@ def rapor(request):
     return render(
         request, "uretim/rapor.html",
         {"form": form, "personel": personel, "asama": asama, "makine": makine, "bas": bas, "son": son,
-         "personel_istasyon": personel_istasyon, "bekleme": bekleme, "tamir": raporlar.tamir_ozeti(bas, son)},
+         "personel_istasyon": personel_istasyon, "bekleme": bekleme, "tamir": raporlar.tamir_ozeti(bas, son),
+         "hali_toplamlari": [(ad, toplam[kod]) for kod, ad in raporlar.HALI_TOPLAMLARI]},
     )
 
 
@@ -479,6 +480,13 @@ def rapor_excel(request):
     sayfa_yaz(kitap.create_sheet("İstasyonlar arası bekleme"), ["Geçiş", "İş sayısı", "Ortalama bekleme", "En uzun"],
               [[s["gecis"], s["sayi"], uyarilar.sure_metni(s["ortalama"]), uyarilar.sure_metni(s["en_uzun"])]
                for s in raporlar.bekleme_ozeti(bas, son)])
+
+    toplam = raporlar.hali_toplamlari(bas, son)
+    sayfa_yaz(kitap.create_sheet("Halı toplamı", 0),
+              ["Halı", "Suni deri halı", "Suni deri m²", "Deri halı", "Deri m²", "Toplam halı", "Toplam m²"],
+              [[ad] + [toplam[kod][h][x] for h in ("suni", "deri", "toplam") for x in ("hali", "m2")]
+               for kod, ad in raporlar.HALI_TOPLAMLARI])
+    kitap.active = 0
 
     detay = raporlar.tamamlanan_islemler(bas, son).select_related("lot", "asama", "makine", "personel", "bitiren")
     yerel = timezone.localtime

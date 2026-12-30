@@ -23,7 +23,11 @@
 <div class="ozetler">
   {% if perms.uretim.view_siparis %}<a class="ozet{% if onay_toplam %} vurgu{% endif %}" href="{% if toplu_onay_bekleyen and not onay_bekleyen %}{% url 'toplu_listesi' %}{% else %}{% url 'siparis_listesi' %}{% endif %}?durum=onay"><b>{{ onay_toplam|default:0 }}</b><span>Onay bekleyen bayi siparişi</span></a>{% endif %}
   <div class="ozet"><b>{{ acik_islemler|length }}</b><span>Çalışılan iş</span></div>
-  <div class="ozet"><b>{% if biten_hali %}{{ biten_hali }} halı · {{ biten_m2|floatformat:"-1" }} m²{% else %}{{ biten_islem }} iş{% endif %}</b><span>Bugün biten</span></div>
+  <div class="ozet"><b>{% if toplam.biten.toplam.hali %}{{ toplam.biten.toplam.hali }} halı · {{ toplam.biten.toplam.m2|floatformat:"-1" }} m²{% else %}{{ biten_islem }} iş{% endif %}</b><span>Bugün biten</span>{% if toplam.biten.toplam.hali %}{% include "uretim/_hat_satirlari.html" with t=toplam.biten %}{% endif %}</div>
+  {% if not istasyon %}
+  <div class="ozet"><b>{{ toplam.uretimde.toplam.hali }} halı · {{ toplam.uretimde.toplam.m2|floatformat:"-1" }} m²</b><span>Üretimde</span>{% include "uretim/_hat_satirlari.html" with t=toplam.uretimde %}</div>
+  <div class="ozet"><b>{{ toplam.tamirde.toplam.hali }} halı · {{ toplam.tamirde.toplam.m2|floatformat:"-1" }} m²</b><span>Tamirde</span>{% if toplam.tamirde.toplam.hali %}{% include "uretim/_hat_satirlari.html" with t=toplam.tamirde %}{% endif %}{% if toplam.tamir_biten.toplam.hali %}<small>Bugün tamiri biten: <strong>{{ toplam.tamir_biten.toplam.hali }} halı · {{ toplam.tamir_biten.toplam.m2|floatformat:"-1" }} m²</strong></small>{% endif %}</div>
+  {% endif %}
   <a class="ozet{% if gecikmeler %} uyarili{% endif %}" href="#dikkat"><b>{{ gecikmeler|length }}</b><span>Süresi aşan iş</span></a>
   {% if perms.uretim.view_siparis %}
   <a class="ozet{% if geciken_siparisler %} uyarili{% endif %}" href="{% url 'siparis_listesi' %}?teslim=gecen{% if hat %}&amp;hat={{ hat }}{% endif %}"><b>{{ geciken_siparisler|length }}</b><span>Teslimi geçen sipariş</span></a>
@@ -155,6 +159,7 @@
   .ozetler { display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:12px; margin-bottom:22px; }
   .ozet { background:var(--kart); border:1px solid var(--cizgi); border-radius:14px; padding:14px 16px; text-decoration:none; color:inherit; display:block; }
   .ozet b { display:block; font:600 26px Georgia,serif; } .ozet span { color:var(--soluk); font-size:14px; }
+  .ozet small { display:block; font-size:13px; margin-top:3px; } .ozet span + small { margin-top:8px; } .ozet strong { white-space:nowrap; }
   .ozet.vurgu { background:var(--altin-acik); border-color:#e2d2ad; } .ozet.uyarili b { color:var(--kirmizi); }
   h2.bolum { margin:0 0 10px; font-size:21px; }
   .ist-kartlar { display:grid; grid-template-columns:repeat(auto-fill,minmax(210px,1fr)); gap:12px; margin-bottom:22px; }

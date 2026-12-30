@@ -3,10 +3,10 @@
 from datetime import datetime, time, timedelta
 from decimal import ROUND_HALF_UP, Decimal
 
-from django.db.models import Count, DurationField, ExpressionWrapper, F, Sum
+from django.db.models import Count, DurationField, ExpressionWrapper, F, OuterRef, Subquery, Sum
 from django.utils import timezone
 
-from .models import IslemKaydi
+from .models import IslemKaydi, UretimLotu, hat_turleri
 
 
 def _aralik(baslangic, bitis):
@@ -68,16 +68,70 @@ def personel_ozeti(baslangic, bitis):
     return _ozet(tamamlanan_islemler(baslangic, bitis), "personel__ad_soyad")
 
 
+def _biten_islemler(baslangic, bitis):
+    """Aralıkta halıyı bitiren işlemler: tamamlanan işin en son bitirilen işlemi (iş başına bir tane)."""
+    son = IslemKaydi.objects.filter(lot=OuterRef("lot"), bitis__isnull=False).order_by("-bitis", "-pk").values("pk")[:1]
+    return (tamamlanan_islemler(baslangic, bitis).filter(lot__durum="tamamlandi", pk=Subquery(son))
+            .select_related("lot__siparis").prefetch_related("lot__olculer__kalem"))
+
+
+def _hali_m2(lot, m2=None):
+    """İşteki halıların m²'si: ölçü satırlarından; ölçüsü yoksa verilen (ya da işin mevcut) m²."""
+    return lot.net_m2 if lot.olculer.all() else (m2 if m2 is not None else lot.mevcut_m2) or Decimal(0)
+
+
+def _tamir_m2(lot):
+    """Tamirdeki bir halının m²'si. Tamir çok halılı bir işten açıldıysa işin m²'si halı sayısına bölünür."""
+    kaynak = getattr(getattr(lot, "tamir_kaydi", None), "kaynak_lot", None)
+    return (_hali_m2(kaynak) / kaynak.adet if kaynak is not None else lot.baslangic_m2 or Decimal(0)) * lot.adet
+
+
+HALI_TOPLAMLARI = [("biten", "Biten halı"), ("tamir_biten", "Tamiri biten"), ("uretimde", "Şu an üretimde"),
+                   ("tamirde", "Şu an tamirde")]
+
+
+def hali_toplamlari(baslangic, bitis):
+    """Hat hat halı sayısı ve m² (2026-12-30, kullanıcı): aralıkta biten ve tamiri biten halılar + şu an üretimde ve
+    tamirde olanlar. Tamirler biten / üretimdeki halıya katılmaz; hat halının türünden (türü boş olan suni deri).
+    Sonuç: {"biten": {"suni": {"hali", "m2"}, "deri": …, "toplam": …}, …}"""
+    deri = set(hat_turleri("deri"))
+    sonuc = {k: {h: {"hali": 0, "m2": Decimal(0)} for h in ("suni", "deri", "toplam")} for k, _ in HALI_TOPLAMLARI}
+
+    def ekle(kod, lot, m2):
+        hat = "deri" if lot.siparis_id and lot.siparis.hali_turu_id in deri else "suni"
+        for h in (hat, "toplam"):
+            sonuc[kod][h]["hali"] += lot.adet
+            sonuc[kod][h]["m2"] += m2
+
+    tamir_ayrinti = ("lot__tamir_kaydi__kaynak_lot",)
+    for i in _biten_islemler(baslangic, bitis).select_related("lot__siparis", *tamir_ayrinti):
+        if i.lot.tur == "tamir":
+            ekle("tamir_biten", i.lot, _tamir_m2(i.lot))
+        else:
+            ekle("biten", i.lot, _hali_m2(i.lot, i.cikis_m2))
+    acik = (UretimLotu.objects.filter(durum__in=["bekliyor", "islemde"]).exclude(siparis__durum="iptal")
+            .exclude(siparis__durum="sevk", tur="uretim").select_related("siparis", "tamir_kaydi__kaynak_lot")
+            .prefetch_related("olculer__kalem"))
+    for lot in acik:
+        if lot.tur == "tamir":
+            ekle("tamirde", lot, _tamir_m2(lot))
+        else:
+            ekle("uretimde", lot, _hali_m2(lot))
+    for satir in sonuc.values():
+        for d in satir.values():
+            d["m2"] = iki_hane(d["m2"])
+    return sonuc
+
+
 def bugun_kim_ne_yapti(gun, asama=None):
     """Pano özeti: kişi = işlemi BİTİREN; iş sayısı; biten halı m²'si yalnız işin son istasyonunda sayılır
-    (aynı halı her istasyonda yeniden sayılmaz); fire yalnız ilk istasyonda (lazer) giriş − çıkış."""
+    (aynı halı her istasyonda yeniden sayılmaz; tamir işi biten halı değildir); fire yalnız ilk istasyonda (lazer) giriş − çıkış."""
     qs = tamamlanan_islemler(gun, gun).select_related("bitiren", "personel", "lot")
     islemler = list(qs.filter(asama=asama) if asama is not None else qs)
     lot_ids = {i.lot_id for i in islemler}
-    son_bitis, ilk_islem = {}, {}
-    for lot_id, pk, bas, bit in IslemKaydi.objects.filter(lot_id__in=lot_ids).values_list("lot_id", "pk", "baslangic", "bitis"):
-        if bit and (lot_id not in son_bitis or bit > son_bitis[lot_id][0]):
-            son_bitis[lot_id] = (bit, pk)
+    bitirenler = {i.pk: i.lot for i in _biten_islemler(gun, gun).filter(lot__tur="uretim")}
+    ilk_islem = {}
+    for lot_id, pk, bas in IslemKaydi.objects.filter(lot_id__in=lot_ids).values_list("lot_id", "pk", "baslangic"):
         if lot_id not in ilk_islem or bas < ilk_islem[lot_id][0]:
             ilk_islem[lot_id] = (bas, pk)
     satirlar = {}
@@ -86,9 +140,9 @@ def bugun_kim_ne_yapti(gun, asama=None):
         s = satirlar.setdefault(kisi.pk, {"personel__ad_soyad": kisi.ad_soyad, "islem_sayisi": 0, "biten_m2": 0,
                                           "biten_hali": 0, "fire_m2": 0})
         s["islem_sayisi"] += 1
-        if i.lot.durum == "tamamlandi" and son_bitis.get(i.lot_id, (None, None))[1] == i.pk:
-            s["biten_hali"] += 1
-            s["biten_m2"] += i.cikis_m2 or 0
+        if i.pk in bitirenler:
+            s["biten_hali"] += bitirenler[i.pk].adet
+            s["biten_m2"] += _hali_m2(bitirenler[i.pk], i.cikis_m2)
         if ilk_islem.get(i.lot_id, (None, None))[1] == i.pk and i.cikis_m2 is not None:
             s["fire_m2"] += max(i.giris_m2 - i.cikis_m2, 0)
     return sorted(satirlar.values(), key=lambda s: s["personel__ad_soyad"])

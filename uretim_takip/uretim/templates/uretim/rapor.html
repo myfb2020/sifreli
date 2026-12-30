@@ -13,6 +13,18 @@
 {% if form.non_field_errors %}<div class="mesaj error">{{ form.non_field_errors.0 }}</div>{% endif %}
 <p class="soluk">{{ bas|date:"d.m.Y" }} – {{ son|date:"d.m.Y" }} arasında <b>tamamlanan</b> işlemler. İş, başlatan personelin hanesine yazılır.</p>
 
+<div class="kart tablo-kap">
+  <h2>Halı toplamı</h2>
+  <table>
+    <tr><th></th><th class="sayi">Suni deri hattı</th><th class="sayi">Deri hattı</th><th class="sayi">Toplam</th></tr>
+    {% for ad, t in hali_toplamlari %}
+    <tr><td><b>{{ ad }}</b></td>
+        {% for d in t.values %}<td class="sayi">{{ d.hali }} halı<br><span class="soluk" style="white-space:nowrap">{{ d.m2 }} m²</span></td>{% endfor %}</tr>
+    {% endfor %}
+  </table>
+  <p class="soluk" style="font-size:13px">İlk iki satır seçtiğiniz tarihlere göredir. “Şu an” satırları bugünkü durumu gösterir; tarihe bağlı değildir. Tamirler biten ve üretimdeki halılara katılmaz.</p>
+</div>
+
 <div class="kart">
   <h2>🔧 Tamir / iade ({{ tamir.toplam }})</h2>
   {% if tamir.toplam %}
