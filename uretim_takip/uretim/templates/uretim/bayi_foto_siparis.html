@@ -13,7 +13,7 @@
     {% if istek %}<input type="hidden" name="istek" value="{{ istek.pk }}">
     <p class="mesaj info" style="margin:0 0 8px">📨 Müşteri isteğinden: {% if istek_fotolari %}aşağıdaki {{ istek_fotolari|length }} fotoğraf siparişe eklenecek; isterseniz başka fotoğraf da ekleyin.{% else %}isterseniz fotoğraf ekleyin.{% endif %}</p>
     <div class="foto-onizle" style="margin-bottom:8px">{% for f in istek_fotolari %}<img src="{{ f.resim.url }}" alt="Müşterinin fotoğrafı">{% endfor %}</div>{% endif %}
-    {% include "uretim/_alan.html" with alan=form.fotograflar %}
+    {% include "uretim/_foto_taslak.html" %}{% include "uretim/_alan.html" with alan=form.fotograflar %}
     <div id="foto-onizle" class="foto-onizle"></div>
   </div>
   <div class="kart">
@@ -38,7 +38,7 @@
     <h2>3. Ölçüler (cm)</h2>
     {{ olculer.management_form }}
     <div class="olcu-baslik soluk"><span id="en-yazi">En</span><span id="boy-yazi">Boy</span><span>Adet</span><span></span></div>
-    <div id="olcu-satirlari">{% for f in olculer %}<div class="olcu-satir">{{ f.kalem }}{{ f.en_cm }}{{ f.boy_cm }}{{ f.adet }}<button type="button" class="btn kucuk ikincil olcu-sil" aria-label="Satırı sil">✕</button>{% for e in f.non_field_errors %}<div class="errorlist" style="grid-column:1/-1">{{ e }}</div>{% endfor %}</div>{% endfor %}</div>
+    <div id="olcu-satirlari">{% for f in olculer %}<div class="olcu-satir">{{ f.kalem }}{{ f.en_cm }}{{ f.boy_cm }}{{ f.adet }}<button type="button" class="btn kucuk ikincil olcu-sil" aria-label="Satırı sil">✕</button>{% for e in f.non_field_errors %}<div class="errorlist" style="grid-column:1/-1">{{ e }}</div>{% endfor %}{% for e in f.adet.errors %}<div class="errorlist" style="grid-column:1/-1">{{ e }}</div>{% endfor %}</div>{% endfor %}</div>
     <button type="button" class="btn kucuk ikincil" id="olcu-ekle">+ Ölçü ekle</button>
     <div id="olcu-toplam" class="soluk"></div>
   </div>

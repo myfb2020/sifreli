@@ -6,6 +6,7 @@ from django.contrib.auth.hashers import check_password, make_password
 from django.core.validators import FileExtensionValidator, MaxValueValidator, MinValueValidator, RegexValidator
 from django.db import models
 from django.utils import timezone
+from django.utils.functional import cached_property
 
 SIFIR = Decimal("0")
 pozitif = [MinValueValidator(SIFIR)]
@@ -460,12 +461,20 @@ class LazerDeseni(models.Model):
 # --- Hammadde ve sipariş ------------------------------------------------------
 
 
+EN_COK_M2 = Decimal(100000)  # bir stok kaydında kabul edilen en büyük m² (2026-12-30: aşırı büyük ölçü stok sayfalarını kilitliyordu)
 AYAK_M2 = Decimal("0.09290304")  # 1 ayak kare (ft²) = 0,0929 m²
 
 
 def sayi_metni(sayi):
     """12.50 → '12,5', 120.00 → '120'."""
     return format(sayi.normalize(), "f").replace(".", ",")
+
+
+def sekilli_olcu(sekil, en, boy):
+    """'160 × 230', 'oval 160 × 230', 'yuvarlak Ø185' (eni boyuna eşit oval)."""
+    if sekil == "oval" and en == boy:
+        return f"yuvarlak Ø{sayi_metni(en)}"
+    return ("oval " if sekil == "oval" else "") + f"{sayi_metni(en)} × {sayi_metni(boy)}"
 
 
 def m2_hesapla(birim, miktar, en_cm=None, adet=None):
@@ -569,6 +578,11 @@ class HamDeriGirisi(models.Model):
         return self.m2 - self.kullanilan_m2 + self.duzeltme_m2
 
     @property
+    def adetli_mi(self):
+        """Adetle satılıp sayılan deri mi? Toplu malda (Rono, Süet… rulo) adet yalnız bilgidir, hesap m² ile (2026-12-30)."""
+        return bool(self.adet) and not self.deri_turu.toplu
+
+    @property
     def birim_m2(self):
         """Bir adedin (bir derinin) ortalama m²'si; adet yazılmamışsa None."""
         return (self.m2 / self.adet) if self.adet else None
@@ -580,6 +594,8 @@ class HamDeriGirisi(models.Model):
     @property
     def kalan_adet(self):
         """Kalan deri sayısı; adetsiz stokta None. Satılan adet olduğu gibi düşer, üretime m² ile verilen deriye çevrilir."""
+        if not self.adetli_mi:
+            return None
         satis = self.duzeltmeler.filter(neden__in=["satis", "satisiptal"]).aggregate(a=models.Sum("adet"), m2=models.Sum("m2"))
         return kalan_deri(self.adet, self.m2, self.kalan_m2, -(satis["a"] or 0), -(satis["m2"] or 0))
 
@@ -908,15 +924,35 @@ class Siparis(models.Model):
         kalemler = list(self.kalemler.all()) if self.pk else []
         return bool(kalemler) and all(k.birim_fiyat is not None for k in kalemler)
 
+    @cached_property
+    def sekil(self):
+        """'oval' ya da '' (dikdörtgen / bilinmiyor): tasarımdan, sipariş adındaki şekilden (Kolay Sipariş) ya da katalog
+        modelinin resminden. Eni boyuna eşit oval = yuvarlak (2026-12-30: istasyonda ve formda yalnız '185 × 185' yazıyordu)."""
+        tasarim = getattr(self, "tasarim", None) if self.pk else None
+        if tasarim is not None and not (tasarim.veri or {}).get("aynen"):
+            v = tasarim.veri or {}
+            return "oval" if v.get("sekil") in ("oval", "yuvarlak") or v.get("duzen") == "yuvarlak" else ""
+        parcalar = {p.strip().lower() for p in (self.urun or "").split("·")}
+        if parcalar & {"oval", "yuvarlak"}:
+            return "oval"
+        if parcalar & {"dikdörtgen"}:
+            return ""
+        if self.katalog_modeli_id:
+            from .foto_temel import KUTU
+
+            kutu = KUTU.get(self.katalog_modeli.kod)
+            return "oval" if kutu and kutu[4] in ("oval", "yuvarlak") else ""
+        return ""
+
     @property
     def olcu_metni(self):
-        """Ör. '160 × 230 cm'; birden çok ölçü satırı varsa '160 × 230 ×2 · 200 × 300'; ölçü yoksa boş."""
+        """Ör. '160 × 230 cm', 'yuvarlak Ø185 cm'; birden çok ölçü satırı varsa '160 × 230 ×2 · 200 × 300'; ölçü yoksa boş."""
         kalemler = list(self.kalemler.all()) if self.pk else []
         if len(kalemler) > 1:
-            return " · ".join(k.olcu_metni(cm=False) for k in kalemler) + " cm"
+            return " · ".join(k.olcu_metni(cm=False, sekil=self.sekil) for k in kalemler) + " cm"
         if not (self.en_cm and self.boy_cm):
             return ""
-        return f"{sayi_metni(self.en_cm)} × {sayi_metni(self.boy_cm)} cm"
+        return sekilli_olcu(self.sekil, self.en_cm, self.boy_cm) + " cm"
 
     def kalemleri_yansit(self):
         """Ölçü satırlarından siparişin özetini (en, boy, adet, toplam m²) günceller."""
@@ -964,6 +1000,12 @@ class Siparis(models.Model):
     @property
     def gecikme_gun(self):
         return max(0, -self.kalan_gun)
+
+    @property
+    def isleri_bitti_mi(self):
+        """Üretim işi var ve hepsi bitmiş (işsiz halı da yok)."""
+        return (any(l.tur != "tamir" and l.durum == "tamamlandi" for l in self.lotlar.all())
+                and not self.bitmemis_isler and not self.issiz_isler)
 
     @property
     def bitmemis_isler(self):
@@ -1079,8 +1121,8 @@ class SiparisKalemi(models.Model):
     def m2(self):
         return (self.en_cm * self.boy_cm * self.adet / 10000).quantize(Decimal("0.01"))
 
-    def olcu_metni(self, cm=True):
-        metin = f"{sayi_metni(self.en_cm)} × {sayi_metni(self.boy_cm)}" + (" cm" if cm else "")
+    def olcu_metni(self, cm=True, sekil=None):
+        metin = sekilli_olcu(self.siparis.sekil if sekil is None else sekil, self.en_cm, self.boy_cm) + (" cm" if cm else "")
         return metin + (f" ×{self.adet}" if self.adet > 1 else "")
 
     @property
@@ -1437,9 +1479,16 @@ class TopluSiparis(models.Model):
         return ", ".join(f"{ad} ×{n}" if n > 1 else ad for ad, n in sayac.items())
 
     def durumu_yenile(self):
-        """Halılar tek tek iptal edilince (2026-12-23): hepsi iptalse toplu sipariş de iptal, kalanların hepsi gittiyse sevk."""
-        kalan = list(self.siparisler.exclude(durum="iptal").values_list("durum", flat=True))
-        yeni = "iptal" if not kalan else "sevk" if self.durum == "acik" and set(kalan) == {"sevk"} else self.durum
+        """Halılar tek tek iptal edilince (2026-12-23): hepsi iptalse toplu sipariş de iptal, kalanların hepsi gittiyse sevk;
+        bir halının sevki geri alınınca yeniden açık (2026-12-30)."""
+        kalan = set(self.siparisler.exclude(durum="iptal").values_list("durum", flat=True))
+        yeni = self.durum
+        if not kalan:
+            yeni = "iptal"
+        elif self.durum == "acik" and kalan == {"sevk"}:
+            yeni = "sevk"
+        elif self.durum == "sevk" and kalan - {"sevk", "tamirde"}:
+            yeni = "acik"
         if yeni != self.durum:
             self.durum = yeni
             self.save(update_fields=["durum"])
@@ -1786,12 +1835,13 @@ class UretimLotu(models.Model):
     def olcu_metni(self):
         """Bu işin ölçüsü: '160 × 230 cm ×2' ya da birden çok ölçüde '160 × 230 ×2 · 200 × 300 cm'; yoksa siparişten."""
         satirlar = self.olcu_satirlari()
+        sekil = self.siparis.sekil if satirlar and self.siparis_id else ""
         if len(satirlar) > 1:
-            return " · ".join(f"{sayi_metni(k.en_cm)} × {sayi_metni(k.boy_cm)}" + (f" ×{a}" if a > 1 else "")
+            return " · ".join(sekilli_olcu(sekil, k.en_cm, k.boy_cm) + (f" ×{a}" if a > 1 else "")
                               for k, a in satirlar) + " cm"
         if satirlar:
             k, a = satirlar[0]
-            return f"{sayi_metni(k.en_cm)} × {sayi_metni(k.boy_cm)} cm" + (f" ×{a}" if a > 1 else "")
+            return sekilli_olcu(sekil, k.en_cm, k.boy_cm) + " cm" + (f" ×{a}" if a > 1 else "")
         return self.siparis.olcu_metni if self.siparis_id else ""
 
     @property

@@ -16,13 +16,13 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required, permission_required
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import transaction
-from django.db.models import Q
 from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
+from .arama import ayni_ad, icerir
 from .models import (HaliTuru, HamDeriGirisi, KatalogModeli, Musteri, Renk, Siparis, SiparisKalemi, SiparisOdemesi, SistemAyari,
                      TopluOdeme, TopluSatir, TopluSiparis, UrunFiyati, para_oku, stok_bul)
 from .odeme_views import OdemeForm, fazla_odeme, haber_sonu
@@ -391,7 +391,7 @@ def toplu_yeni(request):
     except OnayHatasi as e:
         hatalar.append(str(e))
     if musteri is None and yeni_ad:
-        musteri = Musteri.objects.filter(ad__iexact=yeni_ad).first()
+        musteri = ayni_ad(Musteri.objects.all(), yeni_ad)
     uyari = None if hatalar else _tekrar_uyarisi(request, musteri, satirlar, paket)
     if hatalar or uyari:
         eski = _yazilanlar(request.POST, ("musteri", "yeni_musteri", "teslim_tarihi", "adres", "notlar", "alici")
@@ -606,6 +606,32 @@ def bayi_topluleri(bayi):
     return topluler
 
 
+RET_GUN = 14  # onaylanmayan sipariş bayinin ekranında bu kadar gün nedeniyle görünür
+
+
+def son_retler():
+    """Son günlerde onaylanmayan siparişler: {("sp", sipariş pk) ya da ("ts", toplu pk): neden}."""
+    from .models import DuzeltmeKaydi
+
+    retler = {}
+    for k in DuzeltmeKaydi.objects.filter(tur__in=["siparis_iptal", "toplu_iptal"], geri_acildi=False,
+                                          zaman__gte=timezone.now() - datetime.timedelta(days=RET_GUN)):
+        if k.veri.get("ret"):
+            anahtar = ("ts", k.veri["toplu"]) if k.tur == "toplu_iptal" else ("sp", k.siparis_id)
+            retler.setdefault(anahtar, "" if k.neden == "Onaylanmadı" else k.neden)
+    return retler
+
+
+def reddedilen_topluler(bayi, retler):
+    """Bayi ana sayfasında 'Onaylanmadı' kartı (halıları ve ödemesi gösterilmez)."""
+    topluler = list(TopluSiparis.objects.filter(musteri=bayi, durum="iptal", pk__in=[p for t, p in retler if t == "ts"])
+                    .prefetch_related("satirlar__urun", "satirlar__katalog_modeli"))
+    for t in topluler:
+        t.ret, t.ret_nedeni = True, retler[("ts", t.pk)]
+        t.mesaj_siparisi = t.siparisler.order_by("pk").values_list("pk", flat=True).first()
+    return topluler
+
+
 @login_required
 @permission_required("uretim.view_siparis", raise_exception=True)
 def toplu_listesi(request):
@@ -626,8 +652,7 @@ def toplu_listesi(request):
             sekme = ""
         if ara:
             topluler = topluler.filter(
-                Q(no__icontains=ara) | Q(musteri__ad__icontains=ara) | Q(alici__icontains=ara)
-                | Q(paket__icontains=ara) | Q(siparisler__siparis_no__icontains=ara)).distinct()
+                icerir(ara, "no", "musteri__ad", "alici", "paket", "siparisler__siparis_no")).distinct()
     return render(request, "uretim/toplu_listesi.html", {
         "topluler": topluler[:200], "sekme": sekme, "ara": ara, "suzgec": suzgec,
         "sekmeler": [("", "Hepsi")] + TopluSiparis.DURUM,
@@ -811,11 +836,9 @@ def toplu_onay(request, pk):
         islem = "odemesiz"
     not_ = (request.POST.get("ofis_notu") or "").strip()[:1000]
     if islem == "reddet":
-        with transaction.atomic():
-            toplu.durum = "iptal"
-            toplu.save(update_fields=["durum"])
-            toplu.siparisler.filter(durum__in=["onay", "odeme"]).update(durum="iptal")
-        gitti = _haber(request, toplu, f"❌ {toplu.no} onaylanmadı", "❌ Toplu siparişiniz onaylanmadı."
+        from . import servisler
+        servisler.toplu_iptal(toplu=toplu, kullanici=request.user, neden=not_ or "Onaylanmadı", ret=True)
+        gitti = _haber(request, toplu, f"❌ {toplu.no} onaylanmadı", f"❌ Toplu siparişiniz ({toplu.no}) onaylanmadı."
                + (f"\nAtölyenin notu: {not_}" if not_ else "") + "\nSorunuz varsa atölyeye yazabilirsiniz.")
         messages.info(request, f"{toplu.no} onaylanmadı; {haber_sonu(gitti, 'bayiye bildirildi')}")
         if toplu.odenen:

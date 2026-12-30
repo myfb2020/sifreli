@@ -3700,7 +3700,7 @@ class CokMalzemeTesti(TemelVeri):
         self.assertEqual((islem.giris_m2, islem.cikis_m2), (Decimal("2.44"), Decimal("2.00")))
         islem.lot.refresh_from_db()
         self.assertEqual(islem.lot.baslangic_m2, Decimal("2.44"))
-        self.assertEqual(len([k for k in islem.stok_dusumu if k[0] != "baslangic"]), 2)
+        self.assertEqual(len([k for k in islem.stok_dusumu if k[0] not in ("baslangic", "giris")]), 2)
         # iş sayfasında iki stok da görünür
         self.assertIn(self.krem.lot_no, islem.lot.kaynak_listesi)
         self.assertIn(self.altin.lot_no, islem.lot.kaynak_listesi)

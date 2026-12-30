@@ -4,13 +4,14 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required, permission_required
 from django.core.exceptions import ValidationError
 from django.db import transaction
-from django.db.models import Prefetch, Q
+from django.db.models import Prefetch
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
 from . import fotograf, servisler, tekrar
+from .arama import icerir
 from .forms import FotografForm, KayitsizHaliForm, SiparisForm, TamirForm, olcu_formseti
 from .katalog_views import secim_verisi
 from .models import Asama, IsNotu, Siparis, SiparisFotografi, SiparisKalemi, UretimLotu, UrunFiyati, sayi_metni
@@ -49,9 +50,7 @@ def suzulmus_siparisler(request):
         siparisler = siparisler.order_by("-tarih", "-siparis_no")
     ara = request.GET.get("ara", "").strip()
     if ara:
-        siparisler = siparisler.filter(
-            Q(siparis_no__icontains=ara) | Q(musteri__ad__icontains=ara) | Q(urun__icontains=ara)
-        )
+        siparisler = siparisler.filter(icerir(ara, "siparis_no", "musteri__ad", "urun"))
     # 2026-12-10 (kullanıcı): "girildiği gün" süzgeci: programa o gün kaydedilen siparişler, son girilen üstte
     bugun = timezone.localdate()
     girildi = None
@@ -284,7 +283,7 @@ def _siparis_kaydet(request, form, olculer, siparis=None):
 @login_required
 @permission_required("uretim.add_siparis", raise_exception=True)
 def siparis_yeni(request):
-    onceki = 0 if request.FILES else len(tekrar.onceki_fotolar(request))
+    onceki = 0 if request.FILES.getlist("fotograflar") else len(tekrar.onceki_fotolar(request))
     form = SiparisForm(request.POST or None, request.FILES or None, initial={"model_kodu": request.GET.get("model", "")},
                        foto_sayisi=onceki)
     olculer = olcu_formseti(request.POST or None)
@@ -300,7 +299,8 @@ def siparis_yeni(request):
                                       + (f" ({n} fotoğraf)." if n else ".")
                                       + (" Onay bekliyor, istasyonlara gitmedi." if siparis.durum == "onay" else ""))
             return redirect("siparis_detay", pk=siparis.pk)
-    return render(request, "uretim/siparis_yeni.html", {"form": form, "olculer": olculer, "tekrar": uyari, "post_var": UrunFiyati.dana_post() is not None, **secim_verisi()})
+    return render(request, "uretim/siparis_yeni.html", {"form": form, "olculer": olculer, "tekrar": uyari,
+                                                        "foto_taslak": fotograf.taslak(request), "post_var": UrunFiyati.dana_post() is not None, **secim_verisi()})
 
 
 def _toplu_tutar_yazisi(request, siparis, once):
@@ -386,7 +386,8 @@ def siparis_durum(request, pk):
             messages.warning(request, f"Bu siparişe {siparis.para(odenen)} ödeme alınmıştı; iadesini unutmayın.")
         _toplu_tutar_yazisi(request, siparis, toplu_once)
         return redirect("siparis_detay", pk=siparis.pk)
-    siparis.durum = "tamamlandi" if yeni == "uretimde" and siparis.stoktan_satis else yeni  # post yeniden sevke hazır
+    # sevk geri alınınca: post ve işi bitmiş halı yeniden sevke hazır ('Tamamlandı'), değilse üretimde
+    siparis.durum = "tamamlandi" if yeni == "uretimde" and (siparis.stoktan_satis or siparis.isleri_bitti_mi) else yeni
     siparis.sevk_tarihi = timezone.localdate() if yeni == "sevk" else None
     siparis.save(update_fields=["durum", "sevk_tarihi", "sevk_bilgisi"])
     if siparis.toplu_id:

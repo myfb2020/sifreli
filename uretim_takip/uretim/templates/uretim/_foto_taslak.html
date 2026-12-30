@@ -1,0 +1,3 @@
+{# Form hatayla geri geldi: seçilmiş fotoğraflar sunucuda duruyor, yeniden seçmek gerekmez (2026-12-30). #}
+{% if foto_taslak %}<input type="hidden" name="foto_taslak" value="{{ foto_taslak.anahtar }}">
+<span class="foto-taslak" style="display:block;margin:0 0 8px;padding:8px 12px;border-radius:10px;background:#eef6ef;color:#1f5a37;font-size:14px">📷 Seçtiğiniz {{ foto_taslak.adet }} fotoğraf duruyor, yeniden seçmeniz gerekmez. Başka fotoğraf seçerseniz bunların yerine geçer.</span>{% endif %}

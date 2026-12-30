@@ -122,6 +122,9 @@ def gor_baglantisi(request):
         model = _model(kod)
         if model is None or (not model.bayiye_acik and not request.user.is_staff):
             return _red(request, "Bu model için Odamda gör açılamıyor.", 404)
+        from .bayi_views import uc3_var
+        if not uc3_var(kod):
+            return _red(request, "Bu modelin 3 boyutlu görünümü yok.", 404)
         en, boy = _sayi(request.POST.get("en"), 40, 600), _sayi(request.POST.get("boy"), 40, 1000)
         alanlar.update(kod=kod, en=en if en and boy else None, boy=boy if en and boy else None)
     else:
@@ -149,10 +152,14 @@ def _baglanti(anahtar):
 
 
 def gor_sayfa(request, anahtar):
-    b = _baglanti(anahtar)
-    if not b.gecerli:
+    # silinmiş eski bağlantı ve bu arada kaldırılmış model de aynı sade 'süresi doldu' sayfasını görür (2026-12-30)
+    b = GorBaglantisi.objects.filter(anahtar=anahtar).first()
+    try:
+        k = kaynak(b, resimli=False) if b is not None and b.gecerli else None
+    except Http404:
+        k = None
+    if k is None:
         return render(request, "uretim/gor.html", {"bitti": True}, status=410)
-    k = kaynak(b, resimli=False)
     resim = reverse("gor_resim", args=[b.anahtar])
     from .models import hesap_bayisi
     from .showroom_views import _whatsapp

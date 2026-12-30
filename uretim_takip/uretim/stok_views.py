@@ -4,11 +4,11 @@ from decimal import Decimal
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required, permission_required
 from django.core.exceptions import ValidationError
-from django.db.models import Q
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 
 from . import servisler, uyarilar
+from .arama import icerir
 from .views import geri_don
 from .forms import KaynakFormSet, StokGirisForm, YeniIsForm
 from .models import DeriTuru, HamDeriGirisi, Malzeme, SistemAyari, UretimLotu, UrunFiyati, hesap_personeli, kalan_deri, sayi_metni, stok_anahtari, stok_bul
@@ -82,8 +82,7 @@ def stok_listesi(request):
     stoklar = HamDeriGirisi.objects.select_related("tedarikci", "deri_turu").prefetch_related("cikislar", "duzeltmeler")
     ara = request.GET.get("ara", "").strip()
     if ara:
-        stoklar = stoklar.filter(Q(lot_no__icontains=ara) | Q(tedarikci__ad__icontains=ara) | Q(deri_turu__ad__icontains=ara)
-                                 | Q(renk__icontains=ara) | Q(model__icontains=ara))
+        stoklar = stoklar.filter(icerir(ara, "lot_no", "tedarikci__ad", "deri_turu__ad", "renk", "model"))
     satirlar = []
     for s in stoklar[:500]:
         kullanilan_kg = sum((c.kg for c in s.cikislar.all()), 0) - sum((d.kg for d in s.duzeltmeler.all()), 0)
@@ -94,13 +93,15 @@ def stok_listesi(request):
             continue
         yuzde = round(kullanilan_m2 / s.m2 * 100) if s.m2 else 0
         # 2026-12-22: adetle girilen deride (dana post…) kalan adet de görünür (kalan m² / bir derinin m²'si)
-        satilan = [x for x in s.duzeltmeler.all() if x.neden in ("satis", "satisiptal")] if s.adet else ()
-        kalan_adet = kalan_deri(s.adet, s.m2, kalan_m2, -sum(x.adet for x in satilan), -sum(x.m2 for x in satilan))
+        satilan = [x for x in s.duzeltmeler.all() if x.neden in ("satis", "satisiptal")] if s.adetli_mi else ()
+        kalan_adet = kalan_deri(s.adet, s.m2, kalan_m2, -sum(x.adet for x in satilan),
+                                -sum(x.m2 for x in satilan)) if s.adetli_mi else None
         satirlar.append({"stok": s, "kalan_kg": kalan_kg, "kalan_m2": kalan_m2, "kalan_adet": kalan_adet,
                          "yuzde": min(100, yuzde)})
     ozet = sorted(uyarilar.deri_ozeti().values(), key=lambda o: o["tur"].ad)
     for o in ozet:
-        o["azaldi"] = o["tur"].min_kg is not None and o["kalan_kg"] < o["tur"].min_kg
+        o["azaldi"] = any(en_az is not None and o[kalan] < en_az
+                          for kalan, en_az in (("kalan_kg", o["tur"].min_kg), ("kalan_m2", o["tur"].min_m2)))
     gorunum = "tek" if request.GET.get("gorunum") == "tek" else "cesit"
     return render(request, "uretim/stok_listesi.html", {
         "satirlar": satirlar, "durum": durum, "ara": ara, "ozet": ozet, "gorunum": gorunum,

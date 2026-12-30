@@ -133,9 +133,10 @@ def hesap_sil(kullanici):
         baska = HesapAyari.objects.filter(musteri=musteri, kullanici__is_active=True).exists()
         if not baska:
             musteri.telefon = ""
+            musteri.vitrin_anahtari = ""  # girişsiz vitrin / QR kapanır: isteği okuyacak kimse yok
         musteri.notlar = (musteri.notlar + "\n" if musteri.notlar else "") + \
             f"{timezone.localdate():%d.%m.%Y}: bayi hesabı ({eski_ad}) kendi isteğiyle silindi."
-        musteri.save(update_fields=["telefon", "notlar"])
+        musteri.save(update_fields=["telefon", "notlar", "vitrin_anahtari"])
     return musteri
 
 

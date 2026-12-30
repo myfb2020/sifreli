@@ -55,10 +55,14 @@ def malzeme_giris(request):
     form = MalzemeGirisForm(request.POST or None, initial={"malzeme": request.GET.get("malzeme")})
     if request.method == "POST" and form.is_valid():
         v = form.cleaned_data
-        servisler.malzeme_giris(malzeme=v["malzeme"], miktar=v["miktar"], kullanici=request.user,
-                                tedarikci=v["tedarikci"], aciklama=v["aciklama"])
-        messages.success(request, f"{v['malzeme'].ad}: {v['miktar']} {v['malzeme'].get_birim_display()} stoğa eklendi.")
-        return redirect("malzeme_detay", pk=v["malzeme"].pk)
+        try:
+            servisler.malzeme_giris(malzeme=v["malzeme"], miktar=v["miktar"], kullanici=request.user,
+                                    tedarikci=v["tedarikci"], aciklama=v["aciklama"])
+        except ValidationError as hata:
+            form.add_error("miktar", hata)
+        else:
+            messages.success(request, f"{v['malzeme'].ad}: {v['miktar']} {v['malzeme'].get_birim_display()} stoğa eklendi.")
+            return redirect("malzeme_detay", pk=v["malzeme"].pk)
     return render(request, "uretim/basit_form.html", {
         "form": form, "baslik": "📥 Gelen Malzemeyi Gir", "geri": "malzeme_listesi",
         "aciklama": "Gelen malzemeyi stoğa ekleyin. Listede yoksa önce “Malzeme tanıt” ile ekleyin.",

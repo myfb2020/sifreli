@@ -5,7 +5,7 @@ from datetime import date
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required, permission_required
 from django.core.exceptions import PermissionDenied, ValidationError
-from django.db.models import Q
+from django.db import transaction
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
@@ -13,21 +13,14 @@ from openpyxl import Workbook
 from openpyxl.styles import Font
 
 from . import servisler
-from .models import DeriSatisi, HamDeriGirisi, Musteri, sayi_metni, stok_bul, stok_no
+from .arama import ayni_ad, icerir
+from .models import DeriSatisi, HamDeriGirisi, Musteri, sayi_metni, para_oku, stok_bul, stok_no
 
 
 def _tarih(deger):
     try:
         return date.fromisoformat(deger) if deger else None
     except ValueError:
-        return None
-
-
-def _sayi(deger):
-    from decimal import Decimal, InvalidOperation
-    try:
-        return Decimal(str(deger).replace(",", ".")) if str(deger).strip() else None
-    except InvalidOperation:
         return None
 
 
@@ -42,8 +35,7 @@ def satis_listesi(request):
     if bit:
         fisler = fisler.filter(tarih__lte=bit)
     if ara:
-        fisler = fisler.filter(Q(fis_no__icontains=ara) | Q(musteri__ad__icontains=ara) | Q(belge_no__icontains=ara)
-                               | Q(hareketler__ham_deri__lot_no__icontains=ara)).distinct()
+        fisler = fisler.filter(icerir(ara, "fis_no", "musteri__ad", "belge_no", "hareketler__ham_deri__lot_no")).distinct()
     fisler = list(fisler[:500])
     gecerli = [f for f in fisler if not f.iptal]
     toplam_adet = sum(f.toplam_adet for f in gecerli)
@@ -91,7 +83,7 @@ def satis_yeni(request):
         musteri = None
         yeni_ad = veri.get("yeni_musteri", "").strip()[:120]
         if yeni_ad:
-            musteri = Musteri.objects.filter(ad__iexact=yeni_ad).first()
+            musteri = ayni_ad(Musteri.objects.all(), yeni_ad)
         elif veri.get("musteri"):
             musteri = Musteri.objects.filter(pk=veri.get("musteri")).first()
         if musteri is None and not yeni_ad:
@@ -102,8 +94,10 @@ def satis_yeni(request):
             if stok is None:
                 hatalar.append(f"“{s['stok_no']}” numaralı stok bulunamadı.")
                 continue
-            adet = _sayi(s["adet"])
-            m2 = _sayi(s["m2"])
+            adet, m2 = para_oku(s["adet"]), para_oku(s["m2"])
+            if (s["adet"].strip() and adet is None) or (s["m2"].strip() and m2 is None):
+                hatalar.append(f"{stok.lot_no}: adet ve m² yalnız sayı olmalı.")
+                continue
             if adet is not None and adet != int(adet):
                 hatalar.append(f"{stok.lot_no}: adet tam sayı olmalı.")
                 continue
@@ -113,11 +107,12 @@ def satis_yeni(request):
         tarih = _tarih(veri.get("tarih")) or timezone.localdate()
         if not hatalar:
             try:
-                if musteri is None:
-                    musteri = Musteri.objects.create(ad=yeni_ad)
-                satis = servisler.deri_sat(musteri=musteri, satirlar=kalemler, tarih=tarih,
-                                           belge_no=veri.get("belge_no", "").strip()[:40],
-                                           aciklama=veri.get("aciklama", "").strip()[:300], kullanici=request.user)
+                with transaction.atomic():  # satış olmazsa yeni müşteri kaydı da kalmaz
+                    if musteri is None:
+                        musteri = Musteri.objects.create(ad=yeni_ad)
+                    satis = servisler.deri_sat(musteri=musteri, satirlar=kalemler, tarih=tarih,
+                                               belge_no=veri.get("belge_no", "").strip()[:40],
+                                               aciklama=veri.get("aciklama", "").strip()[:300], kullanici=request.user)
             except ValidationError as hata:
                 hatalar.extend(hata.messages)
             else:

@@ -22,6 +22,7 @@ from django.utils import timezone
 from django.views.decorators.http import require_POST
 
 from . import bildirim, foto_model, foto_temel, fotograf, servisler, tekrar
+from .arama import ayni_ad
 from .forms import CokluResimAlani, olcu_formseti
 from .models import (
     BayiDavet, BildirimAboneligi, HesapAyari, KatalogModeli, KatalogSerisi, Musteri, Renk, Siparis, SiparisMesaji,
@@ -63,16 +64,19 @@ def bayi_ana(request):
     from .models import hat_turleri
 
     deri_turleri = set(hat_turleri("deri"))
-    from .toplu_views import bayi_topluleri
+    from .toplu_views import bayi_topluleri, reddedilen_topluler, son_retler
 
     topluler = bayi_topluleri(bayi)  # toplu siparişin halıları tek tek değil, toplu kartın içinde (2026-12-23)
+    retler = son_retler()
+    topluler = topluler + reddedilen_topluler(bayi, retler)
     for s in siparisler.filter(toplu=None)[:150]:
         tasarim = getattr(s, "tasarim", None)
-        if s.durum == "iptal" and not (tasarim and tasarim.durum == "reddedildi"):
+        ret = s.durum == "iptal" and (("sp", s.pk) in retler or bool(tasarim and tasarim.durum == "reddedildi"))
+        if s.durum == "iptal" and not ret:
             continue
         d = s.bayi_durumu()
         satirlar.append({"s": s, "t": tasarim, "d": d, "adimlar": _asama_cizgisi(d, deri=s.hali_turu_id in deri_turleri, post=bool(s.post_urunu_id)),
-                         "reddedildi": bool(tasarim and tasarim.durum == "reddedildi")})
+                         "reddedildi": ret, "neden": "" if tasarim and tasarim.ofis_notu else retler.get(("sp", s.pk), "")})
     acik = [r for r in satirlar if not r["reddedildi"]]
     teslimler = [r["s"].teslim_tarihi for r in acik if r["d"]["kod"] in ("acik", "uretimde") and r["s"].teslim_tarihi]
     teslimler += [t.teslim_tarihi for t in topluler if t.durum == "acik" and not t.hazir_mi]
@@ -139,6 +143,18 @@ def _mesaj_kaydet(request, musteri, siparis, bayiden):
     return m
 
 
+def metin_kisalt(metin, sinir=1000):
+    """Uzun mesaj kısalırken sondaki bağlantı satırları (sipariş formu, broşür, düğme) korunur (2026-12-30)."""
+    if len(metin) <= sinir:
+        return metin
+    satirlar = metin.split("\n")
+    son = []
+    while satirlar and "http" in satirlar[-1]:
+        son.insert(0, satirlar.pop())
+    kuyruk = "\n".join(son)
+    return ("\n".join(satirlar)[:max(0, sinir - len(kuyruk) - 2)].rstrip() + "…\n" + kuyruk).rstrip()[:sinir]
+
+
 def bayiye_bildir(musteri, baslik, metin, adres=None):
     """Bayinin hesaplarının telefonlarına bildirim (ofis cevap yazınca, müşteri isteği gelince)."""
     try:
@@ -163,7 +179,7 @@ def bayiye_haber(request, siparis, baslik, metin):
     request.session["wa_haber"] = whatsapp
     if not whatsapp["gitti"]:
         return False
-    SiparisMesaji.objects.create(siparis=siparis, musteri=musteri, yazan=request.user, bayiden=False, metin=metin[:1000])
+    SiparisMesaji.objects.create(siparis=siparis, musteri=musteri, yazan=request.user, bayiden=False, metin=metin_kisalt(metin))
     bayiye_bildir(musteri, baslik, metin.split("\n", 1)[0][2:].strip()[:120], reverse("bayi_ana") + "#siparislerim")
     return True
 
@@ -493,7 +509,7 @@ def bayi_siparis(request):
                 return redirect("bayi_ana")
     kartelalar = {g: list(Renk.objects.filter(grup=g, aktif=True)) for g, _ in Renk.GRUPLAR}
     return render(request, "uretim/bayi_siparis.html", {
-        "form": form, "olculer": olculer, "tekrar": uyari, "kartelalar": kartelalar, "tur": tur, "vizon": True,
+        "form": form, "olculer": olculer, "tekrar": uyari, "foto_taslak": fotograf.taslak(request), "kartelalar": kartelalar, "tur": tur, "vizon": True,
         "m": secili_model, "seri": secili_model.seri,
         # fotoğraf boyama kapalı (kullanıcı 2026-11-06); seçili modeller parçalı stüdyoda
         "foto_modeller": {}, "duzenlenir": set(),
@@ -627,6 +643,7 @@ def bayi_foto_siparis(request):
                 return redirect("bayi_ana")
     return render(request, "uretim/bayi_foto_siparis.html", {"form": form, "olculer": olculer, "vizon": True,
                                                             "istek": istek, "tekrar": uyari,
+                                                            "foto_taslak": fotograf.taslak(request),
                                                             "istek_fotolari": istek_fotolari})
 
 
@@ -1028,7 +1045,7 @@ class YeniBayiForm(forms.Form):
         if not veri.get("musteri") and not ad:
             raise ValidationError("Müşteri seçin ya da yeni bayi adı yazın.")
         if ad and not veri.get("musteri"):
-            var = Musteri.objects.filter(ad__iexact=ad).first()
+            var = ayni_ad(Musteri.objects.all(), ad)
             if var is not None and var.bayi_hesaplari.exists():
                 raise ValidationError(f"“{var}” için zaten bayi hesabı var.")
             veri["musteri"] = var
@@ -1101,6 +1118,9 @@ def bayi_davet(request, pk):
     if not kullanici.is_active:
         messages.error(request, "Hesap kapalı; önce yönetici açmalı.")
         return redirect("bayi_listesi")
+    if kullanici.username.startswith("silinen-"):  # hesabını silmiş bayi yeniden çalışıyor: firmadan yeni kullanıcı adı
+        kullanici.username = _kullanici_adi(musteri.ad)
+        kullanici.save(update_fields=["username"])
     davet = davet_olustur(kullanici, request.user)
     return redirect(f"{reverse('bayi_listesi')}?davet={davet.pk}")
 

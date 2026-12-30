@@ -155,6 +155,8 @@ def tasarim_gonder(*, bayi, kullanici, veri, adet, istenen_tarih=None, notlar=""
     if parcali_mi(veri):
         desen_kodu = parcali.ana_desen(veri)
         olcu = f"Ø{veri['cap']:g} cm" if veri["duzen"] == "yuvarlak" else f"{veri['en']:g}×{veri['boy']:g} cm"
+        if veri.get("sekil") == "oval":  # 2026-12-30: şekil yazıyla da geçer (kare / dikdörtgen kesilmesin)
+            olcu = f"yuvarlak Ø{veri['en']:g} cm" if veri["en"] == veri["boy"] else f"oval {olcu}"
         katalog = veri.get("katalog", "")
         urun = (f"Suni deri halı {katalog} {olcu}" if veri.get("aynen") else
                 f"Suni deri halı {olcu}" + (f" ({katalog} esinli)" if katalog else ""))
@@ -424,8 +426,10 @@ def siparis_onay(request, pk):
     if siparis.post_urunu_id and request.POST.get("islem") != "reddet":  # 🐄 kendi onay kartı var
         return redirect("siparis_detay", pk=siparis.pk)
     if request.POST.get("islem") == "reddet":
-        siparis.durum = "iptal"
-        siparis.save(update_fields=["durum"])
+        from . import servisler
+        servisler.siparis_iptal(siparis=siparis, kullanici=request.user, yetkili=True, ret=True,
+                                neden=(request.POST.get("onay-ofis_notu") or "").strip() or "Onaylanmadı")
+        siparis.refresh_from_db()
         if tasarim:
             tasarim.durum = "reddedildi"
             tasarim.ofis_notu = request.POST.get("onay-ofis_notu", "")[:1000]
@@ -442,6 +446,9 @@ def siparis_onay(request, pk):
     fiyat = odeme_views.Fiyatlar(siparis, request.POST, "onay")
     if fiyat.hata:
         messages.error(request, fiyat.hata)
+        return redirect("siparis_detay", pk=siparis.pk)
+    if siparis.odenen and (request.POST.get("onay-para_birimi") or siparis.para_birimi) != siparis.para_birimi:
+        messages.error(request, odeme_views.birim_degismez(siparis))
         return redirect("siparis_detay", pk=siparis.pk)
     form = onay_formu(siparis, fiyat.veri(request.POST, "onay-tutar"))
     yalniz_fiyat = request.POST.get("islem") == "fiyat" and siparis.ofis_girdi  # 2026-12-30: form önce, onay sonra

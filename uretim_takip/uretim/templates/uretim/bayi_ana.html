@@ -84,6 +84,15 @@
 <a class="atolye-yaz" href="{% url 'bayi_mesajlarim' %}"><span aria-hidden="true">💬</span><span><b>Atölyeye yaz</b><small>Siparişe bağlı olmayan sorularınız; fotoğraf da ekleyebilirsiniz</small></span>{% if genel_yeni %}<em>{{ genel_yeni }} yeni</em>{% endif %}<i aria-hidden="true">›</i></a>
 <div class="bolum-bas" id="siparislerim"><div><div class="kucuk-baslik">Atölye takibi</div><h2>Siparişlerim</h2></div><span class="bas-baglanti"><a href="{% url 'bayi_toplu_yeni' %}">📦 Toplu sipariş</a> · <a href="{% url 'bayi_siparis' %}">+ Yeni sipariş</a></span></div>
 {% for t in topluler %}
+{% if t.ret %}
+<div class="kart toplu-kart" id="ts-{{ t.pk }}">
+  <div class="bayi-satir"><b>📦 {{ t.no }}</b> <span class="rozet iptal">Onaylanmadı</span></div>
+  <div class="soluk bayi-ayrinti">{{ t.ozet_metni }}</div>
+  {% if t.ret_nedeni %}<div class="atolye-notu"><b>Bienna atölye notu:</b> {{ t.ret_nedeni }}</div>{% endif %}
+  <details class="mesajlar"><summary>💬 Atölyeye yaz</summary>
+    {% url 'bayi_mesaj' t.mesaj_siparisi as eylem %}{% include "uretim/_bayi_mesaj_form.html" with ipucu="Neden onaylanmadı?" %}</details>
+</div>
+{% else %}
 <div class="kart toplu-kart" id="ts-{{ t.pk }}">
   <div class="bayi-satir"><b>📦 {{ t.no }}</b> <span class="rozet {% if t.durum == 'onay' or t.durum == 'odeme' %}bekliyor{% elif t.durum == 'sevk' %}tamamlandi{% else %}islemde{% endif %}">{{ t.get_durum_display }}</span>{% if t.paket %} <span class="rozet">{{ t.paket }}</span>{% endif %}</div>
   <div class="soluk bayi-ayrinti">{{ t.ozet_metni }}{% if t.alici %} · müşteri: {{ t.alici }}{% endif %}{% if t.durum == "onay" %} · teslim tarihi onayda yazılır{% else %} · teslim {{ t.teslim_tarihi|date:"d.m.Y" }}{% endif %}</div>
@@ -99,6 +108,7 @@
     {% url 'bayi_mesaj' t.mesaj_siparisi as eylem %}{% include "uretim/_bayi_mesaj_form.html" with ipucu="Ör. teslim tarihini öne alabilir miyiz?" %}
   </details>{% endif %}
 </div>
+{% endif %}
 {% endfor %}
 {% if en_yakin %}<div class="en-yakin"><span class="tarih"><b>{{ en_yakin.s.teslim_tarihi|date:"j" }}</b>{{ en_yakin.s.teslim_tarihi|date:"M" }}</span>
   <span><small>En yakın teslim</small><b>{{ en_yakin.s.siparis_no }} · {{ en_yakin.d.etiket }}{% if en_yakin.d.istasyonlar %} · {{ en_yakin.d.istasyonlar|join:", " }}{% endif %}</b></span></div>{% endif %}
@@ -111,14 +121,15 @@
     {% elif s.renk %}<img src="{{ s.renk.resim_adresi }}" alt="">{% else %}<span class="resimsiz" aria-hidden="true">{% if s.post_urunu_id %}🐄{% else %}✎{% endif %}</span>{% endif %}{% endwith %}</div>
   <div style="min-width:0">
     <div class="bayi-satir"><b>{{ s.siparis_no }}</b>
-      {% if r.reddedildi %}<span class="rozet iptal">Reddedildi</span>
+      {% if r.reddedildi %}<span class="rozet iptal">Onaylanmadı</span>
       {% else %}<span class="rozet {% if d.kod == 'onay' or d.kod == 'odeme' %}bekliyor{% elif d.kod == 'tamamlandi' or d.kod == 'sevk' %}tamamlandi{% else %}islemde{% endif %}">{{ d.etiket }}{% if d.istasyonlar %} · {{ d.istasyonlar|join:", " }}{% endif %}</span>{% endif %}
     </div>
     <div class="soluk bayi-ayrinti">{{ s.urun }}{% if s.olcu_metni %} · {{ s.olcu_metni }}{% elif s.post_urunu_id %} · {{ s.adet }} adet{% endif %}{% if d.kod == "onay" %} · teslim tarihi onayda yazılır{% elif d.kod != "iptal" %} · teslim {{ s.teslim_tarihi|date:"d.m.Y" }}{% endif %}
       {% if d.kod == "uretimde" and d.toplam > 1 %} · {{ d.toplam }} halıdan {{ d.hazir }}'i hazır{% endif %}</div>
-    {% if s.tutar and d.kod != "iptal" %}<div class="bayi-odeme{% if d.kod == 'odeme' %} bekliyor{% endif %}">💰 {% if d.kod == "odeme" %}<b>Ödemeniz bekleniyor</b> · {{ s.para_istenen }}{% if s.odenen %} (alınan {{ s.para_odenen }}){% endif %}{% else %}Tutar {{ s.para_tutar }}{% if s.kalan %} · kalan {{ s.para_kalan }}{% else %} · ödendi{% endif %}{% endif %}
+    {% if s.tutar and not r.reddedildi and d.kod != "iptal" %}<div class="bayi-odeme{% if d.kod == 'odeme' %} bekliyor{% endif %}">💰 {% if d.kod == "odeme" %}<b>Ödemeniz bekleniyor</b> · {{ s.para_istenen }}{% if s.odenen %} (alınan {{ s.para_odenen }}){% endif %}{% else %}Tutar {{ s.para_tutar }}{% if s.kalan %} · kalan {{ s.para_kalan }}{% else %} · ödendi{% endif %}{% endif %}
       · <a href="{% url 'siparis_formu' s.pk %}">📄 Sipariş formu</a></div>{% endif %}
     {% if r.adimlar and not r.reddedildi %}<div class="ince-adim">{% for ad, durum in r.adimlar %}<span class="{{ durum }}">{{ ad }}</span>{% endfor %}</div>{% endif %}
+    {% if r.neden %}<div class="atolye-notu"><b>Bienna atölye notu:</b> {{ r.neden }}</div>{% endif %}
     {% if t and t.ofis_notu %}<div class="atolye-notu"><b>Bienna atölye notu:</b> {{ t.ofis_notu|linebreaksbr }}</div>{% endif %}
     {% with mesajlar=s.mesajlar.all %}
     <details class="mesajlar"{% for m in mesajlar %}{% if m.pk in yeni_mesajlar %} open{% endif %}{% endfor %}>

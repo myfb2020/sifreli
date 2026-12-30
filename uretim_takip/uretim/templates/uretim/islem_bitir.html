@@ -69,6 +69,7 @@
       <div>{{ m.miktar }}{% for e in m.miktar.errors %}<div class="errorlist">{{ e }}</div>{% endfor %}</div>
     </div>
     {% endfor %}
+    {% if form.az_uyari %}<label style="display:flex;gap:10px;align-items:center;margin:12px 0;padding:12px;border:2px solid #d9a23b;border-radius:12px;background:#fff4d6"><input type="checkbox" name="az_tamam" value="1" style="width:24px;height:24px"> Ölçü doğru, malzeme halıdan az</label>{% endif %}
     <button class="btn buyuk" type="submit" style="width:100%">Bitir</button>
   </form>
 </div>

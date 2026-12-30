@@ -43,14 +43,14 @@
     {{ olculer.management_form }}
     {% if yuvarlak %}<p class="soluk" style="margin:0 0 6px;font-size:13px">Yuvarlak halı: yalnız çapı yazın.</p>{% endif %}
     <div class="olcu-baslik soluk{% if yuvarlak %} yuvarlak{% endif %}">{% if yuvarlak %}<span>Çap (Ø)</span>{% else %}<span>En</span><span>Boy</span>{% endif %}<span>Adet</span><span></span></div>
-    <div id="olcu-satirlari"{% if yuvarlak %} class="yuvarlak"{% endif %}>{% for f in olculer %}<div class="olcu-satir">{{ f.kalem }}{{ f.en_cm }}{{ f.boy_cm }}{{ f.adet }}<button type="button" class="btn kucuk ikincil olcu-sil" aria-label="Satırı sil">✕</button>{% for e in f.non_field_errors %}<div class="errorlist" style="grid-column:1/-1">{{ e }}</div>{% endfor %}</div>{% endfor %}</div>
+    <div id="olcu-satirlari"{% if yuvarlak %} class="yuvarlak"{% endif %}>{% for f in olculer %}<div class="olcu-satir">{{ f.kalem }}{{ f.en_cm }}{{ f.boy_cm }}{{ f.adet }}<button type="button" class="btn kucuk ikincil olcu-sil" aria-label="Satırı sil">✕</button>{% for e in f.non_field_errors %}<div class="errorlist" style="grid-column:1/-1">{{ e }}</div>{% endfor %}{% for e in f.adet.errors %}<div class="errorlist" style="grid-column:1/-1">{{ e }}</div>{% endfor %}</div>{% endfor %}</div>
     <button type="button" class="btn kucuk ikincil" id="olcu-ekle">+ Ölçü ekle</button>
     <div id="olcu-toplam" class="soluk"></div>
   </div>
   <div class="kart">
     <h2>3. Teslim ve not</h2>
     {% include "uretim/_alan.html" with alan=form.notlar %}
-    {% include "uretim/_alan.html" with alan=form.fotograflar %}
+    {% include "uretim/_foto_taslak.html" %}{% include "uretim/_alan.html" with alan=form.fotograflar %}
     <p class="soluk" style="margin-top:-6px">Örnek, oda ya da istediğiniz değişikliğin fotoğrafı; atölye siparişle birlikte görür.</p>
     <button class="btn buyuk" type="submit" style="width:100%">📤 Siparişi gönder</button>
     <p class="soluk">Siparişiniz Bienna Fur'a "Onay bekliyor" olarak gider; onaylanınca üretime alınır ve teslim tarihi yazılır.</p>

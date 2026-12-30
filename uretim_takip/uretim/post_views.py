@@ -18,6 +18,7 @@ from django.utils import timezone
 from django.views.decorators.http import require_POST
 
 from . import servisler, tekrar
+from .arama import ayni_ad
 from .models import Musteri, Siparis, SiparisOdemesi, UrunFiyati
 from .toplu_views import (ODEME_ALANLARI, ONAY_ISLEMLERI, OnayHatasi, _odeme_ekrani, _para_oku, _para_yazisi,
                           alinan_tutar, odeme_plani, post_karti, stoktan_dus)
@@ -82,7 +83,7 @@ class PostForm(forms.Form):
     def musteri_bul(self):
         yeni = (self.cleaned_data.get("yeni_musteri") or "").strip()
         if yeni:
-            return Musteri.objects.filter(ad__iexact=yeni).first() or Musteri.objects.create(ad=yeni)
+            return ayni_ad(Musteri.objects.all(), yeni) or Musteri.objects.create(ad=yeni)
         return self.cleaned_data["musteri"]
 
     def yaz(self, siparis):

@@ -17,8 +17,9 @@ class UretimConfig(AppConfig):
     name = "uretim"
 
     def ready(self):
-        from . import degisiklik, oturum  # noqa: F401  giriş/çıkış sinyallerini bağlar
+        from . import arama, degisiklik, oturum  # noqa: F401  giriş/çıkış sinyallerini bağlar
 
         degisiklik.bagla()
+        arama.bagla()
 
         post_migrate.connect(ofis_yetkilerini_guncelle, sender=self)

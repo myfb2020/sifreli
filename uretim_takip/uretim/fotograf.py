@@ -50,6 +50,63 @@ def kaydet(siparis, icerik):
     return foto
 
 
+# --- Form hatayla geri gelince seçilmiş fotoğraflar kaybolmasın (2026-12-30) -------------------------------------
+TASLAK = "foto_taslak"  # medya alt klasörü + oturum anahtarı + formdaki gizli alan
+TASLAK_GUN = 2
+
+
+def taslak(request):
+    """Kaydedilemeyen formun fotoğrafları saklanır: şablona {"anahtar", "adet"}; yoksa None. Yeni fotoğraf seçildiyse o."""
+    import secrets
+    import time
+    from pathlib import Path
+
+    from django.conf import settings
+
+    if request.method != "POST":
+        return None
+    kayitlar = request.session.get(TASLAK, {})
+    icerikler = []
+    for dosya in request.FILES.getlist("fotograflar")[:SiparisFotografi.EN_COK]:
+        try:
+            dosya.seek(0)
+            icerikler.append(kucult(dosya))
+        except (FotografHatasi, ValueError):
+            pass
+    anahtar = request.POST.get(TASLAK, "")
+    if not icerikler:
+        return {"anahtar": anahtar, "adet": kayitlar[anahtar]} if anahtar in kayitlar else None
+    klasor = Path(settings.MEDIA_ROOT) / TASLAK
+    klasor.mkdir(parents=True, exist_ok=True)
+    for eski in klasor.glob("*.jpg"):
+        try:
+            if eski.stat().st_mtime < time.time() - TASLAK_GUN * 86400:
+                eski.unlink()
+        except OSError:
+            pass
+    anahtar = secrets.token_hex(8)
+    for n, icerik in enumerate(icerikler, 1):
+        (klasor / f"{anahtar}_{n}.jpg").write_bytes(icerik)
+    for eski in list(kayitlar)[:-4]:
+        kayitlar.pop(eski, None)
+    kayitlar[anahtar] = len(icerikler)
+    request.session[TASLAK] = kayitlar
+    return {"anahtar": anahtar, "adet": len(icerikler)}
+
+
+def taslak_oku(request):
+    """Formdaki taslak fotoğraflar [bayt] (yalnız bu oturumun sakladıkları)."""
+    from pathlib import Path
+
+    from django.conf import settings
+
+    anahtar = request.POST.get(TASLAK, "")
+    adet = request.session.get(TASLAK, {}).get(anahtar, 0)
+    klasor = Path(settings.MEDIA_ROOT) / TASLAK
+    yollar = [klasor / f"{anahtar}_{n}.jpg" for n in range(1, adet + 1)]
+    return [y.read_bytes() for y in yollar if y.exists()]
+
+
 @transaction.atomic
 def modele_ekle(foto):
     """Fotoğraftan 'Müşteri modelleri' serisinde yeni katalog modeli (MM-001…); sipariş modelsizse ona bağlanır."""

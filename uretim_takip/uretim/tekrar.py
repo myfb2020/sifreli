@@ -129,7 +129,13 @@ def uyari(tekrar, bayi=None):
 
 
 def onceki_fotolar(request, bayi=None):
-    """'Yine de kaydet'te fotoğraflar yeniden seçilmesin: önceki siparişin aynı fotoğrafları [bayt]."""
+    """'Yine de kaydet'te ve hatayla geri gelen formda fotoğraflar yeniden seçilmesin: saklanan taslak ya da önceki
+    siparişin aynı fotoğrafları [bayt]."""
+    from .fotograf import taslak_oku
+
+    sakli = taslak_oku(request)
+    if sakli:
+        return sakli
     pk, fotolar = request.POST.get("tekrar_tamam") or "", [p for p in request.POST.getlist("tekrar_foto") if p.isdigit()]
     if not pk.isdigit() or not fotolar:
         return []

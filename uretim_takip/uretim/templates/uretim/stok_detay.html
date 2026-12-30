@@ -45,7 +45,7 @@
       {% for f in stok.fason_kaynaklari.all %}<tr><th>Fasondan geldi</th><td><a href="{% url 'fason_detay' f.pk %}">{{ f.no }}</a> · {% for lot, kg, m2 in f.gidenler %}<a href="{% url 'stok_detay' lot.pk %}">{{ lot.lot_no }}</a> ({{ lot.deri_turu }}){% if not forloop.last %}, {% endif %}{% endfor %}</td></tr>{% endfor %}
       <tr><th>{% if gelisler|length > 1 %}İlk giriş{% else %}Giriş tarihi{% endif %}</th><td>{{ stok.tarih|date:"d.m.Y" }}</td></tr>
       {% if stok.deri_turu.toplu %}<tr><th>Stok şekli</th><td>Gelen mal bu kaydın üstüne eklenir (aynı renk, model ve firma); bütün rulolarda aynı etiket.</td></tr>{% endif %}
-      {% if stok.adet %}<tr><th>Adet</th><td>{{ stok.adet }} geldi · <b>{{ stok.kalan_adet }} kaldı</b>{% if stok.satilan_adet %} · {{ stok.satilan_adet }} satıldı{% endif %}</td></tr>{% endif %}
+      {% if stok.adet %}<tr><th>Adet</th><td>{{ stok.adet }} geldi{% if stok.adetli_mi %} · <b>{{ stok.kalan_adet }} kaldı</b>{% endif %}{% if stok.satilan_adet %} · {{ stok.satilan_adet }} satıldı{% endif %}</td></tr>{% endif %}
       {% if stok.notlar %}<tr><th>Not</th><td>{{ stok.notlar|linebreaksbr }}</td></tr>{% endif %}
     </table>
   </div>

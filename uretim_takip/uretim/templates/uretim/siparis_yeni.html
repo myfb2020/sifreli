@@ -22,7 +22,7 @@
       <div id="olcu-satirlari">
       {% for f in olculer %}
         <div class="olcu-satir">{{ f.kalem }}{{ f.en_cm }}{{ f.boy_cm }}{{ f.adet }}<button type="button" class="btn kucuk ikincil olcu-sil" aria-label="Satırı sil">✕</button>
-          {% for e in f.non_field_errors %}<div class="errorlist" style="grid-column:1/-1">{{ e }}</div>{% endfor %}</div>
+          {% for e in f.non_field_errors %}<div class="errorlist" style="grid-column:1/-1">{{ e }}</div>{% endfor %}{% for e in f.adet.errors %}<div class="errorlist" style="grid-column:1/-1">{{ e }}</div>{% endfor %}</div>
       {% endfor %}
       </div>
       <button type="button" class="btn kucuk ikincil" id="olcu-ekle">+ Ölçü ekle</button>
@@ -35,6 +35,7 @@
       {% if alan.name == "fotograflar" and siparis %}
       <span class="eski-fotolar">{% for f in siparis.fotograflar.all %}<label class="eski-foto"><img src="{{ f.resim.url }}" alt=""><span><input type="checkbox" name="foto_sil" value="{{ f.pk }}"> Sil</span></label>{% empty %}<span class="soluk">Fotoğraf yok.</span>{% endfor %}</span>
       {% endif %}
+      {% if alan.name == "fotograflar" %}{% include "uretim/_foto_taslak.html" %}{% endif %}
       {{ alan }}
       {% if alan.help_text %}<span class="soluk">{{ alan.help_text }}</span>{% endif %}
       {% if alan.errors %}<ul class="errorlist">{% for e in alan.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}

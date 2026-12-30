@@ -305,6 +305,12 @@ def fazla_odeme(kayit, tutar):
             "Tutarı kontrol edin; siparişin tutarı yanlışsa önce onu düzeltin.")
 
 
+def birim_degismez(siparis):
+    """Alınan ödemede para birimi yazmaz; siparişinki değişirse '100 $' '100 TL' olurdu (2026-12-30)."""
+    return (f"Para birimi değiştirilmedi: bu siparişe {siparis.para(siparis.odenen)} ödeme alınmış. Ödeme yanlış girildiyse "
+            "önce yönetici o ödemeyi silsin.")
+
+
 def geri_adresi(request, varsayilan):
     """'💰 Ödeme al' penceresi listeden açıldıysa kayıttan sonra o listeye dönülür (yalnız bu sitenin adresi)."""
     from django.utils.http import url_has_allowed_host_and_scheme
@@ -346,6 +352,10 @@ def tutar_kaydet(request, pk):
     if not form.is_valid():
         messages.error(request, "Tutar kaydedilmedi: " + " ".join(e for l in form.errors.values() for e in l))
         return redirect(reverse("siparis_detay", args=[pk]) + "#odeme")
+    if "para_birimi" in form.changed_data and siparis.odenen:
+        siparis.refresh_from_db()
+        messages.error(request, birim_degismez(siparis))
+        return redirect(reverse("siparis_detay", args=[pk]) + "#odeme")
     if siparis.durum == "odeme" and not form.cleaned_data.get("tutar"):
         messages.error(request, "Tutar kaydedilmedi: ödeme beklenen siparişte tutar boş olamaz.")
         return redirect(reverse("siparis_detay", args=[pk]) + "#odeme")
@@ -360,6 +370,8 @@ def tutar_kaydet(request, pk):
         messages.success(request, f"{siparis.siparis_no}: istenen ödeme tamam; {_gecis(siparis)}.")
     else:
         messages.success(request, f"{siparis.siparis_no}: tutar kaydedildi.")
+    if siparis.fazla_odenen:
+        messages.warning(request, f"⚠ {siparis.para(siparis.fazla_odenen)} fazla ödeme alınmış oldu; iadesini unutmayın.")
     return redirect(reverse("siparis_detay", args=[pk]) + "#odeme")
 
 

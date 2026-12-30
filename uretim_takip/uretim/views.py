@@ -14,6 +14,7 @@ from openpyxl import Workbook
 from openpyxl.styles import Font
 
 from . import mesaj_views, raporlar, servisler, uyarilar
+from .arama import icerir
 from .forms import IslemBaslatForm, IslemBitirForm, IsNotuForm, MalzemeKullanimFormSet, TarihAraligiForm
 from .models import Asama, IslemKaydi, Malzeme, OturumKaydi, Personel, Siparis, SistemAyari, UretimLotu, hesap_personeli
 
@@ -215,6 +216,8 @@ def islem_bitir(request, pk):
         cesitler=servisler.stoktaki_cesitler(deri=islem.asama.hat == "deri") if ilk_adim else (), lazer=islem.asama.lazer_mi,
         adet=islem.lot.adet, deri=islem.asama.hat == "deri",
         olculer=islem.lot.olcu_satirlari(),
+        hali_m2={k.pk: k.tek_m2 for k, _ in islem.lot.olcu_satirlari()} or {
+            None: islem.lot.siparis.tek_m2 if islem.lot.siparis_id else None},
     )
     # Malzeme bölümü gönderilmediyse (eski açık sayfa) malzeme kullanılmadı sayılır.
     malzeme_verisi = request.POST if "malzeme-TOTAL_FORMS" in request.POST else None
@@ -270,9 +273,7 @@ def lot_listesi(request):
             lotlar = lotlar.filter(pk__in=IslemKaydi.objects.filter(asama=istasyon).values("lot"))
     ara = request.GET.get("ara", "").strip()
     if ara:
-        lotlar = lotlar.filter(
-            Q(lot_no__icontains=ara) | Q(kaynaklar__ham_deri__lot_no__icontains=ara) | Q(siparis__siparis_no__icontains=ara)
-        )
+        lotlar = lotlar.filter(icerir(ara, "lot_no", "kaynaklar__ham_deri__lot_no", "siparis__siparis_no", "siparis__musteri__ad"))
     hat = request.GET.get("hat", "") if istasyon is None else ""
     if hat in dict(Asama.HATLAR):
         from .models import hat_siparis_q

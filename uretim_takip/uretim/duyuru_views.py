@@ -26,6 +26,12 @@ class DuyuruForm(forms.ModelForm):
         widgets = {"metin": forms.Textarea(attrs={"rows": 6}),
                    "bitis": forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d")}
 
+    def clean_bitis(self):
+        bitis = self.cleaned_data.get("bitis")
+        if bitis and bitis < timezone.localdate():
+            raise forms.ValidationError("Son gün geçmiş bir tarih olamaz; bant hiç görünmez.")
+        return bitis
+
 
 def dugme_adresi(duyuru):
     return {"paketler": reverse("bayi_paketler"), "toplu": reverse("bayi_toplu_yeni"),
@@ -49,7 +55,7 @@ def tam_metin(request, duyuru):
 
 @sadece_ofis
 def duyurular(request):
-    from .bayi_views import bayiye_bildir
+    from .bayi_views import bayiye_bildir, metin_kisalt
 
     form = DuyuruForm(request.POST or None, request.FILES or None,
                       initial={"bitis": timezone.localdate() + datetime.timedelta(days=GUN)})
@@ -61,7 +67,7 @@ def duyurular(request):
         liste = list(bayiler())
         for musteri in liste:
             SiparisMesaji.objects.create(musteri=musteri, siparis=None, yazan=request.user, bayiden=False,
-                                         metin=metin[:1000])
+                                         metin=metin_kisalt(metin))
             bayiye_bildir(musteri, f"📣 {duyuru.baslik}", duyuru.metin.strip()[:120], reverse("bayi_ana"))
         duyuru.gonderilen = len(liste)
         duyuru.save(update_fields=["gonderilen"])

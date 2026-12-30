@@ -12,6 +12,7 @@ from django.views.static import serve
 
 from django.shortcuts import get_object_or_404, redirect, render
 
+from .arama import icerir
 from .models import KatalogModeli, KatalogSerisi, LazerDeseni
 
 
@@ -25,6 +26,8 @@ def medya(request, yol):
     if yol.split("/")[0] in ("", ".", ".."):
         raise Http404
     bayi = getattr(request, "bayi", None)
+    if yol.startswith("foto_taslak/"):
+        raise Http404  # kaydedilmemiş formun fotoğrafları kimseye gösterilmez
     if yol.startswith("tamir/") and bayi is not None:
         raise Http404  # tamir / iade fotoğrafı: bayi tamiri görmez
     if yol.startswith("siparis/") and bayi is not None:
@@ -61,7 +64,7 @@ def katalog(request):
         modeller = modeller.filter(seri_id=seri)
     ara = request.GET.get("ara", "").strip()
     if ara:
-        modeller = modeller.filter(Q(kod__icontains=ara.replace(".", "")) | Q(seri__ad__icontains=ara))
+        modeller = modeller.filter(icerir(ara.replace(".", ""), "kod") | icerir(ara, "seri__ad"))
     return render(request, "uretim/katalog.html", {
         "seriler": seriler, "modeller": modeller, "seri": seri, "ara": ara, "katalog_sekme": "model", "pasif": pasif,
         "pasif_sayi": KatalogModeli.objects.filter(aktif=False).count() if request.user.is_staff else 0,

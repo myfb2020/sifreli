@@ -17,10 +17,13 @@ from openpyxl import Workbook, load_workbook
 from openpyxl.comments import Comment
 from openpyxl.styles import Alignment, Font, PatternFill
 
+from . import servisler
+from .arama import ayni_ad
 from .models import (
-    Asama, DeriTuru, HaliTuru, HamDeriGirisi, LotKaynagi, Musteri, Personel, Siparis, Tedarikci, UretimLotu,
+    EN_COK_M2, Asama, DeriTuru, HaliTuru, HamDeriGirisi, LotKaynagi, Musteri, Personel, Siparis, StokGelisi, Tedarikci, UretimLotu,
     m2_hesapla, pin_dogrulayici, rota_adimlari, sonraki_asamalar, stok_bul, stok_no,
 )
+from .stok_birlestir import kucuk
 
 
 class SatirHatasi(Exception):
@@ -65,12 +68,16 @@ def sayi(deger, alan):
         s = str(deger).strip().replace(" ", "")
         if "," in s and "." in s:  # 1.234,5 (Türkçe) ya da 1,234.5 (İngilizce)
             s = s.replace(".", "").replace(",", ".") if s.rfind(",") > s.rfind(".") else s.replace(",", "")
+        elif re.fullmatch(r"\d{1,3}(\.\d{3})+", s):  # 1.250 = 1250 (binlik nokta)
+            s = s.replace(".", "")
         else:
             s = s.replace(",", ".")
         try:
             sonuc = Decimal(s)
         except InvalidOperation:
             raise SatirHatasi(f"“{alan}” sayı olmalı (yazılan: {deger})")
+    if not sonuc.is_finite() or sonuc >= 10 ** 8:
+        raise SatirHatasi(f"“{alan}” çok büyük ya da sayı değil (yazılan: {deger})")
     if sonuc < 0:
         raise SatirHatasi(f"“{alan}” negatif olamaz")
     return sonuc.quantize(Decimal("0.01"))
@@ -161,13 +168,14 @@ class Rapor:
 class Aktarici:
     def __init__(self):
         self.rapor = Rapor()
+        self._var_olan_stok = {}  # Lot No'suz satır: dosyadan önce kaç aynı kayıt vardı
 
     # Ortak yardımcılar
     def _tanim(self, model, ad, tur):
         ad = sinirli(ad, tur, 60 if model is DeriTuru else 120)
         if not ad:
             return None
-        nesne = model.objects.filter(ad__iexact=ad).first()
+        nesne = ayni_ad(model.objects.all(), ad)
         if nesne is None:
             nesne = model.objects.create(ad=ad)
             self.rapor.yeni_tanimlar.append(f"{tur}: {ad}")
@@ -191,7 +199,7 @@ class Aktarici:
                 ipucu = " (Excel baştaki sıfırı silmiş olabilir; PIN sütununu Metin biçimine çevirin)" \
                     if isinstance(s.get("PIN"), (int, float)) and len(pin) < 4 else ""
                 raise SatirHatasi("PIN 4-6 haneli rakam olmalı" + ipucu)
-        p = Personel.objects.filter(ad_soyad__iexact=ad).first()
+        p = ayni_ad(Personel.objects.all(), ad, "ad_soyad")
         yeni = p is None
         if yeni:
             if not pin:
@@ -210,7 +218,7 @@ class Aktarici:
     def _basit(self, model, s):
         self._zorunlu(s, "Ad")
         ad = sinirli(s["Ad"], "Ad", 120)
-        nesne = model.objects.filter(ad__iexact=ad).first()
+        nesne = ayni_ad(model.objects.all(), ad)
         yeni = nesne is None
         nesne = nesne or model(ad=ad)
         for baslik, alan in (("Telefon", "telefon"), ("Not", "notlar")):
@@ -234,25 +242,63 @@ class Aktarici:
         h = h or HamDeriGirisi(lot_no=lot_no)
         h.tedarikci = self._tanim(Tedarikci, s["Tedarikçi"], "Tedarikçi")
         h.deri_turu = self._tanim(DeriTuru, s["Deri Türü"], "Deri türü")
-        h.kg = sayi(s.get("Kg"), "Kg") or Decimal(0)
+        # var olan kayıtta boş hücre = değişmesin (2026-12-30: adet ve kg siliniyordu)
+        kg, adet = sayi(s.get("Kg"), "Kg"), tam_sayi(s.get("Adet"), "Adet")
+        h.kg = kg if kg is not None else (h.kg or Decimal(0))
+        h.adet = adet if adet is not None else h.adet
         birim_metni = normal(metin(s.get("Giriş Birimi")))
-        h.giris_birimi = ("mtul" if birim_metni.startswith(("metre", "mt")) else
-                          "ayak" if birim_metni.startswith(("ayak", "ft")) else "m2")
-        h.giris_miktari = sayi(s.get("Giriş Miktarı"), "Giriş Miktarı")
-        h.en_cm = sayi(s.get("En (cm)"), "En (cm)") if h.giris_birimi == "mtul" else None
-        h.m2 = sayi(s.get("m²"), "m²")
-        if h.m2 is None:
-            h.m2 = m2_hesapla(h.giris_birimi, h.giris_miktari, h.en_cm)
-        if h.m2 is None:
-            raise SatirHatasi("m² ya da Giriş Birimi + Giriş Miktarı (metretülde En) girin")
+        miktar, m2 = sayi(s.get("Giriş Miktarı"), "Giriş Miktarı"), sayi(s.get("m²"), "m²")
+        if birim_metni or miktar is not None or yeni:
+            h.giris_birimi = ("mtul" if birim_metni.startswith(("metre", "mt", "rulo")) else
+                              "plaka" if birim_metni.startswith(("plaka", "parca")) else
+                              "adet" if birim_metni.startswith("adet") else
+                              "ayak" if birim_metni.startswith(("ayak", "ft")) else "m2")
+            h.giris_miktari = miktar
+            h.en_cm = sayi(s.get("En (cm)"), "En (cm)") if h.giris_birimi in ("mtul", "plaka") else None
+            if h.giris_birimi == "adet" and miktar is not None:
+                if miktar != int(miktar) or miktar < 1:
+                    raise SatirHatasi("Giriş Birimi Adet iken Giriş Miktarı tam sayı olmalı")
+                h.adet = int(miktar)
+            if m2 is None:
+                m2 = m2_hesapla(h.giris_birimi, miktar, h.en_cm, h.adet)
+        if m2 is None and yeni:
+            raise SatirHatasi("m² ya da Giriş Birimi + Giriş Miktarı (rulo ve plakada En) girin")
+        h.m2 = m2 if m2 is not None else h.m2
+        if not 0 < h.m2 <= EN_COK_M2:
+            raise SatirHatasi(f"m² 0 ile {EN_COK_M2} arasında olmalı (hesaplanan: {h.m2})")
         h.tarih = tarih(s.get("Tarih"), "Tarih") or h.tarih
-        h.adet = tam_sayi(s.get("Adet"), "Adet")
         h.kalite = secim(s.get("Kalite"), "Kalite", HamDeriGirisi.KALITE) or h.kalite
         h.notlar = metin(s.get("Not")) or h.notlar
         h.renk = sinirli(s.get("Renk"), "Renk", 60) or h.renk
         h.model = sinirli(s.get("Model"), "Model", 60) or h.model
+        if yeni and not lot_no:
+            if self._ayni_stok_var(h, bool(metin(s.get("Tarih")))):
+                self.rapor.uyarilar.append(f"{h.tedarikci} · {h.cesit_metni} · {h.m2} m²: aynı kayıt zaten var, eklenmedi.")
+                return False
+            servisler.stok_girisi(h)  # toplu malda (Rono, Süet…) var olan kaydın üstüne eklenir
+            return True
+        if not yeni and h.kalan_m2 < 0:
+            raise SatirHatasi(f"{h.lot_no}: bu m² ile kalan eksiye düşüyor ({h.kalan_m2}); kullanılan malzeme daha çok")
         h.save()
         return yeni
+
+    def _ayni_stok_var(self, h, tarihli):
+        """Lot No'suz satır aynı dosya ikinci kez yüklenince çoğalmasın: dosyadan önce var olan aynı kayıt sayısı kadar atlanır."""
+        sorgu = {"tedarikci": h.tedarikci, "m2": h.m2, "adet": h.adet, "giris_birimi": h.giris_birimi}
+        if tarihli:
+            sorgu["tarih"] = h.tarih
+        anahtar = (h.deri_turu_id, kucuk(h.renk), kucuk(h.model), *map(str, sorgu.values()))
+        if anahtar not in self._var_olan_stok:
+            if h.deri_turu.toplu:
+                adaylar = [g.ham_deri for g in StokGelisi.objects.filter(ham_deri__deri_turu=h.deri_turu, **sorgu)
+                           .select_related("ham_deri")]
+            else:
+                adaylar = HamDeriGirisi.objects.filter(deri_turu=h.deri_turu, **sorgu)
+            self._var_olan_stok[anahtar] = sum(1 for a in adaylar if (kucuk(a.renk), kucuk(a.model)) == anahtar[1:3])
+        if self._var_olan_stok[anahtar] < 1:
+            return False
+        self._var_olan_stok[anahtar] -= 1
+        return True
 
     def siparis(self, s):
         self._zorunlu(s, "Müşteri", "Ürün", "Teslim Tarihi")
@@ -365,7 +411,7 @@ SAYFALAR = [
         Sutun("Kg", False, "Toplam ağırlık (isteğe bağlı)", "640"),
         Sutun("m²", False, "Toplam alan. Boşsa Giriş Birimi ve Miktarından hesaplanır.", "110,5"),
         Sutun("Not", False),
-        Sutun("Giriş Birimi", False, "m² / metretül / ayak (boşsa m²)", "ayak"),
+        Sutun("Giriş Birimi", False, "m² / rulo (en cm, boy metre) / plaka (en × boy cm, Adet) / ayak / adet (boşsa m²)", "ayak"),
         Sutun("Giriş Miktarı", False, "Geldiği birimdeki miktar", "1200"),
         Sutun("En (cm)", False, "Metretül girişinde rulo eni", "140"),
         Sutun("Renk", False, "", "Bej"),

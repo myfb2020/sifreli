@@ -16,6 +16,7 @@ from django.contrib.auth.models import Group, Permission
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 
+from .arama import ayni_ad
 from .models import Asama, HesapAyari, Musteri, Personel, hesap_bayisi, hesap_duzeltme_yetkili, hesap_istasyonu, hesap_personeli
 from .yedek import sadece_yonetici
 
@@ -138,7 +139,7 @@ class HesapFormu(forms.Form):
         bayi = None
         if tur == "bayi":
             yeni = (v.get("yeni_bayi") or "").strip()
-            bayi = (Musteri.objects.filter(ad__iexact=yeni).first() or Musteri.objects.create(ad=yeni)) if yeni else v["bayi"]
+            bayi = (ayni_ad(Musteri.objects.all(), yeni) or Musteri.objects.create(ad=yeni)) if yeni else v["bayi"]
         HesapAyari.objects.update_or_create(
             kullanici=kullanici, defaults={"istasyon": v.get("istasyon") if tur == "tablet" else None, "musteri": bayi,
                                            "personel": v.get("personel") if tur == "tablet" else None,

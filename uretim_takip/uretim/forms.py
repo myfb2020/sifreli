@@ -4,11 +4,15 @@ from django import forms
 from django.utils import timezone
 from django.core.exceptions import ValidationError
 
+from .arama import ayni_ad
 from .models import (
     sayi_metni,
     NEDENLER, Asama, DeriTuru, HaliTuru, HamDeriGirisi, KatalogModeli, LazerDeseni, Makine, Malzeme, Musteri, Personel, Siparis, Tedarikci, UretimLotu,
-    m2_hesapla, pin_dogrulayici, stok_bul, stok_no,
+    EN_COK_M2, m2_hesapla, pin_dogrulayici, stok_bul, stok_no,
 )
+
+
+EN_AZ_CM, EN_COK_CM = 20, 1500  # halının bir kenarı (toplu siparişteki sınırın aynısı)
 
 
 def ondalik_alan(etiket, **kw):
@@ -162,6 +166,8 @@ class IslemBaslatForm(PinliForm):
             en = boy = None
         elif bool(en) != bool(boy):
             self.add_error("giris_boy" if en else "giris_en", "Eni ve boyu birlikte yazın (ya da ikisini de boş bırakın).")
+        elif en and boy and min(en, boy) < EN_AZ_CM:
+            self.add_error("giris_boy", "Ölçüyü santimetre olarak yazın, örnek: 160 × 230.")
         veri["giris_olcu"] = (en, boy) if en and boy else None
         return veri
 
@@ -186,8 +192,12 @@ class IslemBitirForm(PinliForm):
         return {"cesit": f"cesit{ek}", "rulo_no": f"rulo_no{ek}", "en": f"kesim_en{ek}", "boy": f"kesim_boy{ek}"}
 
     def __init__(self, *args, ilk_adim=False, stok_zorunlu=False, cesitler=(), lazer=False, adet=1, olculer=(), ek=False,
-                 deri=False, **kwargs):
+                 deri=False, hali_m2=None, **kwargs):
+        """hali_m2: bir halının m²'si {ölçü satırı ya da None: m²} — kullanılan malzeme halıdan küçük yazılırsa sorulur."""
         super().__init__(*args, **kwargs)
+        self.hali_m2 = {k: m for k, m in (hali_m2 or {}).items() if m}
+        self.toplam_adet = adet
+        self.az_uyari = False
         self.olcu_alanlari = []
         if len(olculer) > 1:  # bir işte birden çok ölçü: her ölçüden kaç halı bittiği ayrı sorulur
             del self.fields["biten_adet"]
@@ -264,6 +274,8 @@ class IslemBitirForm(PinliForm):
             if bool(cen) != bool(cboy):
                 self.add_error("cikis_boy" if cen else "cikis_en", "Eni ve boyu birlikte yazın (ya da ikisini de boş bırakın).")
             elif cen and cboy:
+                if min(cen, cboy) < EN_AZ_CM:
+                    self.add_error("cikis_boy", "Ölçüyü santimetre olarak yazın, örnek: 160 × 230.")
                 veri["cikis_olcu"] = (cen, cboy)
         veri["kesim"] = None
         if not self.ilk_adim:
@@ -324,8 +336,28 @@ class IslemBitirForm(PinliForm):
                 self.add_error(ilk["en"], "Eni yazın.")
                 self.add_error(ilk["boy"], "Boyu yazın.")
         if kesimler and not self.errors:
+            self._az_mi(veri, sum(k["m2"] for k in kesimler))
+        if kesimler and not self.errors:
             veri["kesim"] = kesimler
         return veri
+
+    def _az_mi(self, veri, kullanilan):
+        """Kullanılan malzeme halının kendisinden küçükse (boyu metre yazmak gibi) bir kez sorulur (2026-12-30)."""
+        if veri.get("fire_m2") and veri["fire_m2"] > kullanilan:
+            self.add_error("fire_m2", f"Fire, kullanılan malzemeden ({sayi_metni(kullanilan)} m²) çok olamaz.")
+        if self.ek or not self.hali_m2:
+            return
+        biten = veri.get("biten_adet")
+        if isinstance(biten, dict):
+            net = sum((self.hali_m2.get(k, 0) * n for k, n in biten.items()), Decimal(0))
+        else:
+            net = next(iter(self.hali_m2.values())) * (biten or self.toplam_adet)
+        if net and kullanilan < net * Decimal("0.9"):
+            self.az_uyari = True
+            if not self.data.get("az_tamam"):
+                olcu = "" if self.deri else " En ve boyu santimetre yazdığınızdan emin olun (örnek: 140 × 260)."
+                self.add_error(None, f"Kullanılan malzeme {sayi_metni(kullanilan)} m², biten halı ise {sayi_metni(net)} m²."
+                                     f"{olcu} Doğruysa alttaki kutuyu işaretleyip yeniden Bitir'e basın.")
 
 
 def _deri_ortalama_m2(stok):
@@ -494,7 +526,7 @@ class SiparisForm(forms.ModelForm):
     def save(self, commit=True):
         yeni = self.cleaned_data["yeni_musteri"].strip()
         if yeni:
-            musteri = Musteri.objects.filter(ad__iexact=yeni).first() or Musteri.objects.create(ad=yeni)
+            musteri = ayni_ad(Musteri.objects.all(), yeni) or Musteri.objects.create(ad=yeni)
         else:
             musteri = self.cleaned_data["musteri"]
         self.instance.musteri = musteri
@@ -508,8 +540,9 @@ class OlcuSatiriForm(forms.Form):
     kalem = forms.IntegerField(required=False, widget=forms.HiddenInput)
     en_cm = ondalik_alan("En (cm)", required=False)
     boy_cm = ondalik_alan("Boy (cm)", required=False)
-    adet = forms.IntegerField(label="Adet", min_value=1, required=False,
-                              widget=forms.NumberInput(attrs={"inputmode": "numeric", "min": 1}))
+    adet = forms.IntegerField(label="Adet", min_value=1, max_value=999, required=False,
+                              error_messages={"min_value": "Adet en az 1 olmalı.", "max_value": "Adet en çok 999 olabilir."},
+                              widget=forms.NumberInput(attrs={"inputmode": "numeric", "min": 1, "max": 999}))
 
     def clean(self):
         veri = super().clean()
@@ -517,8 +550,10 @@ class OlcuSatiriForm(forms.Form):
         if en or boy:  # ikisi de boşsa satır silinmiş sayılır
             if not en or not boy:
                 raise ValidationError("Eni ve boyu birlikte yazın.")
-            if en <= 0 or boy <= 0:
-                raise ValidationError("En ve boy sıfırdan büyük olmalı.")
+            if min(en, boy) < EN_AZ_CM:
+                raise ValidationError("Ölçüyü santimetre olarak yazın, örnek: 160 × 230 (en az 20 cm).")
+            if max(en, boy) > EN_COK_CM:
+                raise ValidationError("Bir kenar en çok 1500 cm (15 metre) olabilir; ölçüyü santimetre olarak yazın.")
         return veri
 
     @property
@@ -698,13 +733,20 @@ class StokGirisForm(forms.ModelForm):
         if veri.get("kg") is None:
             veri["kg"] = 0
         # Stok her zaman m² tutulur.
-        self.instance.m2 = m2_hesapla(birim, miktar, veri.get("en_cm"), veri.get("adet")) or 0
+        m2 = m2_hesapla(birim, miktar, veri.get("en_cm"), veri.get("adet")) or 0
+        if miktar is not None and "giris_miktari" not in self.errors and "en_cm" not in self.errors:
+            if m2 <= 0:
+                self.add_error("giris_miktari", "Bu ölçüyle stok 0 m² çıkıyor; miktarı ve eni kontrol edin.")
+            elif m2 > EN_COK_M2:
+                self.add_error("giris_miktari", f"Bu ölçüyle stok {sayi_metni(m2)} m² çıkıyor; miktarı ve eni kontrol edin "
+                                                "(en santimetre, boy metre).")
+        self.instance.m2 = min(m2, EN_COK_M2)
         return veri
 
     def save(self, commit=True):
         yeni = self.cleaned_data["yeni_tedarikci"].strip()
         if yeni:
-            self.instance.tedarikci = Tedarikci.objects.filter(ad__iexact=yeni).first() or Tedarikci.objects.create(ad=yeni)
+            self.instance.tedarikci = ayni_ad(Tedarikci.objects.all(), yeni) or Tedarikci.objects.create(ad=yeni)
         else:
             self.instance.tedarikci = self.cleaned_data["tedarikci"]
         return super().save(commit)
@@ -730,7 +772,7 @@ class FasonGonderForm(forms.Form):
     def fasoncu_bul(self):
         yeni = self.cleaned_data["yeni_fasoncu"].strip()
         if yeni:
-            return Tedarikci.objects.filter(ad__iexact=yeni).first() or Tedarikci.objects.create(ad=yeni)
+            return ayni_ad(Tedarikci.objects.all(), yeni) or Tedarikci.objects.create(ad=yeni)
         return self.cleaned_data["fasoncu"]
 
 

@@ -13,7 +13,7 @@ from pathlib import Path
 
 from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont
 
-from .models import sayi_metni
+from .models import sayi_metni, sekilli_olcu
 
 KLASOR = Path(__file__).resolve().parent
 YAZI = KLASOR / "tasarim_varlik" / "yazi"
@@ -195,7 +195,7 @@ def tablo_satirlari(siparis):
     if kalemler:
         tek = len(kalemler) == 1
         for i, k in enumerate(kalemler):
-            satirlar.append((k.adet, aciklama if i == 0 else '"', f"{sayi_metni(k.en_cm)} × {sayi_metni(k.boy_cm)}", k.m2,
+            satirlar.append((k.adet, aciklama if i == 0 else '"', sekilli_olcu(siparis.sekil, k.en_cm, k.boy_cm), k.m2,
                              k.birim_fiyat, k.tutar if not (tek and k.tutar is None) else siparis.tutar))
     else:
         olcu = siparis.olcu_metni.replace(" cm", "")
