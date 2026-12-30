@@ -57,7 +57,7 @@ def kisi(n):
 def yer(t):
     if not T19: return 1.03,776.,742.
     x=min(max((t-1.31)/.56,0),1); u=x*x*(3-2*x)
-    s=1.28+(.95-1.28)*u; return s,768+(872-768)*u,574+(884-574)*u
+    s=1.28+(1.0-1.28)*u; return s,768+(782-768)*u,574+(868-574)*u
 BAS_Y,BAS_X=116,378
 OLC=__import__('json').load(open('olcu.json'))   # parça: [baş üstü, orta, ölçek]
 def hiza(k,im):
