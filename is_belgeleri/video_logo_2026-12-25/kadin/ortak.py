@@ -1,5 +1,5 @@
 import cv2,numpy as np
-SIRA=[('A3',243),('B3',192),('C3',192),('D4',277)]
+SIRA=[('A5',243),('B4',192),('C3',192),('D4',277)]
 def anahtar(im):
     """yeşil perdeden kes: ön çarpılmış renk (float 0-1 alfa)"""
     f=im.astype(np.float32); b,g,r=f[...,0],f[...,1],f[...,2]
