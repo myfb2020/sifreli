@@ -8,8 +8,15 @@
      data-baslik="{{ siparis.siparis_no }} · {{ siparis.musteri }}" data-birim="{{ siparis.para_birimi }}"
      data-kalan="{% if odeme_varsayilan %}{{ odeme_varsayilan|stringformat:'.2f' }}{% endif %}"
      data-bilgi="{% if siparis.tutar %}Tutar {{ siparis.para_tutar }} · alınan {{ siparis.para_odenen }}{% else %}Tutar henüz yazılmamış; ödeme yine kaydedilir.{% endif %}">💰 Ödeme al</button>{% endif %}
+  {% if not siparis.toplu and siparis.durum != "iptal" %}{# 2026-12-30: form düğmesi en üstte; fiyat yoksa fiyat kutusuna götürür #}
+  {% if siparis.tutar %}<a class="btn ikincil" href="{% url 'siparis_formu' siparis.pk %}" target="_blank">📄 Sipariş formu</a>
+  {% elif perms.uretim.change_siparis and not post_onay %}<a class="btn ikincil" href="#fiyat-yaz" data-fiyat-yaz>📄 Sipariş formu</a>{% endif %}{% endif %}
   {% if perms.uretim.change_siparis and duzenlenir %}<a class="btn ikincil" href="{% url 'siparis_duzenle' siparis.pk %}">✏️ Düzenle</a>{% endif %}
 </div>
+{% if siparis.issiz_isler and perms.uretim.change_siparis %}
+<div class="mesaj warning">⚠ {{ siparis.issiz_hali }} halının işi iptal edilmiş; hiçbir istasyonda görünmüyor.
+  <form method="post" action="{% url 'is_yeniden_ac' siparis.pk %}" style="display:inline" onsubmit="return confirm('{{ siparis.issiz_hali }} halı için baştan iş açılsın mı? Halı ilk istasyonda bekler.')">{% csrf_token %}<button class="btn kucuk">🔁 İşi baştan aç</button></form></div>
+{% endif %}
 {% include "uretim/_odeme_al.html" %}
 
 {% if siparis.tasarim %}
@@ -50,7 +57,7 @@
 <style>.toplu-bant { background:#fbf6ea; border-color:#e6d3a8; }</style>{% endif %}
 {% if odeme_karti %}{% include "uretim/_odeme_karti.html" %}{% endif %}
 {% if wa_haber %}
-<div class="mesaj info">📲 Bayiye bildirim gitti. <a class="btn kucuk" href="{{ wa_haber }}" target="_blank" rel="noopener">WhatsApp'tan da haber ver</a></div>
+<div class="mesaj info">{% if wa_gitti %}📲 Bayiye bildirim gitti.{% else %}📵 Müşterinin uygulama hesabı yok, haber gitmedi.{% endif %} <a class="btn kucuk" href="{{ wa_haber }}" target="_blank" rel="noopener">{% if wa_gitti %}WhatsApp'tan da haber ver{% else %}WhatsApp'tan gönder{% endif %}</a></div>
 {% endif %}
 <style>
   .onay-kart { margin-bottom:16px; border:2px solid var(--altin, #b8924a); }
@@ -185,6 +192,20 @@
 </div>
 {% include "uretim/_bayi_mesaj_stil.html" %}
 {% endif %}
+<script>
+  // 📄 Sipariş formu, fiyat yazılmadan basıldıysa: fiyat kutusuna götürür ve nedenini söyler
+  document.querySelector("[data-fiyat-yaz]")?.addEventListener("click", (e) => {
+    e.preventDefault();
+    const yer = document.getElementById("fiyat-yaz"); if (!yer) return;
+    if (yer.tagName === "DETAILS") yer.open = true;
+    const kutu = yer.querySelector(".fiyat-satirlari input, [name$='-tutar']");
+    let not = document.getElementById("fiyat-once");
+    if (!not) { not = document.createElement("p"); not.id = "fiyat-once"; not.className = "uyari"; not.textContent = "Sipariş formu için önce fiyatı yazıp kaydedin.";
+      ((kutu && kutu.closest(".fiyat-satirlari")) || kutu || yer.firstElementChild).insertAdjacentElement("beforebegin", not); }
+    not.scrollIntoView({ block: "center" });
+    if (kutu) kutu.focus({ preventScroll: true });
+  });
+</script>
 {% if notlar %}
 <div class="kart">
   <h2>📝 İstasyon notları</h2>

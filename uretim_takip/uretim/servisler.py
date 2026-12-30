@@ -132,7 +132,8 @@ def islem_baslat(*, lot, asama, personel, aciklama="", makine=None, giris_olcu=N
         makine=makine,
         personel=personel,
         giris_kg=lot.mevcut_kg,
-        giris_m2=(giris_olcu[0] * giris_olcu[1] / 10000).quantize(Decimal("0.01")) if giris_olcu else lot.mevcut_m2,
+        giris_m2=((giris_olcu[0] * giris_olcu[1] / 10000 * lot.adet).quantize(Decimal("0.01"))  # ölçü bir halının
+                  if giris_olcu else lot.mevcut_m2),
         giris_en_cm=giris_olcu[0] if giris_olcu else None,
         giris_boy_cm=giris_olcu[1] if giris_olcu else None,
         aciklama=aciklama,
@@ -344,7 +345,12 @@ def islem_bitir(*, islem, personel, cikis_kg=None, cikis_m2=None, aciklama="", m
         raise ValidationError("Kullanılan malzemeyi ve ölçüsünü girin (stok okutma zorunlu).")
     if isinstance(kesim, dict):
         kesim = [kesim]
+    if not kesim and cikis_m2 is None and (islem.lot.ana_lot_id or islem.lot.bolunenler.exists()) \
+            and ilk_adim_mi(islem) and malzeme_girildi(islem.lot):
+        net = is_net_m2(islem.lot)  # malzemesi öteki parçada girilmiş bölünmüş iş: çıkış halının kendi m²'si
+        cikis_m2 = min(net, islem.giris_m2) if net else None
     if kesim:
+        ilk_malzeme = not malzeme_girildi(islem.lot)
         dusulen = []
         for k in kesim:
             try:
@@ -353,20 +359,30 @@ def islem_bitir(*, islem, personel, cikis_kg=None, cikis_m2=None, aciklama="", m
                 if len(kesim) > 1 and k.get("satir"):
                     raise ValidationError(f"{k['satir']}. malzeme: {' '.join(hata.messages)}")
                 raise
-        islem.stok_dusumu = [*dusulen, ["baslangic", str(islem.lot.baslangic_m2)]]
+        islem.stok_dusumu = [*dusulen, ["baslangic", str(islem.lot.baslangic_m2)], ["giris", str(islem.giris_m2)]]
         lot = islem.lot
-        kullanilan = sum((k.m2 for k in lot.kaynaklar.all()), Decimal(0))
-        if lot.olculer.exists():
-            net = lot.net_m2
-        elif lot.kalem_id:
-            # adet alanından önceki işlerde adet 1 ama satırın bütün halıları; bölünmüş/adetli işte halı sayısı kadar
-            net = lot.kalem.tek_m2 * lot.adet if (lot.adet > 1 or lot.ana_lot_id) else lot.kalem.m2
-        else:
-            net = lot.siparis.tek_m2 if lot.siparis_id else None
-            if net and (lot.adet > 1 or lot.ana_lot_id):
-                net = net * lot.adet
-            elif net and lot.siparis.lotlar.count() == 1:
-                net = net * (lot.siparis.adet or 1)
+        net = is_net_m2(lot)
+        if ilk_malzeme:
+            # malzeme işe bir kez girilir: bu istasyonda daha bitmemiş öteki halılara (bölünen iş) m² oranında pay ayrılır,
+            # yoksa bütün fire ilk biten halıya yazılıyordu (2026-12-30)
+            kullanilan = sum((k.m2 for k in lot.kaynaklar.all()), Decimal(0))
+            kalanlar = [(k, is_net_m2(k)) for k in _malzemeyi_paylasan(lot)]
+            payda = (net or Decimal(0)) + sum((n or Decimal(0) for _, n in kalanlar), Decimal(0))
+            if net and kalanlar and payda:
+                toplam = kullanilan
+                for k, n in kalanlar:
+                    pay = (toplam * (n or Decimal(0)) / payda).quantize(Decimal("0.01"))
+                    acik = k.islemler.filter(bitis__isnull=True).first()
+                    islem.stok_dusumu.append(["pay", k.pk, str(k.baslangic_m2), str(k.mevcut_m2),
+                                              str(acik.giris_m2) if acik else None])
+                    k.baslangic_m2 = k.mevcut_m2 = pay
+                    k.save(update_fields=["baslangic_m2", "mevcut_m2"])
+                    if acik is not None:
+                        acik.giris_m2 = pay
+                        acik.save(update_fields=["giris_m2"])
+                    kullanilan -= pay
+        else:  # kalan halılara ek malzeme: ilk malzemeden ayrılan payın üstüne eklenir
+            kullanilan = islem.giris_m2 + sum((Decimal(m) for _, m in dusulen), Decimal(0))
         lot.baslangic_m2 = kullanilan
         lot.save(update_fields=["baslangic_m2"])
         islem.giris_m2 = kullanilan
@@ -374,7 +390,7 @@ def islem_bitir(*, islem, personel, cikis_kg=None, cikis_m2=None, aciklama="", m
             cikis_m2 = min(net, kullanilan) if net else kullanilan
     if cikis_olcu:  # lazerde çıkan ölçü (isteğe bağlı)
         islem.cikis_en_cm, islem.cikis_boy_cm = cikis_olcu
-        cikis_m2 = (cikis_olcu[0] * cikis_olcu[1] / 10000).quantize(Decimal("0.01"))
+        cikis_m2 = (cikis_olcu[0] * cikis_olcu[1] / 10000 * islem.lot.adet).quantize(Decimal("0.01"))  # ölçü bir halının
     if fire_m2 is not None:  # lazerde elle yazılan fire (isteğe bağlı)
         if cikis_olcu:
             islem.giris_m2 = cikis_m2 + fire_m2
@@ -412,10 +428,43 @@ def islem_bitir(*, islem, personel, cikis_kg=None, cikis_m2=None, aciklama="", m
             tamir_bitti(lot)
         return islem
     if siparis and lot.durum == "tamamlandi":
-        if not siparis.lotlar.exclude(durum__in=["tamamlandi", "iptal"]).exists():
-            siparis.durum = "tamamlandi"
-            siparis.save(update_fields=["durum"])
+        siparisi_tamamla(siparis)
     return islem
+
+
+def siparisi_tamamla(siparis):
+    """Üretimdeki siparişin bütün işleri (açık tamiri dahil) bittiyse 'Tamamlandı' yapar. İş bitince, tamir bitince ve
+    iş iptal edilince bakılır (2026-12-30: tamir sonra biterse sipariş 'Üretimde' kalıyordu)."""
+    if siparis.durum not in ("acik", "uretimde"):
+        return False
+    durumlar = list(siparis.lotlar.values_list("tur", "durum"))
+    if ("uretim", "tamamlandi") not in durumlar or any(s not in ("tamamlandi", "iptal") for _, s in durumlar):
+        return False
+    siparis.durum = "tamamlandi"
+    siparis.save(update_fields=["durum"])
+    return True
+
+
+def is_net_m2(lot):
+    """İşteki halıların ölçüden çıkan toplam m²'si (ölçüsü yazılmamış siparişte None)."""
+    if lot.olculer.exists():
+        return lot.net_m2
+    if lot.kalem_id:
+        # adet alanından önceki işlerde adet 1 ama satırın bütün halıları; bölünmüş/adetli işte halı sayısı kadar
+        return lot.kalem.tek_m2 * lot.adet if (lot.adet > 1 or lot.ana_lot_id) else lot.kalem.m2
+    net = lot.siparis.tek_m2 if lot.siparis_id else None
+    if net and (lot.adet > 1 or lot.ana_lot_id):
+        net = net * lot.adet
+    elif net and lot.siparis.lotlar.count() == 1:
+        net = net * (lot.siparis.adet or 1)
+    return net
+
+
+def _malzemeyi_paylasan(lot):
+    """Bölünmüş işin, ilk istasyonunu daha bitirmemiş öteki parçaları: girilen malzeme onların da malzemesidir."""
+    kok = lot.ana_lot or lot
+    return [k for k in [kok, *kok.bolunenler.all()] if k.pk != lot.pk and k.durum in ("bekliyor", "islemde")
+            and not k.islemler.filter(bitis__isnull=False).exists()]
 
 
 # --- Hızlı bitirme (2026-11-26): bilgi istemeyen istasyonlarda (Zig-zag, Biye, Lanfel, Kenar dikişi…) tek dokunuş ---
@@ -715,6 +764,8 @@ def tamir_bitti(lot):
     if not acik and siparis.durum == "tamirde":
         siparis.durum = kayit.onceki_durum or "sevk"
         siparis.save(update_fields=["durum"])
+    if not acik:  # üretimdeyken açılan tamir en son bittiyse sipariş de biter
+        siparisi_tamamla(siparis)
 
 
 # --- Yönetici düzeltmesi: yanlışlıkla başlatılan / bitirilen işlem ---------------------------------
@@ -757,6 +808,18 @@ def islem_geri_al(*, islem, kullanici):
         for kayit in islem.stok_dusumu or []:
             if kayit[0] == "baslangic":
                 lot.baslangic_m2 = Decimal(kayit[1])
+                continue
+            if kayit[0] == "giris":
+                islem.giris_m2 = Decimal(kayit[1])
+                continue
+            if kayit[0] == "pay":  # öteki halılara ayrılan malzeme payı da geri alınır
+                _, pk, bas, mev, giris = kayit
+                paydas = UretimLotu.objects.filter(pk=pk).first()
+                if paydas is not None and not paydas.islemler.filter(bitis__isnull=False).exists():
+                    paydas.baslangic_m2, paydas.mevcut_m2 = Decimal(bas), Decimal(mev)
+                    paydas.save(update_fields=["baslangic_m2", "mevcut_m2"])
+                    if giris is not None:
+                        paydas.islemler.filter(bitis__isnull=True).update(giris_m2=Decimal(giris))
                 continue
             kaynak = LotKaynagi.objects.filter(uretim_lotu=lot, ham_deri_id=kayit[0]).first()
             if kaynak is not None:
@@ -824,8 +887,12 @@ def _lotu_iptal_et(lot, kullanici, neden):
         acik.aciklama = f"{acik.aciklama}\n(İş iptal edildi)".strip()
         acik.save()
     lot.kaynaklar.all().delete()
+    bitmisti = lot.durum == "tamamlandi"
     lot.durum = "iptal"
     lot.save(update_fields=["durum"])
+    if lot.tur == "tamir" and not bitmisti:  # tamir işi iptal: tamir kaydı kapanır, sipariş 'Tamirde' kalmaz
+        veri["tamir"] = True
+        tamir_bitti(lot)
     IsNotu.objects.create(lot=lot, metin=f"🗑 İş iptal edildi: {neden} ({_kim(kullanici)}).", asama=lot.son_asama,
                           kullanici=kullanici)
     return veri
@@ -847,8 +914,41 @@ def is_iptal(*, lot, kullanici, neden):
     if not duzeltebilir(kullanici, lot):
         raise ValidationError("Bu işi iptal etme yetkiniz yok (iş Lazer / Nakış / Kaplama'yı geçmiş).")
     veri = _lotu_iptal_et(lot, kullanici, neden)
+    if lot.siparis_id:
+        lot.siparis.refresh_from_db()
+        siparisi_tamamla(lot.siparis)  # öteki halılar bitmişse sipariş açıkta kalmaz
     return DuzeltmeKaydi.objects.create(tur="is_iptal", lot=lot, siparis=lot.siparis, kullanici=kullanici, neden=neden,
                                         metin=f"{lot} iptal edildi", veri={"lotlar": [veri]})
+
+
+@transaction.atomic
+def issiz_halilara_is_ac(*, siparis, kullanici):
+    """İşi iptal edilmiş halılara baştan yeni iş açar (ilk istasyonda bekler). Eski iptal kaydı artık geri açılamaz ki aynı
+    halının iki işi olmasın."""
+    from .models import Siparis
+
+    siparis = Siparis.objects.select_for_update().get(pk=siparis.pk)
+    eskiler = siparis.issiz_isler
+    if not eskiler:
+        raise ValidationError(f"{siparis.siparis_no}: işi iptal edilmiş halı yok.")
+    yeniler = []
+    for eski in eskiler:
+        m2 = is_net_m2(eski) or Decimal(0)
+        yeni = UretimLotu.objects.create(siparis=siparis, kalem=eski.kalem, adet=eski.adet, baslangic_kg=Decimal(0),
+                                         baslangic_m2=m2)
+        eski.olculer.update(lot=yeni)
+        eski.kalem = None
+        eski.save(update_fields=["kalem"])
+        for k in DuzeltmeKaydi.objects.filter(tur="is_iptal", lot=eski):
+            k.veri = {}
+            k.save(update_fields=["veri"])
+        IsNotu.objects.create(lot=yeni, metin=f"İptal edilen {eski.lot_no} yerine baştan açıldı ({_kim(kullanici)}).",
+                              kullanici=kullanici)
+        yeniler.append(yeni)
+    if siparis.durum == "tamamlandi":
+        siparis.durum = "uretimde"
+        siparis.save(update_fields=["durum"])
+    return yeniler
 
 
 def siparis_iptal_edilebilir(kullanici, siparis):
@@ -968,6 +1068,27 @@ def toplu_sil(*, toplu, kullanici):
     return metin
 
 
+def _stok_yeter_mi(lotlar):
+    """İptali geri açılacak işlerin malzemesi stokta duruyor mu? Yetmezse açılmaz (stok eksiye düşüyordu)."""
+    gereken = {}
+    for v in lotlar:
+        if not UretimLotu.objects.filter(pk=v["lot"], durum="iptal").exists():
+            continue
+        for ham, kg, m2 in v["kaynaklar"]:
+            onceki = gereken.get(ham, (Decimal(0), Decimal(0)))
+            gereken[ham] = (onceki[0] + Decimal(kg), onceki[1] + Decimal(m2))
+    eksik = []
+    for ham, (kg, m2) in gereken.items():
+        stok = HamDeriGirisi.objects.select_for_update().filter(pk=ham).first()
+        if stok is None:
+            eksik.append("işin malzemesinin stok kaydı silinmiş")
+        elif m2 > stok.kalan_m2 or kg > max(stok.kalan_kg, Decimal(0)):
+            eksik.append(f"{stok.lot_no} ({stok.cesit_metni}): {sayi_metni(m2)} m² gerekiyor, "
+                         f"{sayi_metni(stok.kalan_m2)} m² var")
+    if eksik:
+        raise ValidationError("Geri açılamadı, malzeme bu arada kullanılmış: " + "; ".join(eksik) + ".")
+
+
 def _isleri_geri_ac(lotlar, kullanici):
     for v in lotlar:
         lot = UretimLotu.objects.select_for_update().filter(pk=v["lot"]).first()
@@ -983,6 +1104,15 @@ def _isleri_geri_ac(lotlar, kullanici):
         lot.durum = durum
         lot.son_asama_id = v["son_asama"]
         lot.save(update_fields=["durum", "son_asama"])
+        siparis = lot.siparis
+        if v.get("tamir"):
+            TamirKaydi.objects.filter(lot=lot).update(bitis=None)
+            if siparis.durum in ("tamamlandi", "sevk"):
+                siparis.durum = "tamirde"
+                siparis.save(update_fields=["durum"])
+        elif siparis is not None and siparis.durum == "tamamlandi" and durum != "tamamlandi":
+            siparis.durum = "uretimde"
+            siparis.save(update_fields=["durum"])
         IsNotu.objects.create(lot=lot, metin=f"↩ Yönetici iptali geri açtı ({_kim(kullanici)}).", kullanici=kullanici)
 
 
@@ -998,6 +1128,7 @@ def iptali_geri_ac(*, kayit, kullanici):
     if kayit.tur not in ("is_iptal", "siparis_iptal", "toplu_iptal") or kayit.geri_acildi or not kayit.veri:
         raise ValidationError("Bu kayıt geri açılamaz.")
     toplu = None
+    _stok_yeter_mi([l for v in kayit.veri.get("siparisler", []) for l in v["lotlar"]] + kayit.veri.get("lotlar", []))
     if kayit.tur == "toplu_iptal":
         toplu = TopluSiparis.objects.filter(pk=kayit.veri.get("toplu")).first()
         for v in kayit.veri.get("siparisler", []):
@@ -1111,8 +1242,13 @@ def malzeme_duzelt(*, malzeme, neden, miktar, kullanici=None, aciklama=""):
 
 @transaction.atomic
 def deri_duzelt(*, ham_deri, neden, kg, m2, kullanici=None, aciklama=""):
-    """Sayımda kg/m² = sayılan gerçek kalan; diğer nedenlerde kg/m² = stoktan düşülecek miktar."""
+    """Sayımda kg/m² = sayılan gerçek kalan; diğer nedenlerde kg/m² = stoktan düşülecek miktar. Boş (None) = değişmesin."""
     ham_deri = HamDeriGirisi.objects.select_for_update().get(pk=ham_deri.pk)
+    if neden == "sayim":
+        if kg is None and m2 is None:
+            raise ValidationError("Sayılan m²'yi (ya da kg'yi) yazın. Stok gerçekten bittiyse 0 yazın.")
+        kg = ham_deri.kalan_kg if kg is None else kg
+        m2 = ham_deri.kalan_m2 if m2 is None else m2
     kg, m2 = kg or Decimal(0), m2 or Decimal(0)
     if kg < 0 or m2 < 0:
         raise ValidationError("Miktar negatif olamaz.")
@@ -1156,6 +1292,8 @@ def deri_sat(*, musteri, satirlar, tarih=None, belge_no="", aciklama="", kullani
                 continue
             dus_m2 = min((stok.m2 * adet / stok.adet).quantize(Decimal("0.01")), stok.kalan_m2)
             dus_kg = min((stok.kg * adet / stok.adet).quantize(Decimal("0.01")), max(stok.kalan_kg, Decimal(0)))
+            if adet == stok.kalan_adet and stok.kalan_m2 - dus_m2 < stok.birim_m2 / 5:  # son deri: yuvarlama artığı kalmasın
+                dus_m2, dus_kg = stok.kalan_m2, max(stok.kalan_kg, Decimal(0))
         else:
             if m2 <= 0:
                 hatalar.append(f"{stok.lot_no}: bu stokta adet yok, satılan m²'yi yazın.")

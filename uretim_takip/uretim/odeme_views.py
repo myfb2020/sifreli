@@ -20,7 +20,7 @@ from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
-from .models import Siparis, SiparisKalemi, SiparisOdemesi, SistemAyari, para_metni
+from .models import Siparis, SiparisKalemi, SiparisOdemesi, SistemAyari, para_metni, para_oku
 
 HATIRLATMA_GUN = 2  # termin tarihinden kaç gün önce ofise hatırlatılır
 
@@ -110,15 +110,12 @@ def kalemleri_hazirla(siparis):
 
 
 def _ondalik(yazi):
-    yazi = (yazi or "").strip().replace(" ", "")
-    if not yazi:
+    if not (yazi or "").strip():
         return None
-    if "," in yazi:  # Türkçe: 1.250,50
-        yazi = yazi.replace(".", "").replace(",", ".")
-    deger = Decimal(yazi)
-    if not deger.is_finite() or deger <= 0 or deger >= Decimal("100000000"):
+    deger = para_oku(yazi)
+    if deger is None or deger <= 0 or deger >= Decimal("100000000"):
         raise InvalidOperation
-    return deger.quantize(Decimal("0.01"))
+    return deger
 
 
 class Fiyatlar:
@@ -216,14 +213,25 @@ def form_metni(request, siparis):
     banka = SistemAyari.yukle().banka_bilgisi.strip()
     if banka:
         satirlar.append("Havale bilgisi:\n" + banka)
-    satirlar.append("Sipariş formu: " + request.build_absolute_uri(reverse("siparis_formu", args=[siparis.pk])))
+    from .bayi_views import uygulamada_mi
+
+    if uygulamada_mi(siparis.musteri):  # form sayfası giriş ister; hesabı olmayana PDF paylaşılır
+        satirlar.append("Sipariş formu: " + request.build_absolute_uri(reverse("siparis_formu", args=[siparis.pk])))
     return "\n".join(satirlar)
 
 
 def _haber(request, siparis, baslik, metin):
     from .bayi_views import bayiye_haber
 
-    bayiye_haber(request, siparis, baslik, metin)
+    return bayiye_haber(request, siparis, baslik, metin)
+
+
+HESAPSIZ = "müşterinin uygulama hesabı yok, mesaj gitmedi"
+
+
+def haber_sonu(gitti, yazi="bayiye teşekkür mesajı gitti"):
+    """Ekrandaki 'mesaj gitti' sözü yalnız gerçekten gittiyse (2026-12-30: hesabı olmayan müşteride de 'gönderildi' diyordu)."""
+    return f"{yazi if gitti else HESAPSIZ}."
 
 
 def uretime_gecir(request, siparis, odeme=None, not_="", cesit=None):
@@ -233,7 +241,7 @@ def uretime_gecir(request, siparis, odeme=None, not_="", cesit=None):
     for yazi in uretime_al(siparis, request.user, cesit):
         messages.info(request, yazi)
     metin = tesekkur_metni(siparis, odeme) + (f"\nAtölyenin notu: {not_.strip()}" if (not_ or "").strip() else "")
-    _haber(request, siparis, f"✅ {siparis.siparis_no} {'onaylandı' if siparis.post_urunu_id else 'üretime alındı'}", metin)
+    return _haber(request, siparis, f"✅ {siparis.siparis_no} {'onaylandı' if siparis.post_urunu_id else 'üretime alındı'}", metin)
 
 
 def _gecis(siparis):
@@ -273,11 +281,11 @@ def odeme_ekle(request, pk):
     odeme.save()
     siparis = Siparis.objects.get(pk=pk)
     if siparis.durum == "odeme" and siparis.odeme_tamam:
-        uretime_gecir(request, siparis, odeme.tutar)
+        gitti = uretime_gecir(request, siparis, odeme.tutar)
         messages.success(request, f"{siparis.siparis_no}: {siparis.para(odeme.tutar)} ödeme kaydedildi; "
-                                  f"{_gecis(siparis)}, bayiye teşekkür mesajı gitti.")
+                                  f"{_gecis(siparis)}, {haber_sonu(gitti)}")
     else:
-        if siparis.durum == "odeme":
+        if siparis.durum == "odeme" and siparis.istenen_odeme:
             kalan = siparis.istenen_odeme - siparis.odenen
             _haber(request, siparis, f"💰 {siparis.siparis_no} ödemeniz alındı",
                    f"💰 {siparis.para(odeme.tutar)} ödemeniz alındı. Üretime geçmek için kalan: {siparis.para(kalan)}.")
@@ -338,6 +346,9 @@ def tutar_kaydet(request, pk):
     if not form.is_valid():
         messages.error(request, "Tutar kaydedilmedi: " + " ".join(e for l in form.errors.values() for e in l))
         return redirect(reverse("siparis_detay", args=[pk]) + "#odeme")
+    if siparis.durum == "odeme" and not form.cleaned_data.get("tutar"):
+        messages.error(request, "Tutar kaydedilmedi: ödeme beklenen siparişte tutar boş olamaz.")
+        return redirect(reverse("siparis_detay", args=[pk]) + "#odeme")
     siparis = form.save()
     fiyat.kaydet()
     if siparis.post_urunu_id:  # tutar elle değişti: adet fiyatı ona uyar (tam bölünmüyorsa formda yalnız tutar yazar)
@@ -360,9 +371,9 @@ def odemesiz_onay(request, pk):
     siparis = get_object_or_404(Siparis, pk=pk, durum="odeme")
     if siparis.toplu_id:  # 📦 toplu siparişin ödemesi toplu sipariş sayfasında
         return redirect("toplu_detay", pk=siparis.toplu_id)
-    uretime_gecir(request, siparis, not_=request.POST.get("not", ""))
+    gitti = uretime_gecir(request, siparis, not_=request.POST.get("not", ""))
     messages.success(request, f"{siparis.siparis_no} ödeme beklenmeden onaylandı"
-                              + ("" if siparis.post_urunu_id else ", üretime alındı") + "; bayiye teşekkür mesajı gitti.")
+                              + ("" if siparis.post_urunu_id else ", üretime alındı") + "; " + haber_sonu(gitti))
     return redirect("siparis_detay", pk=pk)
 
 

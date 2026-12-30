@@ -23,7 +23,7 @@
     <a class="btn ikincil" href="{% url 'toplu_formu_dosya' toplu.pk 'pdf' %}" download>⬇ PDF indir</a>
   </div>
 </div>
-{% if wa_haber %}<div class="kart"><a class="btn" href="{{ wa_haber }}" target="_blank" rel="noopener">WhatsApp'tan da haber ver</a></div>{% endif %}
+{% if wa_haber %}<div class="mesaj info">{% if wa_gitti %}📲 Bayiye bildirim gitti.{% else %}📵 Müşterinin uygulama hesabı yok, haber gitmedi.{% endif %} <a class="btn kucuk" href="{{ wa_haber }}" target="_blank" rel="noopener">{% if wa_gitti %}WhatsApp'tan da haber ver{% else %}WhatsApp'tan gönder{% endif %}</a></div>{% endif %}
 
 {% include "uretim/_post_dus.html" %}
 
@@ -77,7 +77,7 @@
 {% include "uretim/_toplu_odeme.html" %}
 <div class="kart">
   <div class="td-dugme">
-    <button class="btn ikincil" name="islem" value="odeme" title="Ödeme gelince üretime geçer">Sipariş formunu gönder, ödemeyi bekle</button>
+    <button class="btn ikincil" name="islem" value="odeme" title="Ödeme gelince üretime geçer">{% if bayili %}Sipariş formunu gönder, ödemeyi bekle{% else %}Ödemeyi bekle{% endif %}</button>
     <button class="btn ikincil" name="islem" value="reddet" formnovalidate onclick="return confirm('Toplu sipariş onaylanmasın mı? Bütün satırlar iptal olur.')">✕ Onaylanmadı, iptal et</button>
   </div>
   {% if ayar_eksik %}<p class="soluk">ℹ️ Havale bilgisi yazılmamış{% if user.is_superuser %} — <a href="{% url 'odeme_ayarlari' %}">Ödeme ayarları</a>{% endif %}.</p>{% endif %}

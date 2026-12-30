@@ -11,7 +11,8 @@ from django.urls import reverse
 from . import parcali, parcali_gorsel, tekrar
 from .models import KatalogModeli, LazerDeseni, Tasarim
 from .tasarim_views import (
-    GonderForm, _bayi_gerekli, ek_olculer, _boyut, _desen_kodlari, _jpeg, _tasarim_erisim, tasarim_gonder, tasarim_temizle,
+    GonderForm, _bayi_gerekli, ek_olculer, _boyut, _desen_kodlari, _jpeg, _tasarim_erisim, secili_olcu, tasarim_gonder,
+    tasarim_olculeri, tasarim_temizle,
 )
 
 
@@ -57,6 +58,22 @@ def bayi_hesap(v):
             "kalan_yer": parcali.kalan_yer(v), "madalyon_en_cok": parcali.madalyon_en_cok(v)}
 
 
+def olcu_sorunu(post):
+    """Bayinin yazdığı ana ölçü boş ya da sınır dışıysa hata yazısı (2026-12-30: çizim sınırına sessizce çekilip başka
+    ölçüde sipariş oluyordu)."""
+    if post.get("duzen", "halkali") != "halkali":  # eski düzenlerin kendi alanları var
+        return ""
+    sinir = {"en": 400} if post.get("sekil") == "yuvarlak" else {"en": 400, "boy": 600}
+    for alan, ust in sinir.items():
+        try:
+            deger = float(str(post.get(alan, "")).replace(",", "."))
+        except ValueError:
+            deger = 0
+        if not 60 <= deger <= ust:
+            return ("Çapı cm olarak yazın (60–400)." if len(sinir) == 1 else "Ölçüyü cm olarak yazın (en 60–400, boy 60–600).")
+    return ""
+
+
 @login_required
 def studyo(request):
     bayi = _bayi_gerekli(request)
@@ -68,6 +85,9 @@ def studyo(request):
     if request.method == "POST":
         veri = _temizle(request.POST)
         ek = ek_olculer(request.POST)
+        sorun = olcu_sorunu(request.POST)
+        if sorun:
+            form.add_error(None, sorun)
         if isinstance(ek, str):
             form.add_error(None, ek)
         if not veri.get("aynen") and veri.get("duzen") == "halkali":  # olduğu gibi siparişte katalog fotoğrafı gider
@@ -264,7 +284,8 @@ def _parcali_tasarim(request, pk):
 
 @login_required
 def plan(request, pk):
-    _, veri = _parcali_tasarim(request, pk)
+    tasarim, veri = _parcali_tasarim(request, pk)
+    veri = secili_olcu(tasarim, veri, request)["veri"]
     return HttpResponse(parcali_gorsel.plan_png(veri, _boyut(request, 700)), content_type="image/png")
 
 
@@ -273,7 +294,10 @@ def kesim_listesi(request, pk):
     if not request.user.is_staff:
         raise PermissionDenied
     tasarim, veri = _parcali_tasarim(request, pk)
+    # siparişin her ölçüsü için ayrı liste (2026-12-30: yalnız tasarımın ilk ölçüsü görünüyordu)
+    olculer = tasarim_olculeri(tasarim, veri)
+    for o in olculer:
+        o["h"] = hesap(o["veri"])
     return render(request, "uretim/kesim_listesi.html", {
-        "tasarim": tasarim, "v": veri, "h": hesap(veri), "adet": tasarim.adet,
-        "dxf": reverse("tasarim_lazer", args=[tasarim.pk, "dxf"]),
+        "tasarim": tasarim, "v": veri, "olculer": olculer, "dxf": reverse("tasarim_lazer", args=[tasarim.pk, "dxf"]),
     })

@@ -5,18 +5,24 @@
 <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-bottom:12px">
   <h1 style="margin:0;margin-right:auto">✂️ Kesim listesi</h1>
   <button class="btn ikincil" onclick="window.print()">🖨 Yazdır</button>
-  <a class="btn ikincil" href="{{ dxf }}">⬇ Tüm lazer DXF</a>
 </div>
-<p>{{ h.ozet }} · <b>{{ adet }} adet</b> · alan {{ h.alan }} m²/adet · kenar {{ h.kenar_m }} m/adet</p>
+{% if olculer|length > 1 %}<p>Bu siparişte <b>{{ olculer|length }} ölçü</b> var; her biri aşağıda ayrı listede.</p>{% endif %}
+{% for o in olculer %}{% with h=o.h v=o.veri %}
+<section class="kesim-olcu">
+<div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center">
+  <p style="margin-right:auto">{{ h.ozet }} · <b>{{ o.adet }} adet</b> · alan {{ h.alan }} m²/adet · kenar {{ h.kenar_m }} m/adet</p>
+  <a class="btn ikincil" href="{{ dxf }}?olcu={{ o.kalem|default_if_none:'' }}">⬇ Tüm lazer DXF{% if olculer|length > 1 %} ({{ o.ad }}){% endif %}</a>
+</div>
+{% if o.uymadi %}<div class="mesaj error">⚠ Siparişteki ölçü ({{ o.ad }} cm) bu tasarımın sınırları dışında; liste en yakın ölçüyle çizildi. Kesmeden önce kontrol edin.</div>{% endif %}
 {% for u in h.uyarilar %}<div class="mesaj error">{{ u }}</div>{% endfor %}
 <div class="izgara">
-  <div class="kart" style="text-align:center"><img src="{% url 'parcali_plan' tasarim.pk %}?b=700" alt="Parça planı" style="max-width:100%"></div>
+  <div class="kart" style="text-align:center"><img src="{% url 'parcali_plan' tasarim.pk %}?b=700&amp;olcu={{ o.kalem|default_if_none:'' }}" alt="Parça planı" style="max-width:100%"></div>
   <div class="kart">
     <h2>Malzeme ve rulo (1 adet için)</h2>
     <table>
       <tr><th>Malzeme</th><th class="sayi">Parça</th><th class="sayi">Net m²</th><th class="sayi">Rulo (140 cm)</th><th></th></tr>
       {% for r in h.rulo %}<tr><td>{{ r.malzeme }}</td><td class="sayi">{{ r.adet }}</td><td class="sayi">{{ r.m2 }}</td><td class="sayi"><b>{{ r.metre }} m</b></td>
-        <td><a href="{{ dxf }}?malzeme={{ r.kod }}">DXF</a></td></tr>{% endfor %}
+        <td><a href="{{ dxf }}?malzeme={{ r.kod }}&amp;olcu={{ o.kalem|default_if_none:'' }}">DXF</a></td></tr>{% endfor %}
     </table>
     <p class="soluk">Rulo metresi tahminidir (parçalar dikdörtgen kutularıyla dizilir); yerleşimi lazer programında sıklaştırabilirsiniz.</p>
     {% if h.nakis %}<h2>Nakış</h2>
@@ -35,4 +41,7 @@
   </table>
   <p class="soluk">Dikiş payı: {{ v.pay|floatformat:"-1" }} cm. DXF: KESIM katmanı paylı hat, DIKIS katmanı net hat; desen delikleri desen DXF dosyaları gelince eklenecek (şimdilik parça üzerinde desen kodu yazar).</p>
 </div>
+</section>
+{% endwith %}{% endfor %}
+<style>.kesim-olcu + .kesim-olcu { border-top:3px solid var(--altin, #b8924a); margin-top:24px; padding-top:12px; } @media print { .kesim-olcu + .kesim-olcu { break-before:page; } }</style>
 {% endblock %}

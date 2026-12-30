@@ -88,6 +88,8 @@
   let sayac = 0, paket = null;
   const para = (x) => "$" + x.toLocaleString("tr-TR", {minimumFractionDigits: 0, maximumFractionDigits: 2});
   const sayi = (y) => parseFloat(String(y || "").replace(",", ".")) || 0;
+  // para: '1.500' binlik nokta, '1.250,50' virgül (sunucudaki okumanın aynısı)
+  const paraSayi = (y) => { y = String(y || "").replace(/[\s$]/g, ""); return sayi(y.includes(",") || /^\d{1,3}(\.\d{3})+$/.test(y) ? y.replace(/\./g, "") : y); };
   // sunucu m²'yi 2 haneye 'yarımda çifte' yuvarlar (85×250 = 2,125 → 2,12); ekran da aynı toplamı göstersin
   const m2Yuvarla = (x) => { const y = Math.round(x * 1e6) / 1e4, t = Math.floor(y), k = y - t;
     return (Math.abs(k - 0.5) < 1e-9 ? (t % 2 ? t + 1 : t) : Math.round(y)) / 100; };
@@ -159,7 +161,7 @@
         c.dataset.en ? (sayi(en.value) == +c.dataset.en && sayi(boy.value) == +c.dataset.boy) : false));
       if (!u) { el.querySelector(".ts-birim").textContent = ""; el.querySelector(".ts-tutar").textContent = ""; return [0, 0]; }
       if (fiyatK) fiyatK.placeholder = (+u.fiyat).toLocaleString("tr-TR");
-      const f = (fiyatK && sayi(fiyatK.value)) || +u.fiyat;
+      const f = (fiyatK && paraSayi(fiyatK.value)) || +u.fiyat;
       let tutar, yazi;
       if (u.birim === "adet") { tutar = adet * f; yazi = `${adet} adet × ${para(f)}`; }
       else {

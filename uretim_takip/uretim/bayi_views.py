@@ -148,16 +148,24 @@ def bayiye_bildir(musteri, baslik, metin, adres=None):
         pass
 
 
+def uygulamada_mi(musteri):
+    """Müşterinin açık bir bayi hesabı var mı (mesaj, bildirim ve form bağlantısı ona ulaşır mı)?"""
+    return musteri.bayi_hesaplari.filter(kullanici__is_active=True).exists()
+
+
 def bayiye_haber(request, siparis, baslik, metin):
     """Ofisten bayiye siparişle ilgili haber (onay, sipariş formu, ödeme, sevk): siparişin mesajlarına atölyeden yazı
-    (bayide 🔔 + sipariş kartında 'yeni'), telefonuna bildirim; ofise bir kez 'WhatsApp'tan da haber ver' bağlantısı."""
+    (bayide 🔔 + sipariş kartında 'yeni'), telefonuna bildirim; ofise bir kez 'WhatsApp'tan da haber ver' bağlantısı.
+    Dönen: mesaj gitti mi. Uygulama hesabı olmayan müşteriye gitmez; ofise WhatsApp'la gönderme bağlantısı kalır."""
     musteri = siparis.musteri
-    if not musteri.bayi_hesaplari.exists():
-        return
+    whatsapp = {"pk": siparis.pk, "gitti": uygulamada_mi(musteri), "adres": _whatsapp(
+        musteri.telefon, f"Merhaba, {siparis.siparis_no} ({siparis.urun}):\n{metin}\nBienna Fur")}
+    request.session["wa_haber"] = whatsapp
+    if not whatsapp["gitti"]:
+        return False
     SiparisMesaji.objects.create(siparis=siparis, musteri=musteri, yazan=request.user, bayiden=False, metin=metin[:1000])
     bayiye_bildir(musteri, baslik, metin.split("\n", 1)[0][2:].strip()[:120], reverse("bayi_ana") + "#siparislerim")
-    request.session["wa_haber"] = {"pk": siparis.pk, "adres": _whatsapp(
-        musteri.telefon, f"Merhaba, {siparis.siparis_no} ({siparis.urun}):\n{metin}\nBienna Fur")}
+    return True
 
 
 def onay_haberi(request, siparis, *, onaylandi, not_=""):
@@ -172,7 +180,7 @@ def onay_haberi(request, siparis, *, onaylandi, not_=""):
         baslik = f"❌ {siparis.siparis_no} onaylanmadı"
         metin = ("❌ Siparişiniz onaylanmadı." + (f"\nAtölyenin notu: {not_}" if not_ else "")
                  + "\nSorunuz varsa bu siparişin altından atölyeye yazabilirsiniz.")
-    bayiye_haber(request, siparis, baslik, metin)
+    return bayiye_haber(request, siparis, baslik, metin)
 
 
 def _ofis_cevabi(request, musteri, siparis):

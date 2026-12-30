@@ -24,8 +24,8 @@ from django.utils import timezone
 from django.views.decorators.http import require_POST
 
 from .models import (HaliTuru, HamDeriGirisi, KatalogModeli, Musteri, Renk, Siparis, SiparisKalemi, SiparisOdemesi, SistemAyari,
-                     TopluOdeme, TopluSatir, TopluSiparis, UrunFiyati, stok_bul)
-from .odeme_views import OdemeForm, fazla_odeme
+                     TopluOdeme, TopluSatir, TopluSiparis, UrunFiyati, para_oku, stok_bul)
+from .odeme_views import OdemeForm, fazla_odeme, haber_sonu
 
 SABIT_OLCULER = [(80, 150), (100, 200), (120, 180), (160, 230), (200, 300)]
 EN_COK_SATIR = 60
@@ -81,9 +81,10 @@ def _paket_verisi(p):
 
 def _ondalik(yazi):
     try:
-        return Decimal((yazi or "").strip().replace(",", "."))
+        deger = Decimal((yazi or "").strip().replace(",", "."))
     except InvalidOperation:
         return None
+    return deger if deger.is_finite() else None
 
 
 def satirlari_oku(post, bayi=None, dosyalar=None, zorunlu=True):
@@ -125,7 +126,7 @@ def satirlari_oku(post, bayi=None, dosyalar=None, zorunlu=True):
                 continue
         fiyat = None
         if bayi is None and g("fiyat"):  # ofis satır fiyatını yazabilir (kâğıt fişteki fiyat); bayi göremez/değiştiremez
-            fiyat = _ondalik(g("fiyat"))
+            fiyat = _para_oku(g("fiyat"))
             if fiyat is None or not (0 < fiyat < 100000):
                 hatalar.append(f"{no}. satır: fiyatı sayı olarak yazın.")
                 continue
@@ -198,14 +199,7 @@ class OnayHatasi(Exception):
     """Ödeme / onay bilgisinde kullanıcıya gösterilecek hata."""
 
 
-def _para_oku(yazi):
-    """'1.500' (binlik nokta), '1.250,50', '1250.5' → Decimal; anlaşılmazsa None."""
-    yazi = re.sub(r"[\s$]", "", yazi or "")
-    if "," in yazi or re.fullmatch(r"\d{1,3}(\.\d{3})+", yazi):
-        yazi = yazi.replace(".", "").replace(",", ".")
-    if not re.fullmatch(r"\d{1,9}(\.\d+)?", yazi):
-        return None
-    return Decimal(yazi).quantize(Decimal("0.01"))
+_para_oku = para_oku  # bütün para kutuları aynı okunur (2026-12-30): '1.500' = 1500
 
 
 def odeme_plani(post):
@@ -661,6 +655,7 @@ def toplu_detay(request, pk):
                 if lot.durum != "iptal":
                     uyarilar.rotayi_tak(lot, rotalar)
                     satir.konumlar.append(lot.konum_metni)
+    from .bayi_views import uygulamada_mi
     kalan = toplu.kalan
     istenen = toplu.istenen_odeme
     varsayilan = (istenen - toplu.odenen) if toplu.durum == "odeme" and istenen else kalan
@@ -674,6 +669,7 @@ def toplu_detay(request, pk):
         **_odeme_ekrani({"odeme_sekli": toplu.odeme_sekli, "cek_no": toplu.cek_no,
                          "cek_vade": toplu.cek_vade.isoformat() if toplu.cek_vade else "", "alinan": ""}, True),
         "toplu": toplu, "degistirir": degistirir, "wa_haber": wa["adres"] if wa else None,
+        "wa_gitti": bool(wa and wa.get("gitti")), "bayili": uygulamada_mi(toplu.musteri),
         "turler": HaliTuru.objects.filter(aktif=True),
         "odeme_formu": TopluOdemeForm(prefix="odeme", initial={"tarih": timezone.localdate()}) if degistirir else None,
         "odeme_varsayilan": varsayilan if varsayilan and varsayilan > 0 else None,
@@ -694,12 +690,14 @@ def _haber(request, toplu, baslik, metin):
     from .bayi_views import bayiye_haber
 
     ilk = toplu.siparisler.order_by("pk").first()
+    gitti = False
     if ilk is not None:
-        bayiye_haber(request, ilk, baslik, metin)
+        gitti = bayiye_haber(request, ilk, baslik, metin)
         wa = request.session.get("wa_haber")
         if wa:
             wa["toplu"] = toplu.pk
             request.session["wa_haber"] = wa
+    return gitti
 
 
 def form_metni(request, toplu):
@@ -712,7 +710,10 @@ def form_metni(request, toplu):
     banka = SistemAyari.yukle().banka_bilgisi.strip()
     if banka:
         satirlar.append("Havale bilgisi:\n" + banka)
-    satirlar.append("Sipariş formu: " + form_adresi(request, toplu))
+    from .bayi_views import uygulamada_mi
+
+    if uygulamada_mi(toplu.musteri):
+        satirlar.append("Sipariş formu: " + form_adresi(request, toplu))
     return "\n".join(satirlar)
 
 
@@ -766,7 +767,7 @@ def uretime_al(toplu, kullanici=None):
 def _uretime_gecir(request, toplu, odeme=None, not_=""):
     for uyari in uretime_al(toplu, request.user):
         messages.warning(request, uyari)
-    _haber(request, toplu, f"✅ {toplu.no} üretime alındı",
+    return _haber(request, toplu, f"✅ {toplu.no} üretime alındı",
            tesekkur_metni(toplu, odeme) + (f"\nAtölyenin notu: {not_.strip()}" if (not_ or "").strip() else ""))
 
 
@@ -787,7 +788,7 @@ def _onay_kaydet(toplu, request, islem, teslim, indirim, on_odeme, yeni):
             s.save(update_fields=["teslim_tarihi", "hali_turu"])
             SiparisKalemi.objects.filter(siparis=s).update(birim_fiyat=fiyat)
     if on_odeme is not None and on_odeme > toplu.tutar:
-        toplu.on_odeme = None
+        raise OnayHatasi(f"İstenen ön ödeme ({toplu.para(on_odeme)}) tutardan ({toplu.para_tutar}) büyük olamaz.")
     if "odeme_sekli" in request.POST or "cek_no" in request.POST:
         plan = odeme_plani(request.POST)
         for alan, deger in plan.items():
@@ -814,9 +815,9 @@ def toplu_onay(request, pk):
             toplu.durum = "iptal"
             toplu.save(update_fields=["durum"])
             toplu.siparisler.filter(durum__in=["onay", "odeme"]).update(durum="iptal")
-        _haber(request, toplu, f"❌ {toplu.no} onaylanmadı", "❌ Toplu siparişiniz onaylanmadı."
+        gitti = _haber(request, toplu, f"❌ {toplu.no} onaylanmadı", "❌ Toplu siparişiniz onaylanmadı."
                + (f"\nAtölyenin notu: {not_}" if not_ else "") + "\nSorunuz varsa atölyeye yazabilirsiniz.")
-        messages.info(request, f"{toplu.no} onaylanmadı; bayiye bildirildi.")
+        messages.info(request, f"{toplu.no} onaylanmadı; {haber_sonu(gitti, 'bayiye bildirildi')}")
         if toplu.odenen:
             messages.warning(request, f"Bu siparişe {toplu.para(toplu.odenen)} ödeme alınmıştı; iadesini unutmayın.")
         return redirect("toplu_detay", pk=pk)
@@ -831,13 +832,16 @@ def toplu_onay(request, pk):
     indirim = _ondalik(request.POST.get("indirim") or "0")
     if indirim is None or not (0 <= indirim <= 100):
         hatalar.append("İndirim 0 ile 100 arasında olmalı.")
-    on_odeme = _ondalik(request.POST.get("on_odeme")) if (request.POST.get("on_odeme") or "").strip() else None
-    if on_odeme is not None and on_odeme < 0:
-        hatalar.append("Ön ödeme eksi olamaz.")
+    on_odeme = None
+    if (request.POST.get("on_odeme") or "").strip():
+        on_odeme = _para_oku(request.POST["on_odeme"])
+        if on_odeme is None:
+            hatalar.append("İstenen ön ödeme anlaşılmadı; yalnız sayı yazın.")
+        on_odeme = on_odeme or None
     turler = {t.pk: t for t in HaliTuru.objects.filter(aktif=True)}
     yeni = {}
     for satir in toplu.satirlar.select_related("urun", "siparis"):
-        fiyat = _ondalik(request.POST.get(f"fiyat_{satir.pk}") or str(satir.birim_fiyat))
+        fiyat = _para_oku(request.POST.get(f"fiyat_{satir.pk}") or str(satir.birim_fiyat))
         if fiyat is None or fiyat < 0:
             hatalar.append(f"{satir.sira}. satır: fiyatı kontrol edin.")
             continue
@@ -867,9 +871,11 @@ def toplu_onay(request, pk):
         toplu.durum = "odeme"
         toplu.save(update_fields=["durum"])
         toplu.siparisler.filter(durum="onay").update(durum="odeme")
-        _haber(request, toplu, f"💰 {toplu.no}: sipariş formu",
+        gitti = _haber(request, toplu, f"💰 {toplu.no}: sipariş formu",
                form_metni(request, toplu) + (f"\nAtölyenin notu: {not_}" if not_ else ""))
-        messages.success(request, f"{toplu.no}: sipariş formu bayiye gönderildi; ödeme bekleniyor.")
+        messages.success(request, f"{toplu.no}: " + (
+            "sipariş formu bayiye gönderildi; ödeme bekleniyor." if gitti else
+            "ödeme bekleniyor. Müşterinin uygulama hesabı yok, form gitmedi: 📄 Sipariş formu'nu açıp siz gönderin."))
         return redirect("toplu_detay", pk=pk)
     _odeme_yaz(toplu, plan, alinan, request.user)
     _onayla(request, toplu, alinan, not_)
@@ -899,11 +905,11 @@ def toplu_odeme_ekle(request, pk):
     odeme.save()
     toplu = TopluSiparis.objects.get(pk=pk)
     if toplu.durum == "odeme" and toplu.odeme_tamam:
-        _uretime_gecir(request, toplu, odeme.tutar)
+        gitti = _uretime_gecir(request, toplu, odeme.tutar)
         messages.success(request, f"{toplu.no}: {toplu.para(odeme.tutar)} ödeme kaydedildi; halılar üretime alındı, "
-                                  "bayiye teşekkür mesajı gitti.")
+                                  + haber_sonu(gitti))
     else:
-        if toplu.durum == "odeme":
+        if toplu.durum == "odeme" and toplu.istenen_odeme:
             _haber(request, toplu, f"💰 {toplu.no} ödemeniz alındı",
                    f"💰 {toplu.para(odeme.tutar)} ödemeniz alındı. Üretime geçmek için kalan: "
                    f"{toplu.para(toplu.istenen_odeme - toplu.odenen)}.")
@@ -930,8 +936,8 @@ def toplu_odeme_sil(request, pk):
 @permission_required("uretim.change_siparis", raise_exception=True)
 def toplu_odemesiz(request, pk):
     toplu = get_object_or_404(TopluSiparis, pk=pk, durum="odeme")
-    _uretime_gecir(request, toplu, not_=request.POST.get("not", ""))
-    messages.success(request, f"{toplu.no} ödeme beklenmeden üretime alındı; bayiye teşekkür mesajı gitti.")
+    gitti = _uretime_gecir(request, toplu, not_=request.POST.get("not", ""))
+    messages.success(request, f"{toplu.no} ödeme beklenmeden üretime alındı; {haber_sonu(gitti)}")
     return redirect("toplu_detay", pk=pk)
 
 
@@ -1170,7 +1176,7 @@ def fiyat_listesi(request):
             raise PermissionDenied("Fiyatları yönetici değiştirir.")
         hatalar, degisen = [], 0
         for u in urunler:
-            fiyat = _ondalik(request.POST.get(f"fiyat_{u.pk}"))
+            fiyat = _para_oku(request.POST.get(f"fiyat_{u.pk}"))
             aktif = bool(request.POST.get(f"aktif_{u.pk}"))
             if fiyat is None or fiyat < 0:
                 hatalar.append(u.ad)

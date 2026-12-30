@@ -11,7 +11,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from . import servisler, uyarilar
 from .views import geri_don
 from .forms import KaynakFormSet, StokGirisForm, YeniIsForm
-from .models import DeriTuru, HamDeriGirisi, Malzeme, SistemAyari, UretimLotu, UrunFiyati, hesap_personeli, sayi_metni, stok_anahtari, stok_bul
+from .models import DeriTuru, HamDeriGirisi, Malzeme, SistemAyari, UretimLotu, UrunFiyati, hesap_personeli, kalan_deri, sayi_metni, stok_anahtari, stok_bul
 
 
 @login_required
@@ -31,7 +31,7 @@ def yeni_is(request):
         baslangic_satirlar = [{"stok_no": request.GET["stok"].strip().upper()}]
     ayar = SistemAyari.yukle()
     gecis_modu = ayar.gecis_modu
-    form = YeniIsForm(request.POST or None, initial={"siparis": request.GET.get("siparis")}, gecis_modu=gecis_modu,
+    form = YeniIsForm(request.POST or None, initial={"siparis": request.GET.get("siparis"), "asama": request.GET.get("asama")}, gecis_modu=gecis_modu,
                       personel=hesap_personeli(request.user))
     satirlar = KaynakFormSet(request.POST or None, initial=baslangic_satirlar, prefix="kaynak")
 
@@ -94,7 +94,8 @@ def stok_listesi(request):
             continue
         yuzde = round(kullanilan_m2 / s.m2 * 100) if s.m2 else 0
         # 2026-12-22: adetle girilen deride (dana post…) kalan adet de görünür (kalan m² / bir derinin m²'si)
-        kalan_adet = max(0, int((kalan_m2 + Decimal("0.01")) / (s.m2 / s.adet))) if s.adet and s.m2 else None
+        satilan = [x for x in s.duzeltmeler.all() if x.neden in ("satis", "satisiptal")] if s.adet else ()
+        kalan_adet = kalan_deri(s.adet, s.m2, kalan_m2, -sum(x.adet for x in satilan), -sum(x.m2 for x in satilan))
         satirlar.append({"stok": s, "kalan_kg": kalan_kg, "kalan_m2": kalan_m2, "kalan_adet": kalan_adet,
                          "yuzde": min(100, yuzde)})
     ozet = sorted(uyarilar.deri_ozeti().values(), key=lambda o: o["tur"].ad)

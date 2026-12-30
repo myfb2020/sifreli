@@ -137,7 +137,7 @@ def ek_olculer(post):
             adet = int(adet or 1)
         except (ValueError, ArithmeticError):
             return "Ek ölçüleri sayı olarak yazın."
-        if not (60 <= en <= 400 and 60 <= boy <= 600):
+        if not (en.is_finite() and boy.is_finite() and 60 <= en <= 400 and 60 <= boy <= 600):
             return "Ek ölçülerde en 60–400 cm, boy 60–600 cm arası olmalı."
         if not 1 <= adet <= 999:
             return "Ek ölçülerde adet 1–999 arası olmalı."
@@ -306,6 +306,29 @@ def resim(request, pk):
     return _jpeg(veri, _boyut(request))
 
 
+def tasarim_olculeri(tasarim, veri):
+    """Kesim listesi ve lazer dosyası için siparişin ölçüleri: [{kalem, ad, adet, veri, uymadi}] (2026-12-30). Tasarım bir
+    ölçüyle çizilir; siparişe sonradan yazılan / eklenen ölçülerin her biri kendi en × boy'uyla hesaplanır."""
+    kalemler = list(tasarim.siparis.kalemler.order_by("sira", "pk")) if tasarim.siparis_id else []
+    sonuc = []
+    for k in kalemler:
+        if veri.get("duzen") == "yuvarlak":
+            v = tasarim_temizle({**veri, "cap": float(k.en_cm)})
+            uymadi = v["cap"] != float(k.en_cm) or k.en_cm != k.boy_cm
+        else:
+            v = tasarim_temizle({**veri, "en": float(k.en_cm), "boy": float(k.boy_cm)})
+            uymadi = (v["en"], v["boy"]) != (float(k.en_cm), float(k.boy_cm))
+        sonuc.append({"kalem": k.pk, "ad": f"{k.en_cm.normalize():f}x{k.boy_cm.normalize():f}", "adet": k.adet, "veri": v,
+                      "uymadi": uymadi})
+    return sonuc or [{"kalem": None, "ad": "", "adet": tasarim.adet, "veri": veri, "uymadi": False}]
+
+
+def secili_olcu(tasarim, veri, request):
+    """?olcu=<ölçü satırı>; yazılmamışsa siparişin ilk ölçüsü."""
+    olculer = tasarim_olculeri(tasarim, veri)
+    return next((o for o in olculer if str(o["kalem"]) == request.GET.get("olcu")), olculer[0])
+
+
 @login_required
 def lazer_dosyasi(request, pk, tur):
     if not request.user.is_staff:
@@ -315,12 +338,14 @@ def lazer_dosyasi(request, pk, tur):
     tasarim = _tasarim_erisim(request, pk)
     veri = tasarim_temizle(tasarim.veri)
     if parcali_mi(veri):
+        satir = secili_olcu(tasarim, veri, request)
+        veri = satir["veri"]
         mal = request.GET.get("malzeme") or None
         if tur != "dxf" or (mal and mal not in parcali.MALZEME_AD):
             raise Http404
-        yanit = HttpResponse(parcali.dxf(veri, mal, f"{tasarim.siparis.siparis_no if tasarim.siparis else tasarim.no}"),
-                             content_type="application/dxf")
-        ad = (tasarim.siparis.siparis_no if tasarim.siparis else tasarim.no) + (f"_{mal}" if mal else "")
+        no = tasarim.siparis.siparis_no if tasarim.siparis else tasarim.no
+        yanit = HttpResponse(parcali.dxf(veri, mal, no), content_type="application/dxf")
+        ad = no + (f"_{satir['ad'].replace(' ', '')}" if satir["kalem"] else "") + (f"_{mal}" if mal else "")
         yanit["Content-Disposition"] = f'attachment; filename="{ad}.dxf"'
         return yanit
     if tur == "dxf":
@@ -406,8 +431,9 @@ def siparis_onay(request, pk):
             tasarim.ofis_notu = request.POST.get("onay-ofis_notu", "")[:1000]
             tasarim.save(update_fields=["durum", "ofis_notu"])
         from .bayi_views import onay_haberi
-        onay_haberi(request, siparis, onaylandi=False, not_=request.POST.get("onay-ofis_notu", ""))
-        messages.info(request, f"{siparis.siparis_no} onaylanmadı; bayiye bildirildi.")
+        from .odeme_views import haber_sonu
+        gitti = onay_haberi(request, siparis, onaylandi=False, not_=request.POST.get("onay-ofis_notu", ""))
+        messages.info(request, f"{siparis.siparis_no} onaylanmadı; {haber_sonu(gitti, 'bayiye bildirildi')}")
         if siparis.odenen:
             messages.warning(request, f"Bu siparişe {siparis.para(siparis.odenen)} ödeme alınmıştı; iadesini unutmayın.")
         return redirect("siparis_detay", pk=siparis.pk)
@@ -459,15 +485,18 @@ def siparis_onay(request, pk):
             tasarim.save(update_fields=["ofis_notu"])
         metin = odeme_views.form_metni(request, siparis) + (f"\nAtölyenin notu: {v['ofis_notu']}" if v["ofis_notu"] else "")
         from .bayi_views import bayiye_haber
-        bayiye_haber(request, siparis, f"💰 {siparis.siparis_no}: sipariş formu", metin)
-        messages.success(request, f"{siparis.siparis_no}: sipariş formu bayiye gönderildi; ödeme bekleniyor.")
+        gitti = bayiye_haber(request, siparis, f"💰 {siparis.siparis_no}: sipariş formu", metin)
+        messages.success(request, f"{siparis.siparis_no}: " + (
+            "sipariş formu bayiye gönderildi; ödeme bekleniyor." if gitti else
+            "ödeme bekleniyor. Müşterinin uygulama hesabı yok, form gitmedi: 📄 Sipariş formu'nu açıp siz gönderin."))
         return redirect("siparis_detay", pk=siparis.pk)
     siparis.save(update_fields=["hali_turu", "teslim_tarihi", "tutar", "para_birimi", "on_odeme", "form_aciklamasi"])
     if tasarim:
         tasarim.ofis_notu = v["ofis_notu"]
         tasarim.save(update_fields=["ofis_notu"])
-    odeme_views.uretime_gecir(request, siparis, not_=v["ofis_notu"])
-    messages.success(request, f"{siparis.siparis_no} onaylandı; iş istasyon ekranlarına düştü, bayiye bildirildi.")
+    gitti = odeme_views.uretime_gecir(request, siparis, not_=v["ofis_notu"])
+    messages.success(request, f"{siparis.siparis_no} onaylandı; iş istasyon ekranlarına düştü, "
+                              + odeme_views.haber_sonu(gitti, "bayiye bildirildi"))
     return redirect("siparis_detay", pk=siparis.pk)
 
 

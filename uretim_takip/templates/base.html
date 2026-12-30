@@ -608,7 +608,7 @@
         applicationServerKey: Uint8Array.from(ham, (c) => c.charCodeAt(0)) });
       const yanit = await fetch("{% url 'bildirim_abone' %}", { method: "POST", credentials: "same-origin",
         headers: { "Content-Type": "application/json", "X-CSRFToken": "{{ csrf_token }}" }, body: JSON.stringify(abonelik) });
-      if (yanit.ok) { if (dugme) { dugme.textContent = "🔔 Bildirimler açık"; dugme.disabled = true; } }
+      if (yanit.ok && !yanit.redirected) { if (dugme) { dugme.textContent = "🔔 Bildirimler açık"; dugme.disabled = true; } }
       else alert("Bildirim kaydedilemedi.");
     };
   })();

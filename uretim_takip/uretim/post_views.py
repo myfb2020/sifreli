@@ -241,13 +241,14 @@ def post_onay(request, pk):
         _onayla(request, siparis, alinan, _secilen_cesit(form, siparis.post_urunu), not_)
     elif islem == "odeme":  # 💰 sipariş formu gider, ödeme gelince kendiliğinden onaylanır
         from .bayi_views import bayiye_haber
-        from .odeme_views import form_metni
+        from .odeme_views import form_metni, haber_sonu
 
         siparis.durum = "odeme"
         siparis.save(update_fields=["durum"])
-        bayiye_haber(request, siparis, f"💰 {siparis.siparis_no}: sipariş formu",
+        gitti = bayiye_haber(request, siparis, f"💰 {siparis.siparis_no}: sipariş formu",
                      form_metni(request, siparis) + (f"\nAtölyenin notu: {not_}" if not_ else ""))
-        messages.success(request, f"{siparis.siparis_no}: sipariş formu bayiye gönderildi; ödeme bekleniyor.")
+        messages.success(request, f"{siparis.siparis_no}: ödeme bekleniyor; "
+                                  + haber_sonu(gitti, "sipariş formu bayiye gönderildi"))
     else:
         return geri
     return redirect("siparis_detay", pk=pk)

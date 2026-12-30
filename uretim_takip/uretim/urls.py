@@ -174,6 +174,7 @@ urlpatterns = [
     path("siparisler/<int:pk>/dana-post/dus/", post_views.post_dus, name="post_dus"),
     path("siparisler/<int:pk>/duzenle/", siparis_views.siparis_duzenle, name="siparis_duzenle"),
     path("siparisler/<int:pk>/tamir/", siparis_views.tamir_ac, name="tamir_ac"),
+    path("siparisler/<int:pk>/is-yeniden-ac/", siparis_views.is_yeniden_ac, name="is_yeniden_ac"),
     path("siparisler/<int:pk>/fotograf/", siparis_views.siparis_foto_ekle, name="siparis_foto_ekle"),
     path("siparis-fotografi/<int:pk>/sil/", siparis_views.siparis_foto_sil, name="siparis_foto_sil"),
     path("siparis-fotografi/<int:pk>/model/", siparis_views.siparis_foto_model, name="siparis_foto_model"),

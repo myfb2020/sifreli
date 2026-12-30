@@ -151,7 +151,7 @@ class IslemBaslatForm(PinliForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self.fields["giris_en"].help_text = "Yalnız lazerde, isteğe bağlı."
+        self.fields["giris_en"].help_text = "Yalnız lazerde, isteğe bağlı. Bir halının ölçüsü."
 
     def clean(self):
         veri = super().clean()
@@ -172,8 +172,8 @@ class IslemBitirForm(PinliForm):
 
     SATIR_SAYISI = 8  # en çok bu kadar malzeme satırı; 1. satırın alan adları eklentisiz (eski sayfalar da çalışır)
 
-    cikis_en = ondalik_alan("Çıkan en (cm)", required=False)
-    cikis_boy = ondalik_alan("Çıkan boy (cm)", required=False)
+    cikis_en = ondalik_alan("Çıkan en (cm, bir halının)", required=False)
+    cikis_boy = ondalik_alan("Çıkan boy (cm, bir halının)", required=False)
     fire_m2 = ondalik_alan("Fire (m²)", required=False)
     aciklama = forms.CharField(label="Not (isteğe bağlı)", required=False, widget=forms.Textarea(attrs={"rows": 2}))
     biten_adet = forms.IntegerField(label="Kaç halı bitti?", required=False, min_value=1)
@@ -789,8 +789,8 @@ class MalzemeDuzeltmeForm(forms.Form):
 
 class DeriDuzeltmeForm(forms.Form):
     neden = forms.ChoiceField(choices=NEDENLER, label="Neden")
+    m2 = ondalik_alan("m²", required=False, help_text="Boş bıraktığınız kutu değişmez.")
     kg = ondalik_alan("kg", required=False)
-    m2 = ondalik_alan("m²", required=False)
     aciklama = forms.CharField(label="Açıklama (isteğe bağlı)", required=False, max_length=200)
 
 

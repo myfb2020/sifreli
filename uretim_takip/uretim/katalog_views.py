@@ -18,7 +18,15 @@ from .models import KatalogModeli, KatalogSerisi, LazerDeseni
 @login_required
 def medya(request, yol):
     """Yüklenen resimler yalnızca giriş yapanlara gösterilir; müşteri fotoğrafları bayilere gösterilmez."""
+    import posixpath
+
+    # '//siparis/…', './siparis/…' gibi yazımlar aşağıdaki denetimleri atlamasın (2026-12-30)
+    yol = posixpath.normpath(yol.replace("\\", "/")).lstrip("/")
+    if yol.split("/")[0] in ("", ".", ".."):
+        raise Http404
     bayi = getattr(request, "bayi", None)
+    if yol.startswith("tamir/") and bayi is not None:
+        raise Http404  # tamir / iade fotoğrafı: bayi tamiri görmez
     if yol.startswith("siparis/") and bayi is not None:
         from .models import SiparisFotografi  # bayi yalnız kendi siparişinin fotoğraflarını görür
         if not SiparisFotografi.objects.filter(resim=yol, siparis__musteri=bayi, siparis__bayide_gizli=False).exists():

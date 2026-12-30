@@ -8,7 +8,7 @@
   </div>
   {% include "uretim/_toplu_odeme.html" with toplu=siparis post_mu=1 %}
   <div class="post-onay-alt">
-    <button class="btn ikincil" name="islem" value="odeme">💰 Sipariş formunu gönder, ödeme bekle</button>
+    <button class="btn ikincil" name="islem" value="odeme">{% if bayili %}💰 Sipariş formunu gönder, ödeme bekle{% else %}💰 Ödeme bekle{% endif %}</button>
     <button class="btn ikincil" name="islem" value="reddet" formaction="{% url 'siparis_onay' siparis.pk %}" formnovalidate onclick="return confirm('Sipariş onaylanmasın mı? Yazdığınız not bayiye gönderilir.')">✕ Onaylanmadı, iptal et</button>
   </div>
 </form>

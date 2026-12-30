@@ -1,3 +1,5 @@
+import math
+import re
 from decimal import Decimal
 
 from django.contrib.auth.hashers import check_password, make_password
@@ -577,10 +579,9 @@ class HamDeriGirisi(models.Model):
 
     @property
     def kalan_adet(self):
-        """Kalan deri sayısı (kalan m² / bir derinin m²'si; üretime verilen ve satılanlar düşmüş); adetsiz stokta None."""
-        if not self.adet or not self.m2:
-            return None
-        return max(0, int((self.kalan_m2 + Decimal("0.01")) / self.birim_m2))
+        """Kalan deri sayısı; adetsiz stokta None. Satılan adet olduğu gibi düşer, üretime m² ile verilen deriye çevrilir."""
+        satis = self.duzeltmeler.filter(neden__in=["satis", "satisiptal"]).aggregate(a=models.Sum("adet"), m2=models.Sum("m2"))
+        return kalan_deri(self.adet, self.m2, self.kalan_m2, -(satis["a"] or 0), -(satis["m2"] or 0))
 
     def aktif_isler(self):
         """Bu stok lotundan malzeme almış, bitmemiş işler."""
@@ -591,6 +592,19 @@ class HamDeriGirisi(models.Model):
             .distinct()
             .order_by("olusturma")
         )
+
+
+def kalan_deri(adet, m2, kalan_m2, satilan_adet, satilan_m2):
+    """Kalan deri sayısı (2026-12-30): satılanlar yazılan adetle düşer (yuvarlanmış m²'den geri hesaplanınca sayı kayıyordu);
+    üretime / fasona / fireye m² ile giden kısım bir derinin ortalamasıyla deriye çevrilir, başlanmış deri sayılmaz."""
+    if not adet or not m2:
+        return None
+    if kalan_m2 <= 0:
+        return 0
+    birim = Decimal(m2) / adet
+    pay = min(Decimal("0.05") / birim, Decimal("0.2"))  # m² yuvarlaması bir deri eksiltmesin
+    giden = math.ceil((Decimal(m2) - kalan_m2 - satilan_m2) / birim - pay)
+    return max(0, adet - satilan_adet - giden)
 
 
 def stok_anahtari(tur_id, renk, model, tedarikci_id):
@@ -826,6 +840,26 @@ class Siparis(models.Model):
         istenen = self.istenen_odeme
         deger = (istenen - self.odenen) if self.durum == "odeme" and istenen else self.kalan
         return deger if deger and deger > 0 else None
+
+    @property
+    def fazla_odenen(self):
+        return max(SIFIR, self.odenen - self.tutar) if self.tutar else SIFIR
+
+    @property
+    def issiz_isler(self):
+        """İşi iptal edilmiş, yerine iş açılmamış halılar (hiçbir istasyonda görünmezler): iptal edilmiş üretim işleri."""
+        if self.durum not in ("acik", "uretimde", "tamamlandi") or self.stoktan_satis:
+            return []
+        isler = [l for l in self.lotlar.all() if l.tur == "uretim"]
+        iptaller = [l for l in isler if l.durum == "iptal"]
+        olculu = [l for l in iptaller if l.kalem_id or l.olculer.all()]
+        if olculu or any(l.durum != "iptal" for l in isler):
+            return olculu
+        return iptaller[-1:]
+
+    @property
+    def issiz_hali(self):
+        return sum(l.adet for l in self.issiz_isler)
 
     def para(self, deger):
         return para_metni(deger, self.para_birimi)
@@ -1095,6 +1129,16 @@ def para_metni(deger, birim="TL"):
     if yazi.endswith(",00"):
         yazi = yazi[:-3]
     return {"USD": f"${yazi}", "EUR": f"€{yazi}"}.get(birim, f"{yazi} TL")
+
+
+def para_oku(yazi):
+    """Elle yazılan para: '1.500' ve '1.250,50' (binlik nokta), '1250.5' → Decimal; anlaşılmazsa None (bütün para kutuları)."""
+    yazi = re.sub(r"[\s$€]", "", str(yazi or ""))
+    if "," in yazi or re.fullmatch(r"\d{1,3}(\.\d{3})+", yazi):
+        yazi = yazi.replace(".", "").replace(",", ".")
+    if not re.fullmatch(r"\d{1,9}(\.\d+)?", yazi):
+        return None
+    return Decimal(yazi).quantize(Decimal("0.01"))
 
 
 # --- 📦 Toplu sipariş + fiyat listesi (2026-12-22, fuar güncellemesi) ---------------------------------------------

@@ -13,7 +13,7 @@ from django.views.decorators.http import require_POST
 from . import fotograf, servisler, tekrar
 from .forms import FotografForm, KayitsizHaliForm, SiparisForm, TamirForm, olcu_formseti
 from .katalog_views import secim_verisi
-from .models import Asama, IsNotu, Siparis, SiparisFotografi, SiparisKalemi, UretimLotu, UrunFiyati
+from .models import Asama, IsNotu, Siparis, SiparisFotografi, SiparisKalemi, UretimLotu, UrunFiyati, sayi_metni
 
 SEKMELER = [
     ("onay", "Onay bekleyen"),
@@ -121,6 +121,7 @@ def siparis_detay(request, pk):
             kalemleri_hazirla(ham)
     siparis = get_object_or_404(_lotlu(Siparis.objects.all()), pk=pk)
     lotlar = siparis.lotlar.select_related("son_asama", "kalem").prefetch_related("kaynaklar__ham_deri__deri_turu", "olculer__kalem").order_by("lot_no")
+    from .bayi_views import uygulamada_mi
     from .post_views import detay_baglami
     from .tasarim_views import onay_formu
 
@@ -130,7 +131,7 @@ def siparis_detay(request, pk):
     else:
         wa = None
     return render(request, "uretim/siparis_detay.html", {
-        "wa_haber": wa["adres"] if wa else None,
+        "wa_haber": wa["adres"] if wa else None, "wa_gitti": bool(wa and wa.get("gitti")),
         "siparis": siparis, "ilerleme": siparis.ilerleme(), "lotlar": lotlar,
         **detay_baglami(siparis, request.user.has_perm("uretim.change_siparis")),
         "onay_formu": onay_formu(siparis) if siparis.durum == "onay" and not siparis.toplu_id and not siparis.post_urunu_id
@@ -142,7 +143,7 @@ def siparis_detay(request, pk):
         "duzenlenir": siparis.durum not in ("sevk", "iptal"),
         "mesajlar": _mesajlar_okundu(siparis, request.user.is_staff),
         "istasyonlar": Asama.objects.filter(aktif=True).order_by("sira") if request.user.is_staff else [],
-        "bayili": siparis.musteri.bayi_hesaplari.exists(),
+        "bayili": uygulamada_mi(siparis.musteri),
         **_odeme_baglami(request, siparis),
     })
 
@@ -195,21 +196,56 @@ def _toplu_satirina_yansit(siparis, form):
     satir.save()
 
 
-def _onaysiz_tutari_yenile(siparis):
-    """Onay bekleyen siparişte ölçü değişince m² fiyatıyla yazılmış tutar da değişir (form eski tutarı göstermesin).
-    Fiyatsız yeni satır eklendiyse tutar silinir, fiyat yeniden yazılır."""
-    if not siparis.ofis_girdi or siparis.durum != "onay" or not siparis.tutar:
+def _tutari_yenile(request, siparis):
+    """Ölçü / adet değişince m² fiyatıyla yazılmış tutar da değişir (2026-12-30: onaydan sonra eski tutar kalıyordu). Yeni
+    ölçü satırı, öteki satırların m² fiyatı aynıysa o fiyatı alır; değilse ofisten fiyatı yazması istenir."""
+    if siparis.toplu_id or siparis.durum in ("iptal", "sevk") or not siparis.tutar:
         return
     kalemler = list(SiparisKalemi.objects.filter(siparis=siparis))
-    if not any(k.birim_fiyat for k in kalemler):
+    fiyatlar = {k.birim_fiyat for k in kalemler if k.birim_fiyat}
+    if not fiyatlar:
         return  # tutar elle yazılmış
-    siparis.tutar = sum(k.tutar for k in kalemler) if all(k.birim_fiyat for k in kalemler) else None
-    siparis.save(update_fields=["tutar"])
+    fiyatsiz = [k for k in kalemler if not k.birim_fiyat]
+    if fiyatsiz and len(fiyatlar) == 1:
+        for k in fiyatsiz:
+            k.birim_fiyat = next(iter(fiyatlar))
+            k.save(update_fields=["birim_fiyat"])
+    elif fiyatsiz:
+        messages.warning(request, f"⚠ {siparis.siparis_no}: yeni ölçünün m² fiyatı yazılmamış, tutar eski kaldı "
+                                  f"({siparis.para_tutar}). Fiyatı yazıp tutarı yenileyin.")
+        return
+    once, siparis.tutar = siparis.tutar, sum(k.tutar for k in kalemler)
+    if once == siparis.tutar:
+        return
+    if siparis.on_odeme and siparis.on_odeme > siparis.tutar:
+        siparis.on_odeme = None
+    siparis.save(update_fields=["tutar", "on_odeme"])
+    messages.info(request, f"{siparis.siparis_no} tutarı değişti: {siparis.para(once)} → {siparis.para_tutar}.")
+    if siparis.fazla_odenen:
+        messages.warning(request, f"⚠ {siparis.para(siparis.fazla_odenen)} fazla ödeme alınmış oldu; iadesini unutmayın.")
+
+
+def _olcu_yazisi(siparis):
+    kalemler = list(siparis.kalemler.all())
+    return siparis.olcu_metni or (f"{sayi_metni(kalemler[0].en_cm)} × {sayi_metni(kalemler[0].boy_cm)} cm" if kalemler else "")
+
+
+def _urundeki_olcu(siparis, eski):
+    """Bayinin tasarımında ürün adının içinde ölçü yazar ('Suni deri halı BNA-018 160×230 cm'); ölçü değişince o da değişir."""
+    yeni = siparis.olcu_metni
+    if getattr(siparis, "tasarim", None) is None or not eski or not yeni or eski == yeni:
+        return
+    for yazi in (eski, eski.replace(" × ", "×")):
+        if yazi in siparis.urun:
+            siparis.urun = siparis.urun.replace(yazi, yeni)[:200]
+            siparis.save(update_fields=["urun"])
+            return
 
 
 def _siparis_kaydet(request, form, olculer, siparis=None):
     """Formu, ölçü satırlarını ve fotoğrafları birlikte kaydeder; hata olursa form hatası olarak döner."""
     yeni = siparis is None
+    eski_olcu = "" if yeni else _olcu_yazisi(Siparis.objects.get(pk=siparis.pk))
     try:
         icerikler = [fotograf.kucult(d) for d in form.cleaned_data["fotograflar"]]
         if yeni and not icerikler:
@@ -224,7 +260,9 @@ def _siparis_kaydet(request, form, olculer, siparis=None):
             siparis = form.save()
             if olculer.gonderildi:
                 servisler.kalemleri_kaydet(siparis, olculer.satirlar(siparis))
-                _onaysiz_tutari_yenile(siparis)
+                siparis = Siparis.objects.get(pk=siparis.pk)
+                _urundeki_olcu(siparis, eski_olcu)
+                _tutari_yenile(request, siparis)
             _toplu_satirina_yansit(siparis, form)
             if not yeni and "hali_turu" in form.changed_data:  # tür değişti: iş yeni türün sırasıyla sürer
                 siparis.lotlar.update(ozel_rota=None)
@@ -297,6 +335,12 @@ def siparis_duzenle(request, pk):
     if request.method == "POST" and form.is_valid() and olculer.is_valid():
         if _siparis_kaydet(request, form, olculer, siparis):
             messages.success(request, f"{siparis.siparis_no} güncellendi.")
+            taze = Siparis.objects.get(pk=pk)
+            if taze.durum == "odeme" and not taze.toplu_id and taze.odeme_tamam:  # tutar düştü, istenen ödeme alınmış oldu
+                from .odeme_views import uretime_gecir
+
+                uretime_gecir(request, taze)
+                messages.success(request, f"{taze.siparis_no}: istenen ödeme tamam; sipariş üretime alındı.")
             _toplu_tutar_yazisi(request, siparis, toplu_once)
             return redirect("siparis_detay", pk=siparis.pk)
     return render(request, "uretim/siparis_yeni.html", {"form": form, "olculer": olculer, "siparis": siparis,
@@ -356,6 +400,20 @@ def siparis_durum(request, pk):
         bayiye_haber(request, siparis, f"🚚 {siparis.siparis_no} yola çıktı", metin + "\nTeşekkürler.")
     messages.success(request, f"{siparis.siparis_no}: durum “{siparis.get_durum_display()}” olarak güncellendi.")
     return redirect("siparis_detay", pk=siparis.pk)
+
+
+@require_POST
+@login_required
+@permission_required("uretim.change_siparis", raise_exception=True)
+def is_yeniden_ac(request, pk):
+    """İşi iptal edilmiş halı için baştan yeni iş açar (2026-12-30)."""
+    siparis = get_object_or_404(Siparis, pk=pk)
+    try:
+        isler = servisler.issiz_halilara_is_ac(siparis=siparis, kullanici=request.user)
+        messages.success(request, f"{', '.join(l.lot_no for l in isler)} açıldı; halı ilk istasyonda bekliyor.")
+    except ValidationError as e:
+        messages.error(request, " ".join(e.messages))
+    return redirect("siparis_detay", pk=pk)
 
 
 @require_POST

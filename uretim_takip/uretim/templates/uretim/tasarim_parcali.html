@@ -178,11 +178,12 @@
       </div>
       <div data-parca="olcu">
       <div class="panel-bas"><b>Şekil ve ölçü</b></div>
+      <p class="uyari" id="olcu-sorun" role="alert" hidden></p>
       {# yuvarlak = eni boyuna eşit oval (sunucuda sekil 'oval'); ekranda ayrı seçenek, tek ölçü: çap #}
       <div class="secim-izgara">{% for k, ad in sekiller %}<label class="secim buyuk-secim"><input type="radio" name="sekil" value="{{ k }}"{% if v.sekil == k %}{% if k != "oval" or v.en != v.boy %} checked{% endif %}{% endif %}><span>{% if k == "oval" %}⬭{% else %}▭{% endif %} {{ ad }}</span></label>{% endfor %}<label class="secim buyuk-secim"><input type="radio" name="sekil" value="yuvarlak"{% if v.sekil == "oval" and v.en == v.boy %} checked{% endif %}><span>◯ Yuvarlak</span></label></div>
       <div class="iki-sutun">
-        <p><label for="en" id="en-etiket">En (cm)</label><input id="en" name="en" type="number" min="60" max="400" step="5" value="{{ v.en|stringformat:"g" }}"></p>
-        <p id="boy-kutu"><label for="boy">Boy (cm)</label><input id="boy" name="boy" type="number" min="60" max="600" step="5" value="{{ v.boy|stringformat:"g" }}"></p>
+        <p><label for="en" id="en-etiket">En (cm)</label><input id="en" name="en" type="number" min="60" max="400" step="any" required value="{{ v.en|stringformat:"g" }}"></p>
+        <p id="boy-kutu"><label for="boy">Boy (cm)</label><input id="boy" name="boy" type="number" min="60" max="600" step="any" required value="{{ v.boy|stringformat:"g" }}"></p>
       </div>
       </div>
     </div>
@@ -601,10 +602,24 @@
     kapat('input[name="serit_tur"][value="nakisli"]', "desenli");
     document.querySelectorAll(".nakis-kural").forEach((e) => { e.hidden = !desenli; });
   }
+  // Ölçü boş ya da sınır dışıysa sipariş penceresi açılmaz, Şekil · ölçü bölümü nedeniyle açılır (2026-12-30: gizli kutu
+  // yüzünden tarayıcı formu sessizce göndermiyordu)
+  function olcuTamamMi() {
+    const yuvarlak = deger("sekil") === "yuvarlak", kutular = yuvarlak ? ["en"] : ["en", "boy"];
+    const bozuk = kutular.map((ad) => form.querySelector(`[name="${ad}"]`)).find((k) => !k.checkValidity());
+    const yazi = document.getElementById("olcu-sorun");
+    yazi.hidden = !bozuk;
+    if (!bozuk) return true;
+    yazi.textContent = yuvarlak ? "⚠ Çapı cm olarak yazın (60 ile 400 arası)." : "⚠ Ölçüyü cm olarak yazın: en 60 ile 400, boy 60 ile 600 arası.";
+    sayfaKapat("siparis-sayfa"); const ay = document.getElementById("ayrinti"); if (ay) ay.hidden = false;
+    parcaGoster("olcu"); yazi.scrollIntoView({ block: "center" }); bozuk.focus({ preventScroll: true });
+    return false;
+  }
+  form.addEventListener("input", (e) => { if (["en", "boy", "sekil"].includes(e.target.name)) document.getElementById("olcu-sorun").hidden = true; });
   // eski adımlar (1 şekil, 2 bordür, 3 orta, 4 kenar, 5 gönder) → yeni parça sekmeleri / sipariş penceresi
   function adimaGit(n) {
     adim = n;
-    if (n >= 5) { sayfaAc("siparis-sayfa"); return; }
+    if (n >= 5) { if (!olcuTamamMi()) return; sayfaAc("siparis-sayfa"); return; }
     parcaGoster({ 1: "olcu", 2: "h1", 3: "zemin", 4: "kenar" }[n] || "zemin");
   }
 
@@ -919,7 +934,7 @@
     const kullaniliyor = secili("madalyon") !== "yok" && secili("orta") === "duz";
     mc.max = kullaniliyor ? Math.max(15, madalyonEnCokSon) : 80;
   }
-  document.getElementById("gonder-dugme")?.addEventListener("click", madalyonSiniri);
+  document.getElementById("gonder-dugme")?.addEventListener("click", (e) => { madalyonSiniri(); if (!olcuTamamMi()) e.preventDefault(); });
   function uyarilariGoster(uyarilar, kalan, madalyonEnCok) {
     rozet.classList.toggle("sorun", uyarilar.length > 0);
     // madalyon sığmıyorsa (engel) sipariş gönderilemez; olduğu gibi siparişte çizim gitmez, engel yok

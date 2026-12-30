@@ -160,8 +160,10 @@ def islem_baslat(request):
         if lot:
             sonrakiler = lot.siradaki_asamalar
             # Alternatif istasyonlar varsa (Biye / Lanfel) çalışan kendisi seçer; istasyon hesabında kendi istasyonu.
+            # Başlat'a hangi istasyonun ekranında basıldıysa o seçili gelir (2026-12-30: Lazer 2'de basınca Lazer 1 geliyordu).
+            ekran = next((a for a in sonrakiler if str(a.pk) == request.GET.get("asama")), None)
             kendi = servisler.kendi_istasyonu(request.user)
-            secili = kendi if kendi in sonrakiler else (sonrakiler[0] if len(sonrakiler) == 1 else None)
+            secili = ekran or (kendi if kendi in sonrakiler else (sonrakiler[0] if len(sonrakiler) == 1 else None))
             baslangic = {"lot": lot, "asama": secili}
 
     form = IslemBaslatForm(request.POST or None, initial=baslangic, personel=hesap_personeli(request.user))
@@ -370,6 +372,11 @@ def is_iptal(request, pk):
     try:
         servisler.is_iptal(lot=lot, kullanici=request.user, neden=request.POST.get("neden", ""))
         messages.success(request, f"{lot} iptal edildi; alınan malzeme stoğa döndü.")
+        if lot.tur == "uretim" and lot.siparis_id:  # halı hiçbir istasyonda görünmez olur: söylenir, sipariş sayfasından açılır
+            n = Siparis.objects.get(pk=lot.siparis_id).issiz_hali
+            if n:
+                messages.warning(request, f"⚠ {lot.siparis.siparis_no} siparişinde {n} halının artık işi yok. Halı yine yapılacaksa "
+                                          "ofis sipariş sayfasından 'İşi baştan aç' desin.")
     except ValidationError as hata:
         messages.error(request, " ".join(hata.messages))
     return redirect("lot_detay", lot.pk)
