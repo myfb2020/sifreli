@@ -3708,7 +3708,8 @@ class CokMalzemeTesti(TemelVeri):
     def test_ayni_rulo_iki_satirda_toplanir(self):
         islem = self._is()
         self._bitir(islem, {"rulo_no": self.siyah.lot_no, "kesim_en": "100", "kesim_boy": "100",
-                            "rulo_no_2": self.siyah.lot_no.lower(), "kesim_en_2": "100", "kesim_boy_2": "50"})
+                            "rulo_no_2": self.siyah.lot_no.lower(), "kesim_en_2": "100", "kesim_boy_2": "50",
+                            "az_tamam": "1"})  # halı 2 m²: az yazılınca bir kez sorulur (2026-12-30)
         self.assertEqual(islem.lot.kaynaklar.get().m2, Decimal("1.50"))
         self.assertEqual(self.siyah.kalan_m2, Decimal("6.50"))
 
@@ -3746,13 +3747,15 @@ class CokMalzemeTesti(TemelVeri):
         ayar.stok_zorunlu = True
         ayar.save()
         self.assertEqual(self._bitir(islem, {}).status_code, 200)
-        self.assertEqual(self._bitir(islem, {"rulo_no_2": self.siyah.lot_no, "kesim_en_2": "50", "kesim_boy_2": "50"})
-                         .status_code, 302)
+        self.assertEqual(self._bitir(islem, {"rulo_no_2": self.siyah.lot_no, "kesim_en_2": "50", "kesim_boy_2": "50",
+                                             "az_tamam": "1"}).status_code, 302)
 
     def test_geri_al_butun_malzemeleri_stoga_dondurur(self):
         islem = self._is()
         self._bitir(islem, {"rulo_no": self.krem.lot_no, "kesim_en": "100", "kesim_boy": "100",
-                            "rulo_no_2": self.altin.lot_no, "kesim_en_2": "50", "kesim_boy_2": "50"})
+                            "rulo_no_2": self.altin.lot_no, "kesim_en_2": "50", "kesim_boy_2": "50", "az_tamam": "1"})
+        islem.refresh_from_db()
+        self.assertIsNotNone(islem.bitis)
         yonetici = get_user_model().objects.create_superuser("y_cm", password="x")
         servisler.islem_geri_al(islem=islem, kullanici=yonetici)
         islem.refresh_from_db()
