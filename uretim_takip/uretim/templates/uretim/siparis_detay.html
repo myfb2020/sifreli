@@ -9,7 +9,7 @@
      data-kalan="{% if odeme_varsayilan %}{{ odeme_varsayilan|stringformat:'.2f' }}{% endif %}"
      data-bilgi="{% if siparis.tutar %}Tutar {{ siparis.para_tutar }} · alınan {{ siparis.para_odenen }}{% else %}Tutar henüz yazılmamış; ödeme yine kaydedilir.{% endif %}">💰 Ödeme al</button>{% endif %}
   {% if not siparis.toplu and siparis.durum != "iptal" %}{# 2026-12-30: form düğmesi en üstte; fiyat yoksa fiyat kutusuna götürür #}
-  {% if siparis.tutar %}<a class="btn ikincil" href="{% url 'siparis_formu' siparis.pk %}" target="_blank">📄 Sipariş formu</a>
+  {% if siparis.tutar %}<a class="btn ikincil" href="{% url 'siparis_formu' siparis.pk %}" target="_blank">📄 Sipariş formu</a> <a class="btn ikincil" href="{% url 'siparis_formu_dosya' siparis.pk 'pdf' %}" download>⬇ PDF indir</a>
   {% elif perms.uretim.change_siparis and not post_onay %}<a class="btn ikincil" href="#fiyat-yaz" data-fiyat-yaz>📄 Sipariş formu</a>{% endif %}{% endif %}
   {% if perms.uretim.change_siparis and duzenlenir %}<a class="btn ikincil" href="{% url 'siparis_duzenle' siparis.pk %}">✏️ Düzenle</a>{% endif %}
 </div>
