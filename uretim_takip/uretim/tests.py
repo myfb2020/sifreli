@@ -673,7 +673,7 @@ class YeniIsAkisiTesti(TemelVeri):
                 personel=self.ahmet, siparis=self.siparis, asama=self.asamalar[0],
                 kaynaklar=[(self.ham, Decimal("5"), Decimal("1")), (self.ham2, Decimal("41"), Decimal("1"))],
             )
-        self.assertIn("stokta 40.00 kg", " ".join(hata.exception.messages))
+        self.assertIn("stokta 40 kg", " ".join(hata.exception.messages))
         self.assertFalse(UretimLotu.objects.exists())
         self.assertFalse(LotKaynagi.objects.exists())
 
@@ -4815,7 +4815,7 @@ class UcuncuGuncellemeTesti(TasarimStudyosuTesti):
         b.save()
         self.assertEqual(musteri.get(yol).status_code, 410)
         self.assertEqual(musteri.get(yol + "hali.glb").status_code, 404)
-        self.assertEqual(musteri.get("/gor/yok-boyle-bir-sey/").status_code, 404)
+        self.assertEqual(musteri.get("/gor/yok-boyle-bir-sey/").status_code, 410)  # 2026-12-30: silinmiş bağlantı da sade sayfa
         # oval halı: elips çevre, dosya okunur
         js, _ = ar.glb_oku(ar.glb(musteri.get(r["Location"] + "hali.jpg").content, 120, 180, "oval"))
         self.assertEqual(len(js["meshes"][0]["primitives"]), 2)
@@ -7150,7 +7150,7 @@ class OdemeAlVeRaporTesti(TemelVeri):
         # onay: tutar 500, sipariş formu gönder → ödeme zaten tamam → doğrudan üretim
         self.client.post(reverse("siparis_onay", args=[self.sp.pk]), {
             "islem": "odeme", "onay-hali_turu": self.tur.pk, "onay-teslim_tarihi": str(self.sp.teslim_tarihi),
-            "onay-para_birimi": "TL", "onay-tutar": "500"})
+            "onay-para_birimi": "USD", "onay-tutar": "500"})
         self.sp.refresh_from_db()
         self.assertEqual(self.sp.durum, "acik")  # ödeme beklenmedi
         # iptal edilen siparişe ödeme girilmez
