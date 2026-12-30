@@ -152,7 +152,7 @@ def musteri_istekleri(request):
     from .bayi_views import _bayi
     from .showroom_views import _whatsapp
     bayi = _bayi(request)
-    istekler = list(MusteriIstegi.objects.filter(musteri=bayi).prefetch_related("fotograflar"))
+    istekler = list(MusteriIstegi.objects.filter(musteri=bayi).select_related("siparis").prefetch_related("fotograflar"))
     modeller = {m.kod: m for m in KatalogModeli.objects.filter(kod__in=[i.model_kod for i in istekler if i.model_kod])}
     for i in istekler:
         i.model = modeller.get(i.model_kod)
@@ -187,6 +187,13 @@ def bayinin_istegi(request, bayi):
     if not (pk or "").isdigit():
         return None
     return MusteriIstegi.objects.filter(pk=pk, musteri=bayi).prefetch_related("fotograflar").first()
+
+
+def cevrildi(istek, siparis):
+    """İstek siparişe çevrildi: listede '✓ SP-… verildi' yazar, ikinci kez çevrilmez (2026-12-30)."""
+    if istek is not None:
+        istek.siparis = siparis
+        istek.save(update_fields=["siparis"])
 
 
 def istek_notu(istek):

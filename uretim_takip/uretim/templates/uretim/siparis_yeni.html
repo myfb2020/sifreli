@@ -7,12 +7,12 @@
   {% else %}<p style="margin:0 0 8px"><a href="{% url 'siparis_listesi' %}">← Siparişler</a></p>
   <h1>+ Yeni Sipariş</h1>
   {% if post_var %}{% include "uretim/_siparis_turu.html" with secili="hali" %}{% endif %}
-  <p class="soluk">Sipariş numarası otomatik verilir. Aynı modelden farklı ölçüler için <b>+ Ölçü ekle</b>; her ölçü satırı için ayrı iş açılır ve lazerin ekranına düşer. Not ve teslim tarihi istasyon ekranlarında görünür; acil sipariş en üstte durur.</p>{% endif %}
+  <p class="soluk">Sipariş numarası otomatik verilir. Aynı modelden farklı ölçüler için <b>+ Ölçü ekle</b>; bütün ölçüler tek işte, lazerin ekranına düşer. Not ve teslim tarihi istasyon ekranlarında görünür; acil sipariş en üstte durur.</p>{% endif %}
   <form method="post" class="dikey" enctype="multipart/form-data">
     {% csrf_token %}
     {% include "uretim/_tekrar.html" %}
     {% if form.non_field_errors %}<div class="mesaj error">{% for e in form.non_field_errors %}{{ e }}<br>{% endfor %}</div>{% endif %}
-    {% for alan in form %}
+    {% for alan in form %}{% if alan.name not in "lazer_deseni deri_turu renk renk_notu acil kenar" %}
     {% if alan.name == "teslim_tarihi" %}
     <div class="olcu-blok">
       <label>Ölçüler (cm)</label>
@@ -25,6 +25,7 @@
           {% for e in f.non_field_errors %}<div class="errorlist" style="grid-column:1/-1">{{ e }}</div>{% endfor %}{% for e in f.adet.errors %}<div class="errorlist" style="grid-column:1/-1">{{ e }}</div>{% endfor %}</div>
       {% endfor %}
       </div>
+      {% include "uretim/_hazir_olculer.html" %}
       <button type="button" class="btn kucuk ikincil" id="olcu-ekle">+ Ölçü ekle</button>
       <div id="olcu-toplam" class="soluk"></div>
       <span class="soluk">Adet boşsa 1 sayılır. Ölçü yazılmazsa iş lazerde "Yeni iş" ile açılır.</span>
@@ -40,7 +41,15 @@
       {% if alan.help_text %}<span class="soluk">{{ alan.help_text }}</span>{% endif %}
       {% if alan.errors %}<ul class="errorlist">{% for e in alan.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
     </p>
-    {% endfor %}
+    {% endif %}{% endfor %}
+    <details class="diger-ayrinti"{% if siparis or form.is_bound %} open{% endif %}><summary>＋ Diğer ayrıntılar <span class="soluk">(renk, desen, deri türü, kenar, acil)</span></summary>
+    {% for alan in form %}{% if alan.name in "lazer_deseni deri_turu renk renk_notu acil kenar" %}<p>
+      <label for="{{ alan.id_for_label }}">{{ alan.label }}</label>
+      {{ alan }}
+      {% if alan.help_text %}<span class="soluk">{{ alan.help_text }}</span>{% endif %}
+      {% if alan.errors %}<ul class="errorlist">{% for e in alan.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+    </p>{% endif %}{% endfor %}
+    </details>
     <button class="btn buyuk" type="submit" style="width:100%">Kaydet</button>
     {% if not siparis %}<p style="text-align:center;margin:14px 0 0"><button class="btn ikincil" type="submit" name="islem" value="onaysiz">Onaylamadan kaydet</button>
       <span class="soluk" style="display:block;margin-top:6px">Önce fiyat verecekseniz: halı siz onaylayana kadar istasyonlara gitmez.</span></p>{% endif %}
@@ -130,6 +139,7 @@
 })();
 </script>
 <style>
+  .diger-ayrinti { margin:0 0 16px; } .diger-ayrinti > summary { cursor:pointer; font-weight:600; padding:12px 0; }
   .olcu-blok { margin:0 0 14px; }
   .olcu-blok > label { display:block; font-weight:600; margin-bottom:4px; }
   .olcu-baslik, .olcu-satir { display:grid; grid-template-columns:1fr 1fr 70px 40px; gap:6px; align-items:center; }

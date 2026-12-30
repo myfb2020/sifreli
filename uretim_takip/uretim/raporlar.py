@@ -3,6 +3,7 @@
 from datetime import datetime, time, timedelta
 from decimal import ROUND_HALF_UP, Decimal
 
+from django.db.models.functions import Coalesce
 from django.db.models import Count, DurationField, ExpressionWrapper, F, OuterRef, Subquery, Sum
 from django.utils import timezone
 
@@ -64,8 +65,16 @@ def saat_sayisi(sure):
 
 
 def personel_ozeti(baslangic, bitis):
-    """Her çalışanın bitirdiği işlemler. İşi başlatan kişi esas alınır."""
-    return _ozet(tamamlanan_islemler(baslangic, bitis), "personel__ad_soyad")
+    """Her çalışanın bitirdiği işlemler: iş, panodaki gibi BİTİREN kişinin hanesine yazılır (2026-12-30; önce başlatandı)."""
+    return _kisi_ozeti(baslangic, bitis)
+
+
+def _kisi_ozeti(baslangic, bitis, *gruplar):
+    qs = tamamlanan_islemler(baslangic, bitis).annotate(kisi=Coalesce("bitiren__ad_soyad", "personel__ad_soyad"))
+    satirlar = _ozet(qs, "kisi", *gruplar)
+    for s in satirlar:
+        s["personel__ad_soyad"] = s["kisi"]
+    return satirlar
 
 
 def _biten_islemler(baslangic, bitis):
@@ -167,7 +176,7 @@ def makine_ozeti(baslangic, bitis):
 
 def personel_istasyon_ozeti(baslangic, bitis):
     """Hangi çalışan hangi istasyonda kaç iş yaptı, ne kadar çalıştı."""
-    return _ozet(tamamlanan_islemler(baslangic, bitis), "personel__ad_soyad", "asama__sira", "asama__ad")
+    return _kisi_ozeti(baslangic, bitis, "asama__sira", "asama__ad")
 
 
 def bekleme_suresi_ekle(islemler):

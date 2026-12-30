@@ -368,7 +368,7 @@
     <a href="{% url 'bayi_siparis' %}"><i class="ikon">▦</i>Katalog</a>
     <a href="{% url 'bayi_siparis' %}?tur=suni#seri-tasarla" class="tasarla-orta"><i class="ikon">✎</i>Tasarla</a>
     <a href="{% url 'bayi_ana' %}#siparislerim"><i class="ikon">☰</i>Siparişlerim</a>
-    <a href="{% url 'hesabim' %}"><i class="ikon">◯</i>Hesabım</a>
+    {% if not request.bayi_gozu %}<a href="{% url 'hesabim' %}"><i class="ikon">◯</i>Hesabım</a>{% endif %}
   </nav>
 </header>
 {% elif user.is_authenticated %}

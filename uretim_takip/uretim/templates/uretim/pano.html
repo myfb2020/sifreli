@@ -3,7 +3,7 @@
 <div class="pano-ust">
   <div><h1>Üretim Panosu</h1><p class="soluk">{{ bugun|date:"j F Y l" }}{% if calisan_kisi %} · atölyede {{ calisan_kisi }} kişi çalışıyor{% endif %}</p></div>
   <div class="pano-hizli">
-  {% if not user.is_staff or user.is_superuser %}
+  {% if not user.is_staff %}{# ofis ve yöneticide menüde zaten var (2026-12-30) #}
   <a class="btn buyuk altin" href="{% if hesap_istasyonu %}{% url 'istasyon_ekrani' hesap_istasyonu.pk %}{% else %}{% url 'istasyon_secimi' %}{% endif %}">🏭 {% if hesap_istasyonu %}{{ hesap_istasyonu.ad }} ekranı{% else %}İstasyon ekranım{% endif %}</a>
   <a class="btn buyuk ikincil" href="{% url 'qr_tara' %}">📷 QR Okut</a>
   <a class="btn buyuk ikincil" href="{% url 'islem_merkezi' %}">▶ İşlem Başlat</a>
@@ -134,6 +134,7 @@
   <a href="{% url 'yedek_indir' %}">💾 Yedek indir</a> ·
   <a href="{% url 'tablet_girisleri' %}">📱 Tablet girişleri</a> ·
   <a href="{% url 'test_verilerini_sil' %}">🧹 Deneme kayıtlarını sil</a></p>
+{% if stok_zorunlu or gecis_modu %}{# stok okutma isteğe bağlıyken geçiş dönemi anlamsız: gösterilmez #}
 <form method="post" action="{% url 'gecis_modu_degistir' %}" class="kart" style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">
   {% csrf_token %}
   <span style="margin-right:auto"><b>Geçiş dönemi:</b>
@@ -141,11 +142,12 @@
     {% else %}<span class="rozet tamamlandi">KAPALI</span> İşler yalnızca etiketli stok lotlarından başlatılır.{% endif %}</span>
   <button class="btn kucuk {% if not gecis_modu %}ikincil{% endif %}" type="submit">{% if gecis_modu %}Kapat{% else %}Aç{% endif %}</button>
 </form>
+{% endif %}
 <form method="post" action="{% url 'stok_zorunlu_degistir' %}" class="kart" style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">
   {% csrf_token %}
   <span style="margin-right:auto"><b>Stok okutma:</b>
     {% if stok_zorunlu %}<span class="rozet islemde">ZORUNLU</span> İş stok etiketi okutularak açılır; ilk istasyonda kullanılan malzeme girilmeden bitirilemez.
-    {% else %}<span class="rozet tamamlandi">İSTEĞE BAĞLI</span> İş yalnızca sipariş seçilerek açılabilir; malzeme girilirse stoktan düşülür.{% endif %}</span>
+    {% else %}<span class="rozet tamamlandi">İSTEĞE BAĞLI</span> İş, stok etiketi okutmadan açılır; malzeme yazılırsa stoktan düşer.{% endif %}</span>
   <button class="btn kucuk ikincil" type="submit">{% if stok_zorunlu %}İsteğe bağlı yap{% else %}Zorunlu yap{% endif %}</button>
 </form>
 {% endif %}
@@ -169,6 +171,8 @@
   .ist-sayi { display:flex; gap:16px; } .ist-sayi div { font-size:12px; color:var(--soluk); }
   .ist-sayi b { display:block; font:600 22px Georgia,serif; color:var(--yazi); } .ist-sayi b.uyari { color:var(--kirmizi); }
   .ist-ek { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); }
+  @media (max-width:600px) { .ozetler, .ist-kartlar { grid-template-columns:1fr 1fr; gap:8px; } .ozet, .ist-kart { padding:11px 12px; } .ozet b { font-size:20px; }
+    .ist-kart h3 { font-size:15px; margin-bottom:6px; } .ist-sayi { gap:10px; } .ist-sayi b { font-size:19px; } }
   .tabletli .pano-hizli { width:100%; } .tabletli .pano-hizli .btn { flex:1 1 200px; text-align:center; padding:26px 20px; font-size:22px; border-radius:18px; }
 </style>
 {% endblock %}

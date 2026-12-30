@@ -242,6 +242,9 @@ def islem_bitir(request, pk):
                                           f"istasyona geçti; {islem.lot.adet - biten} halı burada devam ediyor.")
             else:
                 messages.success(request, f"{islem.lot} – “{islem.asama.ad}” bitti.")
+            eksi = [m.ad for m, _ in kullanilan if m.stok < 0]
+            if eksi:
+                messages.warning(request, f"{', '.join(eksi)}: programdaki stok eksiye düştü. Gelen malzeme girilmemiş olabilir, ofise söyleyin.")
             return servisler.sonra_nereye_ya_da(geri_don(request, "pano"), islem.lot, islem.asama)
     malzeme_kodlari = dict(Malzeme.objects.filter(aktif=True).values_list("kod", "pk"))
     return render(request, "uretim/islem_bitir.html",

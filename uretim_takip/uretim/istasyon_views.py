@@ -134,8 +134,7 @@ def oncelik_degistir(request, pk):
 
 def _tamir_onerisi(asama, no="", model=""):
     """Sipariş numarası ya da model koduna göre işaretli gelecek istasyonlar: ([pk, …], yol biliniyor mu)."""
-    siparis = (Siparis.objects.filter(siparis_no=no.strip().upper()).select_related("katalog_modeli__seri", "tasarim").first()
-               if no.strip() else None)
+    siparis = Siparis.numaradan(no)
     katalog = (KatalogModeli.objects.filter(kod=model.strip().upper()).select_related("seri").first()
                if model.strip() else None)
     oneri, bilinen = servisler.tamir_onerisi(asama, siparis=siparis, model=katalog)

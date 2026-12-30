@@ -50,7 +50,7 @@ def fason_detay(request, pk):
     form = None
     if fason.durum == "fasonda" and request.user.has_perm("uretim.change_fasonisi"):
         ust = servisler.ust_katman(fason)
-        form = FasonTeslimForm(request.POST or None, initial={
+        form = FasonTeslimForm(request.POST or None, giden_m2=fason.katman_m2, initial={
             "m2": fason.katman_m2 or None, "renk": ust.renk if ust else "", "model": ust.model if ust else "",
         })
         if request.method == "POST" and form.is_valid():

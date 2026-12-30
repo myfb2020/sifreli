@@ -1,0 +1,25 @@
+{# Hazır ölçü düğmeleri (2026-12-30): dokununca ilk boş ölçü satırı dolar, hepsi doluysa yeni satır açılır. #olcu-satirlari ve #olcu-ekle'den sonra konur. #}
+<div class="hazir-olculer" id="hazir-olculer" role="group" aria-label="Hazır ölçüler"></div>
+<style>.hazir-olculer { display:flex; flex-wrap:wrap; gap:6px; margin:0 0 10px; } .hazir-olculer button { min-height:40px; padding:6px 12px; border:1px solid #d9cbb9; border-radius:999px; background:#fbf8f4; color:inherit; font:inherit; font-size:14.5px; font-weight:600; cursor:pointer; }</style>
+<script>
+(function () {
+  const kap = document.getElementById("hazir-olculer"), satirlar = document.getElementById("olcu-satirlari");
+  const yuvarlak = () => satirlar.classList.contains("yuvarlak") || (document.querySelector("input[name=sekil]:checked") || {}).value === "yuvarlak";
+  function ciz() {
+    const y = yuvarlak();
+    kap.innerHTML = (y ? [100, 150, 200, 250].map((c) => [c, c]) : [[80, 150], [100, 200], [120, 180], [160, 230], [200, 300]])
+      .map(([e, b]) => `<button type="button" data-en="${e}" data-boy="${b}">${y ? "Ø" + e : e + "×" + b}</button>`).join("");
+  }
+  const kutu = (s, a) => s.querySelector(`[name$="-${a}"]`);
+  const bos = () => [...satirlar.querySelectorAll(".olcu-satir")].find((s) => !s.hidden && !kutu(s, "en_cm").value && (yuvarlak() || !kutu(s, "boy_cm").value));
+  kap.addEventListener("click", (e) => {
+    const d = e.target.closest("button"); if (!d) return;
+    if (!bos()) { document.getElementById("olcu-ekle").click(); document.activeElement.blur(); }
+    const s = bos(); if (!s) return;
+    kutu(s, "en_cm").value = d.dataset.en; kutu(s, "boy_cm").value = d.dataset.boy;
+    kutu(s, "en_cm").dispatchEvent(new Event("input", { bubbles: true }));
+  });
+  document.querySelectorAll("input[name=sekil]").forEach((r) => r.addEventListener("change", ciz));
+  ciz();
+})();
+</script>

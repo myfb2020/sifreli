@@ -30,6 +30,7 @@
     <span class="sekme-yeni" id="yeni-gelen" hidden>YENİ</span>
   </button>
 </div>
+<button type="button" class="btn ikincil sz-ac" id="sz-ac" aria-expanded="false" aria-controls="ist-suzgec">🔍 Ara ya da süz</button>
 <div class="ist-suzgec" id="ist-suzgec">
   <input type="search" id="sz-ara" placeholder="🔍 SP no, müşteri, model…" autocomplete="off" aria-label="Ara">
   <select id="sz-musteri" aria-label="Sipariş veren"><option value="">👤 Bütün müşteriler</option></select>
@@ -92,6 +93,11 @@
   .ist-toplu:has(.ist-satir.yeni) > summary { background:#fff3cd; border-radius:12px; }
   .sekme-toplam { font-size:.75em; opacity:.85; }
   @media (max-width:760px) { .ist-suzgec { grid-template-columns:1fr 1fr; } .it-teslim { grid-column:1 / -1; text-align:left; } .it-tipler { grid-column:1 / -1; } }
+  .sz-ac { display:none; }
+  @media (max-width:560px) {  /* telefonda ilk işin Başlat düğmesi kaydırmadan görünsün (2026-12-30) */
+    .sz-ac { display:block; width:100%; margin:0 0 8px; padding:8px; font-size:15px; } .ist-suzgec:not(.acik-panel) { display:none; }
+    .ist-baslik { margin-bottom:6px; gap:6px; } .ist-baslik h1 { font-size:24px; margin:0 !important; } .ist-baslik > div:last-child { display:grid !important; grid-template-columns:1fr 1fr; gap:6px !important; width:100%; }
+    .ist-baslik .btn { padding:8px 6px; font-size:14px; text-align:center; } .ist-sekmeler { gap:6px; margin:4px 0 8px; } }
   @media (max-width:560px) { .ist-toplu .ist-satir { flex-wrap:wrap; } .ist-toplu .ist-bilgi { flex:1 1 100%; } .ist-sekme { font-size:15px; padding:12px 4px; gap:6px; } .sekme-sayi { font-size:15px; min-width:26px; padding:2px 6px; } }
 </style>
 
@@ -139,6 +145,10 @@
 
   // Süzgeç (2026-11-26): müşteri, tarih, arama, sıralama — tablette süzülür, sunucuya yük yok; 20 sn yenilemede korunur
   const SUZGEC_ANAHTARI = "istasyon-suzgec-{{ asama.pk }}";
+  function szPanel(ac) {  // telefonda süzgeç kapalı gelir, düğmeyle (ya da süzgeç açıksa kendiliğinden) açılır
+    document.getElementById("ist-suzgec").classList.toggle("acik-panel", ac);
+    document.getElementById("sz-ac").setAttribute("aria-expanded", String(ac));
+  }
   const sz = { ara: document.getElementById("sz-ara"), musteri: document.getElementById("sz-musteri"),
                tarih: document.getElementById("sz-tarih"), sira: document.getElementById("sz-sira") };
   try {
@@ -178,6 +188,7 @@
     const acik = !!(sz.ara.value.trim() || sz.musteri.value || sz.tarih.value);
     for (const a in sz) sz[a].classList.toggle("acik", !!sz[a].value.trim());
     document.getElementById("suzgec-bandi").hidden = !acik;
+    if (acik) szPanel(true);
     for (const ad of SEKMELER) {
       const liste = document.getElementById("liste-" + ad);
       if (!liste) continue;
@@ -206,6 +217,7 @@
   }
   sz.ara.addEventListener("input", suz);
   ["musteri", "tarih", "sira"].forEach((a) => sz[a].addEventListener("change", suz));
+  document.getElementById("sz-ac").addEventListener("click", (e) => szPanel(e.currentTarget.getAttribute("aria-expanded") !== "true"));
   document.getElementById("sz-temizle").addEventListener("click", () => { sz.ara.value = ""; sz.musteri.value = ""; sz.tarih.value = ""; suz(); });
 
   // 📦 açık bırakılan toplu kartlar 20 sn yenilemede ve başlat / bitir dönüşünde açık kalır

@@ -107,7 +107,8 @@ export async function ac({ yuzey, kabartma, not = "", isik = null }) {
   acik = { kapat };
   document.body.style.overflow = "hidden";
   history.pushState({ ucb: 1 }, "");
-  const geri = () => { if (!durdu) { history.replaceState(null, ""); kapat(); } };
+  // üstte 📷 fotoğraf açıksa geri tuşu yalnız onu kapatır (Chrome'da pencere olayları kayıt sırasıyla çalışır)
+  const geri = () => { if (!durdu && !document.querySelector(".fp-kap")) { history.replaceState(null, ""); kapat(); } };
   window.addEventListener("popstate", geri);
   temizlikler.push(() => window.removeEventListener("popstate", geri));
   kap.querySelector(".ucb-kapat").addEventListener("click", kapat);
@@ -225,7 +226,7 @@ export async function ac({ yuzey, kabartma, not = "", isik = null }) {
     cizici.render(sahne, kamera);
     cizici.domElement.toBlob(async (blob) => {
       if (!blob) return;
-      const m = await import("./foto_paylas.js?v=1");
+      const m = await import("./foto_paylas.js?v=2");
       m.paylas(blob, "bienna_hali_3b.jpg");
     }, "image/jpeg", 0.92);
     cizici.setPixelRatio(pr); boyutla();

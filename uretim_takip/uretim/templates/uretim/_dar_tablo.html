@@ -1,0 +1,20 @@
+{# Telefonda tablolar kart gibi alt alta dizilir; başlık her değerin soluna yazılır (2026-12-30). Sayfanın sonuna konur. #}
+<style>
+  @media (max-width:700px) {
+    .dar-tablo tr:has(> th):not(:has(> td)) { display:none; }
+    .dar-tablo, .dar-tablo tbody, .dar-tablo tr { display:block; width:100%; }
+    .dar-tablo tr { padding:8px 0; border-bottom:1px solid var(--cizgi); }
+    .dar-tablo td { display:flex; justify-content:space-between; align-items:center; gap:14px; border:0; padding:3px 0; text-align:right; }
+    .dar-tablo td[data-ad]::before { content:attr(data-ad); color:var(--soluk); font-size:14px; text-align:left; }
+    .dar-tablo td:not([data-ad]) { justify-content:flex-start; text-align:left; }
+    .dar-tablo td:empty { display:none; }
+  }
+</style>
+<script>
+  document.querySelectorAll(".tablo-kap > table").forEach((t) => {
+    const adlar = [...((t.querySelector("tr") || {}).children || [])].map((h) => h.tagName === "TH" ? h.textContent.trim() : "");
+    if (adlar.length < 4) return;
+    t.classList.add("dar-tablo");
+    t.querySelectorAll("tr").forEach((s) => { if (s.children.length === adlar.length) [...s.children].forEach((h, i) => { if (i && h.tagName === "TD" && adlar[i]) h.dataset.ad = adlar[i]; }); });
+  });
+</script>

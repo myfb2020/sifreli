@@ -1801,8 +1801,8 @@ class ParcaliHalkaliTesti(TasarimStudyosuTesti):
                              "h1_tur": "duz", "h1_gen": 11, "h2_tur": "desenli", "h2_gen": 12, "h2_desen": "DB003"}, k)
         ps = parcali.parcalar(v)
         self.assertEqual(len([p for p in ps if p.get("halka") == 1]), 4)
-        sol = next(p for p in ps if p["ad"] == "1. bordür (sol)")
-        ust = next(p for p in ps if p["ad"] == "1. bordür (üst)")
+        sol = next(p for p in ps if p["ad"] == "Dış bordür (sol)")
+        ust = next(p for p in ps if p["ad"] == "Dış bordür (üst)")
         self.assertEqual((sol["en"], sol["boy"], ust["en"], ust["boy"]), (11, 150, 58, 11))
         self.assertTrue(all(p["desen"] == "DB003" for p in ps if p.get("halka") == 2))
         self.assertAlmostEqual(sum(parcali.alan(p["poli"]) for p in ps), 80 * 150, delta=1)
@@ -1810,7 +1810,7 @@ class ParcaliHalkaliTesti(TasarimStudyosuTesti):
         self.assertEqual(v["desen_alti"], "yok")
         # yatay halıda uzun yanlar üst/alt olur
         v2 = parcali.temizle({**v, "en": 150, "boy": 80}, k)
-        self.assertEqual(next(p for p in parcali.parcalar(v2) if p["ad"] == "1. bordür (üst)")["en"], 150)
+        self.assertEqual(next(p for p in parcali.parcalar(v2) if p["ad"] == "Dış bordür (üst)")["en"], 150)
         # en çok 4 halka; ortada en az 30 cm kalır
         v = parcali.temizle({"duzen": "halkali", "en": 100, "boy": 100, "halka_sayisi": 9,
                              **{f"h{i}_gen": 40 for i in range(1, 5)}}, k)
@@ -1915,7 +1915,7 @@ class ParcaliHalkaliTesti(TasarimStudyosuTesti):
         self.assertEqual(self.client.get(reverse("parcali_studyo"), {"kaynak": t.pk}).status_code, 200)
         self.client.force_login(self.ofis)
         kesim = self.client.get(reverse("parcali_kesim", args=[t.pk]))
-        self.assertContains(kesim, "1. bordür (sol)")
+        self.assertContains(kesim, "Dış bordür (sol)")
         self.assertContains(kesim, "Desenli şerit 2")
 
     def test_bayi_uyarilari_yerinde_ve_teknik_olmadan(self):

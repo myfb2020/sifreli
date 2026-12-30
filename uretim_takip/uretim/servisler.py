@@ -1289,6 +1289,9 @@ def malzeme_duzelt(*, malzeme, neden, miktar, kullanici=None, aciklama=""):
     else:
         if miktar == 0:
             raise ValidationError("Düşülecek miktarı girin.")
+        if miktar > malzeme.stok:
+            raise ValidationError(f"Stokta {sayi_metni(malzeme.stok)} {malzeme.get_birim_display()} var, daha fazlası düşülemez. "
+                                  "Gerçek stok farklıysa 'Sayım farkı' seçip saydığınız miktarı yazın.")
         fark = -miktar
     return MalzemeHareketi.objects.create(malzeme=malzeme, tur=neden, miktar=fark, kullanici=kullanici,
                                           aciklama=aciklama)
@@ -1466,6 +1469,54 @@ def stok_girisi(yeni, kullanici=None, kaynak="giris", fason=None):
         es.adet = (es.adet or 0) + yeni.adet
     es.save(update_fields=["m2", "kg", "adet"])
     return es, True, onceki
+
+
+def _giris_engeli(stok, m2, adet):
+    """Bu stok girişi neden geri alınamaz ('' = alınabilir)."""
+    if m2 > stok.kalan_m2 or (adet and stok.adetli_mi and adet > stok.kalan_adet):
+        return "gelen malın bir kısmı kullanılmış ya da satılmış"
+    return ""
+
+
+def geri_alinabilir_giris(stok):
+    """Yönetici: yanlış girilen stok. Toplu malda SON geliş, ötekilerde hiç kullanılmamış kayıt. (geliş ya da None, engel)"""
+    if stok.deri_turu.toplu:
+        gelis = stok.gelisler.order_by("-olusturma", "-pk").first()
+        if gelis is None or gelis.kaynak == "birlesme":
+            return None, "bu kayıt eski kayıtlardan birleşti"
+        return gelis, _giris_engeli(stok, gelis.m2, gelis.adet)
+    if stok.cikislar.exists() or stok.duzeltmeler.exists():
+        return None, "bu stoktan mal kullanılmış, satılmış ya da düzeltilmiş"
+    return None, ""
+
+
+@transaction.atomic
+def stok_girisi_geri_al(*, stok, kullanici):
+    """Yanlış ya da iki kez girilen stoğu geri alır; fason teslimiyse iş yeniden 'Fasonda' olur (2026-12-30)."""
+    if not kullanici.is_superuser:
+        raise ValidationError("Stok girişini yalnız yönetici geri alabilir.")
+    stok = HamDeriGirisi.objects.select_for_update().select_related("deri_turu", "tedarikci").get(pk=stok.pk)
+    gelis, engel = geri_alinabilir_giris(stok)
+    if engel:
+        raise ValidationError(f"{stok.lot_no} geri alınamadı: {engel}. Sayım düzeltmesi yapın.")
+    fasonlar = FasonIsi.objects.filter(pk=gelis.fason_id) if gelis is not None else FasonIsi.objects.filter(gelen_lot=stok)
+    fasonlar.filter(durum="teslim").update(durum="fasonda", teslim=None, gelen_lot=None, gelen_m2=None)
+    m2 = gelis.m2 if gelis is not None else stok.m2
+    metin = f"Stok girişi geri alındı: {stok.lot_no} {stok.cesit_metni} ({stok.tedarikci}), {sayi_metni(m2)} m²"
+    kalan = gelis is not None and stok.gelisler.exclude(pk=gelis.pk).exists()
+    if kalan:
+        stok.m2 -= gelis.m2
+        stok.kg -= gelis.kg or 0
+        if gelis.adet and stok.adet:
+            stok.adet = max(stok.adet - gelis.adet, 0) or None
+        stok.save(update_fields=["m2", "kg", "adet"])
+        gelis.delete()
+    elif stok.cikislar.exists() or stok.duzeltmeler.exists():
+        raise ValidationError(f"{stok.lot_no} geri alınamadı: bu stoktan mal kullanılmış ya da düzeltilmiş. Sayım düzeltmesi yapın.")
+    else:
+        stok.delete()
+    DuzeltmeKaydi.objects.create(tur="silindi", kullanici=kullanici, metin=metin[:300])
+    return metin, kalan
 
 
 def ust_katman(fason):

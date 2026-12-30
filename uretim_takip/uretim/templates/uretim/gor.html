@@ -115,7 +115,7 @@
         salon.addEventListener("click", async () => {
           salon.disabled = true;
           try {
-            const m = await import("{% static 'uretim/salon.js' %}?v=10");
+            const m = await import("{% static 'uretim/salon.js' %}?v=11");
             await m.ac({ hali: () => ({ yuzey: "{{ resim }}", kabartma: "{{ kabartma }}" }),
               bilgi: JSON.parse(document.getElementById("salon-bilgi").textContent), olcuDegisir: false, donus: "← Geri dön" });
           } catch (e) { alert("Salon açılamadı. Sayfayı yenileyip yeniden deneyin."); }
@@ -129,7 +129,7 @@
             const c = document.createElement("canvas"); c.width = ham.width; c.height = ham.height;
             const x = c.getContext("2d"); x.fillStyle = "#f1ede6"; x.fillRect(0, 0, c.width, c.height); x.drawImage(ham, 0, 0);
             const blob = await new Promise((ok) => c.toBlob(ok, "image/jpeg", 0.92));
-            const m = await import("{% static 'uretim/foto_paylas.js' %}?v=1");
+            const m = await import("{% static 'uretim/foto_paylas.js' %}?v=2");
             m.paylas(blob, "bienna_hali.jpg");
           } catch (e) { /* model henüz yüklenmedi */ }
         });

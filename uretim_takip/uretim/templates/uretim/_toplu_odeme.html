@@ -10,6 +10,7 @@
       {% if user.is_superuser %}<button class="btn kucuk ikincil" formaction="{% if post_mu %}{% url 'odeme_sil' o.pk %}{% else %}{% url 'toplu_odeme_sil' o.pk %}{% endif %}" formnovalidate title="Ödeme kaydını sil" onclick="return confirm('Bu ödeme kaydı silinsin mi?')">🗑</button>{% endif %}</div>{% endfor %}
   </div>
   {% endif %}
+  {% if odeme_onaylar and toplu.tutar and not toplu.odenen %}<div class="to-ozet to-toplam"><div><small>Toplam</small><b data-degisir>{{ toplu.para_tutar }}</b></div></div>{% endif %}
   {% if not odeme_onaylar or not toplu.odenen or toplu.kalan %}
   <div class="to-etiket" id="to-sekil-ad">{% if odeme_onaylar and toplu.odenen %}Kalanı nasıl ödeyecek? <small class="soluk">(isteğe bağlı)</small>{% elif bayi_ekrani %}Nasıl ödeyeceksiniz?{% else %}Nasıl ödeyecek?{% endif %}{% if bayi_ekrani %} <small class="soluk">(isteğe bağlı)</small>{% endif %}</div>
   <div class="to-sekiller" role="radiogroup" aria-labelledby="to-sekil-ad">
@@ -43,7 +44,7 @@
 </div>
 <style>
   .to-kart { border:2px solid var(--altin, #b8924a); margin-top:12px; } .to-kart h2 { margin:0 0 8px; scroll-margin-top:90px; }
-  .to-etiket { margin-bottom:6px; }
+  .to-etiket { margin-bottom:6px; } .to-toplam { margin-bottom:12px; } .to-toplam b { font-size:26px; }
   .to-alinan { background:#f4f8f1; border:1px solid #cfe0c6; border-radius:12px; padding:12px 14px; margin-bottom:14px; }
   .to-ozet { display:flex; gap:22px; flex-wrap:wrap; } .to-ozet small { display:block; color:var(--soluk); } .to-ozet b { font-size:20px; }
   .to-ozet .var b { color:#2e7d4f; } .to-ozet .yok b { color:#a5481f; }

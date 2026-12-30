@@ -31,7 +31,11 @@ function goster(blob, ad, paylasilir) {
       <a class="${paylasilir ? "" : "fp-ana"}" download="${ad}">⤓ Kaydet</a><button type="button" data-kapat>✕ Kapat</button></div>`;
   kap.querySelector("img").src = url;
   kap.querySelector("a").href = url;
-  const kapat = () => { kap.remove(); URL.revokeObjectURL(url); };
+  // geri tuşu önce fotoğrafı kapatır, arkadaki 3B / salon açık kalır (2026-12-30)
+  history.pushState({ foto: 1 }, "");
+  const geri = (e) => { e.stopImmediatePropagation(); window.removeEventListener("popstate", geri, true); kap.remove(); URL.revokeObjectURL(url); };
+  window.addEventListener("popstate", geri, true);
+  const kapat = () => history.back();
   kap.querySelector("[data-kapat]").addEventListener("click", kapat);
   kap.addEventListener("click", (e) => { if (e.target === kap) kapat(); });
   const p = kap.querySelector("[data-paylas]");

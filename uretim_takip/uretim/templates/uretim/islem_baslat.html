@@ -6,6 +6,7 @@
   <p class="soluk">{% if form.personel %}Adınızı seçin, PIN'inizi girin; d{% else %}D{% endif %}evam edeceğiniz işi ve aşamayı seçin. Yeni bir iş için <a href="{% url 'yeni_is' %}">Yeni iş</a> ekranını kullanın.</p>
   <form method="post" class="dikey">
     {% include "uretim/_form.html" %}
+    {% if form.sira_uyari %}<label style="display:flex;gap:10px;align-items:center;margin:12px 0;padding:12px;border:2px solid #d9a23b;border-radius:12px;background:#fff4d6"><input type="checkbox" name="sira_tamam" value="1" style="width:24px;height:24px"> Önceki istasyon atlansın</label>{% endif %}
     <button class="btn buyuk" type="submit" style="width:100%">Başlat</button>
   </form>
 </div>

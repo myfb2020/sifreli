@@ -53,6 +53,7 @@
   <p class="soluk">Fasondan gelen malzemenin m²'sini girin. Yeni bir stok lotu açılır; rengi ve modeli üst katmandan (rono / suni deri) gelir. Gönderilen ile gelen arasındaki fark fason firesi olarak görünür.</p>
   <form method="post" class="dikey">
     {% include "uretim/_form.html" %}
+    {% if form.fazla_uyari %}<label style="display:flex;gap:10px;align-items:center;margin:12px 0;padding:12px;border:2px solid #d9a23b;border-radius:12px;background:#fff4d6"><input type="checkbox" name="fazla_tamam" value="1" style="width:24px;height:24px"> Gelen miktar doğru</label>{% endif %}
     <button class="btn buyuk" type="submit" style="width:100%">Teslim al ve stok lotu aç</button>
   </form>
 </div>

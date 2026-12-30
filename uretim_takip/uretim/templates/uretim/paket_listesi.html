@@ -18,7 +18,7 @@
   <ul class="pk-kalemler">
     {% for k in p.kalemler.all %}
     <li>
-      <span class="pk-resim">{% if k.resim_adresi %}<img src="{{ k.resim_adresi }}" alt="{{ k.urun.ad }}" loading="lazy">{% else %}<span>Resim<br>yüklenecek</span>{% endif %}</span>
+      <span class="pk-resim">{% if k.resim_adresi %}<img src="{{ k.resim_adresi }}" alt="{{ k.urun.ad }}" loading="lazy">{% else %}<span class="pk-ikon" aria-hidden="true">{% if k.adetle %}🐄{% else %}▦{% endif %}</span>{% endif %}</span>
       <span class="pk-yazi"><b>{{ k.adet }} × {{ k.urun.ad }}</b>{% if k.olcu_metni %} · {{ k.olcu_metni }}{% endif %}
         <small class="soluk">{% if k.renk_listesi %}{{ k.renk_listesi|join:", " }}{% elif k.adetle %}karışık{% else %}renkler sonra belirlenecek{% endif %}</small></span>
       <span class="pk-tutar">{{ k.tutar|floatformat:"-2" }} $</span>
@@ -40,6 +40,7 @@
   .pk-kalemler { list-style:none; padding:0; margin:12px 0; }
   .pk-kalemler li { display:grid; grid-template-columns:56px minmax(0, 1fr) auto; gap:10px; align-items:center; padding:6px 0; border-bottom:1px solid #eee3d8; }
   .pk-resim { width:56px; height:64px; border-radius:8px; background:#f6f1ea; display:flex; align-items:center; justify-content:center; overflow:hidden; font-size:10px; text-align:center; color:var(--soluk); }
+  .pk-ikon { font-size:26px; color:var(--altin, #b8924a); }
   .pk-resim img { width:100%; height:100%; object-fit:cover; }
   .pk-yazi small { display:block; } .pk-tutar { white-space:nowrap; }
   .pk-sec { display:block; text-align:center; font-size:17px; padding:12px; }

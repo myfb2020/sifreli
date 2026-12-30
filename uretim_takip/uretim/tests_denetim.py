@@ -10,7 +10,7 @@ from django.urls import reverse
 from django.utils import timezone
 
 from . import servisler
-from .models import (Asama, DeriTuru, DuzeltmeKaydi, HaliTuru, HamDeriGirisi, LotKaynagi, Musteri, Siparis, SiparisKalemi,
+from .models import (Asama, DeriTuru, DuzeltmeKaydi, HaliTuru, HamDeriGirisi, KatalogModeli, LotKaynagi, Musteri, Siparis, SiparisKalemi,
                      SiparisMesaji, SiparisOdemesi, TamirKaydi, Tasarim, Tedarikci, TopluSiparis, UrunFiyati, UretimLotu,
                      para_oku)
 from .tests import ILERI, TemelVeri
@@ -600,3 +600,158 @@ class IkinciPaketTesti(DenetimTemeli):
         yanit = self.client.get(reverse("gor_sayfa", args=["silinmis-anahtar"]))
         self.assertEqual(yanit.status_code, 410)
         self.assertContains(yanit, "süresi", status_code=410)
+
+
+class UcuncuPaketTesti(DenetimTemeli):
+    def test_toplu_onayda_toplam_sevkte_borc_ve_acik_tamir(self):
+        urun = UrunFiyati.objects.get(ad="Rono")
+        self.client.post(reverse("toplu_yeni"), {"musteri": self.bayi.pk, "teslim_tarihi": ILERI, "islem": "onaysiz", "s-0-urun": urun.pk,
+                                                 "s-0-en": "160", "s-0-boy": "230", "s-0-adet": "1", "s-0-fiyat": "50"})
+        toplu = TopluSiparis.objects.get()
+        self.assertContains(self.client.get(reverse("toplu_detay", args=[toplu.pk])), "<small>Toplam</small><b data-degisir>$184</b>", html=False)
+        satir = toplu.satirlar.get()
+        self.client.post(reverse("toplu_onay", args=[toplu.pk]), {"islem": "odemesiz", "teslim_tarihi": ILERI, "indirim": "0",
+                                                                  f"fiyat_{satir.pk}": "50", f"tur_{satir.pk}": satir.siparis.hali_turu_id})
+        s = toplu.siparisler.get()
+        self.yurut(s.lotlar.get())
+        yanit = self.client.post(reverse("siparis_durum", args=[s.pk]), {"durum": "sevk"})
+        self.assertIn(f"{toplu.no} toplu siparişinin ödemesi eksik (kalan $184)", self.yazilar(yanit))
+        self.assertContains(self.client.get(reverse("siparis_detay", args=[s.pk])), "Toplu siparişin ödemesi eksik")
+        self.client.post(reverse("siparis_durum", args=[s.pk]), {"durum": "sevk", "eksik_tamam": "1"})
+        s.refresh_from_db()
+        self.assertEqual(s.durum, "sevk")
+        # üretimdeyken açılmış, daha bitmemiş tamir
+        s = self.siparis_ac()
+        servisler.tamir_ac(siparis=s, istasyonlar=[Asama.objects.get(ad__iexact="zig-zag")], neden="uretim")
+        self.yurut(s.lotlar.get(tur="uretim"))
+        self.assertIn("tamiri bitmemiş", self.yazilar(self.client.post(reverse("siparis_durum", args=[s.pk]), {"durum": "sevk"})))
+        self.client.post(reverse("siparis_durum", args=[s.pk]), {"durum": "sevk", "tamir_tamam": "1"})
+        s.refresh_from_db()
+        self.assertEqual(s.durum, "sevk")
+
+    def test_sirasi_gelmeyen_istasyon_bir_kez_sorulur(self):
+        lot = self.siparis_ac().lotlar.get()
+        zigzag = Asama.objects.get(ad__iexact="zig-zag")
+        veri = {"personel": self.ahmet.pk, "pin": "1234", "lot": lot.pk, "asama": zigzag.pk,
+                "makine": zigzag.makineler.filter(aktif=True).first().pk}
+        yanit = self.client.post(reverse("islem_baslat"), veri)
+        self.assertContains(yanit, "orası daha yapılmadı")
+        self.assertContains(yanit, 'name="sira_tamam"')
+        self.assertFalse(lot.islemler.exists())
+        self.client.post(reverse("islem_baslat"), {**veri, "sira_tamam": "1"})
+        self.assertTrue(lot.islemler.exists())
+
+    def test_raporda_isi_bitiren_yazar(self):
+        from . import raporlar
+
+        lot = self.siparis_ac().lotlar.get()
+        islem = servisler.islem_baslat(lot=lot, asama=lot.siradaki_asamalar[0], personel=self.ahmet)
+        servisler.islem_bitir(islem=islem, personel=self.ayse)
+        gun = timezone.localdate()
+        self.assertEqual([s["personel__ad_soyad"] for s in raporlar.personel_ozeti(gun, gun)], ["Ayşe"])
+        self.assertEqual([s["personel__ad_soyad"] for s in raporlar.personel_istasyon_ozeti(gun, gun)], ["Ayşe"])
+        self.assertContains(self.client.get(reverse("rapor")), "bitiren personelin")
+
+    def test_pano_gecis_donemi_yalniz_gerekince(self):
+        self.assertNotContains(self.client.get(reverse("pano")), "Geçiş dönemi:")
+        self.client.post(reverse("stok_zorunlu_degistir"))
+        self.assertContains(self.client.get(reverse("pano")), "Geçiş dönemi:")
+
+    def test_bayi_gozunde_hesabim_yok(self):
+        self.client.post(reverse("bayi_gozu_ac", args=[self.bayi.pk]))
+        sayfa = self.client.get(reverse("bayi_ana")).content.decode()
+        self.assertNotIn('<i class="ikon">◯</i>Hesabım', sayfa)
+        self.assertRedirects(self.client.post(reverse("vitrin_baglantisi")), reverse("bayi_ana"))
+        self.client.force_login(self.bayi_hesap)
+        sayfa = self.client.get(reverse("bayi_ana"))
+        for yazi in ('<i class="ikon">◯</i>Hesabım', "Katalogdan seç", "Toplu sipariş"):
+            self.assertContains(sayfa, yazi)
+        self.assertNotContains(sayfa, "+ Yeni sipariş")
+
+    def test_siparise_cevrilen_istek_isaretlenir(self):
+        from .models import MusteriIstegi
+
+        istek = MusteriIstegi.objects.create(musteri=self.bayi, tur="foto", notlar="krem olsun")
+        self.client.force_login(self.bayi_hesap)
+        self.assertContains(self.client.get(reverse("musteri_istekleri")), "Siparişe çevir")
+        self.client.post(f"{reverse('bayi_foto_siparis')}?istek={istek.pk}", {
+            "hali": "suni", "sekil": "dikdortgen", "aciklama": "krem", "olcu-TOTAL_FORMS": "1", "olcu-INITIAL_FORMS": "0",
+            "olcu-0-en_cm": "160", "olcu-0-boy_cm": "230"})
+        istek.refresh_from_db()
+        self.assertIsNotNone(istek.siparis)
+        sayfa = self.client.get(reverse("musteri_istekleri"))
+        self.assertContains(sayfa, istek.siparis.siparis_no)
+        self.assertNotContains(sayfa, "Siparişe çevir</a>")
+
+    def test_kisa_siparis_numarasi(self):
+        s = self.siparis_ac()
+        yil, sira = s.siparis_no.split("-")[1:]
+        for yazi in (str(int(sira)), sira, f"sp{int(sira)}", f"{yil}-{sira}", s.siparis_no.lower()):
+            self.assertEqual(Siparis.numaradan(yazi), s, yazi)
+        for yazi in ("", "abc", "9999", f"1999-{sira}"):
+            self.assertIsNone(Siparis.numaradan(yazi), yazi)
+        self.assertRedirects(self.client.get(reverse("tamirler"), {"siparis_no": str(int(sira))}), reverse("tamir_ac", args=[s.pk]))
+
+    def test_bordur_adi_ekrandaki_gibi(self):
+        from . import parcali
+
+        self.assertEqual([parcali.bordur_adi(i, 2) for i in (1, 2)], ["Dış bordür", "İç bordür"])
+        self.assertEqual([parcali.bordur_adi(i, 4) for i in (1, 2, 4)], ["1. (dış) bordür", "2. bordür", "4. (iç) bordür"])
+        v = parcali.temizle({**parcali.hazir_degerler("BNA-019"), "en": 160, "boy": 230})
+        self.assertIn("Dış bordür", parcali.ozet_metni(v) if hasattr(parcali, "ozet_metni") else parcali._halkali_ozet(v))
+
+    def test_fason_fazla_teslim_sorulur_ve_giris_geri_alinir(self):
+        gidecek = self.stok(40, tur="Rono", renk="Gri")
+        fason = servisler.fasona_gonder(fasoncu=Tedarikci.objects.first(), hedef_tur=DeriTuru.objects.filter(bilesik=True).first(),
+                                        kaynaklar=[(gidecek, 0, Decimal(40))], kullanici=self.yonetici)
+        adres = reverse("fason_detay", args=[fason.pk])
+        self.assertContains(self.client.post(adres, {"m2": "999"}), "fazla_tamam")
+        fason.refresh_from_db()
+        self.assertEqual(fason.durum, "fasonda")
+        self.client.post(adres, {"m2": "38"})
+        fason.refresh_from_db()
+        self.assertEqual(fason.durum, "teslim")
+        self.client.post(reverse("stok_girisi_geri_al", args=[fason.gelen_lot_id]))
+        fason.refresh_from_db()
+        self.assertEqual((fason.durum, fason.gelen_lot, fason.gelen_m2), ("fasonda", None, None))
+        # toplu malda yalnız son geliş; kullanılmış mal geri alınmaz
+        def giris(m2):
+            return servisler.stok_girisi(HamDeriGirisi(tedarikci=Tedarikci.objects.first(), deri_turu=DeriTuru.objects.get(ad="Keçe"),
+                                                       kg=0, m2=Decimal(m2), renk="Bej"))[0]
+        kece = giris("42")
+        giris("42")
+        self.assertContains(self.client.get(reverse("stok_detay", args=[kece.pk])), "Son girişi geri al")
+        self.client.post(reverse("stok_girisi_geri_al", args=[kece.pk]))
+        kece.refresh_from_db()
+        self.assertEqual((kece.m2, kece.gelisler.count()), (Decimal("42.00"), 1))
+        servisler.deri_duzelt(ham_deri=kece, neden="fire", kg=None, m2=Decimal("2"), kullanici=self.yonetici)
+        self.assertIn("geri alınamadı", self.yazilar(self.client.post(reverse("stok_girisi_geri_al", args=[kece.pk]))))
+        kece.refresh_from_db()
+        self.assertEqual(kece.kalan_m2, Decimal("40.00"))
+
+    def test_yardimci_malzeme_stoktan_fazla_dusulmez(self):
+        from .models import Malzeme, MalzemeHareketi
+
+        m = Malzeme.objects.create(ad="İplik", kategori="iplik", birim="adet")
+        MalzemeHareketi.objects.create(malzeme=m, tur="giris", miktar=Decimal(10))
+        with self.assertRaises(ValidationError):
+            servisler.malzeme_duzelt(malzeme=m, neden="fire", miktar=Decimal(50))
+        servisler.malzeme_duzelt(malzeme=m, neden="fire", miktar=Decimal(4))
+        self.assertEqual(m.stok, Decimal(6))
+
+    def test_eski_kurk_studyosu_kapali_ve_vitrinde_seri_dugmeleri(self):
+        self.assertRedirects(self.client.get(reverse("tasarim_studyo")), reverse("parcali_studyo"))
+        KatalogModeli.objects.update(resim="katalog/model/deneme.jpg")
+        self.bayi.vitrin_anahtari = "vitrin-deneme-123"
+        self.bayi.save()
+        sayfa = self.client.get(reverse("acik_vitrin", args=["vitrin-deneme-123"])).content.decode()
+        self.assertGreater(sayfa.count("data-seri="), 5)
+        self.assertEqual(sayfa.count('aria-pressed="true">'), 1)
+
+    def test_yeni_sipariste_hazir_olcu_ve_kapali_ayrintilar(self):
+        sayfa = self.client.get(reverse("siparis_yeni")).content.decode()
+        for yazi in ('id="hazir-olculer"', '<details class="diger-ayrinti">', 'name="lazer_deseni"', 'name="kenar"', 'name="acil"'):
+            self.assertEqual(sayfa.count(yazi), 1, yazi)
+        self.assertNotIn("ayrı iş açılır", sayfa)
+        s = self.siparis_ac()
+        self.assertContains(self.client.get(reverse("siparis_duzenle", args=[s.pk])), '<details class="diger-ayrinti" open>')

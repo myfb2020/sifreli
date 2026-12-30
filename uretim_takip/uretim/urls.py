@@ -31,6 +31,7 @@ urlpatterns = [
     path("stok/yeni/", stok_views.stok_yeni, name="stok_yeni"),
     path("stok/<int:pk>/", stok_views.stok_detay, name="stok_detay"),
     path("stok/bilgi/<str:lot_no>/", stok_views.stok_bilgi, name="stok_bilgi"),
+    path("stok/<int:pk>/geri-al/", stok_views.stok_girisi_geri_al, name="stok_girisi_geri_al"),
     path("stok/<int:pk>/duzelt/", malzeme_views.deri_duzelt, name="deri_duzelt"),
     path("stok/satislar/", satis_views.satis_listesi, name="satis_listesi"),
     path("stok/satislar/yeni/", satis_views.satis_yeni, name="satis_yeni"),

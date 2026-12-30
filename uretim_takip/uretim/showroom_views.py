@@ -373,6 +373,8 @@ def vitrin_baglantisi(request):
         bayi.vitrin_anahtari = secrets.token_urlsafe(9)
         messages.success(request, "Vitrin bağlantınız hazır. QR'ı yazdırıp mağazanıza koyabilirsiniz.")
     bayi.save(update_fields=["vitrin_anahtari"])
+    if getattr(request, "bayi_gozu", False):  # Hesabım bakan kişinin kendi hesabıdır: bayi gözünden çıkarır
+        return redirect("bayi_ana")
     return redirect(f"{reverse('hesabim')}#vitrin")
 
 

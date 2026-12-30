@@ -44,6 +44,7 @@
     {% if yuvarlak %}<p class="soluk" style="margin:0 0 6px;font-size:13px">Yuvarlak halı: yalnız çapı yazın.</p>{% endif %}
     <div class="olcu-baslik soluk{% if yuvarlak %} yuvarlak{% endif %}">{% if yuvarlak %}<span>Çap (Ø)</span>{% else %}<span>En</span><span>Boy</span>{% endif %}<span>Adet</span><span></span></div>
     <div id="olcu-satirlari"{% if yuvarlak %} class="yuvarlak"{% endif %}>{% for f in olculer %}<div class="olcu-satir">{{ f.kalem }}{{ f.en_cm }}{{ f.boy_cm }}{{ f.adet }}<button type="button" class="btn kucuk ikincil olcu-sil" aria-label="Satırı sil">✕</button>{% for e in f.non_field_errors %}<div class="errorlist" style="grid-column:1/-1">{{ e }}</div>{% endfor %}{% for e in f.adet.errors %}<div class="errorlist" style="grid-column:1/-1">{{ e }}</div>{% endfor %}</div>{% endfor %}</div>
+    {% include "uretim/_hazir_olculer.html" %}
     <button type="button" class="btn kucuk ikincil" id="olcu-ekle">+ Ölçü ekle</button>
     <div id="olcu-toplam" class="soluk"></div>
   </div>
@@ -197,7 +198,7 @@
     };
     d.disabled = true;
     try {
-      const m = await import("{% static 'uretim/salon.js' %}?v=10");
+      const m = await import("{% static 'uretim/salon.js' %}?v=11");
       await m.ac({ hali, olcuDegisir: true, donus: "← Modele dön", siparis, siparisYazisi: "✓ Bu ölçüyle sipariş ver",
         not: renkAlan.value ? "Renkler fotoğraftaki gibi; seçtiğiniz kartela rengiyle yapılır." : "" });
     } catch (h) { alert("Salon açılamadı. Sayfayı yenileyip yeniden deneyin."); }
@@ -206,7 +207,7 @@
   ucbDugme.addEventListener("click", async () => {
     ucbDugme.disabled = true;
     try {
-      const m = await import("{% static 'uretim/ucboyut.js' %}?v=7");
+      const m = await import("{% static 'uretim/ucboyut.js' %}?v=8");
       // kartela rengi seçildiyse 3B yine fotoğraftaki renkleri gösterir
       const not = renkAlan.value ? "Renkler fotoğraftaki gibi gösteriliyor; seçtiğiniz kartela rengiyle yapılır." : "";
       await m.ac({ yuzey: ucbAdres.replace("TUR", "yuzey"), kabartma: ucbAdres.replace("TUR", "kabartma"), not });

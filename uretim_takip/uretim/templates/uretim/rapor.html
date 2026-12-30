@@ -11,7 +11,7 @@
   {% if perms.uretim.change_siparis %}<a class="btn kucuk ikincil" href="{% url 'odemeler_raporu' %}">💰 Alınan ödemeler</a>{% endif %}
 </form>
 {% if form.non_field_errors %}<div class="mesaj error">{{ form.non_field_errors.0 }}</div>{% endif %}
-<p class="soluk">{{ bas|date:"d.m.Y" }} – {{ son|date:"d.m.Y" }} arasında <b>tamamlanan</b> işlemler. İş, başlatan personelin hanesine yazılır.</p>
+<p class="soluk">{{ bas|date:"d.m.Y" }} – {{ son|date:"d.m.Y" }} arasında <b>tamamlanan</b> işlemler. İş, bitiren personelin hanesine yazılır.</p>
 
 <div class="kart tablo-kap">
   <h2>Halı toplamı</h2>
@@ -102,4 +102,5 @@
     {% empty %}<tr><td colspan="7" class="soluk">Bu aralıkta makine seçilerek yapılmış işlem yok.</td></tr>{% endfor %}
   </table>
 </div>
+{% include "uretim/_dar_tablo.html" %}
 {% endblock %}

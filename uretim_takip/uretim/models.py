@@ -1012,6 +1012,29 @@ class Siparis(models.Model):
         return [l for l in self.lotlar.all() if l.durum in ("bekliyor", "islemde") and l.tur != "tamir"]
 
     @property
+    def acik_tamirler(self):
+        """Tamiri daha bitmemiş halılar (tamir işi istasyonda bekliyor ya da çalışılıyor)."""
+        return [l for l in self.lotlar.all() if l.durum in ("bekliyor", "islemde") and l.tur == "tamir"]
+
+    @property
+    def sevk_borcu(self):
+        """Sevkte sorulan kalan ödeme: toplu siparişin halısında para toplu siparişte durur (2026-12-30)."""
+        if self.toplu_id:
+            return self.toplu.para_kalan if self.toplu.kalan else ""
+        return self.para_kalan if self.kalan else ""
+
+    @classmethod
+    def numaradan(cls, yazi):
+        """'88', '0088', 'SP88' ya da 'SP-2026-0088' → sipariş (kısa yazılırsa en yenisi); yoksa None."""
+        no = (yazi or "").strip().upper()
+        siparis = cls.objects.filter(siparis_no=no).first() if no else None
+        kisa = re.fullmatch(r"(?:SP)?[-\s]*(?:(20\d\d)[-\s/]+)?0*(\d{1,4})", no)
+        if siparis is None and kisa:
+            siparis = (cls.objects.filter(siparis_no__startswith=f"SP-{kisa[1] or ''}", siparis_no__endswith=f"-{int(kisa[2]):04d}")
+                       .order_by("-siparis_no").first())
+        return siparis
+
+    @property
     def calisilan_isler(self):
         return [l for l in self.bitmemis_isler if l.durum == "islemde"]
 
@@ -1323,7 +1346,10 @@ class PaketKalemi(models.Model):
             return self.resim.url
         if self.katalog_modeli_id and self.katalog_modeli.resim:
             return self.katalog_modeli.ortali_kucuk
-        return ""
+        # resmi yüklenmemiş kalem: ürünün serisinden bir katalog resmi (2026-12-30; önce 'Resim yüklenecek' yazıyordu)
+        ornek = (KatalogModeli.objects.filter(seri_id=self.urun.seri_id, aktif=True, bayiye_acik=True).exclude(resim="").first()
+                 if self.urun.seri_id else None)
+        return ornek.ortali_kucuk if ornek else ""
 
     def yuvalar(self):
         """Her halı için renk yuvası: [(no, varsayılan renk)] — verilen renkler sırayla, kalanı boş (sonra belirlenir)."""
@@ -2654,6 +2680,8 @@ class MusteriIstegi(models.Model):
     telefon = models.CharField(max_length=20, blank=True)
     zaman = models.DateTimeField(default=timezone.now)
     okundu = models.BooleanField(default=False)
+    siparis = models.ForeignKey("Siparis", on_delete=models.SET_NULL, null=True, blank=True, related_name="+",
+                                verbose_name="çevrildiği sipariş")
     kaynak_ozet = models.CharField(max_length=16, blank=True, editable=False)  # gönderen bağlantının özeti (günlük sınır)
 
     class Meta:

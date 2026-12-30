@@ -39,6 +39,7 @@
     {{ olculer.management_form }}
     <div class="olcu-baslik soluk"><span id="en-yazi">En</span><span id="boy-yazi">Boy</span><span>Adet</span><span></span></div>
     <div id="olcu-satirlari">{% for f in olculer %}<div class="olcu-satir">{{ f.kalem }}{{ f.en_cm }}{{ f.boy_cm }}{{ f.adet }}<button type="button" class="btn kucuk ikincil olcu-sil" aria-label="Satırı sil">✕</button>{% for e in f.non_field_errors %}<div class="errorlist" style="grid-column:1/-1">{{ e }}</div>{% endfor %}{% for e in f.adet.errors %}<div class="errorlist" style="grid-column:1/-1">{{ e }}</div>{% endfor %}</div>{% endfor %}</div>
+    {% include "uretim/_hazir_olculer.html" %}
     <button type="button" class="btn kucuk ikincil" id="olcu-ekle">+ Ölçü ekle</button>
     <div id="olcu-toplam" class="soluk"></div>
   </div>

@@ -112,4 +112,10 @@
   </table>
 </div>
 {% endif %}
+{% if geri_alinir %}
+<details class="kart"><summary style="cursor:pointer;font-weight:600">🛠 Yanlış girildiyse</summary>
+  <p class="soluk">{% if stok.deri_turu.toplu %}Bu stoğa en son gelen mal ({{ gelisler|last|default:"" }}) geri alınır.{% else %}Bu stok kaydı silinir.{% endif %} Fasondan geldiyse fason işi yeniden açılır.</p>
+  <form method="post" action="{% url 'stok_girisi_geri_al' stok.pk %}" onsubmit="return confirm('Bu stok girişi geri alınsın mı?')">{% csrf_token %}<button class="btn ikincil" type="submit">↩ Son girişi geri al</button></form>
+</details>
+{% endif %}
 {% endblock %}

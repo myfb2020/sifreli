@@ -198,6 +198,10 @@ def _ilk_aktif_hazir():
 
 @login_required
 def studyo(request):
+    from django.conf import settings
+
+    if not getattr(settings, "STUDYO_BAYIYE_ACIK", False):  # 2026-12-30: eski kürk stüdyosu kapalı (menüde yoktu, sipariş de gönderemiyordu);
+        return redirect("parcali_studyo")  # eski kayıtların resmi ve lazer dosyası çalışır
     bayi = _bayi_gerekli(request)
     form = GonderForm(request.POST or None)
     if request.method == "POST" and bayi is None:

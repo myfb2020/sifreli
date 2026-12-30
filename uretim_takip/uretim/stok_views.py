@@ -6,6 +6,7 @@ from django.contrib.auth.decorators import login_required, permission_required
 from django.core.exceptions import ValidationError
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.views.decorators.http import require_POST
 
 from . import servisler, uyarilar
 from .arama import icerir
@@ -146,7 +147,22 @@ def stok_detay(request, pk):
         lot.acik = lot.acik_islem
     gelisler = list(stok.gelisler.select_related("tedarikci", "fason"))
     return render(request, "uretim/stok_detay.html",
-                  {"stok": stok, "aktif": aktif, "cikislar": cikislar, "duzeltmeler": duzeltmeler, "gelisler": gelisler})
+                  {"stok": stok, "aktif": aktif, "cikislar": cikislar, "duzeltmeler": duzeltmeler, "gelisler": gelisler,
+                   "geri_alinir": request.user.is_superuser and not servisler.geri_alinabilir_giris(stok)[1]})
+
+
+@login_required
+@require_POST
+def stok_girisi_geri_al(request, pk):
+    """Yönetici: yanlış girilen stoğu (toplu malda son gelişi) geri alır."""
+    stok = get_object_or_404(HamDeriGirisi, pk=pk)
+    try:
+        metin, kalan = servisler.stok_girisi_geri_al(stok=stok, kullanici=request.user)
+    except ValidationError as hata:
+        messages.error(request, " ".join(hata.messages))
+        return redirect("stok_detay", pk=pk)
+    messages.success(request, metin + ".")
+    return redirect("stok_detay", pk=pk) if kalan else redirect("stok_listesi")
 
 
 @login_required

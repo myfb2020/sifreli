@@ -15,7 +15,8 @@
   <p style="margin:6px 0"><b>{{ i.get_tur_display }}</b>{% if i.baslik %}: {{ i.baslik }}{% elif i.model_kod %}: {{ i.model_kod }}{% endif %}{% if i.en and i.boy %} · {{ i.en }} × {{ i.boy }} cm{% endif %}</p>
   {% if i.notlar %}<p style="margin:6px 0">“{{ i.notlar }}”</p>{% endif %}
   <div class="istek-dugmeler">
-    <a class="btn kucuk" href="{{ i.siparis_adresi }}">🛒 Siparişe çevir</a>
+    {% if i.siparis %}<b class="istek-verildi">✓ <a href="{% url 'bayi_ana' %}#sp-{{ i.siparis_id }}">{{ i.siparis.siparis_no }}</a> verildi</b>
+    {% else %}<a class="btn kucuk" href="{{ i.siparis_adresi }}">🛒 Siparişe çevir</a>{% endif %}
     {% if i.wa %}<a class="btn kucuk ikincil" href="{{ i.wa }}" target="_blank" rel="noopener">💬 WhatsApp'tan yaz</a>{% endif %}
     <form method="post" action="{% url 'musteri_istek_sil' i.pk %}" onsubmit="return confirm('İstek silinsin mi?')">{% csrf_token %}<button class="btn kucuk ikincil" type="submit">🗑 Sil</button></form>
   </div>
@@ -28,6 +29,7 @@
   .istek-ust { display:flex; gap:8px; align-items:baseline; flex-wrap:wrap; } .istek-ust time { margin-left:auto; font-size:13px; }
   .istek-govde { display:flex; gap:8px; flex-wrap:wrap; margin-top:8px; }
   .istek-govde img { width:96px; height:110px; object-fit:contain; background:var(--sahne, #f1ece4); border-radius:10px; }
+  .istek-verildi { color:#2e7d4f; }
   .istek-dugmeler { display:flex; gap:8px; flex-wrap:wrap; align-items:center; } .istek-dugmeler form { margin:0; }
 </style>
 {% endblock %}

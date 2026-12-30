@@ -53,6 +53,7 @@
     </div>
     {% endif %}
     {% include "uretim/_alan.html" with alan=form.aciklama %}
+    <details class="diger-bilgiler"{% if form.cikis_en.errors or form.cikis_boy.errors or form.fire_m2.errors or malzemeler.total_error_count %} open{% endif %}><summary>＋ Diğer bilgiler <span class="soluk">({% if form.fire_m2 %}çıkan ölçü, fire, {% endif %}iplik, kimyasal…)</span></summary>
     {% if form.fire_m2 %}
     <h2 style="margin-top:16px">Lazer çıkışı <span class="soluk" style="font-weight:normal;font-size:14px">(isteğe bağlı)</span></h2>
     {% if islem.giris_en_cm %}<p class="soluk">Giren parça: {{ islem.giris_en_cm|floatformat:"-1" }} × {{ islem.giris_boy_cm|floatformat:"-1" }} cm</p>{% endif %}
@@ -69,6 +70,7 @@
       <div>{{ m.miktar }}{% for e in m.miktar.errors %}<div class="errorlist">{{ e }}</div>{% endfor %}</div>
     </div>
     {% endfor %}
+    </details>
     {% if form.az_uyari %}<label style="display:flex;gap:10px;align-items:center;margin:12px 0;padding:12px;border:2px solid #d9a23b;border-radius:12px;background:#fff4d6"><input type="checkbox" name="az_tamam" value="1" style="width:24px;height:24px"> Ölçü doğru, malzeme halıdan az</label>{% endif %}
     <button class="btn buyuk" type="submit" style="width:100%">Bitir</button>
   </form>
@@ -83,7 +85,8 @@
 {{ malzeme_kodlari|json_script:"malzeme-kodlari" }}
 <script src="{% static 'uretim/vendor/jsQR.js' %}"></script>
 <script src="{% static 'uretim/tarayici.js' %}"></script>
-<style>.iki-sutun-form { display:grid; grid-template-columns:1fr 1fr; gap:10px; }</style>
+<style>.diger-bilgiler { margin:6px 0 16px; } .diger-bilgiler > summary { cursor:pointer; font-weight:600; padding:12px 0; }
+  .iki-sutun-form { display:grid; grid-template-columns:1fr 1fr; gap:10px; }</style>
 <script>
 (function () {
   // Malzeme satırları: her satırın m²'si + toplam; "+ Malzeme ekle" sıradaki gizli satırı açar, ✕ satırı boşaltıp gizler

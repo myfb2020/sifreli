@@ -155,6 +155,7 @@ class IslemBaslatForm(PinliForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+        self.sira_uyari = False
         self.fields["giris_en"].help_text = "Yalnız lazerde, isteğe bağlı. Bir halının ölçüsü."
 
     def clean(self):
@@ -169,6 +170,13 @@ class IslemBaslatForm(PinliForm):
         elif en and boy and min(en, boy) < EN_AZ_CM:
             self.add_error("giris_boy", "Ölçüyü santimetre olarak yazın, örnek: 160 × 230.")
         veri["giris_olcu"] = (en, boy) if en and boy else None
+        lot = veri.get("lot")
+        sirada = lot.siradaki_asamalar if lot is not None and asama is not None else []
+        if sirada and asama not in sirada:  # sırası gelmemiş istasyon: bir kez sorulur (2026-12-30)
+            self.sira_uyari = True
+            if not self.data.get("sira_tamam"):
+                self.add_error(None, f"Bu işin sırası {' / '.join(a.ad for a in sirada)} istasyonunda, orası daha yapılmadı. Yine de "
+                                     f"{asama.ad} istasyonunda başlatılacaksa kutuyu işaretleyip yeniden Başlat'a basın.")
         return veri
 
 
@@ -785,6 +793,20 @@ class FasonTeslimForm(forms.Form):
     model = forms.CharField(label="Model / desen", required=False, max_length=60)
     notlar = forms.CharField(label="Not (isteğe bağlı)", required=False, widget=forms.Textarea(attrs={"rows": 2}))
 
+    def __init__(self, *args, giden_m2=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.giden_m2, self.fazla_uyari = giden_m2, False
+
+    def clean_m2(self):
+        """Gönderilenden belirgin çok geldiyse (yazım hatası olabilir) bir kez sorulur."""
+        m2 = self.cleaned_data["m2"]
+        if m2 and self.giden_m2 and m2 > self.giden_m2 * Decimal("1.1"):
+            self.fazla_uyari = True
+            if not self.data.get("fazla_tamam"):
+                raise forms.ValidationError(f"Katman başına {sayi_metni(self.giden_m2)} m² gönderilmişti, {sayi_metni(m2)} m² yazdınız. "
+                                            "Doğruysa alttaki kutuyu işaretleyip yeniden Teslim al'a basın.")
+        return m2
+
 
 # --- Malzemeler ve stok düzeltme ----------------------------------------------
 
@@ -892,13 +914,13 @@ class IstasyonTamirForm(forms.Form):
 
     def clean_siparis_no(self):
         no = self.cleaned_data["siparis_no"].strip().upper()
-        siparis = Siparis.objects.filter(siparis_no=no).first()
+        siparis = Siparis.numaradan(no)  # '88' de yeter (2026-12-30)
         if siparis is None:
             raise forms.ValidationError(f"“{no}” numaralı sipariş bulunamadı.")
         if siparis.durum in ("onay", "odeme", "iptal"):
             raise forms.ValidationError("Onay bekleyen ya da iptal edilen siparişe tamir açılmaz.")
         self.siparis = siparis
-        return no
+        return siparis.siparis_no
 
 
 class TamirForm(forms.Form):

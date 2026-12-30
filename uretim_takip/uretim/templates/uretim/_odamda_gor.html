@@ -76,12 +76,14 @@
       document.getElementById("og-bitis").textContent = "Bağlantı 1 gün açık: " + j.bitis + " saatine kadar.";
       document.getElementById("og-whatsapp").href = "https://wa.me/?text=" + encodeURIComponent(yazi);
       document.getElementById("og-paylas").hidden = !navigator.share;
-      panel.hidden = false;
+      panel.hidden = false; history.pushState({ og: 1 }, "");  // geri tuşu yalnız bu pencereyi kapatır
     } catch (e) { alert("Bağlantı hazırlanamadı. Sayfayı yenileyip yeniden deneyin."); }
     finally { if (dugme) dugme.disabled = false; }
   };
-  document.getElementById("og-kapat").addEventListener("click", () => { panel.hidden = true; });
-  panel.addEventListener("click", (e) => { if (e.target === panel) panel.hidden = true; });
+  const ogKapat = () => { if (history.state && history.state.og) history.back(); else panel.hidden = true; };
+  window.addEventListener("popstate", (e) => { if (!panel.hidden) { panel.hidden = true; e.stopImmediatePropagation(); } }, true);
+  document.getElementById("og-kapat").addEventListener("click", ogKapat);
+  panel.addEventListener("click", (e) => { if (e.target === panel) ogKapat(); });
   document.getElementById("og-kopyala").addEventListener("click", async (e) => {
     try { await navigator.clipboard.writeText(kutu.value); } catch (_) { kutu.select(); document.execCommand("copy"); }
     e.target.textContent = "Kopyalandı ✓"; setTimeout(() => { e.target.textContent = "Kopyala"; }, 1800);

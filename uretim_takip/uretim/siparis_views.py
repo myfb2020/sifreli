@@ -367,10 +367,15 @@ def siparis_durum(request, pk):
             messages.error(request, f"{siparis.siparis_no}: işi bitmemiş ({siparis.bitmemis_isler[0].konum_metni}). Halı gerçekten "
                                     "gittiyse 'İşi bitmemiş, yine de sevk et' kutusunu işaretleyin.")
             return redirect(reverse("siparis_detay", args=[siparis.pk]) + "#sevk")
+        if siparis.acik_tamirler and not request.POST.get("tamir_tamam"):
+            messages.error(request, f"{siparis.siparis_no}: tamiri bitmemiş ({siparis.acik_tamirler[0].konum_metni}). Halı gerçekten "
+                                    "gittiyse 'Tamiri bitmemiş, yine de sevk et' kutusunu işaretleyin.")
+            return redirect(reverse("siparis_detay", args=[siparis.pk]) + "#sevk")
         # 💰 2026-12-17: ödemesi eksik siparişte uyarı (kutu işaretlenmeden sevk edilmez); kargo / plaka bayiye gider
-        kalan = siparis.kalan
+        kalan = siparis.sevk_borcu
         if kalan and not request.POST.get("eksik_tamam"):
-            messages.error(request, f"{siparis.siparis_no}: ödemesi eksik (kalan {siparis.para(kalan)}). Yine de sevk "
+            kim = f"{siparis.toplu.no} toplu siparişinin" if siparis.toplu_id else f"{siparis.siparis_no}:"
+            messages.error(request, f"{kim} ödemesi eksik (kalan {kalan}). Yine de sevk "
                                     "etmek için 'Ödeme eksik, yine de sevk et' kutusunu işaretleyin.")
             return redirect(reverse("siparis_detay", args=[siparis.pk]) + "#sevk")
         siparis.sevk_bilgisi = (request.POST.get("sevk_bilgisi") or "").strip()[:200]
@@ -538,7 +543,7 @@ def tamirler(request):
 
     no = request.GET.get("siparis_no", "").strip().upper()
     if no:
-        siparis = Siparis.objects.filter(siparis_no=no).first()
+        siparis = Siparis.numaradan(no)
         if siparis is None:
             messages.error(request, f"“{no}” numaralı sipariş bulunamadı.")
         else:

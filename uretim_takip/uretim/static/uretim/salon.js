@@ -204,7 +204,8 @@ export async function ac(o) {
   acik = { kapat };
   document.body.style.overflow = "hidden";
   history.pushState({ salon: 1 }, "");
-  const geri = () => { if (!durdu) { history.replaceState(null, ""); kapat(); } };
+  // üstte 📷 fotoğraf açıksa geri tuşu yalnız onu kapatır (Chrome'da pencere olayları kayıt sırasıyla çalışır)
+  const geri = () => { if (!durdu && !document.querySelector(".fp-kap")) { history.replaceState(null, ""); kapat(); } };
   window.addEventListener("popstate", geri);
   temizlikler.push(() => window.removeEventListener("popstate", geri));
   el(".sln-kapat").addEventListener("click", kapat);
@@ -823,7 +824,7 @@ export async function ac(o) {
       const blob = await new Promise((tamam) => cv.toBlob(tamam, "image/jpeg", 0.92));
       R.setPixelRatio(pr); boyutla(); isaretMat.visible = g;
       if (!blob) throw new Error("boş");
-      const m = await import("./foto_paylas.js?v=1");
+      const m = await import("./foto_paylas.js?v=2");
       await m.paylas(blob, "bienna_salon.jpg");
     } catch (h) { bilgi("Fotoğraf alınamadı"); }
     finally { R.setPixelRatio(pr); boyutla(); isaretMat.visible = g; d.disabled = false; }

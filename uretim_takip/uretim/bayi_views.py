@@ -454,7 +454,7 @@ def bayi_siparis(request):
         ilk["foto_renk"] = True
     if request.GET.get("not"):
         ilk["notlar"] = f"Showroom notu: {request.GET['not'][:120]}"
-    from .istek_views import bayinin_istegi, istek_notu
+    from .istek_views import bayinin_istegi, cevrildi, istek_notu
     istek = bayinin_istegi(request, bayi)
     if istek:  # 📨 Müşteri isteği → Siparişe çevir
         ilk["notlar"] = istek_notu(istek)[:1000]
@@ -496,6 +496,7 @@ def bayi_siparis(request):
                     fotograf.kaydet(siparis, foto_model.jpeg(model.kod, v["foto_secim"]))
                 for icerik in icerikler:  # bayinin eklediği fotoğraflar
                     fotograf.kaydet(siparis, icerik)
+                cevrildi(istek, siparis)
                 return siparis
 
             try:
@@ -587,7 +588,7 @@ def bayi_foto_siparis(request):
     from django.core.files.base import ContentFile
 
     from .forms import OlcuFormSet
-    from .istek_views import bayinin_istegi, istek_notu
+    from .istek_views import bayinin_istegi, cevrildi, istek_notu
     bayi = _bayi(request)
     istek = bayinin_istegi(request, bayi)  # 📨 müşteri isteğinden: fotoğrafları siparişe eklenir
     istek_fotolari = list(istek.fotograflar.all()) if istek else []
@@ -630,6 +631,7 @@ def bayi_foto_siparis(request):
                 for f in istek_fotolari[:max(0, BAYI_FOTO + 1 - eklenen)]:
                     with f.resim.open("rb") as d:
                         fotograf.kaydet(siparis, d.read())
+                cevrildi(istek, siparis)
                 return siparis
 
             try:

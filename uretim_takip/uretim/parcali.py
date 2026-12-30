@@ -1249,7 +1249,7 @@ def _halkali_yerel(v):
     for h in halkalar(v):
         d, g, no = h["d"], h["gen"], h["no"]
         tur = {"duz": "serit", "desenli": "bant", "nakisli": "nakis"}[h["tur"]]
-        ad = f"{no[1:]}. ara bant" if h.get("ara") else f"{no}. bordür"
+        ad = f"{no[1:]}. ara bant" if h.get("ara") else bordur_adi(no, v["halka_sayisi"])
         kod = h["nakis"] or "61.01"
         if tur == "nakis" and g < motif_kisa(kod) + 2:  # motif sığmaz: nakışsız kalır, uyarı verilir
             tur = "serit"
@@ -1502,6 +1502,16 @@ def _halkali_uyarilar(v):
     return [u["metin"] for u in halkali_uyari_listesi(v)]
 
 
+def bordur_adi(no, n):
+    """Bordürün adı, tasarım ekranındaki gibi (JS bordurAdi): 2 bordürde Dış / İç, 3'te Dış / Orta / İç (2026-12-30)."""
+    no, n = int(no), int(n)
+    if n <= 1:
+        return "Bordür"
+    if n <= 3:
+        return (("Dış", "İç") if n == 2 else ("Dış", "Orta", "İç"))[no - 1] + " bordür"
+    return f"{no}." + (" (dış)" if no == 1 else " (iç)" if no == n else "") + " bordür"
+
+
 def pelus_yasakli_alanlar(v):
     """Lazer deseni ya da nakış olan parçaların malzeme alanları: bunlar peluş olamaz (2026-11-24, kullanıcı:
     'peluş üzerine lazer ya da nakış yapılamıyor'). [(alan, ekranda adı, adım, bordür no)]"""
@@ -1509,7 +1519,7 @@ def pelus_yasakli_alanlar(v):
     for i in range(1, int(v.get("halka_sayisi") or 0) + 1):
         if v.get(f"h{i}_tur") in ("desenli", "nakisli"):
             ad = "Lazer desenli" if v[f"h{i}_tur"] == "desenli" else "Nakışlı"
-            alanlar.append((f"h{i}_malzeme", f"{i}. bordür ({ad.lower()})", 2, i))
+            alanlar.append((f"h{i}_malzeme", f"{bordur_adi(i, v['halka_sayisi'])} ({ad.lower()})", 2, i))
     if v.get("orta") == "duz" and v.get("madalyon") == "nakisli":
         alanlar.append(("madalyon_malzeme", "Nakışlı madalyon", 3, None))
     if v.get("orta") == "panel":
@@ -1532,11 +1542,11 @@ def halkali_uyari_listesi(v):
     for i in range(1, v["halka_sayisi"] + 1):
         gen, tur = v[f"h{i}_gen"], v[f"h{i}_tur"]
         if gen < halka_en_az(tur, v[f"h{i}_nakis"]):
-            ekle(f"{i}. bordüre yer kalmadı ({gen:g} cm; bu seçim en az {halka_en_az(tur, v[f'h{i}_nakis']):g} cm ister); "
+            ekle(f"{bordur_adi(i, v['halka_sayisi'])} için yer kalmadı ({gen:g} cm; bu seçim en az {halka_en_az(tur, v[f'h{i}_nakis']):g} cm ister); "
                  "halıyı büyütün ya da diğer bordürleri daraltın.", 2, i)
     for h in halkalar(v):
         if h["tur"] == "nakisli" and h["gen"] >= halka_en_az("nakisli", h["nakis"]) and not any(p.get("motifler") for p in ps if p.get("halka") == h["no"]):
-            ekle(f"{h['no']}. bordür nakış için çok dar.", 2, h["no"])
+            ekle(f"{bordur_adi(h['no'], v['halka_sayisi'])} nakış için çok dar.", 2, h["no"])
     if v["orta"] == "serit" and v["serit_tur"] == "nakisli" and not any(
             p.get("motifler") for p in ps if p["ad"].startswith("Nakışlı şerit")):
         ekle("Ortadaki şerit nakış için çok kısa ya da dar.", 3)
@@ -1616,7 +1626,7 @@ def _halkali_ozet(v):
             p.append(f"ara bant {h['gen']:g} cm (orta renginde)")
             continue
         tur = {"duz": "düz", "desenli": "lazer desenli", "nakisli": "nakışlı"}[h["tur"]]
-        p.append(f"{h['no']}. bordür {h['gen']:g} cm {tur} {MALZEME_AD[h['malzeme']].lower()}"
+        p.append(f"{bordur_adi(h['no'], v['halka_sayisi'])} {h['gen']:g} cm {tur} {MALZEME_AD[h['malzeme']].lower()}"
                  + (f" {h['desen']}" if h["desen"] else "") + (f" {h['nakis']}" if h["nakis"] else "")
                  + (f" (zemini {MALZEME_AD[v['desen_alti']].lower()})"
                     if h["tur"] == "desenli" and str(v.get("desen_alti", "")).startswith("pelus_") else ""))
