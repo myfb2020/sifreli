@@ -937,7 +937,7 @@ class IstasyonUyariTesti(TemelVeri):
         self.assertContains(secim, "1</b> iş bekliyor")
         ekran = self.client.get(reverse("istasyon_ekrani", args=[ilk.pk]))
         self.assertContains(ekran, "Yeni sipariş")
-        self.assertContains(ekran, f"?siparis={self.siparis.pk}&amp;geri=/istasyon/{ilk.pk}/")
+        self.assertContains(ekran, f"?siparis={self.siparis.pk}&amp;asama={ilk.pk}&amp;geri=/istasyon/{ilk.pk}/")
         parca = self.client.get(reverse("istasyon_parca", args=[ilk.pk]))
         self.assertContains(parca, f's{self.siparis.pk}')
         self.assertNotContains(parca, "<html")
