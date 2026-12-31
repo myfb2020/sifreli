@@ -14,7 +14,8 @@ from . import fotograf, servisler, tekrar
 from .arama import icerir
 from .forms import FotografForm, KayitsizHaliForm, SiparisForm, TamirForm, olcu_formseti
 from .katalog_views import secim_verisi
-from .models import Asama, IsNotu, Siparis, SiparisFotografi, SiparisKalemi, UretimLotu, UrunFiyati, sayi_metni
+from .models import Asama, IsNotu, Siparis, SiparisFotografi, SiparisKalemi, SiparisOdemesi, UretimLotu, UrunFiyati, sayi_metni
+from .toplu_views import ODEME_ALANLARI, ONAY_ISLEMLERI, OnayHatasi, _odeme_ekrani, alinan_tutar, odeme_plani
 
 SEKMELER = [
     ("onay", "Onay bekleyen"),
@@ -241,8 +242,47 @@ def _urundeki_olcu(siparis, eski):
             return
 
 
+def _fiyat_ve_odeme(request, siparis, olculer):
+    """💰 + Yeni sipariş'te yazılan m² fiyatları, ödeme şekli ve alınan para (2026-12-31; toplu siparişteki kartın aynısı).
+    Alınan tutarı döndürür; yanlışsa OnayHatasi (hiçbir şey kaydedilmez)."""
+    fiyatlar = olculer.fiyatlar() if olculer.gonderildi else []
+    if fiyatlar:
+        kalemler = list(SiparisKalemi.objects.filter(siparis=siparis).order_by("sira", "pk"))
+        for k, fiyat in zip(kalemler, fiyatlar, strict=True):
+            k.birim_fiyat = fiyat
+            k.save(update_fields=["birim_fiyat"])
+        siparis.tutar, siparis.para_birimi = sum(k.tutar for k in kalemler), "USD"
+    plan = odeme_plani(request.POST)
+    siparis.odeme_sekli, siparis.cek_no, siparis.cek_vade = plan["odeme_sekli"], plan["cek_no"], plan["cek_vade"]
+    siparis.save(update_fields=["tutar", "para_birimi", "odeme_sekli", "cek_no", "cek_vade"])
+    islem = request.POST.get("islem")
+    if islem not in ONAY_ISLEMLERI:
+        return None
+    if islem != "odemesiz" and not siparis.tutar:
+        raise OnayHatasi("Ödeme almak için ölçüyü ve m² fiyatını yazın (ya da 'Ödenmeden onayla').")
+    alinan = alinan_tutar(islem, request.POST, plan, siparis.tutar, siparis.kalan)
+    if alinan:
+        SiparisOdemesi.objects.create(siparis=siparis, tutar=alinan, yontem=plan["odeme_sekli"], cek_no=plan["cek_no"],
+                                      cek_vade=plan["cek_vade"], giren=request.user)
+    return alinan
+
+
+def _kayit_yazisi(siparis, n, alinan):
+    yazi = f"{siparis.siparis_no} numaralı sipariş kaydedildi" + (f" ({n} fotoğraf)." if n else ".")
+    if siparis.durum == "onay":
+        return yazi + " Onay bekliyor, istasyonlara gitmedi."
+    if siparis.lotlar.exists():
+        yazi += " Halı istasyonlara düştü."
+    if alinan:
+        yazi += f" {siparis.para(alinan)} ödeme kaydedildi" + (f", kalan {siparis.para_kalan}." if siparis.kalan else ", borç kalmadı.")
+    elif siparis.kalan:
+        yazi += f" Ödeme alınmadı, kalan {siparis.para_kalan}."
+    return yazi
+
+
 def _siparis_kaydet(request, form, olculer, siparis=None):
     """Formu, ölçü satırlarını ve fotoğrafları birlikte kaydeder; hata olursa form hatası olarak döner."""
+    alinan = None
     yeni = siparis is None
     eski_olcu = "" if yeni else _olcu_yazisi(Siparis.objects.get(pk=siparis.pk))
     try:
@@ -267,6 +307,9 @@ def _siparis_kaydet(request, form, olculer, siparis=None):
                 siparis.lotlar.update(ozel_rota=None)
             if yeni:
                 tekrar.siparis_denetle(request, siparis, icerikler)
+                if request.user.has_perm("uretim.change_siparis"):
+                    siparis = Siparis.objects.get(pk=siparis.pk)
+                    alinan = _fiyat_ve_odeme(request, siparis, olculer)
             if siparis is not None:
                 silinecek = siparis.fotograflar.filter(pk__in=request.POST.getlist("foto_sil"))
                 for f in silinecek:
@@ -275,9 +318,12 @@ def _siparis_kaydet(request, form, olculer, siparis=None):
     except ValidationError as e:
         form.add_error(None, " ".join(e.messages))
         return None
+    except OnayHatasi as e:
+        form.add_error(None, str(e))
+        return None
     for icerik in icerikler:
         fotograf.kaydet(siparis, icerik)
-    return siparis, len(icerikler)
+    return siparis, len(icerikler), alinan
 
 
 @login_required
@@ -294,13 +340,25 @@ def siparis_yeni(request):
         except tekrar.Tekrar as e:
             sonuc, uyari = None, tekrar.uyari(e)
         if sonuc:
-            siparis, n = sonuc
-            messages.success(request, f"{siparis.siparis_no} numaralı sipariş kaydedildi"
-                                      + (f" ({n} fotoğraf)." if n else ".")
-                                      + (" Onay bekliyor, istasyonlara gitmedi." if siparis.durum == "onay" else ""))
+            siparis, n, alinan = sonuc
+            messages.success(request, _kayit_yazisi(Siparis.objects.get(pk=siparis.pk), n, alinan))
             return redirect("siparis_detay", pk=siparis.pk)
-    return render(request, "uretim/siparis_yeni.html", {"form": form, "olculer": olculer, "tekrar": uyari,
-                                                        "foto_taslak": fotograf.taslak(request), "post_var": UrunFiyati.dana_post() is not None, **secim_verisi()})
+    onaylar = request.user.has_perm("uretim.change_siparis")
+    secim = secim_verisi()
+    return render(request, "uretim/siparis_yeni.html", {
+        "form": form, "olculer": olculer, "tekrar": uyari, "foto_taslak": fotograf.taslak(request),
+        "post_var": UrunFiyati.dana_post() is not None, **secim,
+        "fiyat_verisi": _fiyat_verisi(secim["katalog_modelleri"]) if onaylar else None,
+        **_odeme_ekrani({a: request.POST.get(a, "") for a in ODEME_ALANLARI}, onaylar)})
+
+
+def _fiyat_verisi(modeller):
+    """Model yazılınca m² fiyatı fiyat listesinden gelsin: {"modeller": {kod: seri}, "seriler": {seri: [[ürün, fiyat], ...]}};
+    serinin ilk ürünü (ör. Rono) kutuya yazılır, ötekiler (Rono nakışlı…) yalnız gösterilir."""
+    seriler = {}
+    for u in UrunFiyati.objects.filter(aktif=True, birim="m2", seri__isnull=False):
+        seriler.setdefault(str(u.seri_id), []).append([u.ad, float(u.fiyat)])
+    return {"seriler": seriler, "modeller": {m.kod: str(m.seri_id) for m in modeller if str(m.seri_id) in seriler}}
 
 
 def _toplu_tutar_yazisi(request, siparis, once):

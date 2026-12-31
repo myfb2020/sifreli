@@ -6,6 +6,7 @@
     <div><small>Tutar</small><b>{{ siparis.para_tutar }}</b></div>
     {% if siparis.on_odeme and siparis.on_odeme < siparis.tutar %}<div><small>İstenen ön ödeme</small><b>{{ siparis.para_on_odeme }}</b></div>{% endif %}
     <div><small>Alınan</small><b>{{ siparis.para_odenen }}</b></div>
+    {% if siparis.odeme_metni %}<div><small>Ödeme şekli</small><b style="font-size:1em">{{ siparis.odeme_metni }}</b></div>{% endif %}
     <div class="{% if siparis.kalan %}kalan{% else %}tamam{% endif %}"><small>Kalan</small><b>{% if siparis.kalan %}{{ siparis.para_kalan }}{% else %}✓ Ödendi{% endif %}</b></div>
   </div>
   {% else %}<p class="soluk" style="margin:0 0 8px">Tutar yazılmamış.</p>{% endif %}

@@ -372,6 +372,8 @@ def tutar_kaydet(request, pk):
         messages.success(request, f"{siparis.siparis_no}: tutar kaydedildi.")
     if siparis.fazla_odenen:
         messages.warning(request, f"⚠ {siparis.para(siparis.fazla_odenen)} fazla ödeme alınmış oldu; iadesini unutmayın.")
+    if request.POST.get("forma_git") and siparis.tutar:  # üstteki '📄 Sipariş formu' düğmesi (2026-12-31)
+        return redirect("siparis_formu", pk=pk)
     return redirect(reverse("siparis_detay", args=[pk]) + "#odeme")
 
 

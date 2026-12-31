@@ -1,32 +1,34 @@
 {% extends "base.html" %}
 {% block baslik %}{% if siparis %}{{ siparis.siparis_no }} düzenle{% else %}Yeni Sipariş{% endif %}{% endblock %}
 {% block icerik %}
-<div class="kart" style="max-width:560px;margin:0 auto">
+<div style="max-width:560px;margin:0 auto">
   {% if siparis %}<p style="margin:0 0 8px"><a href="{% url 'siparis_detay' siparis.pk %}">← {{ siparis.siparis_no }}</a></p>
   <h1>✏️ {{ siparis.siparis_no }} düzenle</h1>
   {% else %}<p style="margin:0 0 8px"><a href="{% url 'siparis_listesi' %}">← Siparişler</a></p>
   <h1>+ Yeni Sipariş</h1>
   {% if post_var %}{% include "uretim/_siparis_turu.html" with secili="hali" %}{% endif %}
-  <p class="soluk">Sipariş numarası otomatik verilir. Aynı modelden farklı ölçüler için <b>+ Ölçü ekle</b>; bütün ölçüler tek işte, lazerin ekranına düşer. Not ve teslim tarihi istasyon ekranlarında görünür; acil sipariş en üstte durur.</p>{% endif %}
-  <form method="post" class="dikey" enctype="multipart/form-data">
+  <p class="soluk">Sipariş numarası otomatik verilir. Tek model içindir, birkaç ölçü yazabilirsiniz. Farklı modeller tek formda olacaksa <a href="{% url 'toplu_yeni' %}">📦 Toplu sipariş</a> verin.</p>{% endif %}
+  <form method="post" class="dikey" enctype="multipart/form-data"{% if odeme_onaylar %} data-fiyatli{% endif %}>
     {% csrf_token %}
+    <div class="kart">
     {% include "uretim/_tekrar.html" %}
     {% if form.non_field_errors %}<div class="mesaj error">{% for e in form.non_field_errors %}{{ e }}<br>{% endfor %}</div>{% endif %}
     {% for alan in form %}{% if alan.name not in "lazer_deseni deri_turu renk renk_notu acil kenar" %}
     {% if alan.name == "teslim_tarihi" %}
-    <div class="olcu-blok">
+    <div class="olcu-blok{% if odeme_onaylar %} fiyatli{% endif %}">
       <label>Ölçüler (cm)</label>
       {{ olculer.management_form }}
       {% if olculer.non_form_errors %}<div class="errorlist">{{ olculer.non_form_errors|join:" " }}</div>{% endif %}
-      <div class="olcu-baslik soluk"><span>En</span><span>Boy</span><span>Adet</span><span></span></div>
+      <div class="olcu-baslik soluk"><span>En</span><span>Boy</span><span>Adet</span>{% if odeme_onaylar %}<span>m² fiyatı $</span>{% endif %}<span></span></div>
       <div id="olcu-satirlari">
       {% for f in olculer %}
-        <div class="olcu-satir">{{ f.kalem }}{{ f.en_cm }}{{ f.boy_cm }}{{ f.adet }}<button type="button" class="btn kucuk ikincil olcu-sil" aria-label="Satırı sil">✕</button>
-          {% for e in f.non_field_errors %}<div class="errorlist" style="grid-column:1/-1">{{ e }}</div>{% endfor %}{% for e in f.adet.errors %}<div class="errorlist" style="grid-column:1/-1">{{ e }}</div>{% endfor %}</div>
+        <div class="olcu-satir">{{ f.kalem }}{{ f.en_cm }}{{ f.boy_cm }}{{ f.adet }}{% if odeme_onaylar %}{{ f.fiyat }}{% endif %}<button type="button" class="btn kucuk ikincil olcu-sil" aria-label="Satırı sil">✕</button>
+          {% for e in f.non_field_errors %}<div class="errorlist" style="grid-column:1/-1">{{ e }}</div>{% endfor %}{% for e in f.adet.errors %}<div class="errorlist" style="grid-column:1/-1">{{ e }}</div>{% endfor %}{% for e in f.fiyat.errors %}<div class="errorlist" style="grid-column:1/-1">{{ e }}</div>{% endfor %}</div>
       {% endfor %}
       </div>
       {% include "uretim/_hazir_olculer.html" %}
-      <button type="button" class="btn kucuk ikincil" id="olcu-ekle">+ Ölçü ekle</button>
+      <button type="button" class="btn kucuk ikincil" id="olcu-ekle">+ Aynı modelden başka ölçü</button>
+      {% if odeme_onaylar %}<div id="fiyat-listesi" class="soluk" hidden></div>{% endif %}
       <div id="olcu-toplam" class="soluk"></div>
       <span class="soluk">Adet boşsa 1 sayılır. Ölçü yazılmazsa iş lazerde "Yeni iş" ile açılır.</span>
     </div>
@@ -50,11 +52,14 @@
       {% if alan.errors %}<ul class="errorlist">{% for e in alan.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
     </p>{% endif %}{% endfor %}
     </details>
-    <button class="btn buyuk" type="submit" style="width:100%">Kaydet</button>
+    {% if not odeme_onaylar %}<button class="btn buyuk" type="submit" style="width:100%">Kaydet</button>{% endif %}
+    </div>
+    {% if odeme_onaylar %}{% include "uretim/_toplu_odeme.html" %}{% endif %}
     {% if not siparis %}<p style="text-align:center;margin:14px 0 0"><button class="btn ikincil" type="submit" name="islem" value="onaysiz">Onaylamadan kaydet</button>
       <span class="soluk" style="display:block;margin-top:6px">Önce fiyat verecekseniz: halı siz onaylayana kadar istasyonlara gitmez.</span></p>{% endif %}
   </form>
 </div>
+{% if fiyat_verisi %}{{ fiyat_verisi|json_script:"fiyat-verisi" }}{% endif %}
 <datalist id="model-kodlari">{% for m in katalog_modelleri %}<option value="{{ m.kod }}">{{ m.seri }}</option>{% endfor %}</datalist>
 <script>
 (function () {
@@ -81,24 +86,46 @@
   // ölçü satırları: + Ölçü ekle / ✕ sil, toplam m²
   const kap = document.getElementById("olcu-satirlari"), toplamForm = document.getElementById("id_olcu-TOTAL_FORMS");
   const sayi = (g) => parseFloat(((g && g.value) || "").replace(",", ".")) || 0;
+  // sunucu m²'yi 2 haneye 'yarımda çifte' yuvarlar (85×250 = 2,12); para: '1.500' binlik nokta
+  const m2Yuvarla = (x) => { const y = Math.round(x * 1e6) / 1e4, t = Math.floor(y), k = y - t; return (Math.abs(k - 0.5) < 1e-9 ? (t % 2 ? t + 1 : t) : Math.round(y)) / 100; };
+  const para = (y) => { y = (y || "").replace(/[\s$]/g, ""); if (y.includes(",") || /^\d{1,3}(\.\d{3})+$/.test(y)) y = y.replace(/\./g, "").replace(",", "."); return /^\d{1,9}(\.\d+)?$/.test(y) ? parseFloat(y) : 0; };
+  const satirlar = () => [...kap.querySelectorAll(".olcu-satir")].filter((s) => !s.hidden);
+  const fiyatKutusu = (s) => s.querySelector('[name$="-fiyat"]');
   function toplamYaz() {
-    let t = 0, adet = 0;
+    let t = 0, adet = 0, tutar = 0, fiyatsiz = 0;
     kap.querySelectorAll(".olcu-satir").forEach((s) => {
       if (s.hidden) return;
       const [en, boy, ad] = ["en_cm", "boy_cm", "adet"].map((a) => s.querySelector(`[name$="-${a}"]`));
       const n = sayi(ad) || 1;
-      if (sayi(en) && sayi(boy)) { t += sayi(en) * sayi(boy) * n / 10000; adet += n; }
+      if (!sayi(en) || !sayi(boy)) return;
+      const m2 = m2Yuvarla(sayi(en) * sayi(boy) * n / 10000), f = fiyatKutusu(s) ? para(fiyatKutusu(s).value) : 0;
+      t += m2; adet += n; tutar += Math.round(m2 * f * 100) / 100; if (!f) fiyatsiz++;
     });
-    document.getElementById("olcu-toplam").innerHTML = t ? `Toplam: <b>${adet} halı · ${t.toLocaleString("tr-TR", { maximumFractionDigits: 2 })} m²</b>` : "";
+    document.getElementById("olcu-toplam").innerHTML = t ? `Toplam: <b>${adet} halı · ${t.toLocaleString("tr-TR", { maximumFractionDigits: 2 })} m²` + (tutar && !fiyatsiz ? ` · <span id="ts-toplam">$${tutar.toLocaleString("tr-TR", { maximumFractionDigits: 2 })}</span>` : "") + `</b>` : "";
   }
+  // model yazılınca m² fiyatı fiyat listesinden gelir; elle yazılan fiyata dokunulmaz
+  const fv = JSON.parse((document.getElementById("fiyat-verisi") || {}).textContent || "null"), liste = document.getElementById("fiyat-listesi");
+  let oto = "";
+  function fiyatGetir(yaz) {
+    if (!fv) return;
+    const urunler = fv.seriler[fv.modeller[kod.value.trim().toUpperCase().replace(".", "")]] || [];
+    const yeni = urunler.length ? String(urunler[0][1]).replace(".", ",") : "";
+    if (yaz) satirlar().forEach((s) => { const g = fiyatKutusu(s); if (!g.value.trim() || g.value === oto) g.value = yeni; });
+    oto = yeni;
+    liste.hidden = !urunler.length;
+    liste.textContent = "Fiyat listesi: " + urunler.map(([ad, f]) => `${ad} $${f.toLocaleString("tr-TR")}`).join(" · ") + ". Değiştirebilir ya da boş bırakabilirsiniz.";
+    toplamYaz();
+  }
+  kod.addEventListener("input", () => fiyatGetir(true));
   document.getElementById("olcu-ekle").addEventListener("click", () => {
     const i = Number(toplamForm.value), ilk = kap.querySelector(".olcu-satir");
-    const yeni = ilk.cloneNode(true);
+    const yeni = ilk.cloneNode(true), son = satirlar().pop();
     yeni.hidden = false;
     yeni.querySelectorAll("input").forEach((g) => {
       g.name = g.name.replace(/olcu-\d+-/, `olcu-${i}-`); g.id = g.id.replace(/olcu-\d+-/, `olcu-${i}-`); g.value = "";
     });
     yeni.querySelectorAll(".errorlist").forEach((e) => e.remove());
+    if (fiyatKutusu(yeni)) fiyatKutusu(yeni).value = son ? fiyatKutusu(son).value : oto;
     kap.appendChild(yeni); toplamForm.value = i + 1;
     yeni.querySelector('[name$="-en_cm"]').focus();
   });
@@ -108,9 +135,11 @@
     satir.querySelectorAll('input:not([type=hidden])').forEach((g) => g.value = "");
     satir.querySelector('[name$="-kalem"]').value = "";
     if (kap.querySelectorAll(".olcu-satir:not([hidden])").length > 1) satir.hidden = true;
+    else if (fiyatKutusu(satir)) fiyatKutusu(satir).value = oto;
     toplamYaz();
   });
   kap.addEventListener("input", toplamYaz); toplamYaz();
+  fiyatGetir({% if form.is_bound %}false{% else %}true{% endif %});
   // seçilen fotoğrafların küçük önizlemesi
   const foto = document.getElementById("id_fotograflar");
   foto.addEventListener("change", fotoOnizle);
@@ -143,6 +172,9 @@
   .olcu-blok { margin:0 0 14px; }
   .olcu-blok > label { display:block; font-weight:600; margin-bottom:4px; }
   .olcu-baslik, .olcu-satir { display:grid; grid-template-columns:1fr 1fr 70px 40px; gap:6px; align-items:center; }
+  .fiyatli .olcu-baslik, .fiyatli .olcu-satir { grid-template-columns:1fr 1fr 62px 1fr 40px; }
+  #fiyat-listesi { margin-top:6px; } #fiyat-listesi[hidden] { display:none; } #olcu-toplam { font-size:17px; margin:8px 0 4px; }
+  @media (max-width:480px) { .fiyatli .olcu-satir input { padding:12px 8px; } .fiyatli .olcu-baslik { font-size:13px; } }
   .olcu-satir { margin-bottom:6px; }
   .olcu-satir input { width:100%; min-width:0; }
   .eski-fotolar { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:6px; }

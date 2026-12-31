@@ -89,7 +89,8 @@
     if (!d || !d.hasAttribute("data-onay")) return;
     const alinan = kart.querySelector("[name=alinan]"), toplam = document.getElementById("ts-toplam");
     let sorun = "", odak = null;
-    if (d.value === "kismi" && !(paraOku(alinan.value) > 0)) { sorun = "Alınan tutarı yazın."; odak = alinan; }
+    if (d.value !== "odemesiz" && form.hasAttribute("data-fiyatli") && !toplam) { sorun = "Önce ölçüyü ve m² fiyatını yazın."; odak = form.querySelector(".olcu-satir:not([hidden]) [name$='-fiyat']"); }
+    else if (d.value === "kismi" && !(paraOku(alinan.value) > 0)) { sorun = "Alınan tutarı yazın."; odak = alinan; }
     else if (d.value !== "odemesiz" && !sekil()) { sorun = "Ödeme şeklini seçin (nakit, kart, havale, çek)."; odak = kart.querySelector("[name=odeme_sekli]"); }
     else if (d.value !== "odemesiz" && sekil() === "cek" && !kart.querySelector("[name=cek_vade]").value) { sorun = "Çekin vade tarihini yazın."; odak = kart.querySelector("[name=cek_vade]"); }
     if (sorun) { e.preventDefault(); hata.textContent = "⚠ " + sorun; hata.hidden = false; odak.focus(); return; }

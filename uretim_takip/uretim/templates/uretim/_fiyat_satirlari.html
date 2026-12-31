@@ -17,7 +17,8 @@
 <script>
 (function () {
   const kap = document.currentScript.previousElementSibling, onek = kap.dataset.onek, form = kap.closest("form");
-  const tutar = form.querySelector(`[name="${onek}-tutar"]`), birim = form.querySelector(`[name="${onek}-para_birimi"]`);
+  // kutular bu parçadan sonra gelebilir ('Tutar yaz' formu): sayfa yüklenince aranır (2026-12-31)
+  let tutar = null, birim = null;
   const isaret = () => ({USD: "$", EUR: "€", TL: "TL"})[birim ? birim.value : "USD"] || "";
   const oku = (v) => { v = (v || "").trim().replace(/\s/g, ""); if (!v) return null; if (v.includes(",") || /^\d{1,3}(\.\d{3})+$/.test(v)) v = v.replace(/\./g, "").replace(",", "."); const n = Number(v); return isFinite(n) && n > 0 ? n : NaN; };
   const yaz = (n) => n.toLocaleString("tr-TR", {minimumFractionDigits: 2, maximumFractionDigits: 2}) + " " + isaret();
@@ -39,8 +40,12 @@
     }
   }
   kap.addEventListener("input", hesapla);
-  if (birim) birim.addEventListener("change", hesapla);
-  hesapla();
+  function basla() {
+    tutar = form.querySelector(`[name="${onek}-tutar"]`); birim = form.querySelector(`[name="${onek}-para_birimi"]`);
+    if (birim) birim.addEventListener("change", hesapla);
+    hesapla();
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", basla); else basla();
 })();
 </script>
 <style>

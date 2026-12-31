@@ -8,7 +8,7 @@ from .arama import ayni_ad
 from .models import (
     sayi_metni,
     NEDENLER, Asama, DeriTuru, HaliTuru, HamDeriGirisi, KatalogModeli, LazerDeseni, Makine, Malzeme, Musteri, Personel, Siparis, Tedarikci, UretimLotu,
-    EN_COK_M2, m2_hesapla, pin_dogrulayici, stok_bul, stok_no,
+    EN_COK_M2, m2_hesapla, para_oku, pin_dogrulayici, stok_bul, stok_no,
 )
 
 
@@ -551,6 +551,18 @@ class OlcuSatiriForm(forms.Form):
     adet = forms.IntegerField(label="Adet", min_value=1, max_value=999, required=False,
                               error_messages={"min_value": "Adet en az 1 olmalı.", "max_value": "Adet en çok 999 olabilir."},
                               widget=forms.NumberInput(attrs={"inputmode": "numeric", "min": 1, "max": 999}))
+    # yalnız ofisin '+ Yeni sipariş' ekranında görünür (2026-12-31); öteki ekranlar okumaz
+    fiyat = forms.CharField(label="m² fiyatı ($)", required=False, max_length=20,
+                            widget=forms.TextInput(attrs={"inputmode": "decimal", "autocomplete": "off", "placeholder": "$"}))
+
+    def clean_fiyat(self):
+        yazi = (self.cleaned_data.get("fiyat") or "").strip()
+        if not yazi:
+            return None
+        fiyat = para_oku(yazi)
+        if not fiyat or fiyat >= 100000000:
+            raise ValidationError("m² fiyatını rakamla yazın (ör. 55).")
+        return fiyat
 
     def clean(self):
         veri = super().clean()
@@ -580,6 +592,13 @@ class OlcuFormSetTemeli(forms.BaseFormSet):
                 v = f.cleaned_data
                 sonuc.append((eldekiler.get(v.get("kalem")), v["en_cm"], v["boy_cm"], v.get("adet") or 1))
         return sonuc
+
+    def fiyatlar(self):
+        """Dolu satırların m² fiyatları (satirlar() ile aynı sırada); hiç yazılmadıysa boş liste."""
+        sonuc = [f.cleaned_data.get("fiyat") for f in self.forms if f.dolu]
+        if any(sonuc) and not all(sonuc):
+            raise ValidationError("Bütün ölçülerin m² fiyatını yazın ya da hepsini boş bırakın.")
+        return sonuc if any(sonuc) else []
 
 
 OlcuFormSet = forms.formset_factory(OlcuSatiriForm, formset=OlcuFormSetTemeli, extra=1, max_num=20)

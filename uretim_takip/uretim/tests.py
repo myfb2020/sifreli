@@ -6632,6 +6632,63 @@ class TopluSiparisTesti(TemelVeri):
         s = Siparis.objects.latest("pk")
         self.assertEqual((s.durum, s.ofis_girdi, s.lotlar.count()), ("acik", False, 1))
 
+    def test_tekli_sipariste_fiyat_odeme_ve_form(self):
+        """2026-12-31 (kullanıcı): 'toplu siparişte sipariş formu çıkıyordu, tekli siparişte neden yok' → fiyat ve ödeme
+        sipariş girilirken yazılır, form kayıttan sonra hazırdır."""
+        from decimal import Decimal
+
+        from .models import SiparisOdemesi, UrunFiyati
+
+        self.client.force_login(self.yonetici)
+        adres = reverse("siparis_yeni")
+        sayfa = self.client.get(adres)
+        rono = UrunFiyati.objects.filter(seri__ad__icontains="Rono", birim="m2").first()
+        self.assertEqual(sayfa.context["fiyat_verisi"]["seriler"][str(rono.seri_id)][0], [rono.ad, float(rono.fiyat)])
+        self.assertEqual(sayfa.context["fiyat_verisi"]["modeller"]["RNO-004"], str(rono.seri_id))
+        for yazi in ("Ödenmeden onayla", "Onaylamadan kaydet", "+ Aynı modelden başka ölçü", 'name="olcu-0-fiyat"', reverse("toplu_yeni")):
+            self.assertContains(sayfa, yazi)
+        veri = {"yeni_musteri": "Formlu", "urun": "Rono beyaz", "teslim_tarihi": ILERI,
+                "hali_turu": HaliTuru.objects.get(ad="Suni deri halı").pk, "olcu-TOTAL_FORMS": "2", "olcu-INITIAL_FORMS": "0",
+                "olcu-0-en_cm": "160", "olcu-0-boy_cm": "230", "olcu-0-adet": "1", "olcu-0-fiyat": "55",
+                "olcu-1-en_cm": "80", "olcu-1-boy_cm": "150", "olcu-1-adet": "2", "olcu-1-fiyat": "40,50"}
+        once = Siparis.objects.count()
+        for ek, hata in (({"islem": "odendi"}, "Ödeme şeklini seçin"),
+                         ({"islem": "kismi", "odeme_sekli": "nakit", "alinan": "5000"}, "büyük olamaz"),
+                         ({"islem": "odendi", "odeme_sekli": "nakit", "olcu-0-fiyat": "", "olcu-1-fiyat": ""}, "m² fiyatını yazın"),
+                         ({"islem": "odemesiz", "olcu-1-fiyat": ""}, "Bütün ölçülerin m² fiyatını yazın"),
+                         ({"islem": "odemesiz", "olcu-1-fiyat": "elli"}, "rakamla yazın")):
+            self.assertContains(self.client.post(adres, {**veri, **ek}), hata)
+        self.assertEqual((Siparis.objects.count(), SiparisOdemesi.objects.count()), (once, 0))
+        yanit = self.client.post(adres, {**veri, "islem": "kismi", "odeme_sekli": "cek", "cek_vade": ILERI, "cek_no": "7",
+                                         "alinan": "100"}, follow=True)
+        s = Siparis.objects.latest("pk")  # 3,68 × 55 + 2,40 × 40,5
+        self.assertEqual((s.durum, s.tutar, s.kalan, s.para_birimi, s.lotlar.count()),
+                         ("acik", Decimal("299.60"), Decimal("199.60"), "USD", 1))
+        self.assertEqual([k.birim_fiyat for k in s.kalemler.all()], [Decimal("55"), Decimal("40.5")])
+        self.assertEqual((s.odemeler.get().yontem, s.odeme_sekli), ("cek", "cek"))
+        self.assertContains(yanit, "kalan")
+        self.assertContains(yanit, reverse("siparis_formu", args=[s.pk]))
+        self.assertContains(yanit, reverse("siparis_formu_dosya", args=[s.pk, "pdf"]))
+        self.assertEqual(self.client.get(reverse("siparis_formu_dosya", args=[s.pk, "pdf"])).status_code, 200)
+        # ödenmeden: borç; ödeme şekli siparişte durur, istasyonda görünen nota yazılmaz
+        self.client.post(adres, {**veri, "yeni_musteri": "Borçlu", "islem": "odemesiz", "odeme_sekli": "havale"})
+        s = Siparis.objects.latest("pk")
+        self.assertEqual((s.durum, s.kalan, s.odeme_metni, s.notlar), ("acik", Decimal("299.60"), "Havale / EFT", ""))
+        # fiyatsız da istasyona gider
+        self.client.post(adres, {**veri, "yeni_musteri": "Fiyatsız", "islem": "odemesiz", "olcu-0-fiyat": "", "olcu-1-fiyat": ""})
+        s = Siparis.objects.latest("pk")
+        self.assertEqual((s.durum, s.tutar, s.lotlar.count()), ("acik", None, 1))
+        # sonradan fiyat: üstteki 'Sipariş formu' düğmesi kaydedip formu açar
+        fiyat = {f"tutar-fiyat_{k.pk}": "50" for k in s.kalemler.all()}
+        form = reverse("siparis_formu", args=[s.pk])
+        self.assertRedirects(self.client.post(reverse("tutar_kaydet", args=[s.pk]), {
+            **fiyat, "tutar-para_birimi": "USD", "forma_git": "1"}), form)
+        # onaylamadan: fiyat da yazılır, iş açılmaz, form hazır
+        yanit = self.client.post(adres, {**veri, "yeni_musteri": "Teklif", "islem": "onaysiz"}, follow=True)
+        s = Siparis.objects.latest("pk")
+        self.assertEqual((s.durum, s.ofis_girdi, s.tutar, s.lotlar.count()), ("onay", True, Decimal("299.60"), 0))
+        self.assertContains(yanit, reverse("siparis_formu", args=[s.pk]))
+
     def test_ayni_siparis_ikinci_kez_girilince_uyari(self):
         """2026-12-25 (kullanıcı): 'yanlışlıkla bir sipariş 3 kere girilmiş' → kaydetmeden uyarı, aynı düğmeye bir daha
         basılınca kaydedilir."""

@@ -685,7 +685,31 @@ class StokGelisi(models.Model):
         return f"{sayi_metni(self.giris_miktari)} {self.get_giris_birimi_display()}"
 
 
-class Siparis(models.Model):
+ODEME_YONTEMLERI = [("nakit", "Nakit"), ("kart", "Kredi kartı"), ("havale", "Havale / EFT"), ("cek", "Çek / senet"),
+                    ("diger", "Diğer")]
+
+
+class OdemeSekli(models.Model):
+    """Sipariş girilirken seçilen ödeme şekli (toplu 2026-12-23, tekli 2026-12-31); alınan para ödeme kayıtlarındadır."""
+
+    odeme_sekli = models.CharField("nasıl ödeyecek", max_length=8, choices=ODEME_YONTEMLERI, blank=True)
+    cek_no = models.CharField("çek / senet no", max_length=40, blank=True)
+    cek_vade = models.DateField("çek vadesi", null=True, blank=True)
+
+    class Meta:
+        abstract = True
+
+    @property
+    def odeme_metni(self):
+        """'Çek / senet · vade 30.01.2027 · no 123' (seçilmediyse boş)."""
+        if not self.odeme_sekli:
+            return ""
+        return " · ".join(p for p in (self.get_odeme_sekli_display(),
+                                      f"vade {self.cek_vade:%d.%m.%Y}" if self.cek_vade else "",
+                                      f"no {self.cek_no}" if self.cek_no else "") if p)
+
+
+class Siparis(OdemeSekli):
     DURUM = [
         ("onay", "Onay bekliyor"),
         ("odeme", "Ödeme bekleniyor"),
@@ -1161,8 +1185,7 @@ class SiparisKalemi(models.Model):
 class SiparisOdemesi(models.Model):
     """Siparişe alınan ödeme (2026-12-17). Ofis '💰 Ödeme alındı' ile girer; kartla ödeme gelince de buraya yazılacak."""
 
-    YONTEMLER = [("nakit", "Nakit"), ("kart", "Kredi kartı"), ("havale", "Havale / EFT"), ("cek", "Çek / senet"),
-                 ("diger", "Diğer")]
+    YONTEMLER = ODEME_YONTEMLERI
     siparis = models.ForeignKey(Siparis, on_delete=models.CASCADE, related_name="odemeler", verbose_name="sipariş")
     tutar = models.DecimalField("tutar", max_digits=12, decimal_places=2, validators=pozitif)
     yontem = models.CharField("ödeme şekli", max_length=8, choices=YONTEMLER, default="havale")
@@ -1361,7 +1384,7 @@ class PaketKalemi(models.Model):
         return [(i + 1, renkler[i] if i < len(renkler) else "") for i in range(self.adet)]
 
 
-class TopluSiparis(models.Model):
+class TopluSiparis(OdemeSekli):
     DURUM = [("onay", "Onay bekliyor"), ("odeme", "Ödeme bekleniyor"), ("acik", "Üretimde"), ("sevk", "Sevk edildi"),
              ("iptal", "İptal")]
     no = models.CharField("toplu sipariş no", max_length=20, unique=True, blank=True)
@@ -1382,10 +1405,6 @@ class TopluSiparis(models.Model):
                                   validators=[MinValueValidator(SIFIR), MaxValueValidator(Decimal("100"))])
     on_odeme = models.DecimalField("istenen ön ödeme", max_digits=12, decimal_places=2, null=True, blank=True,
                                    validators=pozitif, help_text="Boşsa tutarın tamamı istenir.")
-    # sipariş girilirken seçilen ödeme şekli (2026-12-23); alınan para TopluOdeme'dedir
-    odeme_sekli = models.CharField("nasıl ödeyecek", max_length=8, choices=SiparisOdemesi.YONTEMLER, blank=True)
-    cek_no = models.CharField("çek / senet no", max_length=40, blank=True)
-    cek_vade = models.DateField("çek vadesi", null=True, blank=True)
     notlar = models.TextField(blank=True)
     sevk_bilgisi = models.CharField("kargo / plaka", max_length=200, blank=True)
     sevk_tarihi = models.DateField("sevk tarihi", null=True, blank=True)
@@ -1428,15 +1447,6 @@ class TopluSiparis(models.Model):
         return max(SIFIR, self.odenen - self.tutar) if self.tutar else SIFIR
 
     para_fazla = property(lambda self: self.para(self.fazla_odenen))
-
-    @property
-    def odeme_metni(self):
-        """'Çek / senet · vade 30.01.2027 · no 123' (seçilmediyse boş)."""
-        if not self.odeme_sekli:
-            return ""
-        return " · ".join(p for p in (self.get_odeme_sekli_display(),
-                                      f"vade {self.cek_vade:%d.%m.%Y}" if self.cek_vade else "",
-                                      f"no {self.cek_no}" if self.cek_no else "") if p)
 
     @property
     def ek_urunler(self):

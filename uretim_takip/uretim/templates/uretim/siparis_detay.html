@@ -194,18 +194,33 @@
 {% include "uretim/_bayi_mesaj_stil.html" %}
 {% endif %}
 <script>
-  // 📄 Sipariş formu, fiyat yazılmadan basıldıysa: fiyat kutusuna götürür ve nedenini söyler
+  // 📄 Sipariş formu, fiyat henüz kaydedilmediyse: yazılmışsa kaydedip formu açar (2026-12-31), yazılmamışsa kutuya götürür
   document.querySelector("[data-fiyat-yaz]")?.addEventListener("click", (e) => {
     e.preventDefault();
     const yer = document.getElementById("fiyat-yaz"); if (!yer) return;
     if (yer.tagName === "DETAILS") yer.open = true;
+    const tutar = yer.querySelector("[name$='-tutar']");
+    if (tutar && (tutar.value.trim() || tutar.validity.badInput)) {
+      const kaydet = yer.querySelector("button[value=fiyat]"), gonder = yer.querySelector("button[value=odeme]");
+      if (kaydet) return kaydet.click();
+      if (!gonder) {  // onaylanmış sipariş: 'Tutar yaz' formu
+        const f = yer.querySelector("form");
+        if (!f.querySelector("[name=forma_git]")) f.insertAdjacentHTML("beforeend", '<input type="hidden" name="forma_git" value="1">');
+        return f.requestSubmit();
+      }
+      return bilgi("Fiyat yazıldı. Formu bayiye göndermek için bu düğmeye basın:", gonder.parentElement, gonder);
+    }
     const kutu = yer.querySelector(".fiyat-satirlari input, [name$='-tutar']");
-    let not = document.getElementById("fiyat-once");
-    if (!not) { not = document.createElement("p"); not.id = "fiyat-once"; not.className = "uyari"; not.textContent = "Sipariş formu için önce fiyatı yazıp kaydedin.";
-      ((kutu && kutu.closest(".fiyat-satirlari")) || kutu || yer.firstElementChild).insertAdjacentElement("beforebegin", not); }
-    not.scrollIntoView({ block: "center" });
-    if (kutu) kutu.focus({ preventScroll: true });
+    bilgi("Önce fiyatı yazın, sonra aynı düğmeye bir daha basın; form açılır.", (kutu && kutu.closest(".fiyat-satirlari")) || kutu || yer.firstElementChild, kutu);
   });
+  function bilgi(yazi, once, odak) {
+    let not = document.getElementById("fiyat-once");
+    if (!not) { not = document.createElement("p"); not.id = "fiyat-once"; not.className = "uyari"; }
+    not.textContent = yazi;
+    once.insertAdjacentElement("beforebegin", not);
+    not.scrollIntoView({ block: "center" });
+    if (odak) odak.focus({ preventScroll: true });
+  }
 </script>
 {% if notlar %}
 <div class="kart">
