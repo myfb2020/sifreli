@@ -2052,7 +2052,9 @@ class SiparisFotografiTesti(TasarimStudyosuTesti):
         self.assertContains(sayfa, "Müşteri modelleri")
         self.assertContains(sayfa, 'data-kod="MM-001"')
         self.assertEqual(self.client.get(fotolar[0].resim.url).status_code, 404)
-        self.assertEqual(self.client.get(model.resim.url).status_code, 200)
+        yanit = self.client.get(model.resim.url)
+        self.assertEqual(yanit.status_code, 200)
+        yanit.close()   # Windows açık dosyayı sildirmez
         self.client.post(reverse("parcali_studyo"), {"duzen": "halkali", "katalog": "MM-002", "aynen": "on",
                                                       "en": "120", "boy": "180", "adet": "1"})
         self.assertEqual(Siparis.objects.get(durum="onay").katalog_modeli.kod, "MM-002")
