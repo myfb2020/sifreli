@@ -84,6 +84,60 @@ def kapanis(k,t,s):
     y0,x0=s.get('ly',330),(W-D)//2; b=k[y0:y0+D,x0:x0+D]; A=(m*g)[...,None]; k[y0:y0+D,x0:x0+D]=np.clip(b*(1-A)+r*A,0,255); k=np.clip(k,0,255).astype(np.uint8)
     for i,(y,sat) in enumerate(s['kart']): k=bas(k,y,s['t0']+.35+.22*i,99,t,sat)
     return k
+KUTU=__import__('json').load(open(KOK+'uretim_takip/uretim/tasarim_varlik/foto_kutu.json'))
+@lru_cache(32)
+def hali(kod,hy):
+    """katalog halısı: kutusundan kesilmiş, köşesi yuvarlak, hy boyunda (BGR float, alfa)"""
+    k=cv2.imread(KOK+f'uretim_takip/uretim/katalog_tohum/model/{kod}.jpg'); b=KUTU[kod]; b=b.get('kutu',b) if isinstance(b,dict) else b; x0,y0,x1,y1=[int(round(v)) for v in b[:4]]; p=3
+    k=k[y0+p:y1-p,x0+p:x1-p]; w=int(round(hy*k.shape[1]/k.shape[0])); k=cv2.resize(k,(w,hy),interpolation=cv2.INTER_AREA).astype(F)
+    a=np.zeros((hy*2,w*2),np.uint8); r=20; cv2.rectangle(a,(r,0),(w*2-r,hy*2),255,-1); cv2.rectangle(a,(0,r),(w*2,hy*2-r),255,-1)
+    for x in(r,w*2-r-1):
+        for y in(r,hy*2-r-1): cv2.circle(a,(x,y),r,255,-1)
+    return k,cv2.resize(a,(w,hy),interpolation=cv2.INTER_AREA).astype(F)/255
+def serit(y,t,s):
+    """halı örnekleri: her vuruşta (s['adim'] sn) bir halı ortaya gelir"""
+    L=s['halilar']; u=(t-s['t0'])/s['adim']; i=int(u); q=u-i; p=i-1+cik(q/.62); p=min(p,len(L)-1) if i<len(L) else len(L)-1; gir=1.
+    y=y.astype(F)*.62+np.array([20,26,34],F)*.38; ARA=770
+    for j,kod in enumerate(L):
+        d=j-p
+        if abs(d)>1.6: continue
+        h=int(1130*(1-.16*min(1,abs(d)))); k,a=hali(kod,1130); z=h/1130; w=k.shape[1]; cx=W/2+d*ARA; cy=770
+        M=np.float32([[z,0,cx-w*z/2],[0,z,cy-h/2]]); kk=cv2.warpAffine(k*a[...,None],M,(W,H),flags=cv2.INTER_LINEAR); aa=cv2.warpAffine(a,M,(W,H))
+        g=cv2.GaussianBlur(cv2.resize(aa,(W//6,H//6),interpolation=cv2.INTER_AREA),(0,0),6); g=np.roll(g,5,0); y*=(1-.5*cv2.resize(g,(W,H)))[...,None]
+        so=1-.35*min(1,abs(d)); y=y*(1-aa[...,None])+kk*so
+    return np.clip(y,0,255).astype(np.uint8)
+@lru_cache(8)
+def ekran(ad,w):
+    k=cv2.imread(KOK+f'mobil/magaza/ekran/iphone_69/{ad}.png'); return cv2.resize(k,(w,int(round(w*k.shape[0]/k.shape[1]))),interpolation=cv2.INTER_AREA).astype(F)
+def yuvarlak(w,h,r,s=3):
+    a=np.zeros((h*s,w*s),np.uint8); r*=s; cv2.rectangle(a,(r,0),(w*s-r,h*s),255,-1); cv2.rectangle(a,(0,r),(w*s,h*s-r),255,-1)
+    for x in(r,w*s-r-1):
+        for y in(r,h*s-r-1): cv2.circle(a,(x,y),r,255,-1)
+    return cv2.resize(a,(w,h),interpolation=cv2.INTER_AREA).astype(F)/255
+@lru_cache(2)
+def govde(w,h): return yuvarlak(w,h,62)
+def uygulama(k,t,s):
+    """son bölüm: gerçek uygulama ekranları telefonda + mağazalar"""
+    u=t-s['t0']; k=k.astype(F)*.20+np.array([10,13,17],F)*.80; E=s['ekranlar']; w=500; hh=ekran(E[0],w).shape[0]; pw,ph=w+28,hh+28
+    n=len(E)-1; ad=s['adim']; i=min(int(u/ad),n); q=yum((u-i*ad)/.42) if i else 1.
+    im=ekran(E[i],w)
+    if i and q<1: o=ekran(E[i-1],w); x=int(round(w*q)); im=np.hstack([o[:,x:],im[:,:x]])
+    v=ekran_ic(w,hh); g=cik(u/.6); x0=(W-pw)//2; y0=int(330+(1-g)*160)
+    a=govde(pw,ph); kap=np.empty((ph,pw,3),F); kap[:]=(38,42,46); ic=kap[14:14+hh,14:14+w]; ic[:]=ic*(1-v[...,None])+im*v[...,None]
+    ken=a-cv2.erode(cv2.copyMakeBorder(a,4,4,4,4,cv2.BORDER_CONSTANT,value=0),np.ones((5,5)))[4:-4,4:-4]; kap=kap*(1-ken[...,None])+np.array(ALTIN[::-1],F)*ken[...,None]
+    b=k[y0:y0+ph,x0:x0+pw]; A=(a*min(1,u/.3))[...,None]; k[y0:y0+ph,x0:x0+pw]=b*(1-A)+kap*A
+    k=np.clip(k,0,255).astype(np.uint8)
+    for yy,gec,sat in s['yazi']: k=bas(k,yy,s['t0']+gec,99,t,sat)
+    for j,(ad_,xx) in enumerate(s['dugme']): dugme(k,ad_,xx,s['dy'],cik((u-.7-.15*j)/.5))
+    return k
+@lru_cache(2)
+def ekran_ic(w,h): return yuvarlak(w,h,50)
+@lru_cache(4)
+def dug(ad_):
+    f=font('jakarta-700.ttf',38); w,h=400,96; im=Image.new('RGBA',(w*2,h*2),(0,0,0,0)); d=ImageDraw.Draw(im); d.rounded_rectangle([3,3,w*2-4,h*2-4],h,fill=(250,245,236,255)); im=im.resize((w,h),Image.LANCZOS); d=ImageDraw.Draw(im); g=f.getlength(ad_); d.text(((w-g)/2,h/2),ad_,font=f,fill=(28,24,20,255),anchor='lm'); a=np.asarray(im).astype(F); return a[...,2::-1].copy(),a[...,3]/255
+def dugme(k,ad_,xx,y,g):
+    if g<=0: return
+    r,a=dug(ad_); h,w=a.shape; x=int(xx-w/2); A=(a*g)[...,None]; b=k[y:y+h,x:x+w]; b[:]=(b*(1-A)+r*A).astype(np.uint8)
 def ciz(ad,t):
     K=KURGU[ad]; S=K['sahneler']; i=max(j for j,s in enumerate(S) if t>=s['t0']-1e-6); s=S[i]; y=sahne(s,t)
     g=s.get('gec',.0)                                   # önceki sahneden yumuşak geçiş
@@ -92,7 +146,9 @@ def ciz(ad,t):
         y=cv2.addWeighted(o,1-q,y,q,0)
     f=s.get('flas'); 
     if f and t-s['t0']<.2: y=cv2.convertScaleAbs(y,alpha=1+.35*(1-(t-s['t0'])/.2))
+    if 'halilar' in s: y=serit(y,t,s)
     if 'kart' in s: y=kapanis(y,t,s)
+    elif 'ekranlar' in s: y=uygulama(y,t,s)
     else:
         gz=1. if any(a<=t<b for _,a,b,_ in K['yazilar']) else .45
         y=(y*(1-_alt*gz)*(1-_ust)).astype(np.uint8)
