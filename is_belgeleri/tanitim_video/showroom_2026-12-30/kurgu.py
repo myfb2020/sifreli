@@ -6,6 +6,8 @@ def S(t0,t1,k,a,h,z,c=(.5,.5),c2=None,**e):
     return d
 WEB=(1290,(('www.biennafur.com',J6,42,K,1,0),('0530 716 91 95',J4,38,A,2,14)))
 def UYG(cekim,a): return S(19,23,cekim,a,.3,(1.14,1.2),bul=14,ekranlar=['01_showroom','02_studyo','03_model'],adim=1.3,yazi=[(150,.15,(('BIENNA FUR UYGULAMASI',J6,36,A,7,0),)),(208,.25,(('Halını tasarla, odanda gör',C7,84,K,0,0),)),(1650,.9,(('www.biennafur.com',J4,34,K,1,0),))],dugme=[('App Store',320),('Google Play',760)],dy=1518)
+import os
+FUAR=os.environ.get('FUAR','ICFE') # fuarın kısa adı
 KURGU={
 'v1':{'sure':23,'sahneler':[
   S(0,2,'4380',.3,1.5,(1.04,1.1)),
@@ -16,11 +18,11 @@ KURGU={
   S(10.6,13,'4381',1.2,.6,(1.10,1.16),(.45,.45),bul=9,kisi=('K4',10.01,1.32,.5,170)),
   S(13,14.5,'4380',9.6,1.6,(1.04,1.12)),
   S(14.5,16,'4382',3.4,1.3,(1.06,1.16)),
-  S(16,19,'4380',12.6,.3,(1.12,1.2),bul=14,kart=[(850,(('Fuarda buluşalım',CI,74,A,0,0),)),(960,(('6–9 Ocak 2027',C7,124,K,0,0),)),(1135,(('—',None,190,A,0,0),('INTERNATIONAL CARPET',J6,34,K,5,26),('AND FLOORING EXPO',J6,34,K,5,6),('İstanbul Fuar Merkezi · 2. Hol',J4,42,A,0,26))),(1440,(('www.biennafur.com',J4,34,K,1,0),))]),
+  S(16,19,'4380',12.6,.3,(1.12,1.2),bul=14,kart=[(850,(('Fuarda buluşalım',CI,74,A,0,0),)),(960,(('6–9 Ocak 2027',C7,124,K,0,0),)),(1135,(('—',None,190,A,0,0),(FUAR+' 2027',J6,62,K,9,30),('İstanbul Fuar Merkezi · 2. Hol',J4,42,A,0,26))),(1440,(('www.biennafur.com',J4,34,K,1,0),))]),
   UYG('4380',13.4)],
  'yazilar':[(1430,.25,2.0,(('Doğal deri & kürk',C7,112,K,0,0),('EL İŞÇİLİĞİ HALILAR',J6,38,A,8,6))),
   (1430,6.05,9.5,(('6–9 OCAK 2027',J6,40,A,8,0),('İstanbul Fuar Merkezi',C7,100,K,0,4))),
-  (1430,9.55,10.6,(('INTERNATIONAL CARPET & FLOORING EXPO',J6,36,A,2,0),('2. Hol',C7,130,K,0,4))),
+  (1430,9.55,10.6,((FUAR+' 2027',J6,44,A,9,0),('2. Hol',C7,130,K,0,4))),
   (1430,13.1,16,(('STANDIMIZA BEKLİYORUZ',J6,38,A,7,0),('Bienna Fur',C7,130,K,0,4)))]},
 'v2':{'sure':23,'sahneler':[
   S(0,2.4,'4382',4.4,.8,(1.35,1.18),(.62,.62)),

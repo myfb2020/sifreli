@@ -16,3 +16,6 @@ Kullanıcı 5 video gönderdi (IMG_4379 Bienca + Rono, 4380 Mariana, 4381 Toskan
 - K5'te 'halınızı' → 'halinzı' (ı yutulmuş), 'tasarlayın' → 'tasalayın' (r yutulmuş). Cümle ekrandaki yazıyla aynı yapıldı: 'Halını tasarla, odanda gör.' (yeni çekim K6 VAHfRpBoRks, aynı söz 4 kez; 2. okuma). 'Uygulamamız yayında.' K5'ten kaldı.
 - 'gör'ün son r'si hışırtılıydı (iki model 'ş' duyuyordu) → `gor.py` kuyruğu 8 dB kısar, üç model de 'gör' okuyor. Görüntü aynı (video akışı kopya); 3. videoda ses yok, değişmedi.
 - DERS: kısa sözü tek çekimde 4 kez okut, en iyisini seç; `dinlet.sh`te tek modelin bile duyduğu eksik sese 'temiz' deme.
+
+## 3. düzeltme (kullanıcı 2026-12-31: '1. videoda International Carpet and Flooring Expo yazısını silelim, iki yerde var, yerine IFCE 2027')
+- İki yerde (9,6–10,5 sn ve kapanış kartı) uzun ad → 'ICFE 2027'. Kullanıcı 'IFCE' yazdı; resmî kısaltma ICFE (icfexpo.com; 6–9 Ocak 2027 de oradan doğrulandı) → kullanıcıya söylendi. Başka ad gerekirse `FUAR=… python cizim.py v1` → logo2 → ses kopya. Kare karşılaştırması: yalnız bu iki yer değişti, ses aynı.
