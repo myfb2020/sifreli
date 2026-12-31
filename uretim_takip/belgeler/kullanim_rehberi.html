@@ -95,6 +95,7 @@
   <tr><td>İş istasyonlarda yapıldı ama programa girilmedi</td><td>İşin sayfasında <b class="d">✓ Kalan istasyonlar yapıldı</b>.</td></tr>
   <tr><td>Ödeme yanlış girildi</td><td>Siparişin ödeme bölümünde satırın yanındaki <b class="d">🗑</b>, sonra doğrusunu girin.</td></tr>
   <tr><td>Sipariş yanlış ya da deneme</td><td>Siparişi açın → <b class="d">İptal et</b>. Sonra yalnız sizde çıkan <b class="d">🗑 Tamamen sil</b>. Toplu siparişte de aynıdır; ödeme alınmış ya da sevk edilmiş olsa da silinir.</td></tr>
+  <tr><td>Stok yanlış ya da iki kez girildi</td><td>📦 Stok → kaydı açın → en altta <b class="d">🛠 Yanlış girildiyse</b> → <b>↩ Son girişi geri al</b>. O maldan kullanılmadıysa olur.</td></tr>
   <tr><td>Yanlış sipariş iptal edildi</td><td><b class="d">🛠 Düzeltmeler</b> → <b class="d">↩ Geri aç</b>. Kimin neyi neden iptal ettiği de bu sayfada yazar.</td></tr>
 </table>
 <div class="kutu uyari"><b>Tamamen sil geri alınamaz.</b> Siparişin ödemesi, işleri ve fotoğrafları da silinir. Gerçek siparişte yalnız <b>İptal et</b> kullanın.</div>
@@ -153,9 +154,9 @@
   <tr><td>Katalog modeli</td><td>Modelin kodu, örneğin <b>TOS-034</b>. Yazınca resmi görünür.</td></tr>
   <tr><td>Halı türü</td><td>Halının hangi istasyonlardan geçeceğini belirler. Model seçtiyseniz çoğunda kendiliğinden gelir; boş kaldıysa siz seçin.</td></tr>
   <tr><td>Ürün açıklaması</td><td>Renk ve özel istek, örneğin <i>krem, altın biye</i>.</td></tr>
-  <tr><td>En, Boy, Adet</td><td>Santimetre olarak, örneğin <b>160 × 230</b>, 2 adet. Başka ölçü için <b class="d">+ Ölçü ekle</b>.</td></tr>
+  <tr><td>En, Boy, Adet</td><td>Santimetre olarak, örneğin <b>160 × 230</b>, 2 adet. Hazır ölçülere dokunabilirsiniz. Başka ölçü için <b class="d">+ Ölçü ekle</b>.</td></tr>
   <tr><td>Teslim tarihi</td><td>Müşteriye söz verilen gün. Geçmiş bir tarih girilemez.</td></tr>
-  <tr><td>⚡ Acil · Kenar</td><td>Acil iş istasyonda en üste çıkar. Kenar (Biye, Lanfel, Kenar dikişi) seçilirse iş yalnız o istasyona düşer.</td></tr>
+  <tr><td>⚡ Acil · Kenar</td><td><b>＋ Diğer ayrıntılar</b> altında. Acil iş istasyonda en üste çıkar. Kenar (Biye, Lanfel, Kenar dikişi) seçilirse iş yalnız o istasyona düşer.</td></tr>
 </table>
 <p><b class="d">Kaydet</b>'e basınca sipariş numarası verilir ve iş ilk istasyonun ekranına düşer. Önce fiyat verecekseniz <b class="d">Onaylamadan kaydet</b>: fiyatı yazıp formu gönderin, müşteri kabul edince onaylayın. Aynı sipariş 24 saat içinde ikinci kez girilirse program kaydetmeden uyarır.</p>
 <div class="kutu ipucu"><b>WhatsApp'tan gelen fotoğraf:</b> Fotoğrafı telefona kaydedin, sipariş formunda <b class="d">📷 Fotoğraf</b> alanından seçin. Sonradan sipariş sayfasında <b class="d">📷 Fotoğraf ekle</b> ile de eklenir.</div>
@@ -213,12 +214,12 @@
   <li><b>Halı nerede?</b> Sipariş kartında yazar: <i>"Zig-zag bekliyor"</i>, <i>"Biye – çalışılıyor"</i>, <i>"Bitti"</i>. <b>Girildiği gün</b> kutusu o gün girilen siparişleri gösterir.</li>
   <li><b>Öne almak:</b> Sipariş sayfasında <b class="d">⚡ Öne al</b>. Bütün istasyonlarda Öncelikli listesine çıkar.</li>
   <li><b>Değiştirmek:</b> <b class="d">✏️ Düzenle</b>. Üretime başlamış ölçü silinemez.</li>
-  <li><b>Sevk:</b> Kargo ya da plakayı yazıp <b class="d">🚚 Sevk edildi olarak işaretle</b>. Toplu siparişte <b class="d">🚚 Hazır olanları sevk et</b> yalnız biten halıları gönderir. Ödeme eksikse program uyarır. Bayiye "yola çıktı" mesajı gider.</li>
+  <li><b>Sevk:</b> Kargo ya da plakayı yazıp <b class="d">🚚 Sevk edildi olarak işaretle</b>. Toplu siparişte <b class="d">🚚 Hazır olanları sevk et</b> yalnız biten halıları gönderir. Ödeme eksikse ya da tamiri bitmediyse program uyarır. Bayiye "yola çıktı" mesajı gider.</li>
   <li><b>İptal:</b> <b class="d">İptal et</b> (toplu siparişte <b class="d">🗑 Siparişi iptal et</b>). İşler istasyonlardan kalkar, malzeme stoğa döner. Tamamen silmeyi yönetici yapar.</li>
 </ul>
 
 <h2>8. Tamir ve iade</h2>
-<p><b class="d">🔧 Tamirler</b> → <b class="d">+ Yeni tamir</b> → sipariş numarası, neden ve halının geçeceği istasyonlar. Programda kaydı olmayan eski halı için <b class="d">+ Sipariş numarası yok</b>. Bayi tamiri görmez.</p>
+<p><b class="d">🔧 Tamirler</b> → <b class="d">+ Yeni tamir</b> → sipariş numarası (yalnız sonu yeter, örneğin <b>88</b>), neden ve halının geçeceği istasyonlar. Programda kaydı olmayan eski halı için <b class="d">+ Sipariş numarası yok</b>. Bayi tamiri görmez.</p>
 
 <h2>9. Stok</h2>
 <table>
@@ -286,7 +287,7 @@
   <tr><th>📦 Malzeme lazım</th><td>Ofise malzeme isteği gider. Getirilince size haber gelir.</td></tr>
   <tr><th>💬 Mesajlar</th><td>Ofise, başka istasyona ya da kişiye yazın. Makine arızasını da buradan bildirin.</td></tr>
   <tr><th>🔧 Tamir</th><td>Hatalı halı için: sipariş numarası ve sorunu yazın. Sonra tamirin geçeceği istasyonları işaretleyin. İş sizde değilse kendi işaretinizi kaldırın.</td></tr>
-  <tr><th>👤 📅 Süzgeç</th><td>Yalnız bir müşterinin ya da tarihin işlerini gösterir. "Bazı işler gizli" yazıyorsa <b class="d">✕ Süzgeci temizle</b>.</td></tr>
+  <tr><th>👤 📅 Süzgeç</th><td>Yalnız bir müşterinin ya da tarihin işlerini gösterir. Telefonda <b class="d">🔍 Ara ya da süz</b> ile açılır. "Bazı işler gizli" yazıyorsa <b class="d">✕ Süzgeci temizle</b>.</td></tr>
   <tr><th>📡 Bağlantı yok</th><td>İnternet kesilmiştir, liste eski olabilir. Gelince kendisi yenilenir.</td></tr>
   <tr><th>⚡ Öne al, ↑ ↓</th><td>Yalnız lazer ustasında çıkar. İşlerin sırasını değiştirir.</td></tr>
 </table>
