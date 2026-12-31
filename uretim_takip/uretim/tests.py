@@ -3264,6 +3264,42 @@ class FotoModelTesti(TasarimStudyosuTesti):
             servisler.islem_bitir(islem=servisler.islem_baslat(lot=yeni, asama=Asama.objects.get(ad="Zig-zag"),
                                                                personel=self.ahmet), personel=self.ahmet, biten_adet=9)
 
+    def test_raporda_hali_sayisi_bolunen_iste_de_dogru(self):
+        """2026-12-31: 'İşlem' iş sayısıdır, 'Halı' o işlerdeki halı sayısı; iş sonradan bölünse de lazerdeki sayı değişmez."""
+        from importlib import import_module
+        from io import BytesIO
+
+        from django.apps import apps
+        from openpyxl import load_workbook
+
+        lazer, zigzag = Asama.objects.get(ad="Lazer kesim 1"), Asama.objects.get(ad="Zig-zag")
+        sp = Siparis.objects.create(musteri=self.siparis.musteri, urun="x", teslim_tarihi=timezone.localdate())
+        servisler.kalemleri_kaydet(sp, [(None, Decimal("100"), Decimal("150"), 5)])
+        servisler.siparis_islerini_ac(sp)
+        lot = sp.lotlar.get()
+        servisler.islem_bitir(islem=servisler.islem_baslat(lot=lot, asama=lazer, personel=self.ahmet), personel=self.ahmet)
+        servisler.islem_baslat(lot=lot, asama=zigzag, personel=self.ayse)
+        for adet in (2, 1, 2):  # zig-zagda parça parça biter: IS-…/2 (2 halı), IS-…/3 (1), kalan (2)
+            servisler.islem_bitir(islem=lot.islemler.get(bitis__isnull=True), personel=self.ayse, biten_adet=adet)
+        bugun = timezone.localdate()
+
+        def oku():
+            return {s["personel__ad_soyad"]: (s["islem_sayisi"], s["hali_sayisi"], s["cikis_m2"])
+                    for s in raporlar.personel_ozeti(bugun, bugun)}
+
+        beklenen = {"Ahmet": (1, 5, Decimal("7.50")), "Ayşe": (3, 5, Decimal("7.50"))}
+        self.assertEqual(oku(), beklenen)
+        # eski kayıtlar güncellemede bir kez doldurulur: aynı sonuç
+        IslemKaydi.objects.update(hali_adedi=None)
+        import_module("uretim.migrations.0090_islem_hali_adedi").doldur(apps)
+        self.assertEqual(oku(), beklenen)
+
+        self.client.force_login(get_user_model().objects.create_superuser("rapor-yonetici", password="x"))
+        self.assertContains(self.client.get(reverse("rapor")), '<td class="sayi">3</td><td class="sayi">5</td>', count=3)  # personel, aşama, istasyon tabloları
+        kitap = load_workbook(BytesIO(self.client.get(reverse("rapor_excel")).content))
+        self.assertEqual([h.value for h in kitap["Personel"][1]][:3], ["Personel", "İşlem", "Halı"])
+        self.assertEqual([h.value for h in kitap["Personel"][3]][:3], ["Ayşe", 3, 5])
+
     def test_duzeltme_yetkisi_lazer_tableti(self):
         from .models import DuzeltmeKaydi, HesapAyari, Musteri
         lazer = Asama.objects.get(ad="Lazer kesim 1")
@@ -5759,6 +5795,12 @@ class DeriHattiTesti(TemelVeri):
         D = Decimal
         self.assertEqual(oku("uretimde"), [(6, D("12")), (2, D("12")), (8, D("24"))])  # türü boş olan suni deride
         self.assertEqual(oku("biten"), [(0, 0)] * 3)
+        # hiç halı bitmemişken bir istasyon işi bitse de kutu halı yazar, iş sayısı yazmaz (2026-12-31)
+        lot = suni.lotlar.get()
+        ilk = servisler.islem_baslat(lot=lot, asama=lot.siradaki_asama, personel=self.ahmet)
+        servisler.islem_bitir(islem=ilk, personel=self.ahmet)
+        self.client.force_login(self.yonetici)
+        self.assertContains(self.client.get(reverse("pano")), "<b>0 halı · 0 m²</b><span>Bugün biten</span>")
         for s in (suni, deri):
             bitir(s.lotlar.get())
         self.assertEqual(oku("biten"), [(5, D("10")), (2, D("12")), (7, D("22"))])

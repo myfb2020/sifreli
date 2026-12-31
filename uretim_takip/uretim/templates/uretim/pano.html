@@ -23,7 +23,7 @@
 <div class="ozetler">
   {% if perms.uretim.view_siparis %}<a class="ozet{% if onay_toplam %} vurgu{% endif %}" href="{% if toplu_onay_bekleyen and not onay_bekleyen %}{% url 'toplu_listesi' %}{% else %}{% url 'siparis_listesi' %}{% endif %}?durum=onay"><b>{{ onay_toplam|default:0 }}</b><span>Onay bekleyen bayi siparişi</span></a>{% endif %}
   <div class="ozet"><b>{{ acik_islemler|length }}</b><span>Çalışılan iş</span></div>
-  <div class="ozet"><b>{% if toplam.biten.toplam.hali %}{{ toplam.biten.toplam.hali }} halı · {{ toplam.biten.toplam.m2|floatformat:"-1" }} m²{% else %}{{ biten_islem }} iş{% endif %}</b><span>Bugün biten</span>{% if toplam.biten.toplam.hali %}{% include "uretim/_hat_satirlari.html" with t=toplam.biten %}{% endif %}</div>
+  <div class="ozet"><b>{{ toplam.biten.toplam.hali }} halı · {{ toplam.biten.toplam.m2|floatformat:"-1" }} m²</b><span>Bugün biten</span>{% if toplam.biten.toplam.hali %}{% include "uretim/_hat_satirlari.html" with t=toplam.biten %}{% endif %}</div>
   {% if not istasyon %}
   <div class="ozet"><b>{{ toplam.uretimde.toplam.hali }} halı · {{ toplam.uretimde.toplam.m2|floatformat:"-1" }} m²</b><span>Üretimde</span>{% include "uretim/_hat_satirlari.html" with t=toplam.uretimde %}</div>
   <div class="ozet"><b>{{ toplam.tamirde.toplam.hali }} halı · {{ toplam.tamirde.toplam.m2|floatformat:"-1" }} m²</b><span>Tamirde</span>{% if toplam.tamirde.toplam.hali %}{% include "uretim/_hat_satirlari.html" with t=toplam.tamirde %}{% endif %}{% if toplam.tamir_biten.toplam.hali %}<small>Bugün tamiri biten: <strong>{{ toplam.tamir_biten.toplam.hali }} halı · {{ toplam.tamir_biten.toplam.m2|floatformat:"-1" }} m²</strong></small>{% endif %}</div>

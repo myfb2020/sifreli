@@ -130,7 +130,6 @@ def pano(request):
         "bugun": bugun,
         "calisan_kisi": len({i.personel_id for i in acik}),
         "toplam": raporlar.hali_toplamlari(bugun, bugun),
-        "biten_islem": sum(k.get("islem_sayisi") or 0 for k in kim),
         "asamalar": [k for _, kutular in hatlar for k in kutular],
         "hatlar": hatlar,
         "hat": hat,
@@ -467,11 +466,11 @@ def rapor_excel(request):
             sayfa.column_dimensions[sutun[0].column_letter].width = max(12, len(str(sutun[0].value)) + 4)
 
     # kg sütunları kalktı (2026-12-23: kg girilmiyor, hep 0); m² 2 hane, süre yazı + toplanabilir saat
-    ozet_baslik = ["İşlem", "Giriş m²", "Çıkış m²", "Fire m²", "Fire % (m²)", "Süre", "Saat"]
+    ozet_baslik = ["İşlem", "Halı", "Giriş m²", "Çıkış m²", "Fire m²", "Fire % (m²)", "Süre", "Saat"]
 
     def ozet_satiri(s):
         return [
-            s["islem_sayisi"], s["giris_m2"], s["cikis_m2"], s["fire_m2"], s["fire_yuzde_m2"],
+            s["islem_sayisi"], s["hali_sayisi"], s["giris_m2"], s["cikis_m2"], s["fire_m2"], s["fire_yuzde_m2"],
             raporlar.sure_metni(s["toplam_sure"]), s["saat"],
         ]
 

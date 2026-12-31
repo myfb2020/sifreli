@@ -416,6 +416,7 @@ def islem_bitir(*, islem, personel, cikis_kg=None, cikis_m2=None, aciklama="", m
     islem.bitiren = personel
     islem.cikis_kg = cikis_kg
     islem.cikis_m2 = cikis_m2
+    islem.hali_adedi = islem.lot.adet
     if aciklama:
         islem.aciklama = f"{islem.aciklama}\n{aciklama}".strip()
     islem.save()

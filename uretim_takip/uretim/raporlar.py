@@ -28,6 +28,7 @@ def _ozet(qs, *gruplar):
         qs.values(*gruplar)
         .annotate(
             islem_sayisi=Count("id"),
+            hali_sayisi=Sum(Coalesce("hali_adedi", "lot__adet")),  # bir işte birden çok halı olabilir (2026-12-31)
             giris_kg=Sum("giris_kg"),
             cikis_kg=Sum("cikis_kg"),
             giris_m2=Sum("giris_m2"),

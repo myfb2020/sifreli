@@ -1947,6 +1947,8 @@ class IslemKaydi(models.Model):
     cikis_m2 = models.DecimalField("çıkış m²", max_digits=10, decimal_places=2, null=True, blank=True, validators=pozitif)
     giris_en_cm = models.DecimalField("giren en (cm)", max_digits=7, decimal_places=1, null=True, blank=True)
     giris_boy_cm = models.DecimalField("giren boy (cm)", max_digits=7, decimal_places=1, null=True, blank=True)
+    hali_adedi = models.PositiveIntegerField("bitirilen halı", null=True, blank=True,
+                                             help_text="İş bitirilirken yazılır; iş sonra bölünse de değişmez (raporlar).")
     cikis_en_cm = models.DecimalField("çıkan en (cm)", max_digits=7, decimal_places=1, null=True, blank=True)
     cikis_boy_cm = models.DecimalField("çıkan boy (cm)", max_digits=7, decimal_places=1, null=True, blank=True)
     aciklama = models.TextField("açıklama", blank=True)
