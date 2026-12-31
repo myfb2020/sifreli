@@ -6,3 +6,8 @@ Kullanıcı 5 video gönderdi (IMG_4379 Bienca + Rono, 4380 Mariana, 4381 Toskan
 - Okunuş: çekimlerde 'Fur' → 'för/fyur', 'doğal' → 'dayal', 'ölçüde' → 'öcude', 'holde' → 'hulde' çıktı; `ses.py` PARCA doğru okunanları birleştirir ('Bienna Fur' 45. işin A3 ve D4'ünden; 'hol' yalnız yazıyla). Denetim `dinlet.sh` (3 ses modeli), sunucu yalnız dudağı tutan yerlerde ekranda.
 - Müzik kendi üretimimiz (`reklam/muzik.py`, `rono/muzik_zarif.py`). Kurgu `kurgu.py`; logo `logo2.py` (sağ üst; ortada duvardaki seri adını kapatıyordu).
 - Sıra: lut → sabitleme → `python cizim.py v1` → logo2 → `python ses.py v1` → birleştir.
+
+## Düzeltme (kullanıcı 2026-12-31: '1 tamam; 2'de son sözlerde kekeleme; 3'te Rono için Drive'daki halı örnekleri; üçünün sonuna uygulama reklamı')
+- 2: kekeleme = `d_yeni.wav`'dan alınan 'Bienna Fur'un ardındaki yarım 'a' ('artık'ın başı) → 'Bienna Fur' artık ek yeri olmayan A3 kaydından (1. videodakiyle aynı). DERS: başka cümleden kesilen parçanın SONUNU da ses düzeyiyle kontrol et.
+- 3: Rono bölümü 4–8,5 sn: showroom + 7 katalog halısı (RNO-016/019/025/021/023/027/018, Drive 'Rono Serisi' / 'Yeni Eklenecek' resimlerinin programdaki hâli, `foto_kutu.json` ile kesilir; `cizim.serit`).
+- Üçü de 23 sn: 16–19 kapanış kartı, 19–23 uygulama (`cizim.uygulama`: `mobil/magaza/ekran/iphone_69` gerçek ekranları telefonda, App Store / Google Play). 1 ve 2'de sunucunun sesi: 'Uygulamamız yayında. Halınızı tasarlayın, odanızda görün.' (K5 VAHfRtWcS9I); 3 yalnız müzik. 1'in gövdesi aynı.
