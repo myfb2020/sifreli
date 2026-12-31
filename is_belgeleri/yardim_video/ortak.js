@@ -1,12 +1,12 @@
 // Yardım videosu çekim aracı: ekranlar yüksek çözünürlüklü durağan kareler + kaydırma kareleri olarak alınır.
 // adim('altyazı', async()=>{...}) → bir cümle ve o sırada ekranda olanlar. bolum('Başlık') → videodaki bölüm (atlama düğmesi).
-const { chromium } = require('playwright'); const fs = require('fs'); const path = require('path');
+const { chromium } = require(process.platform === 'win32' ? 'playwright-core' : 'playwright'); const fs = require('fs'); const path = require('path');
 const A = process.env.YARDIM_ADRES || 'http://127.0.0.1:8766', S = process.env.YARDIM_KLASORU, SIFRE = 'Deneme.1234';
 const EKRAN = { tablet: { w: 1152, h: 558, olcek: 5 / 3, dokunmatik: true }, ofis: { w: 1280, h: 620, olcek: 1.5 },
   telefon: { w: 390, h: 624, olcek: 2.5, dokunmatik: true, mobil: true } };
 exports.cek = async (ad, tur, senaryo) => {
   const E = EKRAN[tur], K = path.join(S, 'kare_' + ad); fs.mkdirSync(K, { recursive: true });
-  const b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--headless=new', '--lang=tr', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--hide-scrollbars'], env: { ...process.env, LANGUAGE: 'tr', LANG: 'tr_TR.UTF-8' } });
+  const b = await chromium.launch({ ...(process.platform === 'win32' ? { channel: 'msedge' } : { executablePath: '/opt/pw-browsers/chromium' }), args: ['--headless=new', '--lang=tr', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--hide-scrollbars'], env: { ...process.env, LANGUAGE: 'tr', LANG: 'tr_TR.UTF-8' } });
   const film = { tur, bolumler: [], adimlar: [] }; let n = 0, p, c, cdp, adim = null;
   const x = {
     get p() { return p; }, A, S,

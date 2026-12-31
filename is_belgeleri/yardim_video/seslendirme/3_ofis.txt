@@ -12,7 +12,17 @@ Halı türü, halının hangi istasyonlardan geçeceğini belirler.
 
 Ölçüyü, adedi ve teslim tarihini yazın.
 
-Kaydet’e basın. İş, ilk istasyonun ekranına kendiliğinden düşer.
+Fiyat listeden kendiliğinden gelir.
+
+Altta nasıl ödeyeceğini seçin.
+
+Para alındıysa Ödendi, bir kısmı alındıysa Şu kadarı ödendi, sonra alınacaksa Ödenmeden onayla.
+
+Önce fiyat verecekseniz Onaylamadan kaydet’e basın; halı onayınızı bekler. [SES YOK, yalnız altyazı]
+
+Üç düğme de siparişi onaylar ve halıları istasyonlara gönderir.
+
+Fiyat yazıldıysa Sipariş formu hazırdır. PDF’ini indirip müşteriye gönderin. [SES YOK, yalnız altyazı]
 
 Bir müşteriye birden çok ürün için Toplu sipariş ver’i kullanın.
 
@@ -21,10 +31,6 @@ Her satırda ürünü, ölçüyü ve adedi seçin. Fiyat listeden kendiliğinden
 Hazır paket satıyorsanız yukarıdan paketi seçmeniz yeter.
 
 Altta nasıl ödeyeceğini seçin.
-
-Para alındıysa Ödendi, bir kısmı alındıysa Şu kadarı ödendi, sonra alınacaksa Ödenmeden onayla.
-
-Üç düğme de siparişi onaylar ve halıları istasyonlara gönderir.
 
 Elle doldurulmuş kâğıt fişiniz varsa Fişten sipariş ile fotoğrafını çekin, program okur.
 

@@ -4,9 +4,10 @@ import json, os, subprocess, sys, wave
 from functools import lru_cache
 from pathlib import Path
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
+FFMPEG = os.environ.get("FFMPEG", "ffmpeg")
 AD, CIK = sys.argv[1], Path(sys.argv[2]); CIK.mkdir(parents=True, exist_ok=True)
 S = Path(os.environ["YARDIM_KLASORU"]); YAZI = Path(__file__).resolve().parents[2] / "uretim_takip/uretim/tasarim_varlik/yazi"
-film = json.load(open(S / f"film_{AD}.json")); TEL = film["tur"] == "telefon"; FPS = 25
+film = json.load(open(S / f"film_{AD}.json", encoding="utf-8")); TEL = film["tur"] == "telefon"; FPS = 25
 BASLIK = {"istasyon": ("İstasyon ekranı", "nasıl kullanılır?"), "bayi": ("Bienna Fur uygulaması", "nasıl kullanılır?"), "ofis": ("Ofis ekranı", "nasıl kullanılır?")}[AD]
 ORAN = {"telefon": 2.5, "tablet": 5 / 3, "ofis": 1.5}[film["tur"]]
 W, H = (1080, 1920) if TEL else (1920, 1080)
@@ -47,7 +48,7 @@ for i, a in enumerate(film["adimlar"]):
 plan.append((KAPANIS_SN, ("kapanis",))); t += KAPANIS_SN
 print(AD, f"{t:.0f} sn, {len(film['adimlar'])} cümle, {sum(len(a['metin']) for a in film['adimlar'])} harf")
 if "--sure" in sys.argv: sys.exit()
-json.dump({"sure": round(t), "bolumler": bolumler}, open(CIK / f"{AD}.json", "w"), ensure_ascii=False, indent=1)
+json.dump({"sure": round(t), "bolumler": bolumler}, open(CIK / f"{AD}.json", "w", encoding="utf-8"), ensure_ascii=False, indent=1)
 logo = Image.open(YAZI.parents[1] / "static/uretim/marka/logo.png").convert("RGBA")
 def kart(ust, alt, kucuk="", logolu=True):
     r = Image.new("RGB", (W, H), KOYU); d = ImageDraw.Draw(r); y = H // 2 - (190 if logolu else 90)
@@ -93,7 +94,7 @@ def isaretli(e, k, g):  # g: karenin 0-1 ilerleyişi, sn ile
 def cerceve(e, baslik, metin):
     r = zemin(baslik, metin).copy(); r.paste(e, EKR[:2], maske); return r
 sesli = any(SESLI(i).exists() for i in range(len(film["adimlar"]))); cikti = CIK / f"{AD}.mp4"; gecici = S / f"{AD}_sessiz.mp4"
-ff = subprocess.Popen(["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-", "-c:v", "libx264", "-preset", "slow", "-tune", "stillimage", "-crf", "26",
+ff = subprocess.Popen([FFMPEG, "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-", "-c:v", "libx264", "-preset", "slow", "-tune", "stillimage", "-crf", "26",
                        "-pix_fmt", "yuv420p", "-g", "250", "-movflags", "+faststart", str(gecici if sesli else cikti)], stdin=subprocess.PIPE)
 toplam = 0; yazilan = 0; son = None
 CUBUK = lambda r, o: ImageDraw.Draw(r).rectangle((0, H - 6, int(W * o), H), fill=ALTIN)
@@ -121,5 +122,5 @@ ff.stdin.close(); assert ff.wait() == 0
 if sesli:
     gir = [x for _, i in ses_plani if SESLI(i).exists() for x in ("-i", str(SESLI(i)))]; ms = [int(s * 1000) for s, i in ses_plani if SESLI(i).exists()]
     f = ";".join(f"[{q + 1}:a]adelay={m}:all=1[a{q}]" for q, m in enumerate(ms)) + ";" + "".join(f"[a{q}]" for q in range(len(ms))) + f"amix=inputs={len(ms)}:normalize=0,loudnorm=I=-16:TP=-1.5[o]"
-    subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(gecici), *gir, "-filter_complex", f, "-map", "0:v", "-map", "[o]", "-c:v", "copy", "-c:a", "aac", "-b:a", "96k", "-movflags", "+faststart", str(cikti)], check=True)
+    subprocess.run([FFMPEG, "-v", "error", "-y", "-i", str(gecici), *gir, "-filter_complex", f, "-map", "0:v", "-map", "[o]", "-c:v", "copy", "-c:a", "aac", "-b:a", "96k", "-movflags", "+faststart", str(cikti)], check=True)
 print(cikti, cikti.stat().st_size // 1024, "KB")

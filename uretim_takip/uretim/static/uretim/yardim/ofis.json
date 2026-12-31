@@ -1,37 +1,37 @@
 {
- "sure": 177,
+ "sure": 192,
  "bolumler": [
   {
    "baslik": "Pano",
    "sn": 2.8
   },
   {
-   "baslik": "Yeni sipariş",
+   "baslik": "Yeni sipariş ve ödeme",
    "sn": 15.4
   },
   {
-   "baslik": "Toplu sipariş ve ödeme",
-   "sn": 48.0
+   "baslik": "Toplu sipariş",
+   "sn": 75.8
   },
   {
    "baslik": "Bayi siparişini onaylamak",
-   "sn": 91.3
+   "sn": 106.6
   },
   {
    "baslik": "Ödeme almak",
-   "sn": 111.8
+   "sn": 127.1
   },
   {
    "baslik": "Halı nerede, sevk",
-   "sn": 124.8
+   "sn": 140.1
   },
   {
    "baslik": "Stok girişi",
-   "sn": 143.5
+   "sn": 158.8
   },
   {
    "baslik": "Mesajlar ve düzeltme",
-   "sn": 157.9
+   "sn": 173.2
   }
  ]
 }
