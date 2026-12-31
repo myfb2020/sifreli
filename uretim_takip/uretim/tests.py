@@ -4821,7 +4821,7 @@ class UcuncuGuncellemeTesti(TasarimStudyosuTesti):
         self.assertEqual(musteri.get(yol).status_code, 410)
         self.assertEqual(musteri.get(yol + "hali.glb").status_code, 404)
         self.assertEqual(musteri.get("/gor/yok-boyle-bir-sey/").status_code, 410)  # 2026-12-30: silinmiş bağlantı da sade sayfa
-        # oval halı: elips çevre, dosya okunur
+        # oval halı: yanları düz çevre, dosya okunur
         js, _ = ar.glb_oku(ar.glb(musteri.get(r["Location"] + "hali.jpg").content, 120, 180, "oval"))
         self.assertEqual(len(js["meshes"][0]["primitives"]), 2)
         # düğmeler iki ekranda da

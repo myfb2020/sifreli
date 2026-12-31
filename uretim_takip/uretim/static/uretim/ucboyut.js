@@ -54,7 +54,11 @@ function halıSekli(b) {
   const s = new THREE.Shape();
   const w = b.en / 2, h = b.boy / 2;
   if (b.sekil === "oval") {
-    s.absellipse(0, 0, w, h, 0, Math.PI * 2, false, 0);
+    // atölyenin kestiği oval: yanları düz, uçları yarım daire (en = boy ise daire)
+    const u = Math.min(w, h), dx = w - u, dy = h - u;
+    if (dx < 0.01 && dy < 0.01) s.absarc(0, 0, u, 0, Math.PI * 2, false);
+    else if (dy > 0) { s.absarc(0, dy, u, 0, Math.PI, false); s.absarc(0, -dy, u, Math.PI, Math.PI * 2, false); }
+    else { s.absarc(dx, 0, u, -Math.PI / 2, Math.PI / 2, false); s.absarc(-dx, 0, u, Math.PI / 2, Math.PI * 1.5, false); }
     return s;
   }
   const r = Math.min(b.kose || 3, w, h);

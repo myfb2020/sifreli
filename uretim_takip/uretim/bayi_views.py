@@ -809,7 +809,8 @@ def model_olcu_resmi(request, kod):
         if saydam_mi:
             from . import saydam
             from .tasarim_views import _hazir_onizleme
-            yanit = HttpResponse(_hazir_onizleme({"kesik": kod, "resim": model.resim.name, "_f": saydam.filigran.SURUM},
+            yanit = HttpResponse(_hazir_onizleme({"kesik": kod, "resim": model.resim.name,
+                                                  "_f": f"{saydam.filigran.SURUM}{saydam.sekil_surumu(kod)}"},
                                                  boyut, lambda: saydam.katalog_kesik(model, boyut)), content_type="image/webp")
         else:
             from . import filigran

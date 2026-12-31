@@ -229,6 +229,40 @@ def _bos_kenari_kirp(resim, en_cok=0.08):
     return resim.crop(kutu)
 
 
+def _oval_olcule(resim, W, H):
+    """Oval katalog fotoğrafı W × H'ye getirilir: iki uçtaki yarım daireler bozulmaz, yalnız düz orta kısım uzar /
+    kısalır (bütün resim çekilince uçlar basık kalıyor, düz kenarlı ovalin köşelerinde beyazlık çıkıyordu)."""
+    yatik = W > H
+    if yatik != (resim.width > resim.height):  # fotoğraf dik, halı enine (ya da tersi)
+        resim = resim.transpose(Image.Transpose.ROTATE_90)
+    if yatik:
+        return _oval_olcule(resim.transpose(Image.Transpose.ROTATE_90), H, W).transpose(Image.Transpose.ROTATE_270)
+    olcekli = resim.resize((W, max(W, int(round(resim.height * W / resim.width)))), Image.LANCZOS)
+    uc = W // 2
+    sonuc = Image.new("RGB", (W, H))
+    orta = H - 2 * uc
+    if orta > 0:
+        kaynak = olcekli.crop((0, uc, W, max(uc + 1, olcekli.height - uc)))
+        sonuc.paste(kaynak.resize((W, orta), Image.LANCZOS), (0, uc))
+    sonuc.paste(olcekli.crop((0, 0, W, uc)), (0, 0))
+    sonuc.paste(olcekli.crop((0, olcekli.height - (H - uc - max(0, orta)), W, olcekli.height)), (0, uc + max(0, orta)))
+    # fotoğraftaki halının ucu tam yarım daire değilse köşede kalan beyaz zemin: halının biraz içerisiyle örtülür
+    b = max(2, int(W * 0.05))
+    ic = sonuc.resize((W + 2 * b, H + 2 * b), Image.LANCZOS).crop((b, b, b + W, b + H))
+    k = sonuc.split()
+    acik = ImageChops.darker(ImageChops.darker(k[0], k[1]), k[2])
+    zemin = acik.point(lambda q: 255 if q > 236 else 0)
+    for kose in ((0, 0), (W - 1, 0), (0, H - 1), (W - 1, H - 1)):
+        if zemin.getpixel(kose) == 255:
+            ImageDraw.floodfill(zemin, kose, 128)
+    zemin = pg.genislet(zemin.point(lambda q: 255 if q == 128 else 0), 9)
+    # beyaz halıda zemin halının içine taşmasın: yalnız kenardaki dar şerit örtülür
+    from .saydam import oval_maske
+    kenar = Image.new("L", (W, H), 255)
+    kenar.paste(ImageChops.invert(oval_maske(W - 2 * b, H - 2 * b)), (b, b))
+    return Image.composite(ic, sonuc, ImageChops.multiply(zemin, kenar).filter(ImageFilter.GaussianBlur(1)))
+
+
 def foto_dosyalari(kod, en, boy, sekil_, uzun_kenar=UZUN_KENAR):
     """Katalog fotoğrafındaki halı yazılan ölçünün oranına getirilir (yüzey JPEG, kabartma PNG)."""
     from . import foto_temel
@@ -237,10 +271,12 @@ def foto_dosyalari(kod, en, boy, sekil_, uzun_kenar=UZUN_KENAR):
         resim = _bos_kenari_kirp(resim)
     px = uzun_kenar / max(en, boy)
     W, H = int(round(en * px)), int(round(boy * px))
-    resim = resim.resize((W, H), Image.LANCZOS)
+    from .saydam import _iceri, oval_maske
+    resim = (_oval_olcule(_iceri(resim), W, H) if sekil_ == "oval" and not yuvarlak_mi(kod)
+             else resim.resize((W, H), Image.LANCZOS))
     dis = Image.new("L", (W, H), 0)
     if sekil_ == "oval":
-        ImageDraw.Draw(dis).ellipse((0, 0, W - 1, H - 1), fill=255)
+        dis = oval_maske(W, H)
     else:
         ImageDraw.Draw(dis).rounded_rectangle((0, 0, W - 1, H - 1), radius=max(3, int(px * KOSE_CM)), fill=255)
     # kenar dışındaki beyaz fotoğraf zemini dokuya karışmasın: halının kendi kenar rengiyle doldurulur
@@ -260,6 +296,15 @@ def foto_dosyalari(kod, en, boy, sekil_, uzun_kenar=UZUN_KENAR):
     return t1.getvalue(), t2.getvalue()
 
 
+def foto_verisi(kod, en, boy, sekil_):
+    """Fotoğraftan 3B'nin hazır resim adına giren bilgiler (3B, Salonda gör ve Odamda gör aynı resmi kullanır)."""
+    from .saydam import sekil_surumu
+    veri = {"foto3b": kod, "en": en, "boy": boy, "sekil": sekil_}
+    if sekil_surumu(kod):
+        veri["bicim"] = sekil_surumu(kod)
+    return veri
+
+
 def foto_yanit(kod, en, boy, tur, kalinlik=KALINLIK_CM):
     import json
 
@@ -268,7 +313,7 @@ def foto_yanit(kod, en, boy, tur, kalinlik=KALINLIK_CM):
     if tur not in ("yuzey", "kabartma") or not foto_mu(kod):
         raise Http404
     en, boy, sekil_ = foto_olcusu(kod, en, boy)
-    veri = {"foto3b": kod, "en": en, "boy": boy, "sekil": sekil_}
+    veri = foto_verisi(kod, en, boy, sekil_)
     icerik = onbellekli(veri, tur, uret=lambda: foto_dosyalari(kod, en, boy, sekil_))
     r = HttpResponse(icerik, content_type="image/jpeg" if tur == "yuzey" else "image/png")
     r["X-Bilgi"] = json.dumps({"en": en, "boy": boy, "sekil": sekil_, "kose": KOSE_CM, "kalinlik": kalinlik,

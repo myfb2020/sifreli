@@ -36,14 +36,31 @@ def zemin_kes(resim, esik=24):
     return sonuc.crop(kutu) if kutu else sonuc
 
 
+def oval_maske(w, h, olcek=3):
+    """Atölyenin kestiği oval: yanları düz, uçları yarım daire (2026-12-31, kullanıcı); en = boy ise daire."""
+    m = Image.new("L", (w * olcek, h * olcek), 0)
+    ImageDraw.Draw(m).rounded_rectangle((0, 0, w * olcek - 1, h * olcek - 1), radius=min(w, h) * olcek / 2, fill=255)
+    return m.resize((w, h), Image.LANCZOS)
+
+
+def sekil_surumu(kod):
+    """Oval katalog modelinin hazır (kesilmiş / 3B) resimlerinin adına girer: şekil değişince yeniden yapılsın."""
+    from .foto_temel import KUTU
+    k = KUTU.get((kod or "").upper())
+    return "o2" if k and k[4] == "oval" else ""
+
+
 def sekilli(resim, sekil="dikdortgen", kose_orani=0.012):
-    """Halının kendisi (kesilmiş) verilir: dikdörtgende yuvarlak köşe, ovalde / yuvarlakta elips saydam maske."""
+    """Halının kendisi (kesilmiş) verilir: dikdörtgende yuvarlak köşe, ovalde yanları düz oval, yuvarlakta daire maske."""
     resim = resim.convert("RGBA")
     w, h = resim.size
     olcek = 3  # kenar düzgün olsun diye maske büyük çizilip küçültülür
+    if sekil == "oval":
+        resim.putalpha(oval_maske(w, h, olcek))
+        return resim
     m = Image.new("L", (w * olcek, h * olcek), 0)
     d = ImageDraw.Draw(m)
-    if sekil in ("oval", "yuvarlak"):
+    if sekil == "yuvarlak":
         d.ellipse((0, 0, w * olcek - 1, h * olcek - 1), fill=255)
     else:
         r = max(3, int(min(w, h) * kose_orani)) * olcek
@@ -76,7 +93,7 @@ def destekli():
 
 
 def katalog_kesik(model, uzun_kenar):
-    """Katalog fotoğrafından yalnız halı: ölçülmüş kutusu varsa ondan (köşe / elips maske), yoksa zemin kesilir.
+    """Katalog fotoğrafından yalnız halı: ölçülmüş kutusu varsa ondan (köşe / oval maske), yoksa zemin kesilir.
     Ortada yarı saydam logo (2026-12-21)."""
     def webp(resim, kenar):
         return _webp(filigran.ekle(resim.convert("RGBA") if resim.mode != "RGB" else resim), kenar)

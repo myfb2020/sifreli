@@ -427,7 +427,9 @@ class KatalogModeli(models.Model):
         from django.urls import reverse
         if not self.resim:
             return ""
-        return f"{reverse('model_kesik_resim', args=[self.kod])}?b={b}&v={self.resim_surumu()}f{_filigran_surumu()}"
+        from .saydam import sekil_surumu
+        return (f"{reverse('model_kesik_resim', args=[self.kod])}?b={b}&v={self.resim_surumu()}f{_filigran_surumu()}"
+                f"{sekil_surumu(self.kod)}")
 
     @property
     def kesik_kucuk(self):

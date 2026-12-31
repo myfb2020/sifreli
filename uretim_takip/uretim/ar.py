@@ -1,6 +1,6 @@
 """🏠 Odamda gör (2026-11-30): halı telefonun kamerasında, gerçek ölçüsünde yere konur.
 
-Halı = ölçüsündeki ince bir kalıp (dikdörtgende 3 cm yuvarlak köşe, ovalde elips) + üstünde 3B görünümün yüzey resmi
+Halı = ölçüsündeki ince bir kalıp (dikdörtgende 3 cm yuvarlak köşe, ovalde yanları düz, uçları yarım daire) + üstünde 3B görünümün yüzey resmi
 (tasarım çizimi ya da katalog fotoğrafı) ve kabartmadan çıkarılan normal haritası. Dosya glTF ikili (GLB) olarak
 yalnız Pillow ile yazılır; tarayıcıda model-viewer bunu Android'de (WebXR / Scene Viewer) doğrudan, iPhone'da AR Quick
 Look için USDZ'ye çevirerek gösterir. Birim metre, Y yukarı; halının altı y = 0 (yere oturur).
@@ -14,6 +14,7 @@ import struct
 from PIL import Image, ImageChops
 
 from . import ucboyut
+from .parcali import stadyum
 
 KENAR_SAYISI = 96  # oval / köşe yuvarlağı çevresinde kaç nokta
 NORMAL_BOYU = 1024
@@ -26,9 +27,8 @@ def cevre(en, boy, sekil, kose=ucboyut.KOSE_CM):
     a, b = en / 2, boy / 2
     noktalar = []
     if sekil == "oval":
-        for i in range(KENAR_SAYISI):
-            t = 2 * math.pi * i / KENAR_SAYISI
-            noktalar.append((a * math.cos(t), b * math.sin(t)))
+        # atölyenin kestiği oval (2026-12-31): kesim listesiyle aynı hat; en = boy ise daire
+        noktalar = [(x - a, y - b) for x, y in stadyum(en, boy, KENAR_SAYISI // 2)]
     else:
         r = max(0.0, min(kose, a, b))
         adim = max(2, KENAR_SAYISI // 4)

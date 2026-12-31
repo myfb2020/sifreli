@@ -69,7 +69,7 @@ def kaynak(b, resimli=True):
     if not ucboyut.foto_mu(b.kod):
         raise Http404
     en, boy, sekil = ucboyut.foto_olcusu(b.kod, b.en, b.boy)
-    veri = {"foto3b": b.kod, "en": en, "boy": boy, "sekil": sekil}
+    veri = ucboyut.foto_verisi(b.kod, en, boy, sekil)
     uret = lambda: ucboyut.foto_dosyalari(b.kod, en, boy, sekil)  # noqa: E731
     kurk = seri_turu(model.seri) == "deri"
     resimler = {"yuzey": ucboyut.onbellekli(veri, "yuzey", uret=uret), "kabartma": ucboyut.onbellekli(veri, "kabartma", uret=uret)} \
@@ -201,7 +201,7 @@ def gor_glb(request, anahtar):
     if not b.gecerli:
         raise Http404
     from . import filigran
-    yol = _klasor() / f"{b.anahtar}-f{filigran.SURUM}.glb"  # logo sürümü: eski (logosuz) model yeniden yapılır
+    yol = _klasor() / f"{b.anahtar}-f{filigran.SURUM}o2.glb"  # logo + şekil sürümü: eski model yeniden yapılır
     try:
         veri = yol.read_bytes() if yol.exists() else None
     except OSError:

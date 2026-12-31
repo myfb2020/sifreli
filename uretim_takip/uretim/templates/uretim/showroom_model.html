@@ -160,7 +160,7 @@
       return { yuzey: taban.replace("TUR", "yuzey") + q, kabartma: taban.replace("TUR", "kabartma") + q };
     };
     salon.disabled = true;
-    try { const m = await import("{% static 'uretim/salon.js' %}?v=11");
+    try { const m = await import("{% static 'uretim/salon.js' %}?v=12");
       await m.ac({ hali, olcuDegisir: true, donus: "← Modele dön",
                    not: renk ? "Renkler fotoğraftaki gibi; seçilen kartela rengiyle yapılır." : "" });
     } catch (e) { alert("Salon açılamadı."); } finally { salon.disabled = false; }
@@ -171,7 +171,7 @@
   ucb.addEventListener("click", async () => {
     const taban = "{% url 'model_olcu_3b' m.kod 'TUR' %}", q = en && boy ? `?en=${en}&boy=${boy}` : "";
     ucb.disabled = true;
-    try { const m = await import("{% static 'uretim/ucboyut.js' %}?v=8");
+    try { const m = await import("{% static 'uretim/ucboyut.js' %}?v=9");
       await m.ac({ yuzey: taban.replace("TUR", "yuzey") + q, kabartma: taban.replace("TUR", "kabartma") + q,
                    not: renk ? "Renkler fotoğraftaki gibi gösteriliyor; seçilen kartela rengiyle yapılır." : "" });
     } catch (e) { alert("3B görünüm açılamadı."); } finally { ucb.disabled = false; }

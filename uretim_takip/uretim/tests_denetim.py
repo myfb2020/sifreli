@@ -6,6 +6,7 @@ from decimal import Decimal
 from django.contrib.auth import get_user_model
 from django.contrib.messages import get_messages
 from django.core.exceptions import ValidationError
+from django.test import TestCase
 from django.urls import reverse
 from django.utils import timezone
 
@@ -600,6 +601,44 @@ class IkinciPaketTesti(DenetimTemeli):
         yanit = self.client.get(reverse("gor_sayfa", args=["silinmis-anahtar"]))
         self.assertEqual(yanit.status_code, 410)
         self.assertContains(yanit, "süresi", status_code=410)
+
+
+class OvalSekliTesti(TestCase):
+    """Madde 18 (kullanıcı 2026-12-31): oval = yanları düz, uçları yarım daire; en = boy ise daire. Görüntü kesimle aynı."""
+
+    def _alan(self, noktalar):
+        return abs(sum(a[0] * b[1] - b[0] * a[1] for a, b in zip(noktalar, noktalar[1:] + noktalar[:1]))) / 2
+
+    def test_odamda_gor_cevresi_kesim_listesiyle_ayni(self):
+        import math
+        from . import ar, parcali
+        for en, boy in ((160, 230), (80, 300), (300, 200), (150, 150)):
+            kisa, uzun = min(en, boy), max(en, boy)
+            beklenen = math.pi * (kisa / 2) ** 2 + kisa * (uzun - kisa)
+            self.assertAlmostEqual(self._alan(ar.cevre(en, boy, "oval")) / beklenen, 1, delta=0.003)
+            self.assertAlmostEqual(self._alan(parcali.stadyum(en, boy)) / beklenen, 1, delta=0.003)
+
+    def test_fotografli_oval_ve_kart_maskesi(self):
+        import io
+        from PIL import Image
+        from . import saydam, ucboyut
+        kart = saydam.sekilli(Image.new("RGB", (160, 230)), "oval").getchannel("A")
+        self.assertGreater(kart.getpixel((3, 80)), 200)   # düz yan kenar (yumurtada burası boştu)
+        self.assertLess(kart.getpixel((3, 5)), 20)
+        daire = saydam.sekilli(Image.new("RGB", (100, 100)), "yuvarlak").getchannel("A")
+        self.assertLess(daire.getpixel((5, 20)), 20)
+        for en, boy in ((80, 200), (230, 160)):
+            y, _ = ucboyut.foto_dosyalari("PCH-010", en, boy, "oval", 400)   # koyu halı: içinde beyaz zemin kalmaz
+            r = Image.open(io.BytesIO(y)).convert("L")
+            self.assertEqual(r.size, (round(en * 400 / max(en, boy)), round(boy * 400 / max(en, boy))))
+            m = saydam.oval_maske(*r.size)
+            p = int(min(r.size) * 0.08)   # yalnız kenar şeridi: içteki gümüş bordür zaten beyaza yakın
+            ic = Image.new("L", r.size, 0)
+            ic.paste(saydam.oval_maske(r.width - 2 * p, r.height - 2 * p), (p, p))
+            kenar = [a for a, q, i in zip(r.getdata(), m.getdata(), ic.getdata()) if q > 250 and i < 5]
+            self.assertLess(sum(a > 235 for a in kenar) / len(kenar), 0.01)
+        self.assertEqual(saydam.sekil_surumu("PCH-010"), "o2")
+        self.assertEqual(saydam.sekil_surumu("TOS-035"), "")
 
 
 class UcuncuPaketTesti(DenetimTemeli):

@@ -222,7 +222,7 @@ def kesik_yanit(model, b):
     except (TypeError, ValueError):
         boy = KESIK_BOYLAR[0]
     surum = model.resim_surumu()
-    yol = Path(settings.MEDIA_ROOT) / "onizleme" / "kesik" / f"{model.kod}-{surum}-{boy}-f{_filigran_surumu()}.webp"
+    yol = Path(settings.MEDIA_ROOT) / "onizleme" / "kesik" / f"{model.kod}-{surum}-{boy}-f{_filigran_surumu()}{saydam.sekil_surumu(model.kod)}.webp"
     try:
         icerik = yol.read_bytes()
     except OSError:
