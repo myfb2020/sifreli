@@ -1,13 +1,14 @@
 """Konuşma parçalarını dizer, müzikle karıştırır: python ses.py v1|v2|v3 → ses_vN.wav, kon_vN.wav (yalnız konuşma)
-PARCA: (dosya, başı, sonu, videodaki yeri). Okunuşu bozuk sözcükler öteki çekimlerden (BENIOKU)."""
+PARCA: (dosya, başı, sonu, videodaki yeri). Okunuşu bozuk sözcükler öteki çekimlerden (BENIOKU).
+gor_yeni.wav = K6'nın 2. okuması (3,68–6,36 sn), 'gör'ün son r'si 8 dB kısık (gor.py: g2_8)."""
 import sys,json,subprocess,numpy as np
 def kon(a,b):
     n=len(a)+len(b)-1; m=1<<int(np.ceil(np.log2(n))); r=np.fft.irfft(np.fft.rfft(a,m)*np.fft.rfft(b,m),m)[:n]; i=(len(b)-1)//2; return r[i:i+len(a)]
 S=48000; KD='../logo23/kadin/'
 def oku(f,k=1): return np.frombuffer(subprocess.run(['ffmpeg','-nostdin','-v','error','-i',f,'-f','f32le','-ac',str(k),'-ar',str(S),'-'],capture_output=True).stdout,np.float32).reshape(-1,k).astype(np.float64).squeeze()
 PARCA={
-'v1':[('h_K4.wav',.10,3.98,1.85),('h_K4.wav',4.60,8.62,6.35),(KD+'h_A3.wav',2.25,2.858,10.76),('h_K4.wav',10.812,12.0,11.40),('h_K5.wav',.44,1.80,18.6),('h_K5.wav',2.82,4.34,20.1),('h_K5.wav',5.08,6.14,21.75)],
-'v2':[('h_K2.wav',.04,.90,.45),('h_K1.wav',.12,.915,1.52),('h_K2.wav',1.735,3.86,2.315),('h_K3.wav',4.55,5.26,4.75),('h_K3.wav',5.44,6.42,6.2),('h_K3.wav',6.48,7.12,7.8),('h_K3.wav',7.5,10.80,9.66),(KD+'h_A3.wav',2.235,2.858,13.3,.06),('h_K3.wav',12.30,13.52,14.2),('h_K5.wav',.44,1.80,18.6),('h_K5.wav',2.82,4.34,20.1),('h_K5.wav',5.08,6.14,21.75)],
+'v1':[('h_K4.wav',.10,3.98,1.85),('h_K4.wav',4.60,8.62,6.35),(KD+'h_A3.wav',2.25,2.858,10.76),('h_K4.wav',10.812,12.0,11.40),('h_K5.wav',.44,1.80,18.6),('gor_yeni.wav',.09,2.75,20.12)],
+'v2':[('h_K2.wav',.04,.90,.45),('h_K1.wav',.12,.915,1.52),('h_K2.wav',1.735,3.86,2.315),('h_K3.wav',4.55,5.26,4.75),('h_K3.wav',5.44,6.42,6.2),('h_K3.wav',6.48,7.12,7.8),('h_K3.wav',7.5,10.80,9.66),(KD+'h_A3.wav',2.235,2.858,13.3,.06),('h_K3.wav',12.30,13.52,14.2),('h_K5.wav',.44,1.80,18.6),('gor_yeni.wav',.09,2.75,20.12)],
 'v3':[]}
 MUZ={'v1':('m1.wav',.55),'v2':('m2.wav',.62),'v3':('m3.wav',1)}
 def konus(x):

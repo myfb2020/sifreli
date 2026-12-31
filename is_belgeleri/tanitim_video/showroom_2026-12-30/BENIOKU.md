@@ -11,3 +11,8 @@ Kullanıcı 5 video gönderdi (IMG_4379 Bienca + Rono, 4380 Mariana, 4381 Toskan
 - 2: kekeleme = `d_yeni.wav`'dan alınan 'Bienna Fur'un ardındaki yarım 'a' ('artık'ın başı) → 'Bienna Fur' artık ek yeri olmayan A3 kaydından (1. videodakiyle aynı). DERS: başka cümleden kesilen parçanın SONUNU da ses düzeyiyle kontrol et.
 - 3: Rono bölümü 4–8,5 sn: showroom + 7 katalog halısı (RNO-016/019/025/021/023/027/018, Drive 'Rono Serisi' / 'Yeni Eklenecek' resimlerinin programdaki hâli, `foto_kutu.json` ile kesilir; `cizim.serit`).
 - Üçü de 23 sn: 16–19 kapanış kartı, 19–23 uygulama (`cizim.uygulama`: `mobil/magaza/ekran/iphone_69` gerçek ekranları telefonda, App Store / Google Play). 1 ve 2'de sunucunun sesi: 'Uygulamamız yayında. Halınızı tasarlayın, odanızda görün.' (K5 VAHfRtWcS9I); 3 yalnız müzik. 1'in gövdesi aynı.
+
+## 2. düzeltme (kullanıcı 2026-12-31: '1 ve 2'nin sonunda 'halını tasarla odanızda görün' yanlış telaffuz ediyor')
+- K5'te 'halınızı' → 'halinzı' (ı yutulmuş), 'tasarlayın' → 'tasalayın' (r yutulmuş). Cümle ekrandaki yazıyla aynı yapıldı: 'Halını tasarla, odanda gör.' (yeni çekim K6 VAHfRpBoRks, aynı söz 4 kez; 2. okuma). 'Uygulamamız yayında.' K5'ten kaldı.
+- 'gör'ün son r'si hışırtılıydı (iki model 'ş' duyuyordu) → `gor.py` kuyruğu 8 dB kısar, üç model de 'gör' okuyor. Görüntü aynı (video akışı kopya); 3. videoda ses yok, değişmedi.
+- DERS: kısa sözü tek çekimde 4 kez okut, en iyisini seç; `dinlet.sh`te tek modelin bile duyduğu eksik sese 'temiz' deme.
