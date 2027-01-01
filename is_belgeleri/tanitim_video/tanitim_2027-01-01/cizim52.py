@@ -5,7 +5,7 @@ import cizim as Z
 from cizim import *
 from kurgu52 import SAHNE,YAZI
 FPS=Z.FPS=24
-KUYRUK={'K4':(3.92,4.58,.25)}   # ad: (tutma başı, sonu, hız)
+KUYRUK={'K4':(3.92,4.58,.25),'K15':(7.95,8.85,.35)}   # ad: (tutma başı, sonu, hız)
 _kk=Z.kare
 @lru_cache(6)
 def _k0i(ad,i): return _kk(ad,i/30.).copy()

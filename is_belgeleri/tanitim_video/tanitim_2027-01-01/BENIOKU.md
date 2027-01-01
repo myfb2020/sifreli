@@ -31,3 +31,8 @@ Kullanılmayanlar: 45 pasif model, SPC'nin beyaz tabanlı resimleri, el kataloğ
 ## 5. sürüm (2027-01-01) → `Bienna_Fur_Tanitim_2027_2dk_v5.mp4`
 - 1:37–1:41 kullanıcıya hâlâ kötü geldi → birleştirme/uzatma bırakıldı, yeni çekim K13 (VAHfZT2nEc8), 2. okunuş 'Uygulamamızda, kendi halınızı tasarlayın.' ses ve görüntü İŞLEMSİZ. Yedek okunuşlar aynı çekimde: 0,9–4,25 'Telefonunuzdan, kendi halınızı tasarlayın', 10,8–14,3 'Kendi halınızı, telefonunuzdan tasarlayın'.
 - DERS: sunucu acele etmesin diye cümle başına 5 sn'lik sahne ver (15 sn'de 3 cümle); 3,7 sn'de heceleri yutuyor. Kötü sözü düzeltmek için sesi işleme, yeniden çek. Hız/ton karşılaştırması `dudak_olcum/hiz.py`.
+
+## 6. sürüm (2027-01-01) → `Bienna_Fur_Tanitim_2027_2dk_v6.mp4`
+- Kullanıcı: 1:37 'yankılanıyor, halinizde diyor'. NEDEN: sunucunun sesi (Canva H3 Max) **'halınızı' kelimesini söyleyemiyor** ('haylınızı / halnuzı'; K5, K9, K11, K13 hepsinde; 48. işte de aynı kelime 'halını'ya çevrilmişti). 'halıyı' da bozuk (K14: 'haliye'). Ses karışımında çift kat yok, oda yankısı ölçülmedi (SRMR öteki çekimlerle aynı). Çözüm: kelimesiz cümle 'Uygulamamızı açın, tasarlamaya başlayın.' (K15 VAHfZY0J2T4, 4,9–8,1; işlemsiz; yedek K14 VAHfZckE-vw 5,45–8,6).
+- 'Mariana' → **'Marina'** (kullanıcı 2027-01-01): üç yazı, söz (K15 0,26–3,6 'Marina serisinde, doğanın kendi deseni.') ve duvardaki tabela (`tabela.py` duvarı izler, `tabela_yaz.py` 5. harfi silip iki yanı kaydırır → `st_4380m.mp4`, yalnız 44–47. sn).
+- DERS: sunucuya 'halınızı / halıyı' YAZDIRMA. Kısa söze iki ses modeliyle (ipa53 + tr) bak; yalnız tr 'doğru' diyorsa yetmez, ipa53'ün duyduğu harfleri oku.
