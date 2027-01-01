@@ -19,3 +19,6 @@ Kullanıcı 5 video gönderdi (IMG_4379 Bienca + Rono, 4380 Mariana, 4381 Toskan
 
 ## 3. düzeltme (kullanıcı 2026-12-31: '1. videoda International Carpet and Flooring Expo yazısını silelim, iki yerde var, yerine IFCE 2027')
 - İki yerde (9,6–10,5 sn ve kapanış kartı) uzun ad → 'ICFE 2027'. Kullanıcı 'IFCE' yazdı; resmî kısaltma ICFE (icfexpo.com; 6–9 Ocak 2027 de oradan doğrulandı) → kullanıcıya söylendi. Başka ad gerekirse `FUAR=… python cizim.py v1` → logo2 → ses kopya. Kare karşılaştırması: yalnız bu iki yer değişti, ses aynı.
+
+## 4. düzeltme (kullanıcı 2027-01-01: 'Mariana değil Marina serisi olacak, arkadaki yazı da' → 'Kısaları da düzelt')
+- Yazı (2 ve 3), duvar tabelası (üçü: 1'de 0–2 ve 13–14,5; 2'de 7,5–9,5; 3'te 11,5–13,5 ve 14,5–15,25) ve 2'deki söz 'Marina' (yeni çekim K16 VAHfZufuhsc, 8,845–9,44). Tabela: `../tanitim_2027-01-01/tabela2.py` + `tabela_yaz2.py` → `st_4380m.mp4` (çekimin tamamı; kadrajdan taşan kareler de). Yalnız bu kareler yeniden çizildi (`degis.py v1 0-67,390-435` …), gerisi eski görüntü; 1 ve 3'ün sesi aynen.
