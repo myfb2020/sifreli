@@ -15,7 +15,7 @@ ALTIN=(226,186,112); KREM=(250,245,236)
 kol=lambda x:float(np.clip(x,0,1)); yum=lambda x:(lambda u:u*u*(3-2*u))(kol(x)); cik=lambda x:1-(1-kol(x))**3
 _ac={}
 def kare(ad,t):
-    c,son,k=_ac.get(ad,(None,-9,None))
+    c,son,k=_ac.get(ad,(None,-99,None))
     if c is None: c=cv2.VideoCapture(ad+'.mp4')
     fps=c.get(5); n=int(c.get(7)); i=min(max(0,int(round(t*fps))),n-2)
     if i==son: return k

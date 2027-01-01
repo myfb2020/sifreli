@@ -11,3 +11,10 @@ Kullanılmayanlar: 45 pasif model, SPC'nin beyaz tabanlı resimleri, el kataloğ
 - Müzik kendi üretimimiz (`muzik52.py`, bölümler kesmelerle aynı yerde). 89–97'de atölyenin kendi sesi.
 - Yeniden: `muzik52.py m52.wav` → `cizim52.py` (parçalar `_p_*.mp4` kalır; değişen parçayı sil, yeniden çalıştır) → `logo2.py v52 …` → `ses52.py` → ffmpeg birleştir. Çalışma klasörü scratchpad `t51` (kalıcı değil).
 - DERS: çizim sürerken ses modelleri de çalışınca bellek doldu, bir işçi öldü ve yarım parça kaldı → parçaların kare sayısını denetle (hepsi 60).
+
+## 2. sürüm (2027-01-01, kullanıcı düzeltmeleri) → `Bienna_Fur_Tanitim_2027_2dk_v2.mp4`, 24 kare, 2880 kare
+- 'Seri' sözcüğü bütün yazılardan kalktı (ad duruyor; 'RONO SERİSİ' gömülü başlığı `rono_baslik.py` ile 'RONO'). Duvardaki gerçek tabelalarda 'SERIES' duruyor; anlatımdaki 'Rono / Mariana serisinde' durdu (istek yalnız yazıydı).
+- DUDAK UYUMU, üç neden: (1) `cizim.py kare()` ilk okumada 8 kare atlıyordu (`son` -9 → -99; sahne kaynağın 0. karesinden başlayınca görüntü 8 kare ileri gidiyordu); (2) 30 kareye minterpolate dudağı bozuyordu → bütün video 24 kare, B/C/K kendi kareleriyle, A'nın tekrar eden kareleri atıldı (her 5'te bir); (3) B ve C'nin kendi sesi 0,08–0,12 sn geç → öne alındı. Sunuculu sahnelere geçişte çapraz geçiş yok (iki yüz üst üste biniyordu).
+- Ölçüm: `dudak_olcum/` (SyncNet, ByteDance/LatentSync `auxiliary/syncnet_v2.model` → `model_kur.py` ONNX; yüz: opencv YuNet; `olc.py VIDEO,SES,T0,T1`). Sonuç her sahnede kayma 0–0,04 sn, güven 6,2–7,5 (1. sürümde C 2,1, A 3,5, B 4,5). Sunuculu her videoda gönderilmeden ÖNCE çalıştır.
+- Koleksiyon adlarının yedisi de okunuyor (yeni çekim K10 VAHfZO7-ZTE); 97–104 yeni sözler K9 VAHfYxwHnVY: 'Kendi halınızı uygulamamızda siz tasarlayın. Ölçüyü, rengi ve deseni siz seçin.'
+- Çalışma klasörü scratchpad `t52`.

@@ -1,9 +1,25 @@
 """python cizim52.py            → v52_sessiz.mp4 ; python cizim52.py --kare SN,SN… CIKTI.jpg ; python cizim52.py --bolum T0 T1 CIKTI.mp4"""
 import sys,os,subprocess
-sys.path[:0]=['/tmp/claude-0/s/390887117506/scratchpad/tanitim46','/tmp/claude-0/s/390887117506/scratchpad/t51']
+sys.path[:0]=['/tmp/claude-0/s/390887117506/scratchpad/tanitim46','/tmp/claude-0/s/390887117506/scratchpad/t52']
 import cizim as Z
 from cizim import *
 from kurgu52 import SAHNE,YAZI
+FPS=Z.FPS=24
+_kk=Z.kare
+@lru_cache(6)
+def _k0i(ad,i): return _kk(ad,i/30.).copy()
+_rb=np.load('rono_baslik.npy')
+def _k0(ad,t):
+    if ad.startswith('st_'): return _k0i(ad,int(round(t*30)))
+    k=_kk(ad,t)
+    if ad=='cRONO' and t>8.2: k=k.copy(); k[80:160,300:780]=np.clip(_rb,0,255).astype(np.uint8)   # 'RONO SERİSİ' → 'RONO'
+    return k
+def kare(ad,t):
+    """yavaşlatılmış showroom zemini: komşu iki kare karışır (kare kare atlama görünmesin)"""
+    if not ad.startswith('st_'): return _k0(ad,t)
+    f=30.; u=t*f; i=int(u); q=u-i; a=_k0(ad,i/f)
+    return a if q<.02 else cv2.addWeighted(a,1-q,_k0(ad,(i+1)/f),q,0)
+Z.kare=kare
 _b0=Z.bas
 def bas(k,y,gir,cikis,t,sat): return _b0(k,y,gir,1e6 if cikis==99 else cikis,t,sat)
 Z.bas=bas
