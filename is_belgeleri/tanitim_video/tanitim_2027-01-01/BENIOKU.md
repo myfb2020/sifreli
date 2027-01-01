@@ -24,3 +24,6 @@ Kullanılmayanlar: 45 pasif model, SPC'nin beyaz tabanlı resimleri, el kataloğ
 - 97–101: yeni çekim K11 (VAHfZBGccgk) 'Uygulamamızı açın, kendi halınızı tasarlayın.' 0,88 hızda (görüntü + ses birlikte; `Y1.mp4`, `h_Y1.wav`), 'kendi halınızı' sesi K9'dan (`soz_birlestir.py`; K11 'halnızı' diyordu). 101–104,6: K9'un 2. cümlesi 0,92 hızda (`h_Y3.wav`).
 - 17–20: kavisli kenarlı krem halı kamera yana kaydığı için dalgalanıyor gibiydi (ölçüldü: halı kıpırdamıyor, <1 px) → tek kare + yavaş yaklaşma.
 - DERS: kurgu değişince sahnenin kapladığı BÜTÜN `_p_` parçalarını sil (97–101 üç parça); logo adımının bittiğini (`v52_l.mp4` 2880 kare) görmeden birleştirme; bitmiş dosyayı da `olc.py` ile ölç. Canva çekim hakkı K11'den sonra geçici durdu.
+
+## 4. sürüm (2027-01-01) → `Bienna_Fur_Tanitim_2027_2dk_v4.mp4` (görüntü v3 ile aynı, yalnız ses)
+- 1:37–1:44 yankılı çıkıyordu: ffmpeg `rubberband` ile uzatma faz yankısı ekliyor. Artık PSOLA (`uzat.py`, praat-parselmouth 'Lengthen (overlap-add)'), sözler `soz4.py` → `h_Z1.wav`, `h_Z3.wav`; 'kendi halınızı' parçası işlemsiz. Yankı ölçümü `uzat.olc` (LPC artığı basıklığı, orta değer): v3 13,9 / 9,5 → v4 26,3 / 19,1; ham çekim 21,3 / 17,5. KONUŞMAYI RUBBERBAND İLE UZATMA.
