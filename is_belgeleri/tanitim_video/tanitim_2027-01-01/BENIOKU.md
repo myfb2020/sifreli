@@ -27,3 +27,7 @@ Kullanılmayanlar: 45 pasif model, SPC'nin beyaz tabanlı resimleri, el kataloğ
 
 ## 4. sürüm (2027-01-01) → `Bienna_Fur_Tanitim_2027_2dk_v4.mp4` (görüntü v3 ile aynı, yalnız ses)
 - 1:37–1:44 yankılı çıkıyordu: ffmpeg `rubberband` ile uzatma faz yankısı ekliyor. Artık PSOLA (`uzat.py`, praat-parselmouth 'Lengthen (overlap-add)'), sözler `soz4.py` → `h_Z1.wav`, `h_Z3.wav`; 'kendi halınızı' parçası işlemsiz. Yankı ölçümü `uzat.olc` (LPC artığı basıklığı, orta değer): v3 13,9 / 9,5 → v4 26,3 / 19,1; ham çekim 21,3 / 17,5. KONUŞMAYI RUBBERBAND İLE UZATMA.
+
+## 5. sürüm (2027-01-01) → `Bienna_Fur_Tanitim_2027_2dk_v5.mp4`
+- 1:37–1:41 kullanıcıya hâlâ kötü geldi → birleştirme/uzatma bırakıldı, yeni çekim K13 (VAHfZT2nEc8), 2. okunuş 'Uygulamamızda, kendi halınızı tasarlayın.' ses ve görüntü İŞLEMSİZ. Yedek okunuşlar aynı çekimde: 0,9–4,25 'Telefonunuzdan, kendi halınızı tasarlayın', 10,8–14,3 'Kendi halınızı, telefonunuzdan tasarlayın'.
+- DERS: sunucu acele etmesin diye cümle başına 5 sn'lik sahne ver (15 sn'de 3 cümle); 3,7 sn'de heceleri yutuyor. Kötü sözü düzeltmek için sesi işleme, yeniden çek. Hız/ton karşılaştırması `dudak_olcum/hiz.py`.
