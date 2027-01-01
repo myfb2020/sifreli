@@ -18,3 +18,9 @@ Kullanılmayanlar: 45 pasif model, SPC'nin beyaz tabanlı resimleri, el kataloğ
 - Ölçüm: `dudak_olcum/` (SyncNet, ByteDance/LatentSync `auxiliary/syncnet_v2.model` → `model_kur.py` ONNX; yüz: opencv YuNet; `olc.py VIDEO,SES,T0,T1`). Sonuç her sahnede kayma 0–0,04 sn, güven 6,2–7,5 (1. sürümde C 2,1, A 3,5, B 4,5). Sunuculu her videoda gönderilmeden ÖNCE çalıştır.
 - Koleksiyon adlarının yedisi de okunuyor (yeni çekim K10 VAHfZO7-ZTE); 97–104 yeni sözler K9 VAHfYxwHnVY: 'Kendi halınızı uygulamamızda siz tasarlayın. Ölçüyü, rengi ve deseni siz seçin.'
 - Çalışma klasörü scratchpad `t52`.
+
+## 3. sürüm (2027-01-01) → `Bienna_Fur_Tanitim_2027_2dk_v3.mp4`
+- 12. sn: sunucunun ağzı çekimdeki SONRAKİ cümleye açılıyordu → `KUYRUK` (cümle bitince kapalı ağız yavaşlatılarak tutulur). Sunuculu her sahnenin son 12 karesine bak.
+- 97–101: yeni çekim K11 (VAHfZBGccgk) 'Uygulamamızı açın, kendi halınızı tasarlayın.' 0,88 hızda (görüntü + ses birlikte; `Y1.mp4`, `h_Y1.wav`), 'kendi halınızı' sesi K9'dan (`soz_birlestir.py`; K11 'halnızı' diyordu). 101–104,6: K9'un 2. cümlesi 0,92 hızda (`h_Y3.wav`).
+- 17–20: kavisli kenarlı krem halı kamera yana kaydığı için dalgalanıyor gibiydi (ölçüldü: halı kıpırdamıyor, <1 px) → tek kare + yavaş yaklaşma.
+- DERS: kurgu değişince sahnenin kapladığı BÜTÜN `_p_` parçalarını sil (97–101 üç parça); logo adımının bittiğini (`v52_l.mp4` 2880 kare) görmeden birleştirme; bitmiş dosyayı da `olc.py` ile ölç. Canva çekim hakkı K11'den sonra geçici durdu.

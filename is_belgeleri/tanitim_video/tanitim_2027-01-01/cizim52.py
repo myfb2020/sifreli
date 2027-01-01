@@ -5,12 +5,15 @@ import cizim as Z
 from cizim import *
 from kurgu52 import SAHNE,YAZI
 FPS=Z.FPS=24
+KUYRUK={'K4':(3.92,4.58,.25)}   # ad: (tutma başı, sonu, hız)
 _kk=Z.kare
 @lru_cache(6)
 def _k0i(ad,i): return _kk(ad,i/30.).copy()
 _rb=np.load('rono_baslik.npy')
 def _k0(ad,t):
     if ad.startswith('st_'): return _k0i(ad,int(round(t*30)))
+    if ad in KUYRUK and KUYRUK[ad][0]<t<KUYRUK[ad][1]:   # cümle bitti: kapalı ağız yavaşlatılarak tutulur (sonraki cümleye açılan ağız görünmesin)
+        b,_,h=KUYRUK[ad]; u=(b+(t-b)*h)*24; i=int(u); q=u-i; k=_kk(ad,i/24).copy(); return k if q<.02 else cv2.addWeighted(k,1-q,_kk(ad,(i+1)/24),q,0)
     k=_kk(ad,t)
     if ad=='cRONO' and t>8.2: k=k.copy(); k[80:160,300:780]=np.clip(_rb,0,255).astype(np.uint8)   # 'RONO SERİSİ' → 'RONO'
     return k
